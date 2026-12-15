@@ -16,6 +16,8 @@ layout()
 window.addEventListener('resize',layout)
 window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey||['F5','F11','F12'].includes(e.code)) return
+  // Keep keyboard navigation back to the host page available when embedded.
+  if(e.code==='Tab' && window.self!==window.top && (e.shiftKey || !['remap','review'].includes(v.layer.page)))return
   e.preventDefault()
   app.unlock()
   if(e.repeat && !['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','Backspace'].includes(e.code))return

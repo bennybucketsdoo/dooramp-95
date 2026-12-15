@@ -1,11 +1,14 @@
 DOORAMP '95
-Two on two in the backyard    v1.5
+Two on two in the backyard    v1.5.1
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.
 For Dooramp95-play.zip, double-click Dooramp 95.html.
+For Dooramp95-website.zip, double-click dooramp-95.html.
 For a GitHub download, double-click index.html or open Play > Dooramp 95.html.
 Use Chrome or Edge. No installation, server or account is needed.
+On a website, click the game first. Use a keyboard or a supported gamepad.
+Press Shift + Tab to move keyboard focus back to the website.
 
 Press Enter twice for Quick Game. The first shot decides possession and
 doesn't count for points. Hold L to jump. Let go when the meter says RELEASE.

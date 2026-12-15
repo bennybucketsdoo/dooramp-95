@@ -13,6 +13,8 @@
       body{display:grid;place-items:center;user-select:none}
       canvas{display:block;outline:none;image-rendering:pixelated;touch-action:none;
         width:min(100vw,133.333333vh);height:min(75vw,100vh);background:#06122d}
+      /* Downsampling with nearest neighbors can erase entire strokes of the bitmap font. */
+      @media (width < 640px), (height < 480px){canvas{image-rendering:auto}}
       .sr{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
       noscript{color:#ffe8c1;font:18px monospace}
     </style>

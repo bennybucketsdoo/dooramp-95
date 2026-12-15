@@ -1,0 +1,16 @@
+<div style="width:100%;max-width:960px;margin:0 auto">
+  <iframe
+    src="/dooramp-95.html"
+    title="Play Dooramp '95"
+    width="640"
+    height="480"
+    loading="lazy"
+    allow="fullscreen; gamepad"
+    allowfullscreen
+    style="display:block;width:100%;height:auto;aspect-ratio:4 / 3;border:0;background:#03060e">
+  </iframe>
+  <p style="margin:0.65rem 0;line-height:1.5">
+    Click inside the game to play. Use a keyboard or gamepad.
+    <a href="/dooramp-95.html" target="_blank" rel="noopener">Open Dooramp '95 in a new tab</a>
+  </p>
+</div>

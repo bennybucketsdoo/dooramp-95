@@ -53,6 +53,7 @@ export class Controls {
   pads:Pad[]=[]
   device:Device='keyboard'
   suppressPads=false
+  private padsBlocked=false
   constructor(bindings:Bindings){this.bindings=bindings}
   press(code:string){
     if(!this.blocked.has(code)) {this.held.add(code);this.tapped.add(code)}
@@ -68,7 +69,18 @@ export class Controls {
   blur(){this.clear();this.blocked.clear()}
   poll(onPress:(nav:Nav|undefined,id:number,seat:number)=>void, lost:()=>void) {
     const old=this.pads
-    const list=Array.from(navigator.getGamepads?.()??[]).filter((p):p is Gamepad=>!!p?.connected)
+    // Hosts can deny controller access to an iframe. Do not let that stop
+    // the frame loop or retry a permissions error on every animation frame.
+    let available:(Gamepad|null)[]=[]
+    if(!this.padsBlocked){
+      try{available=navigator.getGamepads?.()??[]}
+      catch(error){
+        if(!(error instanceof DOMException && error.name==='SecurityError'))throw error
+        this.padsBlocked=true
+        this.device='keyboard'
+      }
+    }
+    const list=available.filter((p):p is Gamepad=>!!p?.connected)
     this.pads=list.slice(0,2).map(p=>({id:p.index+' '+p.id,axes:[...p.axes],buttons:p.buttons.map(b=>b.pressed||b.value>.54)}))
     if(old.some(prev=>!this.pads.some(p=>p.id===prev.id))) lost()
     if(this.suppressPads) {

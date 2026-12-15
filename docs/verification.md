@@ -1,8 +1,12 @@
 # Playtest record
 
-These are automated checks of the offline Windows build, version 1.5.0. The match tests use the game simulation. The end-to-end tests open the production HTML over `file://` with browser networking disabled and drive it with keyboard, pointer and simulated gamepad inputs. No human usability session or physical gamepad test is included.
+These are automated checks of the offline Windows build, version 1.5.1. The match tests use the game simulation. The end-to-end tests open the production HTML over `file://` with browser networking disabled and drive it with keyboard, pointer and simulated gamepad inputs. No human usability session or physical gamepad test is included.
 
-The full browser suite passed in Chrome 159.0.8154.59 and Edge 159.0.4402.55. Edge ran the extracted portable ZIP. Neither run made an external request or produced a browser error. The SHA-256 of the tested standalone HTML was `cd6a087728d871c0fdd2e016af68a6c330ce9e46421d6561a727f84e96c0ef60`.
+The full browser suite passed in Chrome 159.0.8154.59 and Edge 159.0.4402.55. Edge ran the game extracted from the website ZIP. Neither run made an external request or produced a browser error. The SHA-256 of the tested standalone HTML was `5e3b688d78e88611c8112cc0eca12cebb7df0c883f5047bf35dd7ef7a3f87c13`.
+
+## Website package
+
+The [website ZIP](../Website/Dooramp95-website.zip) contains the same game as the Play folder. The website check compares the five archived files with their sources, then loads the actual embed and game on a simulated site with networking disabled. At 1280 and 375 pixels wide, it checks the 4:3 fit, canvas scaling, Quick Game, live match progress, Shift + Tab to leave the game, automatic pause and the new-tab link. The narrower test also blocks gamepad access and verifies keyboard play. These are desktop browser tests at two widths. Matches still require a keyboard or supported gamepad.
 
 ## Try the evidence
 
@@ -67,12 +71,13 @@ The first three rows use the official box score, which can include goals awarded
 
 ## Testing commands
 
-Use Node.js 22.18 or later. Install the locked development dependencies with `npm ci` before building. Tests run with the native Node test runner. The offline browser checks use an installed Chrome or Edge through Playwright Core.
+Use Node.js 22.18 or later. Install the locked development dependencies with `npm ci` before building. Tests run with the native Node test runner. The offline browser checks use an installed Chrome or Edge through Playwright Core. Packaging and checking the website ZIP use Windows `tar.exe` or the `zip` and `unzip` commands on other platforms.
 
 ```sh
 npm run check
 npm test
-npm run build
+npm run website
+npm run test:website
 npm run smoke -- --full --evidence
 npm run smoke -- --browser=msedge --full
 npm run benchmark -- --seconds=30

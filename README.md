@@ -6,6 +6,8 @@ Two teams of two, one backyard and a single towel-marked goal. Play solo against
 
 ## Start playing
 
+**Adding the game to a website?** Download [Dooramp95-website.zip](Website/Dooramp95-website.zip) and send it to your website developer or Claude with the [installation message](Website/README.md). The ZIP has a self-contained HTML game, a responsive embed, artwork and controls. For a fresh package from source, run `npm run website` after `npm ci`. Verify it with `npm run test:website` using an installed Chrome.
+
 **Downloading from GitHub?** Choose **Code → Download ZIP**, then right-click the ZIP and choose **Extract All**. Open the extracted project folder and double-click **index.html**. You can also open **Play → Dooramp 95.html** directly in Chrome or Edge. Press **Enter twice** for Quick Game.
 
 **Sharing the game?** Send just **Dooramp 95.html** from the **Play** folder, or zip it with the [control guide](docs/How%20to%20play.txt). Anyone with that file can play offline without installing anything or logging into GitHub.
