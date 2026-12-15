@@ -1,6 +1,6 @@
-import type { Player, Team, Vec, Ball } from '../shared.ts'
+import type { Player, Team, Vec, Ball, Contact } from '../shared.ts'
 import { vec } from '../shared.ts'
-import { Pixels, c, colors, clamp, mix, tint, tones, tau } from './pixels.ts'
+import { Pixels, c, colors, clamp, mix, tint, tones, tau, point } from './pixels.ts'
 import type { Color, Pt } from './pixels.ts'
 import { projectWorld } from './projection.ts'
 import { between, plus, minus, times, dot, norm, cross, rig } from './rig.ts'
@@ -121,14 +121,14 @@ function number(s:Rig,kit:Kit,n:number) {
   if(Math.abs(s.cos)<.4)return
   const front=s.cos>0?1:-1
   const oblique=Math.abs(s.sin)>.2
-  const w=oblique?3:5,h=oblique?7:8
   const text=String(n).slice(-2)
+  const w=(oblique?4:5)+(text.length===1?1:0),h=oblique?8:9
   const width=text.length*(w+1)-1
-  const center=plus(between(s.hip,s.shoulders,.635),vec(0,.355*front,0))
+  const center=plus(between(s.hip,s.shoulders,.58),vec(0,.355*front,0))
   const p=s.project(center)
   const dots=(x:number,y:number,col:Color,bias=0)=>{
-    const shift=Math.round(-x*s.sin*front*.52)
-    sprite.paint(p.x+x,p.y+y+shift,p.z-x*s.sin*front*1.02-y*.56+1.5+bias,col)
+    const shift=Math.round(-x*s.sin*front*.32)
+    sprite.paint(p.x+x,p.y+y+shift,p.z-x*s.sin*front*1.02-y*.56+2+bias,col)
   }
   const dark=kit.trim[1],lit=kit.ink[3]
   for(let j=0;j<text.length;j++) {
@@ -137,7 +137,7 @@ function number(s:Rig,kit:Kit,n:number) {
     for(let y=0;y<h;y++)for(let x=0;x<w;x++) {
       const index=Math.floor((y+.5)*5/h)*3+Math.floor((x+.5)*3/w)
       if(bits[index]!=='1')continue
-      dots(x+start+1,y-h*.5+1,dark,-1.1)
+      dots(x+start+1,y-h*.5+1,dark,-1.35)
       dots(x+start,y-h*.5,lit)
     }
   }
@@ -215,16 +215,16 @@ function shorts(s:Rig,kit:Kit,leg:Rig['legs'][number]) {
 
 function leg(s:Rig,kit:Kit,l:Rig['legs'][number]) {
   const {upper,knee,ankle,toe}=l
-  const calf=between(knee,ankle,.33),sock=between(knee,ankle,.65)
+  const calf=between(knee,ankle,.31),sock=between(knee,ankle,.56)
   sprite.tube(upper,knee,5.7,4.25,kit.skin,-.21)
   sprite.tube(knee,calf,3.8,4.17,kit.skin)
   sprite.tube(calf,ankle,4.15,2.05,kit.skin)
-  sprite.tube(ankle,sock,2.95,3.15,sneakers)
-  sprite.tube(sock,between(knee,ankle,.59),3.21,3.16,kit.trim,-.08)
-  sprite.tube(between(knee,ankle,.59),between(knee,ankle,.55),3.28,3.12,sneakers)
+  sprite.tube(ankle,sock,3.03,3.74,sneakers,.08)
+  sprite.tube(sock,between(knee,ankle,.49),3.81,3.7,kit.trim)
+  sprite.tube(between(knee,ankle,.49),between(knee,ankle,.445),3.92,3.87,sneakers,.03)
   const heel=plus(ankle,vec(0,-.07,-.09))
   sprite.tube(heel,toe,3.8,3.55,kit.trim,-.28)
-  sprite.tube(plus(heel,vec(0,0,.11)),plus(toe,vec(0,0,.105)),3.8,3.44,sneakers,.04)
+  sprite.tube(plus(heel,vec(0,0,.11)),plus(toe,vec(0,0,.105)),3.66,3.2,sneakers,.04)
   sprite.tube(ankle,plus(ankle,vec(0,.12,.11)),3.4,3.09,sneakers)
   // A split-color heel panel on both sides of the high-top.
   for(const sign of [-1,1]){
@@ -239,7 +239,7 @@ function arm(s:Rig,kit:Kit,a:Rig['arms'][number],band:boolean) {
   const biceps=between(shoulder,elbow,.42),wrist=between(elbow,palm,.81)
   const forearm=between(elbow,palm,.28)
   const near=s.sin*side>0?.04:-.07
-  sprite.tube(shoulder,biceps,4.27,3.95,kit.skin,near+.04)
+  sprite.tube(shoulder,biceps,4.19,3.96,kit.skin,near+.095)
   sprite.tube(biceps,elbow,4,2.95,kit.skin,near)
   sprite.tube(elbow,forearm,3.05,3.36,kit.skin,near)
   sprite.tube(forearm,wrist,3.36,2.08,kit.skin,near)
@@ -318,13 +318,15 @@ function head(s:Rig,kit:Kit,p:Player) {
   }
 }
 
-export function drawPlayer(g:Pixels,p:Player,team:Team,tick:number,ball:Ball) {
-  const s=rig(p,tick,ball)
+export function drawPlayer(g:Pixels,p:Player,team:Team,tick:number,ball:Ball,hit?:Contact) {
+  const s=rig(p,tick,ball,hit)
   const kit=wardrobe(p,team)
   sprite.begin(s)
   for(const l of s.legs)leg(s,kit,l)
   tank(s,kit,p.number)
   for(const a of s.arms)arm(s,kit,a,a.side===1||p.id%2===0)
   head(s,kit,p)
-  sprite.stamp(g,projectWorld(p.p))
+  const origin=projectWorld(p.p),headPosition=s.project(s.head)
+  sprite.stamp(g,origin)
+  return point(origin.x+headPosition.x,origin.y+headPosition.y)
 }

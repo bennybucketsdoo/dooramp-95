@@ -2,7 +2,7 @@ import { COURT as C, DT } from '../preset.ts'
 import { vec } from '../shared.ts'
 import type { Ball, Body, Contact, Feet, Player, SurfaceTag, Vec } from '../shared.ts'
 import type { BallOptions, Hit, Reach, Response } from './api.ts'
-import { bodyPoint, domeBars, goalBars, inOpening, reachRadii, surfaceAt } from './geometry.ts'
+import { bodyPoint, domeBars, goalBars, inOpening, reachRadii, surfaceAt, zoneAt } from './geometry.ts'
 import { PHYSICS as T } from './settings.ts'
 import { sweepSegment } from './sweep.ts'
 import { timeToLand } from './motion.ts'
@@ -236,7 +236,8 @@ function resolveBody(ball: Ball, region: Region, impact: Impact, options: BallOp
   locks[player.id] = ball.ignoreUntil
   out.push({ kind: answer.grab ? 'catch' : 'touch', tick, sub: time, player: player.id, part: request.part,
     intentional: answer.intentional ?? !passive, p: hit.p, before: hit.before, after: { ...ball.v },
-    action: answer.action, ...footEvidence(player, options.previous?.find(p => p.id === player.id), time) })
+    action: answer.action, surface: zoneAt(hit.p),
+    ...footEvidence(player, options.previous?.find(p => p.id === player.id), time) })
 }
 
 /** Advance the authoritative ball exactly one fixed tick. Events are returned in

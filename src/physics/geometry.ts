@@ -95,3 +95,11 @@ export function inOpening(p: Pick<Vec, 'x' | 'z'>): boolean {
 export function insidePlane(p: V2): boolean {
   return p.x*p.x + p.y*p.y <= C.ring**2
 }
+
+/** Tunable game interpretation of the strip under the goal and its flanks.
+ * The referee, not this tag, decides whether a particular touch interfered. */
+export function zoneAt(p: V2): 'zone' | 'red' | undefined {
+  if (p.y > C.ring && Math.abs(p.x) < C.halfWidth) return 'zone'
+  if (!insidePlane(p) && p.y >= C.black && p.y <= C.goalY && Math.abs(p.x) <= C.domeRadius) return 'red'
+  return undefined
+}

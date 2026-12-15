@@ -5,10 +5,11 @@ import { Pixels } from '../src/art/pixels.ts'
 import { paintYard } from '../src/art/yard.ts'
 import { paintEquipment, drawTowels } from '../src/art/equipment.ts'
 import { drawPlayer } from '../src/art/players.ts'
-import { fromScreen, depth } from '../src/art/projection.ts'
+import { fromScreen } from '../src/art/projection.ts'
 import { openingFixture, playerAt, ballAt } from '../src/fixture.ts'
 import { COURT } from '../src/preset.ts'
 import { renderPixels } from '../src/art/scene.ts'
+import { featured } from '../src/game/replay.ts'
 
 function chunk(name, data) {
   const out=Buffer.alloc(12+data.length)
@@ -69,6 +70,19 @@ save(g,'bricks')
 rally.events=[{kind:'score',tick:120}]
 renderPixels(g,rally,options)
 save(g,'cheer')
+for(const bar of [false,true]){
+  const {frames}=featured(bar)
+  for(const f of frames){
+    const hit=f.contacts.find(c=>c.tick===f.tick&&['goal','touch','bounce','release'].includes(c.kind))
+    if(!hit)continue
+    const action=hit.action??hit.surface
+    if(bar&&action!=='bar')continue
+    renderPixels(g,f,options)
+    save(g,'play-'+action)
+    console.log(f.tick,action)
+    if(action==='bar')break
+  }
+}
 
 const poses=['idle','run','knee','kick','shoot','clamp','spens','header','rear','bobble','miss','block','stumble','pass','steal','hold']
 const stud=new Pixels(1024,576)
@@ -88,4 +102,22 @@ if(process.argv.includes('--zoom')){
   for(let y=0;y<blowup.h;y++)for(let x=0;x<blowup.w;x++)
     blowup.a[y*blowup.w+x]=stud.a[(y>>2)*stud.w+(x>>2)]
   save(blowup,'zoom')
+}
+if(process.argv.includes('--match')){
+  const {createGame}=await import('../src/game/flow.ts')
+  const {stepGame}=await import('../src/game/step.ts')
+  const {frame}=await import('../src/game/model.ts')
+  const game=createGame({humans:0,seed:1995}),seen=new Set()
+  for(let i=0;i<3600;i++){
+    stepGame(game)
+    const shots=game.contacts.filter(c=>['release','touch','goal','catch'].includes(c.kind))
+    for(const c of shots){
+      const key=[c.kind,c.action,c.part].filter(Boolean).join('-')
+      if(seen.has(key))continue
+      seen.add(key)
+      renderPixels(g,frame(game),options)
+      save(g,key)
+    }
+  }
+  console.log([...seen])
 }

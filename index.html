@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="theme-color" content="#040916">
+    <meta name="description" content="Dooramp '95 • Two on two trampoline sports in the backyard. Play offline, solo or with a friend.">
+    <link rel="icon" href="data:,">
+    <title>Dooramp '95</title>
+    <style>
+      *{box-sizing:border-box}
+      html,body{width:100%;height:100%;margin:0;background:#03060e;overflow:hidden}
+      body{display:grid;place-items:center;user-select:none}
+      canvas{display:block;outline:none;image-rendering:pixelated;touch-action:none;
+        width:min(100vw,133.333333vh);height:min(75vw,100vh);background:#06122d}
+      .sr{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+      noscript{color:#ffe8c1;font:18px monospace}
+    </style>
+  </head>
+  <body>
+    <canvas id="game" width="640" height="480" tabindex="0" aria-label="Dooramp '95. Use the arrow keys and Enter to choose a mode. Escape pauses the match."></canvas>
+    <div class="sr" id="state" aria-live="polite"></div>
+    <noscript>Enable JavaScript to play Dooramp '95.</noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -76,7 +76,7 @@ function fan(g:Pixels,f:Fan,index:number,tick:number,score:number,clatter:number
     const hip=at(side*4,waist),knee=at(side*7+sit*7,waist+15-15*sit)
     const ankle=at(side*8+sit*8,-3-rise)
     pipe(g,knee,ankle,index%3===0?skin:jeans,5)
-    pipe(g,hip,knee,index%3===0?jeans:shirt,7)
+    pipe(g,hip,knee,index%3===0||index===4?jeans:shirt,7)
     pipe(g,ankle,at(side*8+sit*8+5,-2-rise),shoes,4)
   }
   const shoulderY=waist-19+Math.min(0,bob)-clap*2
@@ -122,7 +122,7 @@ function fan(g:Pixels,f:Fan,index:number,tick:number,score:number,clatter:number
     pipe(g,shoulder,elbow,skin,4)
     pipe(g,elbow,hand,skin,4)
     if(index!==1&&index!==7)pipe(g,shoulder,lerp(shoulder,elbow,.49),shirt,6)
-    if(index===6&&side===1) {
+    if(index===6&&side===-1) {
       const tip=point(hand.x+wave*.9,hand.y-26)
       g.line(hand,tip,metal[4],2)
       g.poly([tip,point(tip.x+15,tip.y+7+wave),point(tip.x,tip.y+12)],caps[0])

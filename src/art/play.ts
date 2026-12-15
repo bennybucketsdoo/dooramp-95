@@ -1,5 +1,5 @@
 import { COURT, PRESET } from '../preset.ts'
-import { matHeight } from '../physics/index.ts'
+import { goalBars, matHeight } from '../physics/index.ts'
 import type { Player, SceneOptions, Snapshot } from '../shared.ts'
 import { vec } from '../shared.ts'
 import { Pixels, c, colors, point, clamp, lerp, tint, tau } from './pixels.ts'
@@ -172,6 +172,15 @@ export function locate(g:Pixels,s:Snapshot,players:Player[]) {
   }
 }
 
+export function chevron(g:Pixels,s:Snapshot,p:Player,head:Pt) {
+  if(s.controlled[p.team]!==p.id||p.grounded||p.p.z<.68)return
+  const ball=projectWorld(s.ball.p),x=head.x,y=Math.max(54,head.y-18)
+  if(Math.hypot(ball.x-x,ball.y-y)<18)return
+  for(let i=0;i<5;i++)g.span(x-6+i,x+6-i,y+i,dark)
+  for(let i=0;i<4;i++)g.span(x-4+i,x+4-i,y+i,p.team===0?amber:blue)
+  g.span(x-3,x+3,y,cream)
+}
+
 function burst(g:Pixels,p:Pt,age:number,count:number,radius:number,color:Color) {
   if(age<0||age>1)return
   const near=8+radius*age*.8,far=near+1+(1-age)*radius*.55
@@ -183,6 +192,28 @@ function burst(g:Pixels,p:Pt,age:number,count:number,radius:number,color:Color) 
   }
 }
 
+function goalFlash(g:Pixels,t:number) {
+  // A make lights the whole opening. A glancing rebound only sparks at the
+  // impact point, so the two are distinguishable even in a muted replay.
+  const corners=[goalBars[0].a,goalBars[0].b,goalBars[1].b].map(projectWorld)
+  const center=point((corners[0].x+corners[1].x+corners[2].x)/3,(corners[0].y+corners[1].y+corners[2].y)/3)
+  for(let i=0;i<3;i++){
+    const a=corners[i],b=corners[(i+1)%3]
+    const expand=-.17-.35*t
+    const u=lerp(a,center,expand),v=lerp(b,center,expand)
+    g.line(u,v,t<.48?mint:cream,t<.35?2:1)
+    if(t<.55)g.line(a,b,cream,2)
+    const radius=8-t*5
+    g.line(point(a.x-radius,a.y),point(a.x+radius,a.y),white,2)
+    g.line(point(a.x,a.y-radius),point(a.x,a.y+radius),white,2)
+    for(let j=0;j<4;j++){
+      const d=tau*(j+i*.65)/4,r=11+21*t
+      const x=a.x+r*Math.cos(d),y=a.y+r*Math.sin(d)+t*t*16
+      g.rect(x,y,2,j%2?2:4,j%2?amber:cream)
+    }
+  }
+}
+
 export function drawImpacts(g:Pixels,s:Snapshot) {
   for(const hit of s.contacts){
     const age=s.tick-hit.tick
@@ -191,8 +222,12 @@ export function drawImpacts(g:Pixels,s:Snapshot) {
     if(hit.kind==='bounce'&&(hit.surface==='bar'||hit.surface==='dome')){
       burst(g,p,age/29,11,22,amber)
       if(age<9){g.arc(p.x,p.y,9+age,9+age,white,2)}
-    }else if(hit.kind==='goal')burst(g,p,age/36,12,39,mint)
-    else if(hit.action==='header'||hit.action==='pop'||hit.action==='block'||hit.action==='kick'){
+    }else if(hit.kind==='goal'){
+      if(s.events.some(e=>e.kind==='score'&&e.tick>=hit.tick&&e.tick<=hit.tick+4)){
+        goalFlash(g,age/36)
+        burst(g,p,age/36,6,17,mint)
+      }else burst(g,p,age/22,5,11,white)
+    }else if(hit.action==='header'||hit.action==='pop'||hit.action==='block'||hit.action==='kick'){
       burst(g,p,age/16,6,10,hit.action==='block'?blue:amber)
     }else if(hit.kind==='bounce'&&hit.surface==='mat'&&age<14){
       const a=age/14

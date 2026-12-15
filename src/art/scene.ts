@@ -4,7 +4,7 @@ import { COURT } from '../preset.ts'
 import { drawPlayer } from './players.ts'
 import { paintYard } from './yard.ts'
 import { compressMat, drawTowels, paintEquipment } from './equipment.ts'
-import { drawBall, drawImpacts, drawSurfaceCues, locate } from './play.ts'
+import { drawBall, drawImpacts, drawSurfaceCues, locate, chevron } from './play.ts'
 import { projectWorld, depth } from './projection.ts'
 import { Pixels } from './pixels.ts'
 import { drawCrowd } from './crowd.ts'
@@ -36,7 +36,16 @@ export function renderPixels(g:Pixels,s:Snapshot,options:SceneOptions) {
   let shake=0
   for(const hit of s.contacts)if(hit.surface==='bar'&&s.tick>=hit.tick)shake=Math.max(shake,1-(s.tick-hit.tick)/32)
   drawTowels(g,s.tick,shake)
-  for(const p of players)drawPlayer(g,p,s.teams[p.team],s.tick,s.ball)
+  for(const p of players){
+    let bodyHit
+    for(let j=s.contacts.length-1;j>=0;j--){
+      const hit=s.contacts[j]
+      if(hit.tick<s.tick-48)break
+      if(hit.player===p.id&&hit.part){bodyHit=hit;break}
+    }
+    const head=drawPlayer(g,p,s.teams[p.team],s.tick,s.ball,bodyHit)
+    if(options.showMarkers)chevron(g,s,p,head)
+  }
   if(!crossed)drawBall(g,s)
   if(options.showMarkers)locate(g,s,players)
   drawImpacts(g,s)

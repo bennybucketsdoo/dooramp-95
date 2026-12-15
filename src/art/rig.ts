@@ -1,6 +1,6 @@
 import { COURT } from '../preset.ts'
 import { vec } from '../shared.ts'
-import type { Player, Pair, Ball, Vec } from '../shared.ts'
+import type { Player, Pair, Ball, Contact, Vec } from '../shared.ts'
 import { clamp, mix } from './pixels.ts'
 import { depth, projectWorld, SZ } from './projection.ts'
 
@@ -25,7 +25,7 @@ function joint(a:Vec,b:Vec,pole:Vec,length:number) {
   return plus(between(a,b,.5),times(bend,Math.sqrt(Math.max(.01,length*length-dot(d,d)*.25))))
 }
 
-export function rig(p:Player,tick:number,ball:Ball) {
+export function rig(p:Player,tick:number,ball:Ball,hit?:Contact) {
   const pose=p.pose,dir=p.face
   const angle=Math.atan2(dir.x*COURT.cos+dir.y*COURT.sin,depth(dir.x,dir.y))
   const octant=(Math.round(angle*4/Math.PI)+8)%8
@@ -34,6 +34,16 @@ export function rig(p:Player,tick:number,ball:Ball) {
     const planar=v.x*sin+v.y*cos
     return vec((v.y*sin-v.x*cos)*SIDE,planar*DOWN-v.z*SZ,planar*SZ+v.z*DOWN)
   }
+  // An actual swept contact can occur anywhere on the edge of the reach
+  // volume. Resolve the contact into sprite space before the follow-through.
+  const local=(v:Vec)=>{
+    const a=projectWorld(p.p),b=projectWorld(v),z=v.z-p.p.z
+    const x=(b.x-a.x)/SIDE,y=(b.y-a.y+z*SZ)/DOWN
+    return vec(-cos*x+sin*y,sin*x+cos*y,z)
+  }
+  const hitAge=hit?tick-hit.tick:99
+  const contact=hit?local(hit.p):vec()
+  const impact=clamp((9-hitAge)/8)
   const elapsed=clamp(p.poseAge/Math.max(1,p.poseTicks))
   const action=p.poseTicks?clamp((1-elapsed)*1.8):1
   const holding=ball.holder===p.id
@@ -55,9 +65,11 @@ export function rig(p:Player,tick:number,ball:Ball) {
     case 'hold': case 'catch': lean=.14;break
     case 'knee': lean-=.33*action;tilt-=.12*action;hipZ-=.15*action;break
     case 'kick': case 'spens':
-      strike=action;lean-=.53*action;hipY+=.08*action;tilt-=.10*action;break
+      strike=hit?.action==='bobble'?clamp((hitAge-11)/24)*action:action
+      lean-=(pose==='spens'?.76:.53)*strike;hipY+=.08*strike;tilt-=.10*strike;break
     case 'clamp': lean+=.27;hipZ-=.26;break
-    case 'header': lean+=.35*action;headReach+=.18*action;hipY-=.24*action;break
+    case 'header':
+      lean+=.45*action;headReach+=.18*action;hipY-=.24*action;hipZ-=.16*action*(1-impact);break
     case 'rear': lean+=.77*action;hipY-=.37*action;hipZ-=.12*action;break
     case 'steal': case 'miss': lean+=.44*action;twist=.14*action;hipZ-=.22*action;break
     case 'block': case 'shoot': lean=.14;tilt=.09*action;break
@@ -66,7 +78,12 @@ export function rig(p:Player,tick:number,ball:Ball) {
   const hip=vec(0,hipY,hipZ)
   const shoulders=vec(.35*tilt,hipY+lean,hipZ+Math.sqrt(Math.max(.15,1.63**2-lean**2)))
   const neck=plus(shoulders,vec(.1*tilt,.04,.19))
-  const head=plus(neck,vec(.5*tilt,.05+headReach,.675))
+  const head=plus(neck,vec(.5*tilt,.05+headReach,.60))
+  if(hit?.part==='head'&&impact) {
+    head.x+=clamp(contact.x-head.x,-.16,.16)*impact
+    head.y+=clamp(contact.y-head.y,-.16,.16)*impact
+    head.z+=clamp(contact.z-head.z,-.08,.14)*impact
+  }
   const arms=sides(s=>{
     const shoulder=plus(shoulders,vec(s*.565,s*twist,s*tilt-.05))
     const lifted=.34*air+.16*press+.3*jumping
@@ -76,26 +93,32 @@ export function rig(p:Player,tick:number,ball:Ball) {
     let palm=natural
     const place=(x:number,y:number,z:number,t=action)=>{palm=between(natural,vec(x,y,z),t)}
     if(holding&&pose!=='clamp'&&pose!=='spens'){
-      const a=projectWorld(p.p),b=projectWorld(ball.p),z=ball.p.z-p.p.z
-      const x=(b.x-a.x)/SIDE,y=(b.y-a.y+z*SZ)/DOWN
-      place(-cos*x+sin*y+s*.33,sin*x+cos*y-.05,z-.06,1)
+      const b=local(ball.p)
+      place(b.x+s*.33,b.y-.05,b.z-.06,1)
     } else {
       switch(pose){
         case 'hold': case 'catch': place(s*.34,.98,3.79);break
-        case 'shoot': place(s*.34,.72,s===1?6.21:5.45);break
+        case 'shoot': place(s*.38,1.45,s===1?5.54:4.52);break
         case 'block': place(s*.32,.74,6.1+s*.15);break
-        case 'bobble': place(.56*s,1.07,4.79+s*.19);break
+        case 'bobble': place(.56*s,1.19,hit?.action==='mat'?2.88:4.79+s*.19);break
         case 'pass': place(s*.32,1.85,4.18);break
         case 'knee': place(s*1.57,-s*.42,4.25-s*.39);break
-        case 'kick': place(s*1.68,-s*.97,4.27-s*.68);break
+        case 'kick': place(s*1.68,-s*.97,4.27-s*.68,.27*action+.73*strike);break
         case 'header': place(s*1.45,-.99,3.21);break
-        case 'spens': place(s*1.37,-.63,4.95);break
+        case 'spens': place(s*1.37,-.76,3.15);break
         case 'clamp': place(s*1.23,.94,3.86);break
         case 'rear': place(.4*s,1.83,3.26);break
         case 'steal': place(s*.52,s===1?2.05:1.34,3.86);break
         case 'miss': place(s*.88,1.87,4.52+s*.29);break
         case 'stumble': place(s*.77,1.2,.52);break
         case 'celebrate': place(s*1.03,.07,5.85+s*.24*breath,1);break
+      }
+      if(hit?.part==='hands'&&impact&&hit.kind==='release'){
+        const at=plus(contact,vec(s*.32,-.05,-.04))
+        palm=between(palm,at,impact)
+      }else if(hit?.action==='block'&&impact){
+        const at=vec(clamp(contact.x,-.62,.62)+s*.28,clamp(contact.y,.4,1.37),clamp(contact.z,4.6,6.35))
+        palm=between(palm,at,impact)
       }
     }
     const pole=vec(s*.27,-.65,-1)
@@ -119,13 +142,21 @@ export function rig(p:Player,tick:number,ball:Ball) {
       toePitch=.19
     }
     if(pose==='header') ankle=between(ankle,vec(s*.32,-1.12+s*.4,.84),action)
-    if(strike&&s===1) {
+    if(strike&&(s===1||pose==='spens')) {
       ankle=between(ankle,vec(s*.22,1.81,1.16+Math.min(1,elapsed*2)*.88),strike)
+      if(impact&&(hit?.part==='foot'||hit?.part==='legs')){
+        const at=vec(s*.15,clamp(contact.y-.45,.37,1.7),clamp(contact.z-.28,.23,2.02))
+        ankle=between(ankle,at,impact)
+      }
       toePitch=-.32
     }
     if(pose==='stumble') ankle=between(ankle,vec(s*.43,-1,.24),action)
     let knee=joint(upper,ankle,vec(.19*s,1,0),1.24)
-    if(pose==='knee'&&s===1)knee=between(knee,vec(.16,1.14,1.94),action)
+    if(pose==='knee'&&s===1){
+      const high=vec(.18,1.14,2.04)
+      const contactKnee=vec(clamp(contact.x,.08,.54),clamp(contact.y,.44,1.12),clamp(contact.z-.4,1.46,2.1))
+      knee=between(knee,between(high,contactKnee,impact),action)
+    }
     if(pose==='clamp')knee=between(knee,vec(.43*s,.45,1.36),action)
     const toe=plus(ankle,vec(s*.077,.46,-.083-toePitch))
     return {upper,knee,ankle,toe,side:s}

@@ -25,6 +25,11 @@ export function drawPhysicsDebug(ctx: CanvasRenderingContext2D, frame: Snapshot,
     ctx.fillRect(Math.round(at.x - size), Math.round(at.y - size), size*2, size*2)
   }
   const mint = '#51ffd3', pink = '#ff578d', white = '#fffad4', yellow = '#ffe324'
+  for (const sign of [-1, 1]) {
+    segment(vec(sign*C.halfWidth, C.ring), vec(sign*C.halfWidth, C.goalY), pink)
+    segment(vec(sign*C.domeRadius, C.black), vec(sign*C.domeRadius, C.goalY), '#ff6645')
+    segment(vec(sign*C.halfWidth, C.goalY), vec(sign*C.domeRadius, C.goalY), '#ff6645')
+  }
   for (const r of [C.black, C.springs, C.ring]) {
     let last = vec(r)
     for (let j = 1; j <= 64; j++) {
