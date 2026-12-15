@@ -1,0 +1,54 @@
+import { COURT as C } from '../preset.ts'
+import { vec } from '../shared.ts'
+import type { Ball, Vec } from '../shared.ts'
+import type { Aim } from './api.ts'
+import { PHYSICS as T } from './settings.ts'
+
+/** Ballistic segment before the next impact, in seconds. */
+export function projectBall(ball: Pick<Ball, 'p' | 'v'>, seconds: number): Vec {
+  const { p, v } = ball
+  return vec(p.x + v.x * seconds, p.y + v.y * seconds,
+    p.z + seconds * (v.z - .5 * C.gravity * seconds))
+}
+
+/** Inverse of projectBall. No post-release homing or outcome selection. */
+export function solveArc(from: Vec, to: Vec, seconds: number): Vec {
+  if (!(seconds > 0 && Number.isFinite(seconds))) throw RangeError('Flight duration must be positive')
+  return vec((to.x - from.x) / seconds, (to.y - from.y) / seconds,
+    (to.z - from.z) / seconds + .5 * C.gravity * seconds)
+}
+
+/** Rotate a launch toward the intended trajectory by at most the configured cone.
+ * This does not add energy. Longitudinal movement still changes a shot's range. */
+function turnToward(raw: Vec, ideal: Vec, degrees: number): Vec {
+  if (degrees <= 0) return raw
+  const speed = Math.hypot(raw.x, raw.y, raw.z), desired = Math.hypot(ideal.x, ideal.y, ideal.z)
+  if (speed < 1e-8 || desired < 1e-8) return raw
+  const cosine = (raw.x*ideal.x + raw.y*ideal.y + raw.z*ideal.z) / (speed * desired)
+  const angle = Math.acos(Math.max(-1, Math.min(1, cosine)))
+  if (angle < 1e-8 || angle > Math.PI - 1e-8) return raw
+  const turn = Math.min(angle, degrees * Math.PI / 180)
+  const a = Math.sin(angle - turn) / Math.sin(angle)
+  const b = Math.sin(turn) / Math.sin(angle) * speed / desired
+  return vec(raw.x*a + ideal.x*b, raw.y*a + ideal.y*b, raw.z*a + ideal.z*b)
+}
+
+const clamp = (v: number) => Math.max(-1, Math.min(1, v))
+const height = C.top - C.tip
+const incenterZ = C.top - C.halfWidth * height /
+  (C.halfWidth + Math.hypot(C.halfWidth, height))
+
+/** Neutral aim starts at the incenter of the triangular opening. Very steep
+ * descending shots need a slightly lower target to clear the top bar. */
+export function aimShot(from: Vec, options: Aim = {}): Vec {
+  const { aim, velocity, speed = T.nominalShotSpeed, timing = 0, assist = 0 } = options
+  const target = vec(clamp(aim?.x ?? 0) * C.halfWidth * .76, C.goalY, incenterZ)
+  const distance = Math.hypot(target.x - from.x, target.y - from.y)
+  const flight = Math.max(.15, distance / Math.max(8, Math.min(42, speed)))
+  const slope = (from.z - target.z + .5 * C.gravity * flight**2) / Math.max(1, C.goalY - from.y)
+  target.z += .91 * clamp(aim?.y ?? 0) - Math.max(0, Math.min(.22, (slope - 1.2) * .12))
+  const ideal = solveArc(from, target, flight)
+  const raw = vec(ideal.x + (velocity?.x ?? 0) * T.momentumXY, ideal.y + (velocity?.y ?? 0) * T.momentumXY,
+    ideal.z + (velocity?.z ?? 0) * T.momentumZ - clamp(timing) * T.timingError)
+  return turnToward(raw, ideal, Math.min(assist, T.assistLimit))
+}

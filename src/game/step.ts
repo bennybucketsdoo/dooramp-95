@@ -1,0 +1,94 @@
+import { COURT, HZ, PRESET } from '../preset.ts'
+import { stepBall, stepPlayers } from '../physics/index.ts'
+import { callPenalty, endPlay, finishAttempt, tickRef } from '../rules/index.ts'
+import { neutral, other, teamOf, vec } from '../shared.ts'
+import type { Input, Pair } from '../shared.ts'
+import { buildReaches, decideHit, handleFact } from './contacts.ts'
+import { animate, motion, releaseIntent, route } from './controls.ts'
+import { cpuInput } from './cpu.ts'
+import { command, stationaryTick, stopped } from './flow.ts'
+import type { Game } from './model.ts'
+import { flash, human, pose } from './model.ts'
+
+function recovery(g:Game) {
+  const r=g.ref, b=g.ball, p=b.p
+  if(stopped(g)) return
+  if(b.holder!=null){
+    const player=g.players[b.holder]
+    // No repeated standing possession off court after a missed outside save.
+    if(player.grounded && !player.compress && r.phase==='play' && r.outsidePickup==null &&
+        g.tick-g.agents[player.id].got>=PRESET.delaySeconds*HZ){
+      callPenalty(r,{kind:'grounding',player:player.id})
+    }
+    return
+  }
+  if(Math.hypot(b.v.x,b.v.y,b.v.z)>1.2 || p.z>COURT.ball+.65) g.lastMotion=g.tick
+  if(r.attempt){
+    if(g.tick-g.lastMotion>2*HZ || (p.y>21 || Math.abs(p.x)>17)) finishAttempt(r)
+    return
+  }
+  const away=p.y>21 || p.y< -14 || Math.abs(p.x)>15
+  const resting=g.tick-g.lastMotion>HZ*1.7
+  if((away && !r.shot) || resting || g.tick-g.lastAction>HZ*PRESET.delaySeconds && !r.shot){
+    const id=r.lastTouch
+    const restart=r.entitled??(id==null?other(r.possession):other(teamOf(id)))
+    endPlay(r,restart,away?'OUT OF BOUNDS':resting?'DEAD BALL':'DELAY','7',r.shot?undefined:id??undefined)
+  }
+}
+
+/** One fixed 1/120 s step. Both seats and all CPU players share this path. */
+export function stepGame(g:Game, inputs:Pair<Input>=[neutral(),neutral()]) {
+  const r=g.ref
+  if(r.timeout!==null || r.phase==='final') return
+  g.tick++
+  const t=g.tick
+  g.contacts=[]
+  while(g.recent.length && g.recent[0].tick<t-HZ) g.recent.shift()
+  if(stopped(g)){
+    tickRef(r,t)
+    const advance=inputs.some((i,j)=>j<g.setup.humans && i.pass && !g.inputs[j].pass)
+    g.inputs=inputs.map(i=>({...i})) as Pair<Input>
+    if(advance) command(g,{kind:'next'})
+    else stationaryTick(g)
+    return
+  }
+  route(g,inputs,p=>cpuInput(g,p))
+  const moves=g.players.map(p=>p.active?motion(g,p):{x:0,y:0,hold:true})
+  const previous=g.players.filter(p=>p.active).map(p=>({...p,p:{...p.p},v:{...p.v}}))
+  const actorFacts=stepPlayers(g.players,moves,t)
+  const holder=g.ball.holder
+  const ballFacts=stepBall(g.ball,g.players,t,{
+    previous,passive:!!r.shot,bricks:r.config.bricks,reaches:holder==null?buildReaches(g):[],
+    respond:hit=>decideHit(g,hit,moves[hit.player.id]),
+  })
+  for(const fact of [...actorFacts,...ballFacts].sort((a,b)=>(a.sub??1)-(b.sub??1))) handleFact(g,fact)
+  if(!stopped(g) && holder!=null && g.ball.holder===holder && r.holder===holder){
+    const release=releaseIntent(g,g.players[holder],moves[holder])
+    if(release) handleFact(g,release)
+  }
+  if(g.pass && t>g.pass.arrive+32){
+    const p=g.players[g.pass.to]
+    pose(p,'miss',30)
+    if(p.team<g.setup.humans) flash(g,'MISSED PASS',70)
+    g.pass=null
+  }
+  if(g.ball.holder!=null && g.ball.holder!==r.holder && r.penalty){
+    // A declined handling violation must still leave a playable ball.
+    g.ball.holder=null
+    g.ball.v=vec(0,0,1)
+  }
+  recovery(g)
+  tickRef(r,t)
+  for(const p of g.players) if(p.active){
+    const a=g.agents[p.id]
+    const ended=a.stealAt+27===t && g.ball.holder!==p.id
+    if(ended && p.pose==='steal' && human(g,p)) pose(p,'miss',22)
+    animate(g,p)
+    a.previous=a.current
+  }
+  if(stopped(g)) {
+    g.stopped=0
+    const score=r.events.slice(-6).find(e=>e.tick===t && e.kind==='score')
+    if(score) for(const p of g.players) if(p.active && p.team===score.team) pose(p,'celebrate',110)
+  }
+}

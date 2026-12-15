@@ -1,0 +1,230 @@
+import { COURT as C, DT, HZ } from '../preset.ts'
+import { vec } from '../shared.ts'
+import type { Contact, Feet, Player, Vec, V2 } from '../shared.ts'
+import type { Move } from './api.ts'
+import { feetAt, surfaceAt } from './geometry.ts'
+import { PHYSICS as T } from './settings.ts'
+
+const rest: Move = { x: 0, y: 0 }
+const onTramp = (p: V2) => p.x*p.x + p.y*p.y <= C.springs**2
+const copyFeet = (feet: Feet): Feet => [{ ...feet[0] }, { ...feet[1] }]
+const rating = (value: number, weight: number) => 1 + (Math.max(1, Math.min(10, value)) - 7) * weight
+const swing = Math.PI / C.compressionTicks
+
+export function timeToLand(player: Pick<Player, 'p' | 'v' | 'grounded'>): number {
+  if (player.grounded) return 0
+  const vz = player.v.z
+  return (vz + Math.sqrt(vz*vz + 2*C.gravity*Math.max(0, player.p.z))) / C.gravity
+}
+
+/** Approximate the next automatic launch under current horizontal velocity.
+ * A yard landing requires a deliberate jump, so it has no automatic deadline. */
+export function timeToLaunch(player: Player): number {
+  if (player.grounded) return onTramp(player.p) ? (player.compress || C.compressionTicks) * DT : Infinity
+  const t = timeToLand(player)
+  const landing = { x: player.p.x + t * player.v.x, y: player.p.y + t * player.v.y }
+  return onTramp(landing) ? t + C.compressionTicks * DT : Infinity
+}
+
+function accelerate(v: Vec, x: number, y: number, rate: number) {
+  const dx = x - v.x, dy = y - v.y
+  const scale = Math.min(1, rate * DT / (Math.hypot(dx, dy) || 1))
+  v.x += dx * scale
+  v.y += dy * scale
+}
+
+/** Reduce only an outward component of the next launch. Players can still
+ * walk off from the ring, pump over the edge, or get bumped out of bounds. */
+function guardEdge(p: Vec, v: Vec, landingTime: number) {
+  if (landingTime < DT) return
+  const x = p.x + v.x * landingTime, y = p.y + v.y * landingTime
+  const radius = Math.hypot(x, y)
+  const limit = Math.max(C.black - T.safeMargin, Math.hypot(p.x, p.y))
+  if (radius > limit) {
+    const scale = limit / radius
+    v.x = (x * scale - p.x) / landingTime
+    v.y = (y * scale - p.y) / landingTime
+  }
+}
+
+function limitYard({ p, v }: Player) {
+  // The forward boundary leaves a foot of room before the metal structure.
+  const radius = Math.hypot(p.x, p.y)
+  const limit = T.awayLimit + (T.approach - T.awayLimit) * Math.max(0, p.y / (radius || 1))**4
+  if (radius <= limit) return
+  const nx = p.x / radius, ny = p.y / radius
+  const outward = Math.max(0, nx * v.x + ny * v.y)
+  p.x = nx * limit
+  p.y = ny * limit
+  v.x -= nx * outward
+  v.y -= ny * outward
+}
+
+function land(player: Player, tick: number, sub: number, out?: Contact[]) {
+  const { p, v } = player
+  const before = { ...v }
+  p.z = v.z = 0
+  player.grounded = true
+  player.landTick = tick
+  player.feet = feetAt(player)
+  player.compress = onTramp(p) ? C.compressionTicks : 0
+  // Keep the stolen-bounce fact available to the referee on this landing.
+  // It expires on the first recovery tick, before the next launch is charged.
+  out?.push({ kind: 'land', player: player.id, tick, sub, p: { ...p },
+    before, after: { ...v }, surface: surfaceAt(p.x, p.y),
+    feet: copyFeet(player.feet), launch: copyFeet(player.launch) })
+}
+
+function launch(player: Player, move: Move, tick: number, takeoff: number, out?: Contact[]) {
+  const { p, v, feet } = player
+  const before = { ...v }, yard = !onTramp(p)
+  p.z = 0
+  const speed = (yard ? T.yardSpeed : T.matSpeed) * rating(player.speed, T.speedRating)
+  const amount = Math.hypot(move.x, move.y)
+  const scale = (1 - T.carry * Math.min(1, Math.hypot(v.x, v.y) / speed)) * speed / Math.max(1, amount)
+  v.x = v.x * T.carry + move.x * scale
+  v.y = v.y * T.carry + move.y * scale
+  v.z = takeoff
+  if (!yard && !move.edge && !player.pump) guardEdge(p, v, 2 * takeoff / C.gravity)
+  player.grounded = false
+  player.launchTick = tick
+  player.launch = [{ ...feet[0], z: 0 }, { ...feet[1], z: 0 }]
+  player.feet = feetAt(player)
+  out?.push({ kind: 'launch', player: player.id, tick, sub: 1, p: { ...p },
+    action: player.pump ? 'pump' : 'move', before, after: { ...v }, surface: surfaceAt(p.x, p.y),
+    feet: copyFeet(player.launch), launch: copyFeet(player.launch) })
+  player.pump = player.compress = 0
+}
+
+function advance(player: Player, move: Move, tick: number, out?: Contact[], others?: Player[]) {
+  const { p, v } = player
+  const look = move.face ?? move
+  const strength = Math.hypot(look.x, look.y)
+  if (strength > .0001) player.face = { x: look.x / strength, y: look.y / strength }
+  player.pump = move.pump ? T.pumpWindow : Math.max(0, player.pump - 1)
+  const stride = rating(player.speed, T.speedRating) / Math.max(1, Math.hypot(move.x, move.y))
+  if (!player.grounded) {
+    const remaining = timeToLand(player)
+    const wasSafe = Math.hypot(p.x + remaining*v.x, p.y + remaining*v.y) <= C.black - T.safeMargin + .0001
+    v.x *= 1 - T.airDrag * DT
+    v.y *= 1 - T.airDrag * DT
+    if (move.x || move.y) {
+      accelerate(v, move.x * stride * T.matSpeed, move.y * stride * T.matSpeed, T.airAcceleration)
+      if (wasSafe && !move.edge && !player.pump) guardEdge(p, v, remaining)
+    }
+    const t = Math.min(remaining, DT)
+    p.x += v.x * t
+    p.y += v.y * t
+    p.z += (v.z - .5 * C.gravity * t) * t
+    v.z -= C.gravity * t
+    limitYard(player)
+    if (remaining <= DT + 1e-10) land(player, tick, t / DT, out)
+    else player.feet = feetAt(player)
+    return
+  }
+  if (player.stolen && (player.compress === C.compressionTicks || !onTramp(p))) player.stolen = false
+  if (move.hold) {
+    p.z = 0
+    player.v = vec()
+    player.compress = player.pump = 0
+    player.stolen = false
+    player.feet = feetAt(player)
+    return
+  }
+  if (!onTramp(p)) {
+    player.compress = 0
+    p.z = v.z = 0
+    accelerate(v, move.x * stride * T.yardSpeed, move.y * stride * T.yardSpeed, T.yardAcceleration)
+    p.x += v.x * DT
+    p.y += v.y * DT
+    limitYard(player)
+    player.feet = feetAt(player)
+    if (onTramp(p)) land(player, tick, 1, out)
+    else if (player.pump) launch(player, move, tick, T.yardLeap * rating(player.jump, T.jumpRating), out)
+    return
+  }
+
+  if (!player.compress) {
+    player.compress = C.compressionTicks
+    player.landTick = tick
+    player.feet = feetAt(player)
+  }
+  player.compress--
+  let takeoff = (player.pump ? C.pump : C.launch) * rating(player.jump, T.jumpRating)
+  if (surfaceAt(p.x, p.y) === 'springs') takeoff *= T.springScale
+  if (player.stolen) takeoff *= T.stealScale
+  // Two landing times near one another briefly transfer stored energy through
+  // the fabric. The most recent lander receives a smaller, bounded boost.
+  else if (others?.some(mate => mate.active && mate.stolen && mate.id !== player.id &&
+    mate.landTick < player.landTick && player.landTick - mate.landTick <= T.stealWindow &&
+    Math.hypot(mate.p.x - p.x, mate.p.y - p.y) < T.stealRadius)) takeoff *= T.boostScale
+  takeoff = Math.min(takeoff, C.pump * 1.1)
+  if (!player.compress) {
+    launch(player, move, tick, takeoff, out)
+    return
+  }
+  // Half-sine compression joins the incoming and outgoing flight smoothly.
+  const phase = (C.compressionTicks - player.compress) * swing
+  p.z = -Math.sin(phase) * takeoff * DT / swing
+  v.z = -Math.cos(phase) * takeoff
+  player.feet = [{ ...player.feet[0], z: p.z }, { ...player.feet[1], z: p.z }]
+}
+
+function pairContact(a: Player, b: Player, moves: (Move | undefined)[], tick: number, out: Contact[]) {
+  const dx = b.p.x - a.p.x, dy = b.p.y - a.p.y, d = Math.hypot(dx, dy)
+  if (d < T.stealRadius && a.compress && b.compress) {
+    const gap = Math.abs(a.landTick - b.landTick)
+    const first = a.landTick < b.landTick ? a : b
+    const second = first === a ? b : a
+    if (gap > 2 && gap <= T.stealWindow && second.landTick === tick && !first.stolen) {
+      first.stolen = true
+      out.push({ tick, sub: 1, kind: 'collision', player: first.id, other: second.id, action: 'pump',
+        intentional: false, p: { ...first.p }, before: { ...first.v }, after: { ...first.v }, surface: 'mat' })
+    }
+  }
+  if (d >= T.shoulderWidth || Math.abs(a.p.z - b.p.z) > 4.5) return
+  const nx = d > 1e-9 ? dx / d : 1, ny = d > 1e-9 ? dy / d : 0
+  const ia = a.compress || moves[a.id]?.hold ? 0 : 1
+  const ib = b.compress || moves[b.id]?.hold ? 0 : 1
+  if (!ia && !ib) return
+  const u = (a.v.x * nx + a.v.y * ny) * ia, v = (b.v.x * nx + b.v.y * ny) * ib
+  const source = u >= -v ? a : b
+  const before = { ...source.v }
+  const push = (T.shoulderWidth - d) / (ia + ib)
+  const impulse = Math.max(0, u - v) * 1.05 / (ia + ib)
+  const displace = (p: Player, factor: number) => {
+    if (!factor) return
+    p.p.x += factor * nx * push
+    p.p.y += factor * ny * push
+    p.v.x += factor * nx * impulse
+    p.v.y += factor * ny * impulse
+    limitYard(p)
+    p.feet = feetAt(p)
+  }
+  displace(a, -ia)
+  displace(b, ib)
+  if (u - v > 1.1) out.push({ kind: 'collision', player: source.id, other: source === a ? b.id : a.id,
+    tick, sub: 1, part: 'torso', intentional: false, p: { ...source.p }, before, after: { ...source.v },
+    feet: copyFeet(source.feet), launch: copyFeet(source.launch) })
+}
+
+export function stepPlayers(players: Player[], moves: (Move | undefined)[], tick: number): Contact[] {
+  const out: Contact[] = []
+  for (const p of players) if (p.active) advance(p, moves[p.id] ?? rest, tick, out, players)
+  for (let i = 0; i < players.length; i++) if (players[i].active) {
+    for (let j = i + 1; j < players.length; j++) if (players[j].active) {
+      pairContact(players[i], players[j], moves, tick, out)
+    }
+  }
+  return out.sort((a, b) => (a.sub ?? 0) - (b.sub ?? 0))
+}
+
+/** Extrapolate a single player's soles without predicting future choices by
+ * teammates or blockers. Uses the same equations as live play. */
+export function predictPlayer(player: Player, seconds: number, move: Move = rest): Vec {
+  if (!Number.isFinite(seconds)) throw RangeError('Prediction requires a finite duration')
+  const clone = { ...player, p: { ...player.p }, v: { ...player.v } }
+  const count = Math.round(Math.max(0, seconds) * HZ)
+  for (let i = 0; i < count; i++) advance(clone, move, i)
+  return clone.p
+}

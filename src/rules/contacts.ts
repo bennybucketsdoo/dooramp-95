@@ -1,0 +1,339 @@
+import { COURT, PRESET } from '../preset.ts'
+import { other, teamOf } from '../shared.ts'
+import type { Feet } from '../shared.ts'
+import { award, callPenalty, endPlay, openingResult, resolvePenalty } from './book.ts'
+import { attemptLanding, blockLanding, defendShot, miss, releaseShot, through } from './shots.ts'
+import { black, footCopy, front, log, planted, stat, tramp } from './state.ts'
+import type { Fact, RefState } from './state.ts'
+
+function enter(r: RefState) {
+  if (r.phase === 'inbound') r.phase = 'play'
+}
+function gainTeamControl(r: RefState, id: number) {
+  if (r.possession === teamOf(id)) return
+  r.possession = teamOf(id)
+  r.hands.fill(false)
+  r.lines.fill(null)
+  r.lineAwait.fill(false)
+  r.mustBobble = r.passer = r.explosion = null
+  r.bobbleReleased = r.touchedDown = false
+}
+function live(r: RefState, id: number) {
+  enter(r)
+  gainTeamControl(r, id)
+  r.inbound = r.firstJump = false
+  r.holder = r.kicker = r.groundTick = r.entitled = null
+  if (r.status !== 'live') {
+    r.status = 'live'
+    log(r, {kind: 'status', text: 'LIVE', player: id, team: teamOf(id), rule: '1.1'})
+  }
+}
+function pop(r: RefState, c: Fact, id: number) {
+  r.lastTouch = id
+  r.holder = null
+  if (!r.mat || (c.part !== 'knee' && c.part !== 'head') || c.before.z >= 0 || c.after.z <= 0) {
+    const text = !r.mat ? 'NEED MAT' : c.before.z >= 0 ? 'UP AND UP' : 'UP AND DOWN'
+    return callPenalty(r, {kind: 'other', text, rule: '1.1', player: id})
+  }
+  r.shot = null
+  live(r, id)
+}
+function setLine(r: RefState, id: number, feet: Feet) {
+  r.lines[id] = front(feet)
+  r.lineTick[id] = r.tick
+  r.lineAwait[id] = false
+}
+function land(r: RefState, c: Fact, id: number) {
+  const feet = c.feet
+  if (!feet || c.grassOnly) return
+  const staggered = r.landed[id] != null
+  r.landed[id] = footCopy(feet)
+  if (r.block?.player === id) {
+    blockLanding(r, id, feet)
+    if (r.phase !== 'play') return
+  }
+  if (r.shooter === id && r.attempt && r.attempt.landed == null) {
+    attemptLanding(r, feet)
+    return
+  }
+  if (r.outsidePickup === id) {
+    const team = teamOf(id)
+    if (feet.every(f => f.surface === 'ground')) endPlay(r, team, 'INBOUND', '7')
+    else callPenalty(r, {kind: 'grounding', player: id, text: 'LAND OUTSIDE', rule: '7'})
+    return
+  }
+  if (r.lineAwait[id] && feet.some(planted)) setLine(r, id, feet)
+  else if (staggered && r.lineTick[id] >= 0 && r.tick - r.lineTick[id] <= PRESET.lineStaggerTicks &&
+      !c.deliberateStep && r.lines[id] != null) {
+    r.lines[id] = Math.max(r.lines[id]!, front(feet))
+  }
+  if (r.mustBobble === id && r.bobbleReleased) {
+    r.touchedDown = true
+    r.mustBobble = null
+  }
+  if (r.holder !== id || r.clamp === id) return
+  if (r.inbound && !feet.some(tramp)) return
+  enter(r)
+  const steppingOn = r.inbound && r.firstJump && r.launchTick[id] < 0
+  r.inbound = false
+  // Walking on is allowed. The next landing requires an actual loose ball.
+  const exception = steppingOn || c.contested || (c.stolen && c.jumpAttempt) ||
+    (!r.firstJump && (r.explosion === id || c.shooting || c.rising))
+  if (!exception || (feet.some(f => f.surface === 'ground') && !steppingOn && !c.contested))
+    return callPenalty(r, {kind: 'grounding', player: id,
+      text: r.firstJump ? 'FIRST JUMP • BOBBLE' : 'GROUNDING'})
+  r.explosion = null
+  r.groundDeadline = r.tick + PRESET.recoveryTicks
+}
+function launch(r: RefState, c: Fact, id: number) {
+  const feet = c.feet ?? c.launch
+  if (feet) r.launch[id] = footCopy(feet)
+  r.launchTick[id] = c.tick
+  r.landed[id] = null
+  if (r.holder === id) {
+    r.groundDeadline = null
+    if (feet?.some(tramp)) {
+      enter(r)
+      r.inbound = false
+    }
+  }
+}
+function boundary(r: RefState, c: Fact) {
+  r.out = c.kind === 'outside'
+  if (r.out) return
+  r.entitled = r.groundTick = r.outsidePickup = null
+  r.crossed = true
+  // A carrier may still balance on the ring or throw back out before landing.
+}
+function bounce(r: RefState, c: Fact) {
+  if (r.attempt?.released) miss(r)
+  switch (c.surface) {
+    case 'ring': return
+    case 'dome': case 'bar':
+      if (r.kicker != null) live(r, r.kicker)
+      return
+    case 'mat': case 'springs':
+      enter(r)
+      r.inbound = false
+      r.shot = r.kicker = r.groundTick = r.entitled = null
+      if (!r.mat && r.status !== 'live') log(r, {kind:'status', text:'POP UP', rule:'1.1'})
+      r.mat = true
+      // A loose outside kick or bounce pass is hand-eligible only until it
+      // hits the trampoline. This does not invalidate an ordinary inbound.
+      if (r.recovery) r.status = 'dead'
+      r.recovery = false
+      return
+    case 'bricks':
+      if (r.config.bricks) return
+      // fall through to normal ground on courts without a reboundable wall
+    case 'ground': {
+      if (r.inbound) {
+        if (r.outsidePass && r.crossed)
+          endPlay(r, other(r.possession), 'DROPPED INBOUND', '6.3', r.lastTouch ?? undefined)
+        else {
+          r.recovery = true
+          r.status = 'half'
+        }
+        return
+      }
+      // A legal shot survives a ground bounce. No new hand control is granted.
+      r.status = 'dead'
+      r.mat = false
+      r.out = true
+      r.kicker = null
+      r.groundTick ??= r.tick
+      r.entitled ??= other(r.lastTouch == null ? r.possession : teamOf(r.lastTouch))
+      return
+    }
+  }
+}
+function acquire(r: RefState, c: Fact, id: number) {
+  const feet = c.feet ?? r.landed[id]
+  const launchFeet = c.launch ?? r.launch[id]
+  const grounded = !!feet?.some(planted) && !c.grassOnly
+  const team = teamOf(id)
+  const opposition = team !== r.possession
+  const previous = r.lastRelease
+  const self = previous?.player === id && (previous.action === 'bobble' || previous.action === 'explosion')
+  const exploding = self && previous.action === 'explosion' && previous.descending &&
+    c.tick > previous.tick && c.tick - previous.tick <= PRESET.explosionTicks
+  const clamping = c.action === 'clamp' && c.part === 'legs'
+  const yardLaunch = !grounded && (c.fromOutside || launchFeet?.every(f => f.surface === 'ground'))
+  const pickup = r.entitled === team && r.out
+  if (pickup) {
+    if (grounded && feet?.some(tramp)) return callPenalty(r, {
+      kind:'grounding', player:id, rule:'7', text:'PICK UP OUTSIDE'})
+    if (grounded) return endPlay(r, team, 'INBOUND', '7')
+    r.outsidePickup = id
+  } else if (r.status === 'dead' && !yardLaunch && !r.attempt)
+    return callPenalty(r, {kind: opposition ? 'np' : 'hands', player: id})
+  if (r.status === 'half' && opposition && !pickup) {
+    const legalIntercept = r.inbound && !grounded && launchFeet?.every(tramp) &&
+      (r.crossed || Math.hypot(c.p.x, c.p.y) <= COURT.ring)
+    if (!legalIntercept) return callPenalty(r, {kind: 'np', player: id, text: 'PRE-POP HANDS'})
+  }
+  if (grounded && !r.inbound && !pickup && !clamping && !c.contested) {
+    const recovering = self && c.tick > previous.tick
+    if (feet?.some(f => f.surface === 'ground') ||
+        !(exploding || recovering || c.rising || c.shooting || (c.stolen && c.jumpAttempt)))
+      return callPenalty(r, {kind: 'grounding', player: id})
+    r.groundDeadline = r.tick + PRESET.recoveryTicks
+  }
+  const rebound = r.shot != null || c.action === 'rebound'
+  const toward = c.before.y > 0
+  if (rebound) stat(r, id, 'rebounds')
+  else if (opposition && !pickup) stat(r, id, 'steals')
+  gainTeamControl(r, id)
+  if (opposition && toward && r.status === 'live' && !clamping) {
+    r.mustBobble = id
+    r.bobbleReleased = r.touchedDown = false
+    log(r, {kind:'status', team, player:id, text:'BOBBLE OR PASS', rule:'9.3'})
+  }
+  if (yardLaunch && !r.inbound && !pickup) {
+    r.status = 'half'
+    r.mat = false
+    r.mustBobble = null
+  }
+  if (!self && !clamping && r.status === 'live') {
+    r.lines[id] = null
+    if (grounded && feet) setLine(r, id, feet)
+    else r.lineAwait[id] = true
+  }
+  if (rebound) r.passer = null
+  if (r.attempt && r.openingRebound) r.attempt.missTick = null
+  if (r.inbound && (grounded ? feet?.some(tramp) : Math.hypot(c.p.x, c.p.y) <= COURT.springs)) {
+    enter(r)
+    r.inbound = false
+    r.firstJump = true
+    if (grounded) r.groundDeadline = r.tick + PRESET.recoveryTicks
+  }
+  if (!clamping) r.hands[id] = true
+  r.explosion = exploding ? id : null
+  r.clamp = clamping ? id : null
+  r.holder = r.lastTouch = id
+  r.shot = r.lastRelease = r.kicker = r.groundTick = null
+  r.recovery = false
+}
+function release(r: RefState, c: Fact, id: number) {
+  const action = c.action ?? 'pass'
+  const grounded = c.feet?.some(planted) && !c.grassOnly
+  if (!r.inbound && grounded && action !== 'clamp' && !c.contested && !c.stolen)
+    return callPenalty(r, {kind:'grounding', player:id})
+  const hand = c.part == null || c.part === 'hands'
+  const launchFeet = c.launch ?? r.launch[id]
+  if (hand) r.hands[id] = true
+  if (action === 'bobble' || action === 'explosion') {
+    if (launchFeet?.every(f => f.surface === 'ground') && !r.inbound && ++r.outsideBobbles > 1)
+      return callPenalty(r, {kind:'other', player:id, rule:'7', text:'ONE OUTSIDE BOBBLE'})
+    if (r.mustBobble === id) r.bobbleReleased = true
+  }
+  if (action === 'pass' || action === 'inbound') {
+    r.passer = id
+    r.mustBobble = null
+    if (r.inbound) {
+      r.outsidePass = !!c.outsidePass
+      r.crossed = Math.hypot(c.p.x, c.p.y) <= COURT.ring
+    }
+  }
+  enter(r)
+  r.firstJump = false
+  r.holder = r.groundDeadline = r.explosion = r.clamp = null
+  r.lastTouch = id
+  r.lastRelease = {player:id, action, tick:c.tick, descending:c.descending ?? c.before.z < 0}
+}
+function contactOffCourt(r: RefState, c: Fact, id: number) {
+  const feet = c.feet ?? r.landed[id]
+  const takeoff = c.launch ?? r.launch[id]
+  const partHands = c.part === 'hands'
+  const airborne = !feet?.some(planted)
+  const pullback = !partHands && !!feet?.some(black)
+  const legalAir = airborne && !!takeoff?.every(tramp)
+  if (c.down && !(r.out && (pullback || legalAir))) {
+    callPenalty(r, {kind:'grounding', player:id})
+    return true
+  }
+  if (!r.out || r.inbound || c.action !== 'save') return false
+  if (r.entitled === teamOf(id) && c.part === 'foot') {
+    r.lastTouch = id
+    return true
+  }
+  if (!pullback && !legalAir) {
+    callPenalty(r, {kind:'grounding', player:id, rule:'7', text:'OUTSIDE SAVE'})
+    return true
+  }
+  r.shot = null
+  r.lastTouch = id
+  return true
+}
+function collision(r: RefState, c: Fact) {
+  if (c.fan && c.interference && c.affected != null) {
+    if (r.shot && r.shot.team === c.affected && r.shot.toward && r.shot.value < 3)
+      award(r, r.shot, 'FAN INTERFERENCE')
+    else endPlay(r, c.affected, 'FAN INTERFERENCE', '8.6')
+    return
+  }
+  if (c.player == null) return
+  const player = c.player, victim = c.other
+  if (c.technical || c.delay) {
+    if (c.official) callPenalty(r, {kind:'technical', player, rule:c.delay ? '6.3' : '8.3'})
+  } else if (c.action === 'screen') {
+    if (c.crowded || (c.moved && !c.forced)) callPenalty(r, {kind:'screen', player, victim})
+  } else if (c.intentional && victim != null && c.interference) {
+    const teammate = teamOf(player) === teamOf(victim)
+    callPenalty(r, {kind:teammate ? 'other' : 'foul', player, victim,
+      rule:'8.2', text:teammate ? 'ILLEGAL CONTACT' : 'CONTACT FOUL'})
+  }
+}
+
+/** Consume a fact exactly once, in tick / sub-tick order. The same path is
+ * used by AI, humans, deterministic input playback, and isolated fixtures. */
+export function officiate(r: RefState, c: Fact): void {
+  const id = c.player
+  if (r.penalty?.kind === 'foul' && id != null && teamOf(id) !== teamOf(r.penalty.player) &&
+    c.intentional && (c.kind === 'release' || c.kind === 'touch')) resolvePenalty(r, false)
+  if (r.phase === 'final' || r.phase === 'period' || r.phase === 'stoppage') return
+  r.tick = c.tick
+  if (c.kind === 'collision') return collision(r, c)
+  if (c.kind === 'goal') return through(r, c)
+  if (c.kind === 'bounce') return bounce(r, c)
+  if (c.kind === 'outside' || c.kind === 'return') return boundary(r, c)
+  if (id == null) return
+  if (c.kind === 'launch') return launch(r, c, id)
+  if (c.kind === 'land') return land(r, c, id)
+  if (r.attempt && r.shooter !== id) {
+    if (r.phase === 'opening') openingResult(r, true, 'INTERFERENCE')
+    else if (teamOf(id) !== r.possession)
+      callPenalty(r, {kind:'other', player:id, text:'FREE THROW INTERFERENCE', rule:'5'})
+    return
+  }
+  if (r.config.mode === 'league' && !r.clock && !r.attempt && r.phase === 'play') {
+    if (c.kind === 'catch') r.shot = null
+    return
+  }
+  if (contactOffCourt(r, c, id)) return
+  if (c.delay && c.intentional) return callPenalty(r, {kind:'np', player:id})
+  if (r.shot && r.shot.team !== teamOf(id) && (c.kind === 'catch' || c.action === 'block' ||
+    c.action === 'bdt' || c.action === 'deflect' || c.deliberateOwnGoal || c.controlled)) {
+    r.lastTouch = id
+    if (defendShot(r, c, id)) return
+  }
+  if (c.action === 'bdt' || (c.part === 'hands' && c.intentional === false && c.kind === 'touch')) {
+    r.lastTouch = id
+    if (r.shot?.team === teamOf(id)) r.shot = null
+    return
+  }
+  if (c.kind === 'catch' || c.controlled) return acquire(r, c, id)
+  if (c.action === 'pop') return pop(r, c, id)
+  if (c.shot || c.action === 'shot' || c.action === 'dropkick' || c.action === 'header' ||
+    c.action === 'kick' || c.action === 'rear' || c.action === 'spens' ||
+    (c.action === 'tip' && c.kind === 'release')) return releaseShot(r, c, id)
+  if (c.kind === 'release') return release(r, c, id)
+  r.lastTouch = id
+  if (c.part === 'hands' && c.intentional !== false) {
+    if (r.status === 'dead' || (r.status === 'half' && teamOf(id) !== r.possession)) {
+      const defensive = teamOf(id) !== r.possession && c.action !== 'block'
+      return callPenalty(r, {kind:defensive ? 'np' : 'hands', player:id})
+    }
+    r.hands[id] = true
+  }
+}

@@ -1,0 +1,278 @@
+import { COURT, HZ } from '../preset.ts'
+import { aimShot, bodyPoint, predictPlayer, solveArc, timeToLand } from '../physics/index.ts'
+import type { Move } from '../physics/index.ts'
+import { neutral, vec } from '../shared.ts'
+import type { Action, Body, Contact, Input, Player, V2, Vec } from '../shared.ts'
+import type { Fact } from '../rules/state.ts'
+import type { Game } from './model.ts'
+import { attempt, distance, flash, human, mate, pose, select, toWorld, toward } from './model.ts'
+
+export const assisted = (g:Game,p:Player) => g.ref.config.assisted && human(g,p)
+const open = (g:Game,p:Player) => g.ref.phase==='inbound' && g.ball.holder===p.id
+const goal={x:0,y:COURT.goalY}
+const center={x:0,y:0}
+export const fired = (input:Input,old:Input,key:Exclude<keyof Input,'x'|'y'>) => input[key] && !old[key]
+
+/** Switch only on an explicit press or a secured change of control. A redirect
+ * requested during a pass belongs to the intended receiver until ball contact. */
+export function route(g:Game, inputs:[Input,Input], cpu:(p:Player)=>Input) {
+  for(const t of [0,1] as const) {
+    const id=g.controlled[t], current=inputs[t]
+    if(id!=null && fired(current,g.inputs[t],'pass') && g.ball.holder!==id &&
+        !attempt(g) && !(g.pass && g.players[g.pass.to].team===t)){
+      const target=mate(g,g.players[id])
+      select(g,target)
+      g.agents[target.id].previous={...current}
+    }
+    g.inputs[t]={...current}
+  }
+  for(const p of g.players) if(p.active) {
+    const a=g.agents[p.id]
+    const who=human(g,p)
+    const input=who ? {...inputs[p.team]} : g.freeze.includes(p.id)? neutral() : {...cpu(p)}
+    if(g.pass && p.team<g.setup.humans && g.players[g.pass.to].team===p.team){
+      if(g.pass.to===p.id){
+        const physical=inputs[p.team]
+        input.redirect=physical.redirect || g.pass.redirect
+        input.mod=physical.mod
+        input.toss=physical.toss && !input.redirect
+        if(input.redirect) {
+          g.pass.redirect=true
+          g.pass.aim=toWorld(physical)
+          a.redirectUntil=Math.max(a.redirectUntil,g.pass.arrive+g.ref.config.buffer)
+        }
+      } else if(g.pass.from===p.id) input.redirect=false
+    }
+    a.current=input
+    const old=a.previous, buffer=g.ref.config.buffer, held=g.ball.holder===p.id
+    if(fired(input,old,'toss')) a.tossUntil=g.tick+buffer
+    if(fired(input,old,'pass') && held) a.passUntil=g.tick+buffer
+    if(fired(input,old,'redirect')) {
+      a.redirectUntil=g.tick+buffer
+      if(attempt(g) && held) a.redirectUntil=g.tick+HZ
+    }
+    if(held){
+      if(fired(input,old,'shoot') || (input.shoot && a.charge<0 && a.fire<0)) a.charge=g.tick
+      if(!input.shoot && old.shoot && a.charge>=0) a.fire=g.tick
+      if(attempt(g) && (input.shoot || input.pump || input.redirect || a.fire>=0)) g.attempting=true
+      if(open(g,p) && (input.pump || input.toss || input.redirect || input.shoot)) g.attempting=true
+    } else {
+      if(fired(input,old,'shoot')) a.blockUntil=g.tick+30
+      if(fired(input,old,'toss') && g.ref.possession!==p.team && g.tick-a.stealAt>44) {
+        a.stealAt=g.tick
+        pose(p,'steal',28)
+      }
+      if(input.shoot && p.pose!=='block' && g.ref.possession!==p.team) pose(p,'block',32)
+    }
+  }
+}
+
+/** Human and computer inputs use the same screen axes and locomotion limits. */
+export function motion(g:Game,p:Player):Move {
+  const a=g.agents[p.id], input=a.current, r=g.ref
+  const v=toWorld(input), held=g.ball.holder===p.id
+  if(g.freeze.includes(p.id)) return {x:0,y:0,hold:true}
+  if(attempt(g)){
+    if(p.id!==r.shooter) return {x:0,y:0,hold:true,face:toward(p.p,g.ball.p)}
+    return {x:0,y:p.grounded?-.6:0,hold:!g.attempting || !!r.attempt?.landed,pump:g.attempting && p.grounded,
+      face:{x:0,y:1},edge:true}
+  }
+  if(r.openingRebound && p.team!==r.possession) return {x:0,y:0,hold:true,face:toward(p.p,g.ball.p)}
+  if(held && r.inbound && g.attempting && p.grounded && p.id===r.restartPlayer) return {...toward(p.p,center),face:toward(p.p,goal)}
+  if(held && r.firstJump && p.grounded && Math.hypot(p.p.x,p.p.y)<=COURT.springs && g.attempting){
+    return {x:0,y:.65,face:toward(p.p,goal)}
+  }
+  let face:V2|undefined
+  const receiving=g.pass?.to===p.id
+  if(held){
+    face=input.pass?toward(p.p,mate(g,p).p):toward(p.p,goal)
+    if(input.mod && !input.redirect && (v.x||v.y)) face=v
+  } else if(input.mod && input.redirect) face=v.x||v.y?v:p.face
+  else if(receiving || g.ball.holder==null || input.shoot || input.toss || !(v.x||v.y)) face=toward(p.p,g.ball.p)
+  const move:Move={...v,pump:fired(input,a.previous,'pump'),face,edge:input.pump && input.mod}
+  if(receiving) {
+    // The pass was led to the receiver's ballistic position. Cutting again
+    // while the pass is in flight can pull their head away from it.
+    move.x=move.y=0;move.pump=false
+  }
+  return move
+}
+
+function release(g:Game,p:Player,action:Action,part:Body,v:Vec,lock:number,origin?:Vec):Fact {
+  const ball=g.ball,a=g.agents[p.id]
+  const point=origin??bodyPoint(p,part)
+  const fact:Fact={tick:g.tick,sub:1,kind:'release',player:p.id,action,part,intentional:true,
+    p:{...point},before:{...p.v},after:{...v},feet:p.feet,launch:p.launch,descending:p.v.z<0}
+  Object.assign(ball,{p:{...point},v,holder:null,ignore:p.id,ignoreUntil:g.tick+lock,crossing:false,locks:[]})
+  g.releaseAt=g.lastAction=g.tick
+  a.charge=a.fire=a.passUntil=a.tossUntil=-1
+  return fact
+}
+export function shotVelocity(g:Game,p:Player,from:Vec,style:Action):Vec {
+  const a=g.agents[p.id], forced=g.pass?.to===p.id && g.pass.redirect
+  const aim=forced ? g.pass!.aim : toWorld(a.current)
+  const inAir=!p.grounded, adjusted=assisted(g,p)
+  const timing=inAir ? -p.v.z/11 : 0
+  const aimFactor=style==='shot' ? 1 : .85
+  const accuracy=.7+.045*(10-p.skill)
+  return aimShot(from,{
+    speed:style==='shot'?26:style==='header'?24.5:28,
+    velocity:p.v, timing:timing*accuracy,
+    aim:{x:aim.x*aimFactor,y:aim.y*aimFactor},
+    assist:adjusted ? 4.5 : 1.15,
+  })
+}
+function handShot(g:Game,p:Player):Fact {
+  const from=bodyPoint(p,'hands')
+  const v=shotVelocity(g,p,from,'shot')
+  pose(p,'shoot',34)
+  return release(g,p,'shot','hands',v,26,from)
+}
+function passBall(g:Game,p:Player):Fact {
+  const target=mate(g,p), a=g.agents[p.id], input=a.current
+  const from=bodyPoint(p,'hands'), inbound=open(g,p)
+  // Choose a reachable passing arc: catch above the mat, never during compression.
+  const ideal=Math.max(.36,Math.min(.68,.27+distance(p.p,target.p)/23))
+  let t=ideal, best=Infinity
+  for(let f=ideal-.12;f<=ideal+.34;f+=.04){
+    const z=predictPlayer(target,f).z
+    const cost=Math.abs(ideal-f)+(z<.3?.46:0)-Math.min(z,1.5)*.09
+    if(cost<best){ t=f; best=cost }
+  }
+  const land=predictPlayer(target,t)
+  const dir=toward(land,from), aim=toWorld(input)
+  const live=g.ref.status==='live'
+  const redirect=live && input.redirect
+  const height=live?5.12:3.82
+  const location=vec(land.x+dir.x*.35+aim.x*.8,land.y+dir.y*.35+aim.y*.8,land.z+height)
+  const v=solveArc(from,location,t)
+  v.x+=p.v.x*.08;v.y+=p.v.y*.08
+  g.pass={from:p.id,to:target.id,tick:g.tick,arrive:g.tick+Math.round(HZ*t),redirect,aim}
+  a.redirectUntil=-1
+  pose(p,'pass',29)
+  return release(g,p,inbound?'inbound':'pass','hands',v,28,from)
+}
+function matDrop(g:Game,p:Player,move:Move):Fact {
+  const a=g.agents[p.id], from=bodyPoint(p,'hands')
+  // Intersect the fabric first. Aim the ricochet at a moving player's future
+  // knee; the actual surface restitution, traffic and input still decide it.
+  const down=-11.4, speed=Math.sqrt(down*down+2*COURT.gravity*(from.z-COURT.ball))
+  const strike=(down+speed)/COURT.gravity
+  const t=strike+Math.max(.35,2*speed*.76/COURT.gravity-.19)
+  const dest=predictPlayer(p,t,move)
+  const v=vec((dest.x+p.face.x*.48-from.x)/t,(dest.y+p.face.y*.48-from.y)/t,down)
+  a.matAt=g.tick; a.redirectUntil=-1
+  pose(p,'bobble',24)
+  return release(g,p,'mat','hands',v,Math.round((strike+.04)*HZ),from)
+}
+function tossBall(g:Game,p:Player,move:Move,explosion:boolean):Fact {
+  const a=g.agents[p.id]
+  const t=explosion?.148:Math.max(.38,Math.min(1.12,timeToLand(p)+.34))
+  const from=bodyPoint(p,'hands')
+  const point=predictPlayer(p,t,{...move,pump:false})
+  const target=vec(point.x+p.face.x*.84,point.y+p.face.y*.84,point.z+3.8)
+  const v=solveArc(from,target,t)
+  if(explosion) {v.z=Math.max(p.v.z+4.6,v.z);a.explosionAt=g.tick}
+  a.lastBobble=g.tick
+  pose(p,'bobble',26)
+  return release(g,p,explosion?'explosion':'bobble','hands',v,
+    explosion?10:Math.max(18,Math.round(HZ*(t-.135))),from)
+}
+function drop(g:Game,p:Player,clamp:boolean):Fact {
+  const a=g.agents[p.id]
+  const from=bodyPoint(p,'hands')
+  const v=vec(p.v.x,p.v.y,p.v.z-(clamp?10.5:11.2))
+  if(clamp){v.x-=p.face.x*2.4;v.y-=p.face.y*2.4}
+  a.drop=clamp?'clamp':'dropkick'
+  a.redirectUntil=g.tick+60
+  pose(p,clamp?'clamp':'kick',46)
+  return release(g,p,clamp?'clamp':'bobble','hands',v,9,from)
+}
+
+/** Buffered intent never awards a score. Each return is a real, exposed launch. */
+export function releaseIntent(g:Game,p:Player,move:Move):Fact|null {
+  const a=g.agents[p.id], r=g.ref, input=a.current
+  const t=g.tick, age=t-a.got, near=timeToLand(p)
+  const auto=assisted(g,p)
+  const ft=attempt(g), inbound=open(g,p), held=g.ball.holder===p.id
+  if(!held) return null
+  if(r.clamp===p.id) {
+    if(!input.redirect && !p.grounded) {
+      const from=bodyPoint(p,'legs'), v=shotVelocity(g,p,from,'spens')
+      pose(p,'spens',41)
+      return release(g,p,'spens','legs',v,26,from)
+    }
+    return null
+  }
+  if(!ft && a.passUntil>=t && (inbound || !p.grounded)) return passBall(g,p)
+  if(p.grounded) return null
+  const redirect=a.redirectUntil>=t || (input.redirect && !a.previous.redirect)
+  if(redirect && (!ft || p.v.z<7)){
+    if(ft && input.mod) {
+      // Free-throw three: setup with a legal foot flick, no prior hand shot.
+      a.redirectUntil=-1
+      a.drop='dropkick'
+      pose(p,'kick',38)
+      const from=bodyPoint(p,'foot')
+      return release(g,p,'kick','foot',shotVelocity(g,p,from,'kick'),24,from)
+    }
+    if(ft || (r.status==='live' && (!input.y || input.y>-.5 || input.mod))) return drop(g,p,input.mod)
+    if(p.v.z<4.2 || !auto || (age>2 && near<.17)) return matDrop(g,p,move)
+    a.redirectUntil=Math.max(a.redirectUntil,t+12)
+  }
+  if(a.fire>=0) {
+    const early=p.v.z>(ft?1.2:2.25)
+    if(!auto || !early || near<.12) return handShot(g,p)
+  }
+  if(ft) return null
+  if(age<2) return null
+  const press=a.tossUntil>=t
+  const rescue=near<.105 && auto && age>2
+  if(press && p.v.z<-.5 && near>.115 && near<.31 && r.status==='live' && !input.mod && !auto){
+    return tossBall(g,p,move,true)
+  }
+  if(press || (input.toss && auto && near<.21) || (rescue && a.charge<0 && a.fire<0)){
+    if(auto && near>.28 && !input.mod){a.tossUntil=t+10;return null}
+    return tossBall(g,p,move,false)
+  }
+  if(a.charge>=0 && rescue) return handShot(g,p)
+  return null
+}
+
+export function animate(g:Game,p:Player) {
+  const a=g.agents[p.id]
+  p.poseAge++
+  if(p.poseAge<p.poseTicks) return
+  if(g.ball.holder===p.id){
+    pose(p,g.ref.clamp===p.id?'clamp':a.charge>=0?'shoot':'hold')
+  } else if(p.grounded) {
+    pose(p,p.compress?(p.pump?'pump':'land'):Math.hypot(p.v.x,p.v.y)>.4?'run':'idle')
+  } else pose(p,p.v.z>0?'rise':'fall')
+}
+export function contactPose(g:Game,c:Contact) {
+  if(c.player==null) return
+  const p=g.players[c.player]
+  if(c.kind==='land' && c.before.z< -12 && p.poseTicks<=p.poseAge) pose(p,'land',14)
+  if(c.kind==='collision' && c.action==='pump') {
+    pose(p,'stumble',22)
+    if(human(g,p)) flash(g,'BOUNCE STOLEN',65)
+  }
+  if(c.kind==='collision' && c.other!=null && distance(c.before,c.after)>5) pose(g.players[c.other],'stumble',14)
+}
+export function nextHint(g:Game,p:Player):[string,string] {
+  const a=g.agents[p.id],r=g.ref
+  if(attempt(g)) return g.attempting?['L','RELEASE AT APEX']:['L','HOLD TO LEAP']
+  if(open(g,p)) return ['K','PASS   /   SPACE ENTER']
+  if(g.pass && g.pass.to===mate(g,p).id && r.status==='live') return ['I','HOLD FOR HEADER']
+  if(g.ball.holder===p.id) {
+    if(r.clamp===p.id) return ['I','RELEASE LEGS']
+    if(a.charge>=0) return ['L','RELEASE AT APEX']
+    if(r.mustBobble===p.id) return ['J','BOBBLE OR K PASS']
+    if(r.status!=='live') return ['I','SEND TO MAT']
+    return ['L','SHOOT   K PASS   I KICK']
+  }
+  if(g.ref.possession!==p.team) return ['L','BLOCK   J STEAL   K SWITCH']
+  if(r.status!=='live' && (r.mat || g.tick-a.matAt<150)) return ['I','HOLD TO POP']
+  if(a.want==='header') return ['I','HEADER QUEUED']
+  return ['J','CATCH   I REDIRECT']
+}

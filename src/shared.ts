@@ -25,7 +25,7 @@ export interface Player {
 }
 export interface Ball {
   p: Vec; v: Vec; holder: PlayerId | null; ignore: PlayerId | null; ignoreUntil: number
-  crossing: boolean; spin: number
+  crossing: boolean; spin: number; locks?: number[]
 }
 /** Screen-positive right and up, transformed to a world vector by controller code. */
 export interface Input {

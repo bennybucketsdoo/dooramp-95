@@ -1,0 +1,202 @@
+import { COURT, PRESET } from '../preset.ts'
+import { matHeight } from '../physics/index.ts'
+import type { Player, SceneOptions, Snapshot } from '../shared.ts'
+import { vec } from '../shared.ts'
+import { Pixels, c, colors, point, clamp, lerp, tint, tau } from './pixels.ts'
+import type { Color, Pt } from './pixels.ts'
+import { CX, CY, SX, SY, world, projectWorld } from './projection.ts'
+
+const dark=c('080e21'),shadow=c('030919'),white=c('fff8d8')
+const amber=c('ffcd39'),blue=c('60edff'),mint=c('80facc'),cream=c('fff9dd')
+const silver=colors('606781 8c99b0 c0cad6 e4e4dc fbf9e8 fffffd')
+const navy=colors('0c1529 0d1a33 182746 24375a 344e6a 617488')
+
+function dotted(g:Pixels,a:Pt,b:Pt,ink:Color,width=1) {
+  const count=Math.max(1,Math.floor(Math.hypot(b.x-a.x,b.y-a.y)/9))
+  for(let i=0;i<count;i++){
+    const p=lerp(a,b,i/count),q=lerp(a,b,(i+.54)/count)
+    g.line(p,q,ink,width)
+  }
+}
+
+function forwardLine(g:Pixels,y:number,color:Color,r=COURT.black) {
+  if(Math.abs(y)>=r)return
+  const x=Math.sqrt(r*r-y*y)
+  dotted(g,world(-x,y),world(x,y),color,2)
+}
+
+/** Take off on the mat behind the amber dashes, land on the grass beyond
+ * the mint arc. Only a few pixels are lit so the ball stays conspicuous. */
+function freeThrow(g:Pixels) {
+  const y=-COURT.black*PRESET.ftRearRatio
+  forwardLine(g,y,amber,COURT.springs)
+  const start=Math.atan2(COURT.sin,COURT.cos)
+  const r=COURT.ring+.33
+  for(let i=0;i<32;i++){
+    const a=start+Math.PI*i/32
+    g.arc(CX,CY,r*SX,r*SY,dark,3,a,a+.056)
+    g.arc(CX,CY,r*SX,r*SY,mint,1,a,a+.056)
+  }
+  for(const x of [-2.7,0,2.7]){
+    const tip=world(x,-8.19)
+    for(const side of [-1,1]){
+      const end=world(x+side*.32,-7.85)
+      g.line(tip,end,dark,5);g.line(tip,end,mint,3)
+    }
+  }
+}
+
+function shadowAt(g:Pixels,p:Pt,r:number,h:number,t:number) {
+  g.filterOval(p.x,p.y,r,h,v=>tint(v,shadow,t))
+}
+
+function marker(g:Pixels,p:Pt,col:Color,active:boolean) {
+  if(active) {
+    g.arc(p.x,p.y,21,8,dark,4)
+    g.arc(p.x,p.y,21,8,col,2)
+    g.arc(p.x,p.y,21,8,white,1,3.5,4.7)
+    const tip=point(p.x,p.y+10)
+    g.poly([point(p.x-7,p.y+19),point(p.x+7,p.y+19),tip],dark)
+    g.poly([point(p.x-5,p.y+18),point(p.x+5,p.y+18),point(p.x,p.y+12)],col)
+  }else{
+    for(const t of [-.61,Math.PI-.61]){
+      g.arc(p.x,p.y,22,9,dark,3,t,t+1.22)
+      g.arc(p.x,p.y,22,9,col,1,t,t+1.22)
+    }
+  }
+}
+
+export function drawSurfaceCues(g:Pixels,s:Snapshot,options:SceneOptions,players:Player[]) {
+  if(options.training&&(s.phase==='opening'||s.phase==='freeThrow'))freeThrow(g)
+  for(const p of players){
+    const control=s.controlled[p.team]===p.id,color=p.team===0?amber:blue
+    const line=s.lines[p.id]
+    if(options.training&&control&&line!=null)forwardLine(g,line,color)
+    const ground=world(p.p.x,p.p.y,Math.min(0,p.p.z)),z=Math.max(0,p.p.z)
+    const r=clamp(1-z*.08,.6,1)
+    shadowAt(g,point(ground.x+9+z*2,ground.y+4+z),22,7,.33*r)
+    shadowAt(g,ground,16*r,6*r,.76*r)
+    const age=s.tick-p.landTick
+    if(p.landTick>0&&age>=0&&age<23&&Math.hypot(p.p.x,p.p.y)<COURT.black-.41){
+      const rad=12+age*1.1
+      const col=tint(c('77859b'),c('283646'),age/23)
+      for(const t of [.1,2.4,3.3,5.4])g.arc(ground.x,ground.y,rad,rad*.56,col,1,t,t+.6)
+    }
+    if(options.showMarkers){
+      if(control)marker(g,ground,color,true)
+      else if(s.target===p.id&&s.phase!=='opening'&&s.phase!=='freeThrow')marker(g,ground,cream,false)
+    }
+  }
+  const b=s.ball
+  const ground=world(b.p.x,b.p.y,matHeight(s.players,b.p.x,b.p.y))
+  const r=clamp(1-b.p.z*.047,.57,1)
+  shadowAt(g,ground,8*r,4*r,.86*r)
+}
+
+// Centers of the twelve black panels on a size-3 leather ball. The same
+// angular displacement as the physics is used for normal play and replay.
+const panels=[vec(0,0,1),vec(0,0,-1)]
+for(const s of [-1,1])for(let i=0;i<5;i++){
+  const a=tau*i/5
+  panels.push(vec(s*Math.cos(a)*2/Math.sqrt(5),s*Math.sin(a)*2/Math.sqrt(5),s/Math.sqrt(5)))
+}
+const balls=new Map<number,Pixels>()
+function leather(spin:number) {
+  const index=(Math.round(spin*36/tau)%36+36)%36
+  const cached=balls.get(index)
+  if(cached)return cached
+  const size=Math.round(COURT.ball*SX),m=size+1
+  const g=new Pixels(2*m+1,2*m+1)
+  const angle=tau*index/36,cos=Math.cos(angle),sin=Math.sin(angle)
+  g.oval(m,m,m,m,dark)
+  for(let y=-size;y<=size;y++)for(let x=-size;x<=size;x++){
+    const a=x/size,b=y/size,r=a*a+b*b
+    if(r>1)continue
+    const z=Math.sqrt(1-r)
+    const nx=a*cos+z*sin,ny=b,nz=z*cos-a*sin
+    let nearest=-1,second=-1
+    for(const v of panels){
+      const d=nx*v.x+ny*v.y+nz*v.z
+      if(d>nearest){second=nearest;nearest=d}
+      else if(d>second)second=d
+    }
+    const seam=nearest-second
+    const tone=clamp(Math.floor(2.3+2.8*(.72*z-.49*a-.56*b)),0,5)
+    const color=seam>.311?navy[tone]:silver[seam<.035?Math.max(0,tone-1):tone]
+    g.put(x+m,y+m,color)
+  }
+  g.span(m-4,m-3,m-5,c('ffffff'));g.put(m-5,m-4,white)
+  balls.set(index,g)
+  return g
+}
+
+export function drawBall(g:Pixels,s:Snapshot) {
+  const {ball}=s
+  const b=projectWorld(ball.p)
+  const sheet=leather(ball.spin),r=(sheet.w-1)/2
+  const speed=Math.hypot(ball.v.x,ball.v.y,ball.v.z)
+  if(speed>15&&ball.holder==null){
+    const next=world(ball.p.x+ball.v.x/40,ball.p.y+ball.v.y/40,ball.p.z+ball.v.z/40)
+    for(const sign of [-1,1]){
+      const p=point(b.x+sign*(next.y-b.y)*.42,b.y-sign*(next.x-b.x)*.42)
+      const q=point(p.x+b.x-next.x,p.y+b.y-next.y)
+      g.line(lerp(p,q,.63),lerp(p,q,sign===1?1.5:1.05),sign===1?cream:c('e7c887'))
+    }
+  }
+  const x0=Math.round(b.x)-r,y0=Math.round(b.y)-r
+  for(let y=0;y<sheet.h;y++)for(let x=0;x<sheet.w;x++){
+    const col=sheet.a[y*sheet.w+x]
+    if(col)g.put(x0+x,y0+y,col)
+  }
+  if(b.y<55||b.y>450||b.x<10||b.x>630){
+    const x=clamp(b.x,13,627),y=clamp(b.y,54,446)
+    const theta=Math.atan2(b.y-y,b.x-x),sin=Math.sin(theta),cos=Math.cos(theta)
+    const corner=(u:number,v:number)=>point(x+u*cos-v*sin,y+u*sin+v*cos)
+    g.poly([corner(4,0),corner(-6,-8),corner(-6,8)],dark)
+    g.poly([corner(2,0),corner(-5,-6),corner(-5,6)],amber)
+  }
+}
+
+/** A very small four-corner locator for aerial duels and obscured rebounds. */
+export function locate(g:Pixels,s:Snapshot,players:Player[]) {
+  const b=projectWorld(s.ball.p)
+  const crowded=players.some(p=>{
+    const a=projectWorld(p.p)
+    return Math.abs(a.x-b.x)<23&&a.y-b.y>=-5&&a.y-b.y<=102&&p.id!==s.ball.holder
+  })
+  if(crowded){
+    for(const u of [-1,1])for(const v of [-1,1]){
+      const a=point(b.x+u*10,b.y+v*10)
+      g.line(a,point(a.x-3*u,a.y),white);g.line(a,point(a.x,a.y-v*3),white)
+    }
+  }
+}
+
+function burst(g:Pixels,p:Pt,age:number,count:number,radius:number,color:Color) {
+  if(age<0||age>1)return
+  const near=8+radius*age*.8,far=near+1+(1-age)*radius*.55
+  for(let i=0;i<count;i++){
+    const a=i*tau/count+.31
+    const x=Math.cos(a),y=Math.sin(a)
+    const u=point(p.x+x*near,p.y+y*near),v=point(p.x+x*far,p.y+y*far)
+    g.line(u,v,i%2?color:cream,age<.5?2:1)
+  }
+}
+
+export function drawImpacts(g:Pixels,s:Snapshot) {
+  for(const hit of s.contacts){
+    const age=s.tick-hit.tick
+    if(age<0||age>36)continue
+    const p=projectWorld(hit.p)
+    if(hit.kind==='bounce'&&(hit.surface==='bar'||hit.surface==='dome')){
+      burst(g,p,age/29,11,22,amber)
+      if(age<9){g.arc(p.x,p.y,9+age,9+age,white,2)}
+    }else if(hit.kind==='goal')burst(g,p,age/36,12,39,mint)
+    else if(hit.action==='header'||hit.action==='pop'||hit.action==='block'||hit.action==='kick'){
+      burst(g,p,age/16,6,10,hit.action==='block'?blue:amber)
+    }else if(hit.kind==='bounce'&&hit.surface==='mat'&&age<14){
+      const a=age/14
+      for(const t of [-.55,Math.PI-.55])g.arc(p.x,p.y+3,10+17*a,5+9*a,c('76879a'),1,t,t+1.1)
+    }
+  }
+}

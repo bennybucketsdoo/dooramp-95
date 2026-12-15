@@ -1,0 +1,172 @@
+import { COURT, HZ, PRESET } from '../preset.ts'
+import { teamOf } from '../shared.ts'
+import type {
+  Action, Body, Contact, Eligibility, Feet, Foot, LineScore, MatchConfig, Pair,
+  Phase, PlayerId, RuleEvent, TeamId, V2, Vec,
+} from '../shared.ts'
+
+/** Additional evidence comes from the simulation or a recorded official decision.
+ * No call uses pixels or a renderer. Omitted physical evidence is not fabricated. */
+export interface Evidence {
+  shooting?: boolean; rising?: boolean; descending?: boolean; jumpAttempt?: boolean
+  down?: boolean; contested?: boolean; stolen?: boolean; deliberateStep?: boolean
+  outsidePass?: boolean; pushed?: boolean; clearing?: boolean; parallel?: boolean
+  attackerOff?: boolean; deliberateOwnGoal?: boolean; zone?: boolean
+  interference?: boolean; delay?: boolean; official?: boolean; moved?: boolean; forced?: boolean
+  crowded?: boolean; technical?: boolean; fan?: boolean; affected?: TeamId
+  shot?: boolean; controlled?: boolean; towardAttacker?: boolean; fromOutside?: boolean
+  grassOnly?: boolean; halfCrossing?: boolean; backward?: boolean
+}
+export type Fact = Contact & Evidence
+export type Value = 1 | 2 | 3
+export interface Shot {
+  player: PlayerId; team: TeamId; value: Value; tick: number; clock: number
+  action: Action; part: Body; instant: boolean; toward: boolean; forwarded: boolean
+  fromTramp: boolean; line: number | null; launch: Feet | null; launchTick: number
+  origin: Vec; velocity: Vec; assist: PlayerId | null; redirected: boolean
+  free: boolean; opening: boolean
+}
+export interface Penalty {
+  kind: 'foul' | 'technical' | 'np' | 'grounding' | 'hands' | 'screen' | 'other'
+  player: PlayerId; victim?: PlayerId; text?: string; rule?: string
+}
+export interface Review {
+  tick: number; callTick: number; result: 'pending' | 'upheld' | 'overturned'
+  shot: Shot | null; text: string; rule: string; clock: number
+}
+export interface RefState {
+  tick: number; config: MatchConfig; phase: Phase; status: Eligibility; clock: number
+  period: number; score: Pair<number>; possession: TeamId; holder: PlayerId | null
+  lines: (number | null)[]; mat: boolean; hands: boolean[]; lastTouch: PlayerId | null
+  shot: Shot | null; mustBobble: PlayerId | null; events: RuleEvent[]; stats: LineScore[]
+  restartPlayer: PlayerId | null; shooter: PlayerId | null
+  freeThrow: {team: TeamId; player: PlayerId | null} | null
+  winner: TeamId | null; openingRebound: boolean; active: PlayerId[]
+  timeouts: Pair<number>; wrong: Pair<number>; review: Review | null
+  penalty: Penalty | null; timeout: TeamId | 'referee' | 'injury' | null
+
+  // Administration outlives individual plays.
+  openingTeam: TeamId; personal: number[]; teamInfractions: Pair<number>
+  penaltyPhase: Phase; stoppedAt: number; startTick: number; clockTick: number
+
+  // Individual facts retained only until a new play or change of control.
+  launch: (Feet | null)[]; landed: (Feet | null)[]; launchTick: number[]
+  lineAwait: boolean[]; lineTick: number[]; firstJump: boolean
+  lastRelease: {player: PlayerId; action: Action; tick: number; descending: boolean} | null
+  passer: PlayerId | null; explosion: PlayerId | null; clamp: PlayerId | null
+  groundDeadline: number | null; bobbleReleased: boolean; touchedDown: boolean
+  kicker: PlayerId | null; out: boolean; entitled: TeamId | null; outsideBobbles: number
+  outsidePickup: PlayerId | null; inbound: boolean; crossed: boolean; outsidePass: boolean
+  recovery: boolean; groundTick: number | null
+  attempt: {
+    released: boolean; landed: boolean | null; through: boolean
+    reboundShot: boolean; missTick: number | null
+  } | null
+  block: { player: PlayerId; shot: Shot; through: boolean } | null
+}
+
+export const slots = <T>(value: T): T[] => Array<T>(6).fill(value)
+export function emptyLine(): LineScore {
+  return { made: [0, 0, 0], attempts: [0, 0, 0], assists: 0, rebounds: 0,
+    blocks: 0, steals: 0, turnovers: 0, fouls: 0, specials: 0, points: 0 }
+}
+export type Counted = Exclude<keyof LineScore, 'points' | 'attempts' | 'made'> | 'attempt'
+
+/** Scoring and stats are projections of the same ordered event stream. Review
+ * corrections are additive, preserving what the player actually saw on court. */
+function applyEvent(book: Pick<RefState, 'score' | 'stats'>, event: RuleEvent) {
+  const { player, value, stat } = event
+  if (player == null) return
+  const row = book.stats[player]
+  if (event.kind === 'score' || (event.kind === 'review' && stat === 'void')) {
+    const n = value ?? 0
+    if (Math.abs(n) < 1 || Math.abs(n) > 3) return
+    book.score[teamOf(player)] += n
+    row.points += n
+    row.made[Math.abs(n) - 1] += Math.sign(n)
+  } else if (event.kind === 'stat' && stat) {
+    if (stat === 'attempt' && value) row.attempts[Math.abs(value) - 1] += Math.sign(value)
+    else if (stat === 'assists' || stat === 'rebounds' || stat === 'blocks' ||
+      stat === 'steals' || stat === 'turnovers' || stat === 'fouls' || stat === 'specials')
+      row[stat] += value ?? 1
+  }
+}
+export function reconcile(events: readonly RuleEvent[]) {
+  const book = { score: [0, 0] as Pair<number>, stats: Array.from({ length: 6 }, emptyLine) }
+  for (const event of events) applyEvent(book, event)
+  return book
+}
+export function log(r: RefState, event: Omit<RuleEvent, 'tick'>) {
+  const entry = { tick: r.tick, ...event }
+  r.events.push(entry)
+  applyEvent(r, entry)
+}
+export function stat(r: RefState, player: number, name: Counted, value = 1) {
+  if (r.phase === 'opening') return
+  log(r, { kind: 'stat', stat: name, text: name.toUpperCase(), player, team: teamOf(player), value })
+}
+
+export const tramp = (f: Foot) => f.surface === 'mat' || f.surface === 'springs'
+export const black = (f: Foot) => f.surface === 'mat'
+export const planted = (f: Foot) => f.surface !== 'air'
+export function front(feet: Feet) {
+  return Math.max(...feet.filter(planted).map(f => f.y))
+}
+export function footCopy(feet: Feet): Feet { return [{...feet[0]}, {...feet[1]}] }
+
+/** §9.1 Horizontal projection, including the full front bar. Ignore height. */
+export function towardDome(p: V2, v: V2): boolean {
+  if (v.y <= 0) return false
+  const t = (COURT.goalY - p.y) / v.y
+  if (t >= 0 && Math.abs(p.x + v.x * t) <= COURT.halfWidth) return true
+  const dy = COURT.domeY - p.y
+  const u = Math.max(0, (dy * v.y - p.x * v.x) / (v.x * v.x + v.y * v.y))
+  return (p.x + v.x * u) ** 2 + (dy - v.y * u) ** 2 <= COURT.domeRadius ** 2
+}
+
+/** Magnitude of the change due to turning, in ft/s. A faster ball along its
+ * original path is still a glancing contact under our §4.6 interpretation. */
+export function meaningful(before: Vec, after: Vec): boolean {
+  const a = Math.hypot(before.x, before.y, before.z)
+  const b = Math.hypot(after.x, after.y, after.z)
+  if (!a || !b) return false
+  return b * Math.hypot(after.x / b - before.x / a, after.y / b - before.y / a,
+    after.z / b - before.z / a) >= PRESET.redirectDelta
+}
+export function activePlayer(r: RefState, team: TeamId): PlayerId {
+  return r.active.find(id => teamOf(id) === team) ?? (team === 0 ? 0 : 2)
+}
+export function ballPrompt(r: RefState) {
+  if (r.phase === 'opening') return r.openingRebound ? 'REBOUND' : 'FOR BALL'
+  if (r.phase === 'freeThrow') return 'FREE THROW'
+  if (r.mustBobble != null) return 'BOBBLE OR PASS'
+  if (r.status === 'live') return 'LIVE'
+  return r.mat ? 'POP UP' : 'NEED MAT'
+}
+
+export function createRef(config: MatchConfig, openingShooter = 0): RefState {
+  const team = teamOf(openingShooter)
+  const active = [0, 1, 2, 3]
+  for (const id of [config.ben, openingShooter]) {
+    if (id != null && !active.includes(id)) active[teamOf(id) * 2 + 1] = id
+  }
+  return {
+    tick: 0, config: {...config}, phase: 'opening', status: 'half',
+    clock: config.mode === 'classic' ? 0 : Math.round(config.quarter * HZ), period: 1,
+    score: [0, 0], possession: team, holder: openingShooter, lines: slots(null), mat: false,
+    hands: slots(false), lastTouch: openingShooter, shot: null, mustBobble: null,
+    events: [{tick: 0, kind: 'opening', text: 'SHOOT FOR BALL', rule: '10.1', team, player: openingShooter}],
+    stats: Array.from({length: 6}, emptyLine), restartPlayer: null, shooter: openingShooter,
+    freeThrow: null, winner: null, openingRebound: false, active, timeouts: [1, 1],
+    wrong: [0, 0], review: null, penalty: null, timeout: null, openingTeam: team,
+    personal: slots(0), teamInfractions: [0, 0], penaltyPhase: 'play', stoppedAt: 0,
+    startTick: 0, clockTick: 0,
+    launch: slots(null), landed: slots(null), launchTick: slots(-1), lineAwait: slots(false),
+    lineTick: slots(-1), firstJump: false, lastRelease: null, passer: null, explosion: null,
+    clamp: null, groundDeadline: null, bobbleReleased: false, touchedDown: false,
+    kicker: null, out: false, entitled: null, outsideBobbles: 0, outsidePickup: null,
+    inbound: false, crossed: false, outsidePass: false, recovery: false, groundTick: null,
+    attempt: { released: false, landed: null, through: false, reboundShot: false, missTick: null },
+    block: null,
+  }
+}

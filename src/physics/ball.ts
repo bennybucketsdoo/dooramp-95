@@ -1,0 +1,295 @@
+import { COURT as C, DT } from '../preset.ts'
+import { vec } from '../shared.ts'
+import type { Ball, Body, Contact, Feet, Player, SurfaceTag, Vec } from '../shared.ts'
+import type { BallOptions, Hit, Reach, Response } from './api.ts'
+import { bodyPoint, domeBars, goalBars, inOpening, reachRadii, surfaceAt } from './geometry.ts'
+import { PHYSICS as T } from './settings.ts'
+import { sweepSegment } from './sweep.ts'
+import { timeToLand } from './motion.ts'
+
+const origin = vec()
+const up = vec(0, 0, 1)
+const allBars = [...goalBars, ...domeBars]
+const add = (a: Vec, b: Vec) => vec(a.x + b.x, a.y + b.y, a.z + b.z)
+const sub = (a: Vec, b: Vec) => vec(a.x - b.x, a.y - b.y, a.z - b.z)
+const mul = (a: Vec, n: number) => vec(a.x*n, a.y*n, a.z*n)
+const dot = (a: Vec, b: Vec) => a.x*b.x + a.y*b.y + a.z*b.z
+const copyFeet = (feet: Feet): Feet => [{ ...feet[0] }, { ...feet[1] }]
+
+interface Region {
+  player: Player
+  request: Reach
+  start: Vec
+  end: Vec
+  radius: number
+  passive: boolean
+  skip: boolean
+}
+interface Impact {
+  fraction: number
+  normal: Vec
+  tag?: SurfaceTag
+  region?: Region
+  surfaceV?: number
+}
+
+/** Depression of the black fabric relative to the ring. Nearby stationary
+ * feet don't displace the surface until compression begins. */
+export function matHeight(players: Player[], x: number, y: number, subTick = 1): number {
+  const d2 = x*x + y*y
+  if (d2 > C.black*C.black) return 0
+  let z = 0
+  for (const p of players) {
+    if (!p.active || !p.compress) continue
+    const r2 = (p.p.x - x)**2 + (p.p.y - y)**2
+    if (r2 >= 9) continue
+    const height = Math.min(0, p.p.z - p.v.z * DT * (1 - subTick))
+    z += height * (1 - r2/9)**2
+  }
+  const edge = Math.min(1, (C.black*C.black - d2) / C.black)
+  return Math.max(-.68, z * edge)
+}
+
+function bodyRegions(players: Player[], options: BallOptions): Region[] {
+  const list: Region[] = []
+  function region(player: Player, request: Reach, passive: boolean) {
+    const { part, offset, radius = reachRadii[part] } = request
+    const anchor = (p: Player) => offset ? add(p.p, offset) : bodyPoint(p, part)
+    const end = anchor(player)
+    const prev = options.previous?.find(p => p.active && p.id === player.id)
+    const delta = player.compress ? vec(0, 0, player.v.z * DT) : mul(player.v, DT)
+    const start = prev ? anchor(prev) : sub(end, delta)
+    list.push({ player, request, start, end, radius: radius + C.ball, passive, skip: false })
+  }
+  for (const reach of options.reaches ?? []) {
+    const p = players.find(p => p.active && p.id === reach.player)
+    if (p) region(p, reach, false)
+  }
+  if (options.passive) for (const p of players) if (p.active) {
+    // The passive silhouette is tighter than an intentional reach.
+    region(p, { player: p.id, part: 'head', offset: vec(0, 0, 5.12), radius: .35 }, true)
+    region(p, { player: p.id, part: 'torso', offset: vec(0, 0, 3.89), radius: .62 }, true)
+    region(p, { player: p.id, part: 'torso', offset: vec(0, 0, 2.68), radius: .55 }, true)
+    region(p, { player: p.id, part: 'legs', offset: vec(0, 0, 1.42), radius: .38 }, true)
+    region(p, { player: p.id, part: 'foot', offset: vec(0, 0, .42), radius: .35 }, true)
+  }
+  return list
+}
+
+function wallPoint(y: number, z: number) { return vec(T.wallX, y, z) }
+const wallCorners = [wallPoint(T.wallStartY, 0), wallPoint(T.wallEndY, 0),
+  wallPoint(T.wallEndY, T.wallHeight), wallPoint(T.wallStartY, T.wallHeight)]
+
+/** Exact airborne trajectory over a substep with endpoints a,b. */
+function point(a: Vec, b: Vec, t: number, lift: number): Vec {
+  return vec(a.x + t*(b.x - a.x), a.y + t*(b.y - a.y), a.z + t*(b.z - a.z + lift*(1 - t)))
+}
+
+function earliest(ball: Ball, players: Player[], tick: number, regions: Region[], bricks: boolean,
+  start: number, end: Vec, lift: number, resting: boolean): Impact | null {
+  const p = ball.p
+  let hit: Impact | null = null
+  const take = (next: Impact) => {
+    if (next.fraction >= 0 && next.fraction <= 1 && (!hit || next.fraction < hit.fraction)) hit = next
+  }
+  if (!resting && Math.min(p.z, end.z) <= C.ball + 1e-8) {
+    const old = matHeight(players, p.x, p.y, start), next = matHeight(players, end.x, end.y)
+    const floorV = (next - old) / (DT * (1 - start))
+    // Relative height is a parabola over the locally moving surface.
+    const gap = Math.max(0, p.z - C.ball - old)
+    const relative = ball.v.z - floorV
+    const t = (relative + Math.sqrt(relative*relative + 2*C.gravity*gap)) / C.gravity
+    const fraction = t / (DT * (1 - start))
+    if (fraction <= 1 + 1e-9) {
+      const at = point(p, end, fraction, lift)
+      take({ fraction: Math.min(fraction, 1), normal: up, tag: surfaceAt(at.x, at.y), surfaceV: floorV })
+    }
+  }
+  if (Math.max(p.y, end.y) >= C.goalY - C.bar - C.ball) {
+    for (const bar of allBars) {
+      const strike = sweepSegment(p, end, bar.a, bar.b, bar.r + C.ball, lift)
+      if (strike) take({ ...strike, tag: bar.tag })
+    }
+  }
+  if (bricks && Math.min(p.x, end.x) <= T.wallX + C.ball && Math.max(p.x, end.x) >= T.wallX - C.ball) {
+    const side = Math.sign(p.x - T.wallX)
+    const t = (T.wallX + side * C.ball - p.x) / (end.x - p.x)
+    if (t >= 0 && t <= 1 && side * (end.x - p.x) < 0) {
+      const at = point(p, end, t, lift)
+      if (at.z <= T.wallHeight && at.y >= T.wallStartY && at.y <= T.wallEndY) {
+        take({ fraction: t, normal: vec(side, 0, 0), tag: 'bricks' })
+      }
+    }
+    for (let j = 0; j < 4; j++) {
+      const strike = sweepSegment(p, end, wallCorners[j], wallCorners[(j + 1) % 4], C.ball, lift)
+      if (strike) take({ ...strike, tag: 'bricks' })
+    }
+  }
+  for (const region of regions) {
+    const id = region.player.id
+    if (region.skip || (ball.ignore === id && tick < ball.ignoreUntil) ||
+      tick < (ball.locks?.[id] ?? 0)) continue
+    const center = point(region.start, region.end, start, 0)
+    const strike = sweepSegment(sub(p, center), sub(end, region.end), origin, origin,
+      region.radius, lift, !region.passive)
+    if (strike) take({ ...strike, region })
+  }
+  return hit
+}
+
+/** Report cylinder and goal crossings only along the part of the path actually
+ * traversed, before the earliest collision. Don't count the leading hemisphere. */
+function crossings(ball: Ball, end: Vec, endV: Vec, tick: number, start: number, stop: number,
+  lift: number, out: Contact[]) {
+  const p = ball.p, dx = end.x - p.x, dy = end.y - p.y
+  const report = (kind: 'outside' | 'return' | 'goal', fraction: number) => {
+    const before = point(ball.v, endV, fraction, 0)
+    out.push({ kind, tick, sub: start + fraction * (stop - start),
+      surface: kind === 'goal' ? 'goal' : 'plane', p: point(p, end, fraction, lift),
+      before, after: { ...before } })
+  }
+  const a = dx*dx + dy*dy, b = p.x*dx + p.y*dy, c = p.x*p.x + p.y*p.y - C.ring*C.ring
+  const d = b*b - a*c
+  if (d > 0 && a > 1e-16) {
+    const inward = (-b - Math.sqrt(d)) / a, outward = (-b + Math.sqrt(d)) / a
+    if (inward > 0 && inward <= 1) report('return', inward)
+    if (outward >= 0 && outward < 1) report('outside', outward)
+  }
+  if (ball.holder !== null) {
+    ball.crossing = false
+    return
+  }
+  if (p.y < C.goalY && end.y >= C.goalY) {
+    ball.crossing = inOpening(point(p, end, (C.goalY - p.y) / dy, lift))
+  } else if (end.y < C.goalY) ball.crossing = false
+  const finish = C.goalY + C.ball
+  if (ball.crossing && p.y < finish && end.y >= finish) {
+    report('goal', (finish - p.y) / dy)
+    ball.crossing = false
+  }
+}
+
+function reflect(incoming: Vec, normal: Vec, restitution: number, surface = origin): Vec {
+  const relative = sub(incoming, surface)
+  const approach = Math.min(0, dot(relative, normal))
+  const bounce = sub(mul(relative, .96), mul(normal, (.96 + restitution) * approach))
+  return add(bounce, surface)
+}
+
+function bounce(ball: Ball, impact: Impact, players: Player[], time: number) {
+  const tag = impact.tag
+  if (tag === 'bar' || tag === 'dome' || tag === 'bricks') {
+    ball.v = reflect(ball.v, impact.normal, tag === 'bricks' ? T.wallRestitution : T.barRestitution)
+    ball.p = add(ball.p, mul(impact.normal, 1e-6))
+    return
+  }
+  const surface = Math.max(-3, Math.min(3, (impact.surfaceV ?? 0) * .33))
+  const gain = tag === 'mat' ? T.matRestitution : tag === 'springs' ? T.springRestitution :
+    tag === 'ring' ? T.ringRestitution : T.groundRestitution
+  const after = surface - (ball.v.z - surface) * gain
+  const drag = tag === 'ground' ? .78 : .94
+  ball.v = vec(ball.v.x * drag, ball.v.y * drag, after < .55 ? 0 : after)
+  ball.p.z = C.ball + matHeight(players, ball.p.x, ball.p.y, time)
+}
+
+function footEvidence(player: Player, previous: Player | undefined, time: number) {
+  if (!previous || time >= 1) return { feet: copyFeet(player.feet), launch: copyFeet(player.launch) }
+  // Takeoff occurs at the end of its tick. Landing occurs at the exact
+  // intersection with z=0, which may be before or after the ball contact.
+  const previousStance = previous.grounded && !player.grounded
+  const landing = !previous.grounded && player.grounded ? timeToLand(previous) / DT : 1
+  if (time >= landing) return { feet: copyFeet(player.feet), launch: copyFeet(player.launch) }
+  const planted = previous.grounded
+  const feet = copyFeet(previousStance ? previous.feet : player.feet)
+  for (const i of [0, 1]) {
+    const end = previousStance ? player.launch[i] : player.feet[i]
+    const location = point(previous.feet[i], end, time / landing, 0)
+    const surface = planted ? surfaceAt(location.x, location.y) : 'air'
+    feet[i] = { ...location, surface }
+  }
+  return { feet, launch: copyFeet(previousStance ? previous.launch : player.launch) }
+}
+
+function resolveBody(ball: Ball, region: Region, impact: Impact, options: BallOptions,
+  tick: number, time: number, out: Contact[]) {
+  const { player, request, passive } = region
+  const hit: Hit = { player, passive, part: request.part, action: request.action,
+    before: { ...ball.v }, p: { ...ball.p }, normal: impact.normal, sub: time }
+  const answer: Response | null = options.respond ? options.respond(hit) :
+    { action: request.action ?? 'deflect' }
+  region.skip = true
+  if (!answer) return
+  if (answer.grab) {
+    ball.holder = player.id
+    ball.crossing = false
+    ball.v = { ...player.v }
+    ball.p = bodyPoint(player, answer.action === 'clamp' ? 'legs' : 'hands')
+  } else if (answer.v) ball.v = { ...answer.v }
+  else {
+    ball.v = reflect(ball.v, impact.normal, T.bodyRestitution, player.v)
+    ball.p = add(ball.p, mul(impact.normal, 1e-6))
+  }
+  const locks = ball.locks ??= []
+  if (ball.ignore != null && ball.ignoreUntil > tick) locks[ball.ignore] = ball.ignoreUntil
+  ball.ignore = player.id
+  ball.ignoreUntil = tick + (answer.lock ?? 6)
+  locks[player.id] = ball.ignoreUntil
+  out.push({ kind: answer.grab ? 'catch' : 'touch', tick, sub: time, player: player.id, part: request.part,
+    intentional: answer.intentional ?? !passive, p: hit.p, before: hit.before, after: { ...ball.v },
+    action: answer.action, ...footEvidence(player, options.previous?.find(p => p.id === player.id), time) })
+}
+
+/** Advance the authoritative ball exactly one fixed tick. Events are returned in
+ * time order, including simultaneous release/obstruction and multiple impacts. */
+export function stepBall(ball: Ball, players: Player[], tick: number, options: BallOptions = {}): Contact[] {
+  const out: Contact[] = []
+  if (ball.holder !== null) {
+    const player = players.find(p => p.active && p.id === ball.holder)
+    if (player) {
+      const hand = bodyPoint(player, player.pose === 'clamp' ? 'legs' : 'hands')
+      crossings(ball, hand, player.v, tick, 0, 1, 0, out)
+      ball.p = hand
+      ball.v = { ...player.v }
+      return out
+    }
+    ball.holder = null
+  }
+  const regions = bodyRegions(players, options)
+  let start = 0
+  // A finite allowance for every declined contact plus multiple elastic impacts
+  // avoids runaway loops if two bodies press a ball into a bar.
+  for (let i = 0; i < 12 + regions.length && start < 1 - 1e-10 && ball.holder === null; i++) {
+    const seconds = DT * (1 - start)
+    const floor = C.ball + matHeight(players, ball.p.x, ball.p.y, start)
+    const resting = ball.p.z <= floor + 1e-7 && ball.v.z === 0
+    if (ball.p.z < floor) ball.p.z = floor
+    const gravity = resting ? 0 : C.gravity
+    const end = add(ball.p, mul(ball.v, seconds))
+    const lift = .5 * gravity * seconds * seconds
+    end.z -= lift
+    const hit = earliest(ball, players, tick, regions, options.bricks ?? false, start, end, lift, resting)
+    const t = hit?.fraction ?? 1
+    const stop = start + t * (1 - start)
+    const at = point(ball.p, end, t, lift)
+    const nextV = vec(ball.v.x, ball.v.y, ball.v.z - gravity * seconds * t)
+    if (resting) {
+      at.z = C.ball + matHeight(players, at.x, at.y, stop)
+      const drag = Math.exp(-2.2 * seconds * t)
+      nextV.x *= drag
+      nextV.y *= drag
+    }
+    crossings(ball, at, nextV, tick, start, stop, lift*t*t, out)
+    ball.spin = (ball.spin + Math.hypot(ball.v.x, ball.v.y) * seconds * t / C.ball) % (2*Math.PI)
+    ball.p = at
+    ball.v = nextV
+    if (!hit) break
+    start = stop
+    if (hit.region) resolveBody(ball, hit.region, hit, options, tick, start, out)
+    else {
+      const p = { ...at }, before = { ...nextV }
+      bounce(ball, hit, players, start)
+      out.push({ tick, sub: start, kind: 'bounce', surface: hit.tag, p, before, after: { ...ball.v } })
+    }
+  }
+  return out
+}

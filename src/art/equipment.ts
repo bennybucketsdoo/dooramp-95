@@ -1,0 +1,238 @@
+import { COURT } from '../preset.ts'
+import { domeBars, goalBars, PHYSICS } from '../physics/index.ts'
+import type { Player, Vec } from '../shared.ts'
+import { CX, CY, SX, SY, SZ, depth, world, projectWorld } from './projection.ts'
+import { Pixels, c, colors, lerp, random, clamp, mix, tint, point, tau } from './pixels.ts'
+import type { Color, Pt } from './pixels.ts'
+
+const ink=c('0c1426')
+const pad=colors('101b33 10294a 174062 205e82 2d80a0 58a3ae 98c3bd')
+const steel=colors('101a2b 293951 50637b 738698 9cb4be d0dfd5 f9f6d7')
+const fabric=colors('101827 162030 192334 1d2838 222d3d 283445 333f4c 45535d')
+const red=colors('671d2b a62431 d32d35 fb453a ff7a51 ffaf69 fff0b3')
+const gold=colors('88342d b75822 e9921b ffc229 ffe15b fff599 fffad4')
+const orange=colors('8e2d23 c64821 e96620 ff8224 ffa346 ffcc70 fff3b4')
+const radial=(r:number,a:number)=>point(CX+Math.cos(a)*SX*r,CY+Math.sin(a)*SY*r)
+const rx=COURT.black*SX,ry=COURT.black*SY
+
+/** A worn, screened-on D. The emblem sits on the fabric and deforms with it. */
+function insignia(g:Pixels) {
+  const logo=new Pixels(122,50)
+  const p=(x:number,y:number)=>point(x+10-y*.37,y)
+  const outer=[p(38,4),p(84,4),p(100,10),p(107,16),p(107,31),p(99,38),p(85,44),p(38,44)]
+  const inner=[p(59,13),p(79,13),p(87,17),p(87,29),p(79,34),p(59,34)]
+  logo.poly(outer,fabric[6]);logo.poly(inner,0)
+  logo.poly([p(44,9),p(43,37),p(50,26),p(56,9)],fabric[5])
+  for(let j=0;j<3;j++){
+    const y=10+j*8
+    logo.poly([p(3+j*8,y),p(31,y),p(31,y+5),p(10+j*8,y+5)],fabric[6])
+  }
+  const rnd=random(550)
+  for(let y=0;y<logo.h;y++)for(let x=0;x<logo.w;x++) {
+    const color=logo.a[y*logo.w+x]
+    if(!color||rnd()<.11)continue
+    g.put(CX+x-57,CY+y-24,rnd()<.16?fabric[5]:color)
+  }
+}
+
+function mat(g:Pixels) {
+  const rnd=random(76591)
+  for(let y=Math.floor(CY-ry);y<=CY+ry;y++)for(let x=Math.floor(CX-rx);x<=CX+rx;x++){
+    const u=(x-CX)/rx,v=(y-CY)/ry,r=Math.hypot(u,v)
+    if(r>1)continue
+    const sheen=.31*Math.sin(x*.04+y*.064)+.24*Math.sin(y*.07-x*.03)
+    const edge=clamp((r-.81)*5)
+    const weave=(x+y)%2?.17:-.17
+    const value=3.9-1.29*r-.42*v+sheen+weave-1.55*edge+rnd()*.97
+    g.put(x,y,fabric[clamp(value|0,0,5)])
+  }
+  // Small scuffs run across the weave, outside the printed mark too.
+  for(let j=0;j<180;j++){
+    const a=rnd()*tau,r=rnd()**.5*COURT.black*.88,p=radial(r,a)
+    const col=fabric[2+(rnd()*3|0)]
+    const len=1+rnd()*8
+    g.line(p,point(p.x+len,p.y-len*.28),col)
+  }
+  insignia(g)
+  g.arc(CX,CY,rx-4,ry-3,fabric[1],2)
+  g.arc(CX,CY,rx-6,ry-4,fabric[5])
+  for(let j=0;j<180;j++){
+    const a=j*tau/180
+    g.line(radial(COURT.black-.14,a),radial(COURT.black-.14,a+.015),j%3?fabric[6]:fabric[5])
+  }
+}
+
+/** The dark recess behind the springs is what keeps the individual coils legible. */
+function trampoline(g:Pixels) {
+  const ring=COURT.ring,springs=COURT.springs
+  const rand=random(440)
+  g.filterOval(CX+4,CY+6,ring*SX+4,ring*SY+2,col=>tint(col,ink,.53))
+  g.oval(CX,CY+3,ring*SX+3,ring*SY+2,ink)
+  g.oval(CX,CY,ring*SX+2,ring*SY+1,pad[2])
+  g.oval(CX,CY-1,ring*SX+1,ring*SY+1,pad[4])
+  g.arc(CX,CY-1,ring*SX,ring*SY,pad[6],1,Math.PI*.99,Math.PI*1.96)
+  g.arc(CX,CY,ring*SX,ring*SY,pad[1],1,.03,Math.PI)
+  g.arc(CX,CY-1,(ring-.12)*SX,(ring-.12)*SY,pad[5],2)
+  g.oval(CX,CY,(springs-.1)*SX,(springs-.1)*SY,pad[1])
+  g.oval(CX,CY+1,(springs-.14)*SX,(springs-.14)*SY,ink)
+  for(let i=0;i<20;i++) {
+    const t=i*tau/20
+    g.line(radial(ring,t),radial(springs-.09,t),pad[1],2)
+    g.line(radial(ring,t+.018),radial(springs-.08,t+.018),pad[6])
+  }
+  for(let i=0;i<120;i++) {
+    const t=rand()*tau,r=ring-.05-rand()*.2
+    g.line(radial(r,t),radial(r,t+rand()*.05),pad[rand()>.62?3:4])
+  }
+  for(let i=0;i<108;i++) {
+    const t=i*tau/108
+    const r0=COURT.black-.015,r1=springs-.11
+    const a=radial(r0,t),b=radial(r1,t)
+    g.line(a,b,steel[2],3);g.line(a,b,steel[5])
+    for(let j=0;j<4;j++) {
+      const r=mix(r0,r1,(j+.65)/4)
+      g.line(radial(r-.02,t-.011),radial(r+.03,t+.011),steel[j%2?4:3],2)
+      g.line(radial(r-.02,t-.011),radial(r,t),steel[j%2?5:6])
+    }
+    g.put(a.x,a.y,steel[4])
+  }
+  mat(g)
+  // Woven reference tabs aligned with the crossbar and the foul line.
+  for(let i=0;i<4;i++){
+    const angle=Math.atan2(COURT.sin,COURT.cos)+i*Math.PI/2
+    const stripe=(a:number,b:number,col:Color)=>g.poly([radial(springs-.12,a),radial(ring,a),radial(ring,b),radial(springs-.12,b)],col)
+    stripe(angle-.055,angle+.055,ink)
+    stripe(angle-.041,angle+.041,i===3?red[3]:steel[5])
+    stripe(angle-.005,angle+.005,pad[3])
+  }
+}
+
+function pole(g:Pixels,a:Pt,b:Pt,bright:boolean) {
+  const dx=b.x-a.x,dy=b.y-a.y
+  const ox=Math.abs(dx)<Math.abs(dy)?1:0,oy=1-ox
+  g.line(a,b,steel[0],bright?5:3)
+  g.line(a,b,steel[bright?2:1],bright?3:2)
+  g.line(point(a.x-ox,a.y-oy),point(b.x-ox,b.y-oy),steel[bright?4:3],bright?2:1)
+  if(bright){
+    g.line(lerp(a,b,.15),lerp(a,b,.76),steel[5])
+    g.line(lerp(a,b,.24),lerp(a,b,.33),steel[6])
+  }
+}
+
+function joint(g:Pixels,p:Pt,r:number) {
+  g.oval(p.x,p.y,r,r,steel[0])
+  g.oval(p.x-.5,p.y-.7,r-1,r-1,steel[2])
+  g.oval(p.x-1,p.y-1,r-2,r-2,steel[4])
+  g.put(p.x-1,p.y-2,steel[6]);g.rect(p.x,p.y,2,2,steel[1])
+}
+
+function gym(g:Pixels) {
+  const p=world(0,COURT.domeY)
+  const r=COURT.domeRadius
+  const cast=(v:Vec)=> {
+    const b=world(v.x,v.y)
+    return point(b.x+v.z*9,b.y+v.z*6)
+  }
+  // Cool shade inside the frame makes the white ball easy to track.
+  g.filterOval(p.x,p.y,r*SX,r*SY,col=>tint(col,c('152947'),.53))
+  g.filterOval(p.x,p.y+5,(r-.53)*SX,(r-.53)*SY,col=>tint(col,ink,.13))
+  const shadows=new Pixels(g.w,g.h)
+  for(const bar of [...domeBars,...goalBars]) {
+    shadows.line(cast(bar.a),cast(bar.b),1,bar.tag==='bar'?6:3)
+  }
+  for(let i=0;i<g.a.length;i++) if(shadows.a[i])g.a[i]=tint(g.a[i],ink,.47)
+  const order=(a:Vec)=>depth(a.x,a.y)+a.z*.46
+  const bars=[...domeBars].sort((u,v)=>order(u.a)+order(u.b)-order(v.a)-order(v.b))
+  const nodes=new Set<Vec>()
+  for(const {a,b} of bars){
+    const bright=(order(a)+order(b))*.5>depth(0,COURT.domeY)+1.35
+    pole(g,projectWorld(a),projectWorld(b),bright)
+    nodes.add(a);nodes.add(b)
+  }
+  for(const a of nodes)joint(g,projectWorld(a),order(a)>depth(0,COURT.domeY)+1?5:3)
+}
+
+function wrap(g:Pixels,a:Pt,b:Pt,color:Color[]) {
+  const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)
+  const side=dy>dx?-1:1,nx=side*dy/len,ny=-side*dx/len
+  const q=(t:number,s:number)=>point(a.x+t*dx+nx*s,a.y+t*dy+ny*s)
+  g.line(a,b,ink,9)
+  g.line(a,b,color[0],7)
+  for(let j=-2;j<=3;j++){
+    const col=color[j+3]
+    g.line(q(.03,j),q(.97,j),col,2)
+  }
+  // Thick folds, a narrow contrast hem, and frayed stitching.
+  const count=Math.floor(len/12)
+  for(let i=1;i<count;i++){
+    const t=i/count
+    g.line(q(t-.02,3),q(t+.04,-2),color[2])
+    g.line(q(t,3),q(t+.03,1),color[5])
+  }
+  for(const t of [.07,.86]){
+    g.line(q(t,-2),q(t+.03,3),color[0],2)
+    g.line(q(t+.035,-2),q(t+.065,3),color[6],2)
+  }
+}
+
+function tassel(g:Pixels,a:Pt,color:Color[],wave:number,dir:number){
+  const knot=point(a.x+2*dir,a.y+2)
+  const end=point(a.x+dir*(7+wave*4),a.y+16+wave)
+  g.line(knot,end,ink,7);g.line(knot,end,color[1],5)
+  g.line(point(knot.x-1,knot.y),point(end.x-2,end.y),color[4],2)
+  g.line(point(end.x-2,end.y-3),point(end.x+2,end.y-4),color[6])
+  g.oval(a.x,a.y,6,5,ink);g.oval(a.x,a.y,5,4,color[1])
+  g.oval(a.x-1,a.y-1,4,3,color[4]);g.line(point(a.x-2,a.y+1),point(a.x+1,a.y-2),color[2])
+  g.put(a.x-3,a.y-2,color[6])
+}
+
+export function drawTowels(g:Pixels,tick:number,shake=0) {
+  const a=projectWorld(goalBars[0].a),b=projectWorld(goalBars[0].b),tip=projectWorld(goalBars[1].b)
+  const wave=Math.sin(tick*.04)+shake*Math.sin(tick*.64)*1.8
+  wrap(g,a,tip,red);wrap(g,tip,b,orange);wrap(g,a,b,gold)
+  tassel(g,a,red,wave,-1);tassel(g,b,orange,-wave,1)
+  joint(g,tip,5)
+  g.oval(tip.x,tip.y,3,3,red[2]);g.put(tip.x-1,tip.y-1,red[5])
+}
+
+function bricks(g:Pixels) {
+  const {wallX,wallStartY,wallEndY,wallHeight}=PHYSICS
+  const count=11
+  const clay=colors('522b32 864035 9e513e b65e45 c47153 d79368 b59177')
+  const rand=random(310)
+  const back=(y:number,z:number)=>world(wallX-.42,y,z)
+  const front=(y:number,z:number)=>world(wallX,y,z)
+  const full=(z:number)=>[back(wallStartY,z),back(wallEndY,z),front(wallEndY,z),front(wallStartY,z)]
+  g.poly([back(wallStartY,wallHeight),front(wallStartY,wallHeight),front(wallStartY,0),back(wallStartY,0)],clay[1])
+  g.poly([front(wallStartY,wallHeight),front(wallEndY,wallHeight),front(wallEndY,0),front(wallStartY,0)],clay[0])
+  for(let row=0;row<count;row++){
+    const z=row*wallHeight/count,v=z+wallHeight/count-.047
+    for(let y=wallStartY-(row%2)*.42;y<wallEndY;y+=.88){
+      const a=Math.max(wallStartY,y),b=Math.min(wallEndY,y+.81)
+      g.poly([front(a,z),front(a,v),front(b,v),front(b,z)],clay[1+(rand()*4|0)])
+      g.line(front(a,v),front(b,v),clay[5])
+    }
+  }
+  g.poly(full(wallHeight),clay[6])
+  g.line(front(wallStartY,wallHeight),front(wallEndY,wallHeight),clay[0],2)
+}
+
+export function paintEquipment(g:Pixels,withBricks=false) {
+  if(withBricks)bricks(g)
+  gym(g);trampoline(g)
+}
+
+/** Pull the woven pixels into the impact, keeping the anchors at the rim fixed. */
+export function compressMat(g:Pixels,base:Pixels,player:Player) {
+  if(player.p.z>=-.015||!player.grounded)return
+  const p=world(player.p.x,player.p.y),dip=clamp(-player.p.z*SZ,0,12)
+  const width=45+dip*1.7,h=width*SY/SX
+  g.filterOval(p.x,p.y,width,h,(col,x,y)=>{
+    const r=((x-CX)/rx)**2+((y-CY)/ry)**2
+    if(r>=1)return col
+    const a=(1-((x-p.x)/width)**2-((y-p.y)/h)**2)**2*clamp((1-r)*4)
+    const sy=Math.round(y-a*dip),sx=Math.round(x+(x-p.x)*a*.12)
+    const color=base.a[sy*g.w+sx]
+    return tint(color,y<p.y?ink:c('67758a'),Math.min(1,a*dip*.08)*(y<p.y?.62:.33))
+  })
+}

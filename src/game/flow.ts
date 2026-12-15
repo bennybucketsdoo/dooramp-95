@@ -1,0 +1,134 @@
+import { ballAt, defaultConfig, stillFeet } from '../fixture.ts'
+import { HZ } from '../preset.ts'
+import { bodyPoint } from '../physics/index.ts'
+import { createRef } from '../rules/state.ts'
+import {
+  beginFreeThrow, beginInbound, canChallenge, challenge, closeTimeout, nextPeriod,
+  officialStop, requestTimeout, resolvePenalty, substitute,
+} from '../rules/book.ts'
+import { neutral, other, teamOf, vec } from '../shared.ts'
+import type { Player, TeamId } from '../shared.ts'
+import { flash, newAgent, pose, select } from './model.ts'
+import type { Command, Game, Setup } from './model.ts'
+import { matchup, roster } from './roster.ts'
+
+export const defaultSetup: Setup = {
+  config:defaultConfig,home:0,away:1,labels:[],humans:1,seed:1995,
+}
+export function createGame(options:Partial<Setup>={}):Game {
+  const setup=structuredClone({...defaultSetup,...options})
+  const teams=matchup(setup.home,setup.away,setup.labels)
+  const players=roster(teams,setup.config.ben)
+  const g:Game={
+    setup,ref:createRef(setup.config),teams,players,tick:0,ball:ballAt(0,0,4),
+    controlled:[null,null],inputs:[neutral(),neutral()],agents:players.map(newAgent),
+    start:0,stopped:0,attempting:false,pass:null,rng:setup.seed>>>0,releaseAt:-1,
+    contacts:[],recent:[],lastAction:0,lastMotion:0,practice:null,freeze:[],note:'',noteUntil:0,
+  }
+  lineUp(g)
+  return g
+}
+export function place(p:Player,x:number,y:number) {
+  const feet=stillFeet(x,y)
+  Object.assign(p,{p:vec(x,y),v:vec(),face:{x:0,y:1},feet,launch:structuredClone(feet),
+    grounded:true,compress:0,pump:0,stolen:false,launchTick:-120,landTick:0,poseAge:0})
+  pose(p,'idle')
+}
+/** Physical layout follows the referee's possession and active lineup. */
+export function lineUp(g:Game) {
+  const r=g.ref, id=r.holder
+  if(id==null) throw Error('No inbounder or shooter assigned')
+  const a=g.players[id], same=r.active.find(i=>teamOf(i)===a.team && i!==id)!
+  const [d1,d2]=r.active.filter(i=>teamOf(i)!==a.team)
+  for(const p of g.players) p.active=r.active.includes(p.id)
+  if(r.phase==='inbound'){
+    place(a,-1.0,-7.72)
+    place(g.players[same],3.65,-1.4)
+    place(g.players[d1],-3.3,2.55)
+    place(g.players[d2],2.05,3.72)
+  } else {
+    place(a,0,-5.6)
+    place(g.players[same],-7.65,.8)
+    place(g.players[d1],7.65,.85)
+    place(g.players[d2],7.65,-2)
+  }
+  for(const p of g.players) if(p.active) p.landTick=g.tick
+  g.agents=g.players.map(newAgent)
+  g.controlled=[null,null]
+  select(g,a); select(g,g.players[d1])
+  pose(a,'hold')
+  g.ball={...ballAt(0,0,0,id),p:bodyPoint(a,'hands')}
+  g.agents[id].got=g.tick
+  g.pass=null; g.attempting=false; g.stopped=0
+  g.recent=[]; g.note=''; g.noteUntil=0
+  g.start=g.lastAction=g.lastMotion=g.tick
+  g.releaseAt=-1
+  for(const t of [0,1] as const){
+    const owner=g.controlled[t]
+    if(owner!=null) g.agents[owner].previous={...g.inputs[t]}
+  }
+}
+export const stopped = (g:Game) => ['stoppage','period','final'].includes(g.ref.phase)
+export const restartTeam = (g:Game):TeamId => g.ref.penalty ? other(teamOf(g.ref.penalty.player)) : g.ref.possession
+export function command(g:Game, cmd:Command):boolean {
+  const r=g.ref
+  switch(cmd.kind) {
+    case 'next':
+      if(r.timeout!==null || !stopped(g) || r.phase==='final') return false
+      if(r.penalty){
+        resolvePenalty(r,true)
+        if(r.freeThrow && r.freeThrow.team<g.setup.humans){g.stopped=0;return true}
+      }
+      if(r.phase==='period') nextPeriod(r)
+      else if(r.freeThrow) beginFreeThrow(r)
+      else beginInbound(r)
+      lineUp(g)
+      return true
+    case 'decline':
+      if(!resolvePenalty(r,false)) return false
+      g.stopped=0
+      flash(g,'PLAY ON')
+      return true
+    case 'timeout': return requestTimeout(r,cmd.team)
+    case 'referee': case 'injury': case 'false injury':
+      if(stopped(g)) return false
+      officialStop(r,cmd.kind);return true
+    case 'resume':
+      if(r.timeout===null) return false
+      closeTimeout(r);return true
+    case 'challenge': case 'computer': {
+      const computer=cmd.kind==='computer'
+      if(!canChallenge(r,cmd.team,computer)) return false
+      const changed=challenge(r,cmd.team,computer)
+      g.stopped=0
+      flash(g,changed?'OVERTURNED':'CALL STANDS',180)
+      return true
+    }
+    case 'shooter':
+      if(!r.freeThrow || !beginFreeThrow(r,cmd.player,g.tick)) return false
+      lineUp(g);return true
+    case 'sub': {
+      if(!substitute(r,cmd.out,cmd.into)) return false
+      const a=g.players[cmd.out], b=g.players[cmd.into]
+      a.active=false;b.active=true
+      place(b,a.p.x,a.p.y)
+      g.agents[b.id]=newAgent()
+      if(g.ball.holder===a.id) {g.ball.holder=b.id;pose(b,'hold')}
+      if(g.controlled[a.team]===a.id) select(g,b)
+      return true
+    }
+  }
+}
+export function stationaryTick(g:Game) {
+  g.stopped++
+  const r=g.ref
+  if(g.practice!=null || r.phase==='final') return
+  const wait=r.freeThrow && r.freeThrow.team<g.setup.humans ? 8 :
+    r.phase==='period'? 3.5 : r.penalty && restartTeam(g)<g.setup.humans ? 3 : g.setup.humans?2.15:1
+  if(r.penalty && restartTeam(g)>=g.setup.humans && g.stopped===24){
+    const canContinue=r.penaltyPhase==='play' && g.ball.holder!=null &&
+      teamOf(g.ball.holder)===restartTeam(g) && r.status==='live'
+    if(canContinue) { command(g,{kind:'decline'});return }
+  }
+  if(g.stopped>=Math.round(wait*HZ)) command(g,{kind:'next'})
+}

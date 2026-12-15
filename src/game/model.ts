@@ -1,0 +1,87 @@
+import { COURT as C } from '../preset.ts'
+import { neutral } from '../shared.ts'
+import type { Ball, Contact, Input, MatchConfig, Pair, Player, Pose, Snapshot, Team, TeamId, V2 } from '../shared.ts'
+import type { RefState } from '../rules/state.ts'
+
+export interface Setup {
+  config: MatchConfig; home:number; away:number; labels:string[]
+  humans:0|1|2; seed:number
+}
+export interface Agent {
+  previous:Input; current:Input
+  // Ticks are absolute. Negative numbers mean that the request is inactive.
+  tossUntil:number; passUntil:number; redirectUntil:number; blockUntil:number
+  charge:number; fire:number; got:number; lastBobble:number; stealAt:number
+  drop:'dropkick'|'clamp'|null; matAt:number; explosionAt:number; popAt:number
+  want:'hands'|'header'|'knee'|'redirect'|'block'|'steal'|'save'|'spens'|'kick'|'rear'|null
+  cpu:Input; decideAt:number; tactic:number; aim:number; run:V2
+}
+export const newAgent = (): Agent => ({
+  previous:neutral(),current:neutral(),tossUntil:-1,passUntil:-1,redirectUntil:-1,blockUntil:-1,
+  charge:-1,fire:-1,got:-1,lastBobble:-1e4,stealAt:-1e4,drop:null,matAt:-1e4,explosionAt:-1e4,popAt:-1e4,want:null,
+  cpu:neutral(),decideAt:-1,tactic:0,aim:0,run:{x:0,y:0},
+})
+export interface Pass {
+  from:number; to:number; tick:number; arrive:number; redirect:boolean; aim:V2
+}
+export interface Game {
+  setup: Setup; ref:RefState; tick:number; players:Player[]; teams:Pair<Team>; ball:Ball
+  agents:Agent[]; controlled:Pair<number|null>; inputs:Pair<Input>; rng:number
+  start:number; stopped:number; releaseAt:number; pass:Pass|null
+  attempting:boolean; lastAction:number; lastMotion:number
+  contacts:Contact[]; recent:Contact[]; // per tick and rolling FX window
+  practice:number|null; freeze:number[]; note:string; noteUntil:number
+}
+export type Command =
+  | { kind:'next'|'decline'|'resume'|'injury'|'referee'|'false injury' }
+  | { kind:'timeout'|'challenge'|'computer'; team:TeamId }
+  | { kind:'sub'; out:number; into:number }
+  | { kind:'shooter'; player:number }
+
+export function unit(x:number,y:number):V2 {
+  const d=Math.hypot(x,y)||1
+  return {x:x/d,y:y/d}
+}
+export function limit(x:number,y:number):V2 {
+  const d=Math.max(1,Math.hypot(x,y))
+  return {x:x/d,y:y/d}
+}
+export const distance = (a:V2,b:V2) => Math.hypot(a.x-b.x,a.y-b.y)
+export const toWorld = ({x,y}:V2):V2 => limit(x*C.cos-y*C.sin,x*C.sin+y*C.cos)
+export const toScreen = ({x,y}:V2):V2 => limit(x*C.cos+y*C.sin,-x*C.sin+y*C.cos)
+export const toward = (a:V2,b:V2):V2 => unit(b.x-a.x,b.y-a.y)
+export const mate = (g:Game,p:Player) => g.players.find(o=>o.active && o.id!==p.id && o.team===p.team)!
+export const human = (g:Game,p:Player) => g.controlled[p.team]===p.id
+export const attempt = (g:Game) => (g.ref.phase==='opening' || g.ref.phase==='freeThrow') && !g.ref.openingRebound
+export function random(g:Game) {
+  g.rng=(Math.imul(g.rng,1664525)+1013904223)>>>0
+  return g.rng/4294967296
+}
+export function pose(p:Player,what:Pose,duration=0) {
+  if(p.pose!==what || duration>0) p.poseAge=0
+  p.pose=what
+  p.poseTicks=duration
+}
+export function flash(g:Game,text:string,duration=90) {
+  g.note=text; g.noteUntil=g.tick+duration
+}
+export function select(g:Game,p:Player) {
+  if(g.setup.humans>p.team) g.controlled[p.team]=p.id
+}
+export function frame(g:Game):Snapshot {
+  const r=g.ref
+  let first=r.events.length
+  while(first>0 && r.events[first-1].tick>g.tick-240) first--
+  const target=g.pass?.to??(g.ball.holder!=null && human(g,g.players[g.ball.holder]) ? mate(g,g.players[g.ball.holder]).id : null)
+  return { tick:g.tick,players:g.players,teams:g.teams,ball:g.ball,controlled:g.controlled,target,
+    phase:r.phase,status:r.status,possession:r.possession,score:r.score,clock:r.clock,period:r.period,
+    lines:r.lines,events:r.events.slice(first),contacts:g.recent }
+}
+/** Copy only the changing fields. Journal entries are appended and never mutated. */
+export function snapshot(g:Game):Snapshot {
+  const s=frame(g)
+  return {...s,players:s.players.map(p=>({...p,p:{...p.p},face:{...p.face},v:{...p.v},
+      feet:[{...p.feet[0]},{...p.feet[1]}],launch:[{...p.launch[0]},{...p.launch[1]}]})),
+    ball:{...s.ball,p:{...s.ball.p},v:{...s.ball.v},locks:s.ball.locks?.slice()},controlled:[...s.controlled],score:[...s.score],
+    lines:s.lines.slice(),contacts:s.contacts.slice()}
+}
