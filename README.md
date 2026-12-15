@@ -6,9 +6,9 @@ Two teams of two, one backyard and a single towel-marked goal. Play solo against
 
 ## Start playing
 
-**Already have the game?** Open `Dooramp 95.html` in Chrome or Edge. If you downloaded the play ZIP, extract it first. The game runs offline and needs no account or installation.
+**Downloading from GitHub?** Choose **Code → Download ZIP**, then **Extract All**. Inside the extracted folder, open **Play → Dooramp 95.html** in Chrome or Edge. Press **Enter twice** to start a quick game. The game runs offline and needs no installation.
 
-**Starting from this repository?** Use Node.js 22.18 or later with npm. Run the following commands from the project folder.
+**Building from source?** Use Node.js 22.18 or later with npm. Run the following commands from the project folder.
 
 ```sh
 npm ci

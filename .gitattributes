@@ -4,3 +4,4 @@
 *.wav binary
 *.woff2 binary
 *.mp4 binary
+Play/*.html binary
