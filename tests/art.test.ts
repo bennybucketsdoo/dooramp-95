@@ -39,6 +39,20 @@ test('broadcast projection agrees with floor axes and keeps the marked opening c
   }
 })
 
+test('the raised dome clears the overlays and the lawn projection stays reversible across the gap',()=>{
+  const tip=projectWorld(goalBars[1].b)
+  assert.equal(Math.round(tip.y),163)
+  for(const bar of [...domeBars,...goalBars])for(const v of [bar.a,bar.b]){
+    const {x,y}=projectWorld(v)
+    assert.ok(x>410+5 || y>45+5,'score and status panels')
+    assert.ok(x>362+7,'opening banner')
+  }
+  for(const x of [-3,0,4])for(let y=COURT.ring-1;y<=COURT.domeY+COURT.domeRadius;y+=.25){
+    const p=projectWorld({x,y,z:0}),back=fromScreen(p.x,p.y)
+    assert.ok(Math.hypot(back.x-x,back.y-y)<1e-6)
+  }
+})
+
 test('isolated replay frames are pixel-identical after rendering another point, team and yard',()=>{
   const g=new Pixels(),{frames}=featured()
   const s=frames.find(f=>f.contacts.some(c=>c.action==='header'))!

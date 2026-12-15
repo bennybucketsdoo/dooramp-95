@@ -6,6 +6,8 @@ The editable [game preset](../src/preset.ts) contains the dimensions, clock, mov
 
 The optional landing cue solves the current free flight down to the ball radius above the local surface. It estimates the mat depression from the current players and updates with each change of velocity. It skips held balls, short hops, projected landings beyond the goal plane and distant flights. The amber mark is directly under the ball. Neither marker affects catches or collisions.
 
+The 640 × 480 court view gives the grass between the trampoline and the goal ten extra pixels of vertical space. The dome, towels, ball, impact flashes and shadows share the same projection. The physical gap, 34-inch crossbar and shot trajectories are unchanged.
+
 ## Layout choices
 
 | Part | In-game measurement |
