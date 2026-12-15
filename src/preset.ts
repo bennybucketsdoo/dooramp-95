@@ -12,4 +12,6 @@ export const PRESET = {
   edition: '2026-10-03', quarter: 120, overtime: 60, classicTarget: 7, margin: 2,
   inputBuffer: 20, reviewTolerance: 0.03, redirectDelta: 3.5, delaySeconds: 8,
   liveLineTolerance: 0.03, shotClock: 0, bricks: false, replaySeconds: 9,
+  saveSeconds:1.25, openingSeconds:3, lineStaggerTicks:8, recoveryTicks:24,
+  ftRearRatio:0.6, explosionTicks:42, hornSeconds:4,
 }

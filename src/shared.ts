@@ -68,7 +68,7 @@ export interface Snapshot {
   lines: (number | null)[]; events: RuleEvent[]; contacts: Contact[]
 }
 export interface SceneOptions {
-  training: boolean; debug: boolean; replay: boolean; showMarkers: boolean
+  training: boolean; debug: boolean; replay: boolean; showMarkers: boolean; bricks?: boolean
 }
 export const vec = (x=0, y=0, z=0): Vec => ({ x, y, z })
 export const neutral = (): Input => ({x:0,y:0,pump:false,toss:false,pass:false,shoot:false,redirect:false,mod:false})

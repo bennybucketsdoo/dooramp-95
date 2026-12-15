@@ -1,6 +1,8 @@
 node_modules/
 .pnpm-store/
 Reference/
+Backups/
+Release/
 dist/
 .cache/
 test-results/
