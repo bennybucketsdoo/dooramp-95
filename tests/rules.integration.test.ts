@@ -72,7 +72,7 @@ test('Free throws from the real controls can score 1, 2 and 3 and wait for both 
       assert.ok(p.feet.every(f=>Math.abs(f.x)>7))
     for (let t=0;t<400 && !stopped(g);t++) {
       const input = value===1 ? {shoot:t<66} : value===2 ? {redirect:true}
-        : t<66 && !assisted ? {shoot:true} : {redirect:true,mod:true}
+        : {redirect:true,mod:true}
       frame(g,input)
       if (!g.players[0].grounded) assert.equal(r.score[0],0)
     }
@@ -131,6 +131,42 @@ test('A declined inbound delay creates a fresh chance to put the ball into play'
   tickRef(g.ref,g.ref.tick+1)
   assert.equal(g.ref.penalty,null)
   assert.deepEqual(g.ref.teamInfractions,[0,0])
+})
+test('A last-tick penalty may decide Q4 at the line. A decline on a tie starts OT', () => {
+  for (const decision of ['personal','technical','decline']) {
+    const g = createLesson(2)
+    const r = g.ref
+    g.practice = null
+    r.period = 4
+    r.clock = 1
+    r.personal[0] = 2
+    r.teamInfractions[0] = 2
+    g.tick++
+    officiate(r,{kind:'collision',tick:g.tick,player:2,other:0,p:vec(),before:vec(),after:vec(),
+      interference:true,intentional:true,technical:decision==='technical',official:true})
+    tickRef(r,g.tick)
+    assert.equal(r.clock,0)
+    if (decision==='decline') {
+      assert.equal(command(g,{kind:'decline'}),true)
+      assert.equal(r.phase,'period')
+      assert.equal(r.freeThrow,null)
+      assert.equal(r.personal[0],2)
+      assert.equal(command(g,{kind:'next'}),true)
+      assert.equal(r.period,5)
+      continue
+    }
+    assert.equal(command(g,{kind:'next'}),true)
+    assert.equal(r.phase,'stoppage')
+    assert.equal(r.freeThrow?.player,decision==='personal' ? 0 : null)
+    assert.equal(command(g,{kind:'shooter',player:0}),true)
+    for(let t=0;t<240 && !stopped(g);t++) frame(g,{shoot:t<66})
+    assert.equal(r.clock,0)
+    assert.equal(r.phase,'final')
+    assert.equal(r.winner,0)
+    assert.equal(r.review?.shot?.free,true)
+    assert.equal(canChallenge(r,1),true)
+    audit(g)
+  }
 })
 
 function buzzer(ticks: number, excess = 0) {

@@ -62,7 +62,7 @@ export interface RefState {
     released: boolean; landed: boolean | null; through: boolean
     reboundShot: boolean; missTick: number | null
   } | null
-  block: { player: PlayerId; shot: Shot; through: boolean } | null
+  block: { player: PlayerId; shot: Shot; through: Shot | null; eventIndex: number } | null
 }
 
 export const slots = <T>(value: T): T[] => Array<T>(6).fill(value)

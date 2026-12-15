@@ -1,0 +1,181 @@
+import type { App } from '../app.ts'
+import { command, restartTeam } from '../game/flow.ts'
+import { teams } from '../fixture.ts'
+import type { TeamId } from '../shared.ts'
+import { actions, defaultKeys, reserved } from './input.ts'
+import type { Nav } from './input.ts'
+import { cycle } from './settings.ts'
+import { homes } from './brand.ts'
+import { options, selectedTeam, teamName } from './menu.ts'
+import { choices, reviewTeam } from './overlay.ts'
+
+export function bind(app:App,key:string|number) {
+  const v=app.v,{tab,row}=v.layer,b=v.prefs.bindings
+  if(key==='Escape' || key===9){v.binding=false;return}
+  function swap<T>(table:T[],k:T){
+    const dup=table.indexOf(k)
+    if(dup!==-1) table[dup]=table[row]
+    table[row]=k
+  }
+  if(tab===2){
+    if(typeof key!=='number' || key<0 || key===8 || key===16){app.notify('PRESS A GAMEPAD BUTTON');return}
+    swap(b.pad,key)
+  } else {
+    if(typeof key!=='string' || reserved.includes(key)){app.notify('RESERVED    CHOOSE ANOTHER KEY');return}
+    if(b.keys[tab===0?1:0].includes(key)){app.notify('IN USE BY THE OTHER PLAYER');return}
+    swap(b.keys[tab],key)
+  }
+  v.binding=false;v.input.clear();v.tipUntil=0;app.persist();app.sound.cue('confirm')
+}
+function adjust(app:App,d:number) {
+  const v=app.v,l=v.layer,p=v.prefs,c=p.config
+  if(l.page==='matchup'){
+    switch(l.row){
+      case 0: p.home=cycle(teams.map((_,i)=>i),p.home,d);break
+      case 1: p.away=cycle(teams.map((_,i)=>i),p.away,d);break
+      case 2: c.mode=c.mode==='league'?'classic':'league';break
+      case 3: c.difficulty=cycle(['rookie','pro','allstar'] as const,c.difficulty,d);break
+      case 4: v.humans=cycle([1,2,0] as const,v.humans,d);break
+    }
+  }else{
+    switch(l.row){
+      case 0: c.quarter=cycle([15,30,60,90,120,180,240,300],c.quarter,d);break
+      case 1: c.overtime=cycle([10,15,30,45,60,90,120,180],c.overtime,d);break
+      case 2: c.assisted=!c.assisted;break
+      case 3: c.buffer=cycle([6,12,20,24,30,36],c.buffer,d);break
+      case 4: p.training=!p.training;break
+      case 5: c.ben=cycle([null,0,2],c.ben,d);break
+      case 6: c.bricks=!c.bricks;break
+      case 7: p.music=Math.max(0,Math.min(1,Math.round((p.music+d*.1)*10)/10));break
+      case 8: p.effects=Math.max(0,Math.min(1,Math.round((p.effects+d*.1)*10)/10));break
+      case 9: p.mute=!p.mute;break
+      case 10: app.go('remap');return
+    }
+    Object.assign(v.game.ref.config,{assisted:c.assisted,buffer:c.buffer})
+    app.sound.set(p.music,p.effects,p.mute)
+  }
+  app.persist()
+}
+function dialogAction(app:App,name:string){
+  const v=app.v, l=v.layer,g=v.game,r=g.ref
+  switch(name){
+    case 'back':app.back();break
+    case 'home':v.lesson=null;app.root('home');break
+    case 'rematch':app.newGame();break
+    case 'replay':app.clip(v.tape.available(),'INSTANT REPLAY');break
+    case 'guide':app.openGuide();break
+    case 'stats':app.go('stats');break
+    case 'options':app.go('options');break
+    case 'quit':app.go('quit');break
+    case 'review':app.openReview();break
+    case 'normal':case 'computer': {
+      const t=reviewTeam(v)
+      if(command(g,{kind:name==='normal'?'challenge':'computer',team:t})){
+        l.row=0;l.note='done'
+        if(r.phase!=='final') v.stack=v.stack.filter(a=>a.page!=='result')
+      }
+      break
+    }
+    case 'timeout':app.timeout();break
+    case 'throws':app.go('throws');break
+    case 'subs':app.go('sub',0,r.possession);break
+    case 'injury':
+      if(command(g,{kind:'injury'})) app.go('sub')
+      break
+    case 'accept':case 'decline':
+      if(command(g,{kind:name==='accept'?'next':'decline'}))app.root('game')
+      break
+    case 'retry':app.practice(g.practice!);break
+    case 'lessons':app.root('home');app.go('lessons',g.practice??0);break
+    default:
+      if(name.startsWith('slot')){
+        const id=Number(name.slice(4))
+        if(l.page==='throws'){
+          if(command(g,{kind:'shooter',player:id}))app.root('game')
+        } else{
+          const into=g.players.find(p=>p.team===l.tab && !p.active)!
+          if(command(g,{kind:'sub',out:id,into:into.id})){
+            app.notify(into.name+' CHECKS IN',1300)
+            l.row=2
+          }else app.notify('PLAYER REQUIRED FOR CURRENT PLAY')
+        }
+      }
+  }
+}
+function goHomeItem(app:App,row:number){
+  const v=app.v
+  if(row<2){v.humans=row===0?1:2;app.go('matchup',5)}
+  if(row===2)app.go('lessons')
+  if(row===3)app.go('chooser')
+  if(row===4)app.go('controls')
+  if(row===5)app.go('options')
+}
+export function navigate(app:App,key:Nav){
+  const v=app.v,l=v.layer, page=l.page,g=v.game
+  const delta=key==='left'||key==='prev'||key==='up'?-1:1
+  const ok=key==='ok'||key==='start',side=key==='left'||key==='right'
+  const tab=key==='next'||key==='prev'
+  if(key==='back'){
+    if(page!=='home' && page!=='result') app.back()
+    return
+  }
+  if(page==='rename'){
+    if(ok){
+      const label=v.editing.trim().slice(0,18)
+      v.prefs.labels[l.tab]=label
+      app.persist();app.back()
+    }
+    return
+  }
+  if(page==='stats'){
+    if(ok)app.back()
+    else if(side||tab) l.tab=1-l.tab
+    return
+  }
+  if(page==='controls'){
+    if(ok)app.go('remap',0,v.input.device==='pad'?2:l.note==='p2'?1:0)
+    if(key==='prev'||key==='extra') l.note=l.note==='p2'?'':'p2'
+    if(side||key==='next'||key==='up'||key==='down')l.tab=(l.tab+delta+5)%5
+    return
+  }
+  if(page==='remap' && (tab||side)){l.tab=(l.tab+delta+3)%3;return}
+  if(page==='sub' && (tab||side)){
+    if(g.setup.humans===2 || g.setup.humans===0) l.tab=1-l.tab
+    else app.notify('AWAY ROSTER IS CPU CONTROLLED')
+    return
+  }
+  if(page==='matchup'){
+    if((key==='extra') && l.row<2){
+      const index=selectedTeam(v,l.row)
+      v.editing=teamName(v,index);app.go('rename',0,index,'replace')
+      return
+    }
+    if(side||ok) {
+      if(l.row===5 && ok)app.newGame()
+      else if(l.row!==5)adjust(app,delta)
+      return
+    }
+  }
+  if(page==='options' && (side||ok)){
+    adjust(app,delta);return
+  }
+  if(page==='pause' && (key==='start'||key==='view')){
+    if(key==='start')app.back()
+    else app.clip(v.tape.available(),'INSTANT REPLAY')
+    return
+  }
+  const items=choices(v)
+  const count=page==='home'?homes.length:page==='matchup'?6:page==='options'?options(v).length:
+    page==='remap'?actions.length+1:page==='lessons'?v.lessonNames.length:page==='chooser'?2:items.length
+  if(key==='up'||key==='down'||tab||side) l.row=(l.row+delta+count)%count
+  if(!ok)return
+  if(page==='home')goHomeItem(app,l.row)
+  else if(page==='lessons')app.practice(l.row)
+  else if(page==='chooser')app.showFeature(l.row===1)
+  else if(page==='remap') {
+    if(l.row===10){
+      v.prefs.bindings=structuredClone(defaultKeys);v.input.bindings=v.prefs.bindings
+      app.persist();app.notify('DEFAULTS RESTORED')
+    }else v.binding=true
+  }else if(items[l.row])dialogAction(app,items[l.row][0])
+}

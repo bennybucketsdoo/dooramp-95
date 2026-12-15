@@ -26,8 +26,18 @@ function joint(a:Vec,b:Vec,pole:Vec,length:number) {
 }
 
 export function rig(p:Player,tick:number,ball:Ball,hit?:Contact) {
-  const pose=p.pose,dir=p.face
-  const angle=Math.atan2(dir.x*COURT.cos+dir.y*COURT.sin,depth(dir.x,dir.y))
+  const holding=ball.holder===p.id,setup=holding&&ball.setupFoot===true
+  const pose=setup?'kick':p.pose,dir=p.face
+  const hitAge=hit?tick-hit.tick:99
+  const orientation=(x:number,y:number)=>Math.atan2(x*COURT.cos+y*COURT.sin,depth(x,y))
+  let angle=orientation(dir.x,dir.y)
+  // A rear deflection can turn the athlete toward the outgoing ball. Keep
+  // the contact-facing silhouette until the initial thrust has finished.
+  if(pose==='rear'&&hit?.feet&&hit.part==='rear'&&hitAge<24){
+    const [l,r]=hit.feet
+    const turn=orientation(l.y-r.y,r.x-l.x)-angle
+    angle+=Math.atan2(Math.sin(turn),Math.cos(turn))*clamp((24-hitAge)/10)
+  }
   const octant=(Math.round(angle*4/Math.PI)+8)%8
   const sin=Math.sin(octant*Math.PI/4),cos=Math.cos(octant*Math.PI/4)
   const project=(v:Vec)=>{
@@ -41,12 +51,10 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact) {
     const x=(b.x-a.x)/SIDE,y=(b.y-a.y+z*SZ)/DOWN
     return vec(-cos*x+sin*y,sin*x+cos*y,z)
   }
-  const hitAge=hit?tick-hit.tick:99
   const contact=hit?local(hit.p):vec()
   const impact=clamp((9-hitAge)/8)
   const elapsed=clamp(p.poseAge/Math.max(1,p.poseTicks))
-  const action=p.poseTicks?clamp((1-elapsed)*1.8):1
-  const holding=ball.holder===p.id
+  const action=p.poseTicks&&!setup&&!(holding&&pose==='clamp')?clamp((1-elapsed)*1.8):1
   const air=p.grounded?0:clamp(p.p.z/.8)
   const speed=clamp(Math.hypot(p.v.x,p.v.y)/6)
   const stride=Math.sin((tick+p.id*9)*.143)
@@ -60,17 +68,30 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact) {
   let hipZ=2.62-press*.56-bracing+breath*.04-run*(.06+.15*Math.abs(stride))
   let hipY=-.06-.26*press,lean=.19+.24*press+.16*speed
   let twist=.08*stride*run,tilt=.01*breath,headReach=.04
-  let strike=0
+  // Follow the real falling ball during a drop kick. A free-throw flick
+  // starts on the shoe instead and stays balanced there through takeoff.
+  const dropping=pose==='kick'&&hit?.action==='bobble'&&hit.kind==='release'
+  const target=setup||dropping?local(ball.p):contact
+  const swing=dropping?clamp((2.52-target.z)/.92):0
+  const wind=dropping?Math.sin(Math.PI*clamp((3.78-target.z)/2.18)):0
+  const extension=setup||pose==='clamp'||dropping?0:clamp(hitAge/10)
+  const seat=pose==='clamp'?action:pose==='spens'?action*(1-extension):0
+  const strike=pose==='kick'||pose==='spens'?action*extension:0
   switch(pose){
     case 'hold': case 'catch': lean=.14;break
     case 'knee': lean-=.33*action;tilt-=.12*action;hipZ-=.15*action;break
-    case 'kick': case 'spens':
-      strike=hit?.action==='bobble'?clamp((hitAge-11)/24)*action:action
-      lean-=(pose==='spens'?.76:.53)*strike;hipY+=.08*strike;tilt-=.10*strike;break
-    case 'clamp': lean+=.27;hipZ-=.26;break
+    case 'kick':
+      lean-=(.18+.19*air)*action+.48*strike-.27*wind
+      hipZ-=.16*(1-air)*action;hipY+=.13*strike
+      twist+=.16*(1-2*extension)*action;tilt-=.12*action;break
+    case 'clamp': case 'spens':
+      lean+=.29*seat-.86*strike;hipZ-=.18*seat;hipY+=.11*strike;break
     case 'header':
       lean+=.45*action;headReach+=.18*action;hipY-=.24*action;hipZ-=.16*action*(1-impact);break
-    case 'rear': lean+=.77*action;hipY-=.37*action;hipZ-=.12*action;break
+    case 'rear':
+      lean+=1.03*action;hipY-=(.48+.19*impact)*action;hipZ-=.16*action
+      if(impact&&hit?.part==='rear')hipZ+=clamp(contact.z-hipZ-.46,-.16,.32)*impact
+      twist+=.14*action;tilt+=.1*action;break
     case 'steal': case 'miss': lean+=.44*action;twist=.14*action;hipZ-=.22*action;break
     case 'block': case 'shoot': lean=.14;tilt=.09*action;break
     case 'stumble': lean+=.62*action;tilt=.32*action;hipZ-=1.04*action;break
@@ -92,7 +113,7 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact) {
       -1.58+lifted*.85+.46*run+.04*breath*s+.39*ready))
     let palm=natural
     const place=(x:number,y:number,z:number,t=action)=>{palm=between(natural,vec(x,y,z),t)}
-    if(holding&&pose!=='clamp'&&pose!=='spens'){
+    if(holding&&!setup&&pose!=='clamp'&&pose!=='spens'){
       const b=local(ball.p)
       place(b.x+s*.33,b.y-.05,b.z-.06,1)
     } else {
@@ -103,17 +124,23 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact) {
         case 'bobble': place(.56*s,1.19,hit?.action==='mat'?2.88:4.79+s*.19);break
         case 'pass': place(s*.32,1.85,4.18);break
         case 'knee': place(s*1.57,-s*.42,4.25-s*.39);break
-        case 'kick': place(s*1.68,-s*.97,4.27-s*.68,.27*action+.73*strike);break
+        case 'kick': {
+          const backswing=.68+.36*wind
+          const reach=s===1?backswing-2.22*Math.sqrt(extension):-backswing+1.04*extension
+          place(s*(1.65+.26*air),reach,4.08+.43*jumping-.70*press-.21*s+extension*(s===1?-.28:.58))
+          break
+        }
         case 'header': place(s*1.45,-.99,3.21);break
-        case 'spens': place(s*1.37,-.76,3.15);break
-        case 'clamp': place(s*1.23,.94,3.86);break
-        case 'rear': place(.4*s,1.83,3.26);break
+        case 'spens': case 'clamp':
+          place(s*(1.56+.24*air),.47-1.42*strike,3.94+.44*air-.68*press-.95*strike+s*.21)
+          break
+        case 'rear': place(1.14*s,1.98+s*.23,3.88+s*.48-.34*impact);break
         case 'steal': place(s*.52,s===1?2.05:1.34,3.86);break
         case 'miss': place(s*.88,1.87,4.52+s*.29);break
         case 'stumble': place(s*.77,1.2,.52);break
         case 'celebrate': place(s*1.03,.07,5.85+s*.24*breath,1);break
       }
-      if(hit?.part==='hands'&&impact&&hit.kind==='release'){
+      if(!holding&&hit?.part==='hands'&&impact&&hit.kind==='release'){
         const at=plus(contact,vec(s*.32,-.05,-.04))
         palm=between(palm,at,impact)
       }else if(hit?.action==='block'&&impact){
@@ -134,21 +161,27 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact) {
     let ankle=vec(s*(.42+.13*press),s*.07+step*run*.96+flight*(s*.69-.24),
       .22+lift+flight*(s===1?.58:.33))
     let toePitch=air*.16+lift*.3
+    if(pose==='rear')ankle=between(ankle,vec(s*.47,-.82+s*.37,.22+air*(.58-s*.24)),action)
     if(pose==='clamp'||pose==='spens') {
-      ankle=between(ankle,vec(s*.14,.21,.4),action)
+      const grip=vec(s*.31,-.15-.25*air,.23+.22*air)
+      ankle=between(ankle,between(grip,vec(s*.46,1.96,1.81),extension),action)
+      toePitch=mix(toePitch,.13-.49*extension,action)
     }
     if(pose==='knee'&&s===1){
       ankle=between(ankle,vec(.14,.39,.89),action)
       toePitch=.19
     }
     if(pose==='header') ankle=between(ankle,vec(s*.32,-1.12+s*.4,.84),action)
-    if(strike&&(s===1||pose==='spens')) {
-      ankle=between(ankle,vec(s*.22,1.81,1.16+Math.min(1,elapsed*2)*.88),strike)
-      if(impact&&(hit?.part==='foot'||hit?.part==='legs')){
-        const at=vec(s*.15,clamp(contact.y-.45,.37,1.7),clamp(contact.z-.28,.23,2.02))
-        ankle=between(ankle,at,impact)
-      }
-      toePitch=-.32
+    if(pose==='kick'&&s===-1){
+      ankle=between(ankle,vec(-.42,-.18-air*(.83-.38*extension),.22+air*(.60-.33*extension)),action)
+    }
+    if(pose==='kick'&&s===1) {
+      const at=vec(clamp(target.x-.077,-.17,.47),clamp(target.y-.46,.1,1.75),clamp(target.z-.48,.17,2.07))
+      const flex=vec(.52,-.93,.92)
+      const follow=vec(.31,1.95,1.92)
+      if(dropping)ankle=between(between(ankle,flex,wind),at,swing*action)
+      else ankle=between(ankle,between(at,follow,extension),action)
+      toePitch=mix(toePitch,-.08+.32*wind-.27*extension,action)
     }
     if(pose==='stumble') ankle=between(ankle,vec(s*.43,-1,.24),action)
     let knee=joint(upper,ankle,vec(.19*s,1,0),1.24)
@@ -157,7 +190,7 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact) {
       const contactKnee=vec(clamp(contact.x,.08,.54),clamp(contact.y,.44,1.12),clamp(contact.z-.4,1.46,2.1))
       knee=between(knee,between(high,contactKnee,impact),action)
     }
-    if(pose==='clamp')knee=between(knee,vec(.43*s,.45,1.36),action)
+    if(seat)knee=between(knee,vec(.48*s,.34,1.53),seat)
     const toe=plus(ankle,vec(s*.077,.46,-.083-toePitch))
     return {upper,knee,ankle,toe,side:s}
   })

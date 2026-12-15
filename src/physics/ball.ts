@@ -247,7 +247,7 @@ export function stepBall(ball: Ball, players: Player[], tick: number, options: B
   if (ball.holder !== null) {
     const player = players.find(p => p.active && p.id === ball.holder)
     if (player) {
-      const hand = bodyPoint(player, player.pose === 'clamp' ? 'legs' : 'hands')
+      const hand = bodyPoint(player, ball.setupFoot ? 'foot' : player.pose === 'clamp' ? 'legs' : 'hands')
       crossings(ball, hand, player.v, tick, 0, 1, 0, out)
       ball.p = hand
       ball.v = { ...player.v }

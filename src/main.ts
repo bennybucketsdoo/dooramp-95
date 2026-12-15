@@ -17,6 +17,7 @@ window.addEventListener('resize',layout)
 window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey||['F5','F11','F12'].includes(e.code)) return
   e.preventDefault()
+  app.unlock()
   if(e.repeat && !['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','Backspace'].includes(e.code))return
   const nav=v.input.press(e.code)
   app.key(e.code,nav,e.key)
@@ -37,8 +38,15 @@ canvas.addEventListener('pointermove',e=>{
 })
 canvas.addEventListener('pointerdown',e=>{
   canvas.focus()
+  app.unlock()
+  v.input.device='keyboard'
   const {target,x}=point(e)
-  if(!target)return
+  if(!target || v.binding)return
+  if(target.row<=-10){
+    v.layer.tab=-10-target.row
+    app.sound.cue('move')
+    return
+  }
   if(v.layer.page==='replay' && !target.row && v.clip){
     const c=v.clip
     c.paused=true;c.tick=c.frames[0].tick+Math.max(0,Math.min(1,(x-26)/586))*(c.frames.at(-1)!.tick-c.frames[0].tick)
@@ -51,4 +59,5 @@ function loop(t:number){
   app.update(t)
   requestAnimationFrame(loop)
 }
+window.addEventListener('pagehide',()=>app.sound.destroy(),{once:true})
 requestAnimationFrame(loop)

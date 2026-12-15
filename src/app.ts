@@ -1,4 +1,4 @@
-import { createGame, command } from './game/flow.ts'
+import { createGame, command, restartTeam } from './game/flow.ts'
 import { stepGame } from './game/step.ts'
 import { Replay, featured } from './game/replay.ts'
 import { HZ } from './preset.ts'
@@ -9,17 +9,22 @@ import { loadPrefs, savePrefs } from './ui/settings.ts'
 import type { Layer, Page, View } from './ui/view.ts'
 import { drawReplay, gameView, positions, tip } from './ui/display.ts'
 import type { Positions } from './ui/display.ts'
-import { dim, shadow, P } from './ui/pixel.ts'
+import { Sound } from './audio/index.ts'
+import { createLesson, inspectLesson, lessons } from './practice/index.ts'
+import { drawMenu, nameScreen } from './ui/menu.ts'
+import { choices, pauseMenu, result, review, stats } from './ui/overlay.ts'
+import { guide } from './ui/guide.ts'
+import { navigate, bind } from './ui/navigation.ts'
 
 export function layer(page:Page,row=0,tab=0,note=''):Layer {
   return {page,row,tab,note}
 }
 export function startView(canvas:HTMLCanvasElement,cover:HTMLImageElement):View {
   const prefs=loadPrefs(),input=new Controls(prefs.bindings)
-  const root=layer('game')
+  const root=layer('home')
   return {ctx:canvas.getContext('2d',{alpha:false})!,cover,prefs,input,now:0,intro:0,humans:1,
     stack:[root],layer:root,targets:[],game:createGame(),tape:new Replay(),clip:null,debug:false,lesson:null,
-    tip:'',tipUntil:0,names:[],editing:'',binding:false,lessonNames:[],lessonGoals:[]}
+    tip:'',tipUntil:0,names:[],editing:'',binding:false,lessonNames:lessons.map(l=>l.name),lessonGoals:lessons.map(l=>l.goal)}
 }
 
 export class App {
@@ -27,14 +32,30 @@ export class App {
   last=0
   previous?:Positions
   accumulator=0
+  sound=new Sound()
+  soundStart=-1
+  menuOn=false
+  introStart=-1
   constructor(canvas:HTMLCanvasElement,cover:HTMLImageElement){
     this.v=startView(canvas,cover)
-    this.newGame()
+    const {music,effects,mute}=this.v.prefs
+    this.sound.set(music,effects,mute)
+    this.pageChanged()
+  }
+  unlock(){
+    this.sound.unlock()
+    if(this.soundStart<0) {
+      this.soundStart=this.v.now
+      if(this.v.layer.page==='home')this.sound.cue('sting')
+    }
   }
   pageChanged() {
     const v=this.v
     v.layer=v.stack.at(-1)!
+    if(['pause','result','review','throws','sub','quit'].includes(v.layer.page))
+      v.layer.row=Math.min(v.layer.row,Math.max(0,choices(v).length-1))
     v.input.clear();v.targets=[]
+    v.tipUntil=0;v.binding=false
     this.previous=undefined;this.accumulator=0
     v.ctx.canvas.dataset.screen=v.layer.page
     document.getElementById('state')!.textContent='Dooramp 95 • '+v.layer.page
@@ -42,8 +63,10 @@ export class App {
   go(page:Page,row=0,tab=0,note='') {this.v.stack.push(layer(page,row,tab,note));this.pageChanged()}
   root(page:Page) {this.v.stack=[layer(page)];this.pageChanged()}
   back() {
-    if(this.v.stack.length>1) this.v.stack.pop()
-    if(this.v.layer.page==='replay') this.v.clip=null
+    const v=this.v
+    if(v.layer.page==='sub' && v.game.ref.timeout!==null) command(v.game,{kind:'resume'})
+    if(v.stack.length>1) v.stack.pop()
+    if(v.layer.page==='replay') v.clip=null
     this.pageChanged()
   }
   notify(text:string,duration=1850){this.v.tip=text;this.v.tipUntil=this.v.now+duration}
@@ -55,6 +78,30 @@ export class App {
     v.game=createGame({config,home,away,labels,humans:v.humans,seed:1995})
     v.lesson=null;v.tape.reset();v.tape.record(v.game)
     this.root('game')
+  }
+  practice(index:number) {
+    const v=this.v,{config,home,away,labels}=v.prefs
+    if(!lessons[index]){v.lesson=null;this.root('home');this.go('lessons');return}
+    v.game=createLesson(index,{config,home,away,labels,humans:1,seed:1995})
+    v.lesson={...lessons[index],...inspectLesson(v.game),waiting:true}
+    v.tape.reset();v.tape.record(v.game)
+    this.root('game')
+  }
+  openGuide() {
+    const g=this.v.game
+    this.go('controls',0,g.ref.possession===0?0:1)
+  }
+  openReview(){
+    if(this.v.game.ref.review) this.go('review',choicesForReturn(this.v))
+    else this.notify('REVIEW AFTER A WHISTLE')
+  }
+  timeout(){
+    const g=this.v.game,r=g.ref
+    if(r.possession>=g.setup.humans || !command(g,{kind:'timeout',team:r.possession})){
+      this.notify('NEED POSSESSION BETWEEN PLAYS');return
+    }
+    this.sound.cue('whistle')
+    this.go('sub',0,r.possession)
   }
   clip(frames:Snapshot[],name:string,repeat=false,pauseAt?:number){
     if(frames.length<3){this.notify('PLAY A FEW SECONDS FIRST');return}
@@ -69,9 +116,13 @@ export class App {
   }
   nav(key:Nav){
     const v=this.v, {layer:l,clip}=v
+    if(l.page==='home')v.intro=1
     if(l.page==='game'){
-      if(key==='back' || key==='start') this.go('pause')
-      if(key==='view') this.clip(v.tape.available(),'INSTANT REPLAY')
+      if(v.lesson && v.lesson.result!=='playing' && key==='ok') {
+        this.practice(v.game.practice!+(v.lesson.result==='success'?1:0));return
+      }
+      if(key==='back'||key==='start')this.go('pause')
+      if(key==='view')this.clip(v.tape.available(),'INSTANT REPLAY')
       return
     }
     if(l.page==='replay' && clip){
@@ -82,24 +133,46 @@ export class App {
       if(key==='up'||key==='down'){clip.speed=Math.min(2,Math.max(.25,clip.speed*(key==='up'?2:.5)))}
       return
     }
-    if(l.page==='pause' && key==='extra') this.newGame()
-    else if(l.page==='pause' && key==='view') this.clip(v.tape.available(),'INSTANT REPLAY')
-    else if(['ok','back','start'].includes(key)) this.back()
+    this.sound.cue(key==='back'?'back':key==='ok'||key==='start'?'confirm':'move')
+    navigate(this,key)
   }
   key(code:string,nav:Nav|undefined,raw:string){
     const v=this.v
+    if(v.binding){bind(this,code);return}
+    if(v.layer.page==='rename'){
+      if(code==='Enter'||code==='Escape')this.nav(code==='Enter'?'ok':'back')
+      else if(code==='Backspace'){v.editing=v.editing.slice(0,-1);v.layer.note=''}
+      else if(/^[a-z0-9 .'&-]$/i.test(raw)){
+        if(v.layer.note==='replace'){v.editing='';v.layer.note=''}
+        v.editing=(v.editing+raw).slice(0,18)
+      }
+      return
+    }
+    if(code==='F2' && v.layer.page==='sub' && v.game.ref.timeout==='injury'){
+      command(v.game,{kind:'false injury'});this.back();this.notify('FALSE INJURY   SCORES STAND');return
+    }
+    if(code==='F2' && v.layer.page==='matchup'){this.nav('extra');return}
     if(code==='KeyF'){this.fullscreen();return}
     if(code==='KeyM'){
       v.prefs.mute=!v.prefs.mute;this.persist()
+      this.sound.set(v.prefs.music,v.prefs.effects,v.prefs.mute)
       this.notify(v.prefs.mute?'SOUND OFF':'SOUND ON');return
     }
     if(v.layer.page==='game'){
       if(code==='KeyH'){v.prefs.training=!v.prefs.training;this.persist();return}
       if(code==='F3'){v.debug=!v.debug;return}
       if(code==='KeyR'){this.nav('view');return}
-      if(code==='KeyJ' && v.game.ref.penalty){command(v.game,{kind:'decline'});return}
-      if(code==='Enter' && v.game.ref.phase==='final'){this.newGame();return}
-      if(code==='Enter' && command(v.game,{kind:'next'})) return
+      if(code==='F1'){this.openGuide();return}
+      if(v.lesson){
+        if(code==='KeyG'){this.practice(v.game.practice!);return}
+        if(code==='Enter' && v.lesson.result!=='playing'){this.nav('ok');return}
+      }else{
+        if(code==='KeyT'){this.timeout();return}
+        if(code==='KeyC'){this.openReview();return}
+        if(code==='KeyB'){this.go('stats');return}
+        if(code==='Enter' && v.game.ref.freeThrow){this.go('throws');return}
+        if(code==='Enter' && command(v.game,{kind:'next'}))return
+      }
       if(code!=='KeyP' && code!=='Escape') return
     }
     if(nav) this.nav(nav)
@@ -115,16 +188,50 @@ export class App {
   tick(){
     const v=this.v,g=v.game
     const inputs=v.input.sample(g.setup.humans)
+    const lesson=v.lesson
+    if(lesson){
+      if(lesson.result!=='playing')return
+      if(lesson.waiting && !Object.values(inputs[0]).some(Boolean)) return
+      lesson.waiting=false
+    }
+    if(g.ref.penalty){
+      const t=restartTeam(g)
+      if(t<g.setup.humans && inputs[t].toss && !g.inputs[t].toss) {
+        command(g,{kind:'decline'})
+        v.input.clear()
+        return
+      }
+    }
     this.previous=positions(g)
+    const index=g.ref.events.length
     stepGame(g,inputs)
     v.tape.record(g)
+    this.sound.play(g.contacts,g.ref.events.slice(index))
+    if(lesson){
+      Object.assign(lesson,inspectLesson(g))
+      if(lesson.result!=='playing')this.previous=undefined
+    }else if(g.ref.phase==='final') this.go('result')
+    else if(g.ref.freeThrow && g.ref.freeThrow.team<g.setup.humans && !g.ref.penalty) this.go('throws')
   }
   update(now:number){
     const v=this.v,dt=Math.min(.12,Math.max(0,(now-(this.last||now))/1000))
     v.now=now;this.last=now
-    v.input.poll((key)=>{if(key) this.nav(key)},()=>this.pauseOnLoss('GAMEPAD DISCONNECTED'))
+    if(this.introStart<0)this.introStart=now
+    v.intro=Math.max(v.intro,Math.min(1,(now-this.introStart)/720))
+    const music=v.stack[0]?.page==='home' && v.layer.page!=='replay' && this.soundStart>=0 && now-this.soundStart>1550
+    if(music!==this.menuOn){this.sound.menu(music);this.menuOn=music}
+    v.input.poll((key,id)=>{
+      this.unlock()
+      if(v.binding){bind(this,id);return}
+      if(v.layer.page==='game'){
+        if(id===9)this.nav('start')
+        if(id===8)this.nav('view')
+        if(id===0 && v.lesson && v.lesson.result!=='playing')this.nav('ok')
+        if(id===2 && v.lesson && v.lesson.result!=='playing')this.practice(v.game.practice!)
+      }else if(key) this.nav(key)
+    },()=>this.pauseOnLoss('GAMEPAD DISCONNECTED'))
     if(v.layer.page==='game'){
-      this.accumulator+=dt*HZ
+      this.accumulator+=dt*HZ*(v.lesson?.result==='playing'?.7:1)
       while(this.accumulator+1e-7>=1 && v.layer.page==='game'){
         this.accumulator-=1
         this.tick()
@@ -133,7 +240,9 @@ export class App {
       const c=v.clip
       c.tick+=dt*HZ*c.speed
       if(c.tick>=c.frames.at(-1)!.tick){
-        if(c.repeat) c.tick=c.frames[0].tick
+        if(c.repeat) {
+          if(c.tick>c.frames.at(-1)!.tick+HZ*.65)c.tick=c.frames[0].tick
+        }
         else {c.tick=c.frames.at(-1)!.tick;c.paused=true}
       }
     }
@@ -142,18 +251,32 @@ export class App {
   draw(){
     const v=this.v,c=v.ctx,g=v.game,r=g.ref
     v.targets=[]
-    if(v.layer.page==='replay') drawReplay(v)
-    else {
-      gameView(v,this.previous,this.accumulator)
-      if(v.layer.page==='pause'){
-        dim(c);shadow(c,'PAUSED',320,193,4,P.yellow,'center',540,true,true)
-        shadow(c,'ESC RESUME    E RESTART',320,248,2,P.white,'center')
-      }
+    const page=v.layer.page
+    if(page==='replay') drawReplay(v)
+    else if(page==='controls')guide(v)
+    else if(page==='stats')stats(v)
+    else if(page==='review')review(v)
+    else if(page==='rename'){
+      drawMenu(v,'matchup')
+      v.targets=[];nameScreen(v)
+    } else if(['game','pause','quit','sub','throws','result'].includes(page)){
+      gameView(v,this.previous,page==='game'?this.accumulator:1)
+      if(page==='result')result(v)
+      else if(page!=='game')pauseMenu(v)
+    } else {
+      drawMenu(v)
     }
     if(v.now<v.tipUntil) tip(c,v.tip)
     c.canvas.dataset.phase=r.phase
     c.canvas.dataset.score=r.score.join('-')
     c.canvas.dataset.status=r.status
     c.canvas.dataset.tick=String(g.tick)
+    c.canvas.dataset.focus=String(v.layer.row)
+    c.canvas.dataset.lesson=v.lesson?.result??''
   }
+}
+
+function choicesForReturn(v:View) {
+  const t=v.game.setup.humans===2?(1-v.game.ref.possession):0
+  return v.game.ref.wrong[t]>=2?0:2
 }

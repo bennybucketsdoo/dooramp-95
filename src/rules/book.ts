@@ -195,7 +195,7 @@ export function award(r: RefState, shot: Shot, reason?: string) {
 
 function settleCrossing(r: RefState) {
   if (!r.shot) return
-  if (r.block) r.block.through = true
+  if (r.block) r.block.through ??= r.shot
   else if (r.attempt && r.attempt.landed !== true) r.attempt.through = true
   else award(r, r.shot)
 }
@@ -318,18 +318,47 @@ export function officialStop(r: RefState, type: 'referee' | 'injury' | 'false in
   r.timeout = type === 'referee' || type === 'injury' ? type : null
   log(r, {kind: 'timeout', text: type.toUpperCase(), rule: '10.3'})
 }
+
+function awaitingLanding(r: RefState, id: PlayerId) {
+  if (r.block?.player === id) return true
+  // A catch may have cleared r.shot, while the original shot or an outlet
+  // is still awaiting a ruling. A later jump has its own landing.
+  return r.landed[id] == null && [r.shot, r.block?.shot, r.block?.through].some(
+    shot => shot?.player === id && r.launchTick[id] <= shot.tick)
+}
+
+/** The replacement occupies the same spot in the ongoing play. Keep historical
+ * touches, assist credit, box scores and personal foul counts with their owners. */
+function transferPlay(r: RefState, from: PlayerId, to: PlayerId) {
+  const release = r.lastRelease
+  const recovering = release?.player === from &&
+    (release.action === 'bobble' || release.action === 'explosion' || release.action === 'clamp')
+  if (recovering) release.player = to
+  if (recovering || r.holder === from || r.mustBobble === from) r.hands[to] ||= r.hands[from]
+  if (r.holder === from) r.lastTouch = to
+  for (const key of ['restartPlayer','holder','mustBobble','explosion','clamp','outsidePickup'] as const)
+    if (r[key] === from) r[key] = to
+
+  const move = <T>(slots: T[], empty: T) => {
+    slots[to] = slots[from]
+    slots[from] = empty
+  }
+  move(r.launch, null)
+  move(r.landed, null)
+  move(r.launchTick, -1)
+  move(r.lines, null)
+  move(r.lineTick, -1)
+  move(r.lineAwait, false)
+}
+
 export function substitute(r: RefState, outId: PlayerId, inId: PlayerId): boolean {
   const idx = r.active.indexOf(outId)
   if ((r.timeout == null && r.phase !== 'freeThrow' && !r.freeThrow) ||
-      idx < 0 || inId < 0 || inId >= r.stats.length || r.active.includes(inId) ||
+      idx < 0 || !Number.isInteger(inId) || inId < 0 || inId >= r.stats.length || r.active.includes(inId) ||
       teamOf(outId) !== teamOf(inId) || r.freeThrow?.player === outId || r.shooter === outId ||
-      (r.benRequired && r.config.ben === outId)) return false
+      awaitingLanding(r, outId) || (r.benRequired && r.config.ben === outId)) return false
   r.active[idx] = inId
-  if (r.restartPlayer === outId) r.restartPlayer = inId
-  if (r.holder === outId) {
-    r.holder = inId
-    r.hands[inId] = true
-  }
+  transferPlay(r, outId, inId)
   log(r, {kind: 'sub', player: inId, team: teamOf(inId), text: 'SUBSTITUTION', rule: '10.3'})
   return true
 }

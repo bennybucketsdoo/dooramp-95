@@ -20,8 +20,9 @@ export function releaseShot(r: RefState, c: Fact, id: number) {
   const part = c.part ?? partFor(action)
   const attempt = r.attempt
   const free = attempt != null && !r.openingRebound
-  const launch = c.launch ?? r.launch[id]
   const onGround = !!c.feet?.some(planted) && !c.grassOnly
+  // A grounded redirect cannot borrow a prior jump after the landing.
+  const launch = onGround ? c.feet : c.launch ?? r.launch[id]
   const fromTramp = !!launch?.every(tramp)
   if (action === 'spens' && (part !== 'legs' || r.clamp !== id))
     return callPenalty(r, {kind:'other', player:id, text:'NO LEG CLAMP', rule:'4.3'})
@@ -66,7 +67,7 @@ export function releaseShot(r: RefState, c: Fact, id: number) {
     player: id, team, value, tick: c.tick, clock: r.clock, action, part, instant: part === 'rear' && value === 3,
     toward: towardDome(c.p, c.after), forwarded, fromTramp, line,
     launch: launch ? footCopy(launch) : null,
-    launchTick: r.launchTick[id] >= 0 ? r.launchTick[id] : c.tick,
+    launchTick: !onGround && r.launchTick[id] >= 0 ? r.launchTick[id] : c.tick,
     origin: {...c.p}, velocity: {...c.after}, assist, redirected, free,
     opening: r.phase === 'opening',
   }
@@ -147,7 +148,7 @@ export function defendShot(r: RefState, c: Fact, id: number): boolean {
   }
   if (!validFollow && !grounded) {
     // A catch can still be played while awaiting the defender's actual landing.
-    r.block ??= { player: id, shot, through: false }
+    r.block ??= { player: id, shot, through: null, eventIndex: r.events.length }
   } else if (c.action === 'block' || catchBall) stat(r, id, 'blocks')
   return !catchBall
 }
@@ -155,7 +156,19 @@ export function blockLanding(r: RefState, id: number, feet: Feet) {
   const b = r.block
   if (!b || b.player !== id) return
   r.block = null
-  if (!feet.every(black)) award(r, b.shot, 'GOALTENDING')
-  else if (b.through) award(r, b.shot)
-  else stat(r, id, 'blocks')
+  if (!feet.every(black)) {
+    // A catch and a quick outlet can happen before the defender lands. None
+    // of those provisional rebounds or attempts survive a goaltending call.
+    for (const e of r.events.slice(b.eventIndex)) {
+      if (e.kind === 'stat' && e.player != null && e.value &&
+        (e.stat === 'rebounds' || e.stat === 'attempt' || e.stat === 'steals' || e.stat === 'blocks'))
+        stat(r, e.player, e.stat, -e.value)
+    }
+    award(r, b.shot, 'GOALTENDING')
+    return
+  }
+  const crossed = b.through
+  if (!crossed || crossed.player !== b.shot.player || crossed.tick !== b.shot.tick)
+    stat(r, id, 'blocks')
+  if (crossed) award(r, crossed)
 }

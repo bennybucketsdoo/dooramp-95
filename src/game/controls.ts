@@ -52,6 +52,10 @@ export function route(g:Game, inputs:[Input,Input], cpu:(p:Player)=>Input) {
       if(attempt(g) && held) a.redirectUntil=g.tick+HZ
     }
     if(held){
+      if(attempt(g) && p.grounded && !g.attempting){
+        g.ball.setupFoot=input.mod && !input.shoot
+        if(g.ball.setupFoot) g.ball.p=bodyPoint(p,'foot')
+      }
       if(fired(input,old,'shoot') || (input.shoot && a.charge<0 && a.fire<0)) a.charge=g.tick
       if(!input.shoot && old.shoot && a.charge>=0) a.fire=g.tick
       if(attempt(g) && (input.shoot || input.pump || input.redirect || a.fire>=0)) g.attempting=true
@@ -103,9 +107,12 @@ function release(g:Game,p:Player,action:Action,part:Body,v:Vec,lock:number,origi
   const point=origin??bodyPoint(p,part)
   const fact:Fact={tick:g.tick,sub:1,kind:'release',player:p.id,action,part,intentional:true,
     p:{...point},before:{...p.v},after:{...v},feet:p.feet,launch:p.launch,descending:p.v.z<0}
-  Object.assign(ball,{p:{...point},v,holder:null,ignore:p.id,ignoreUntil:g.tick+lock,crossing:false,locks:[]})
+  Object.assign(ball,{p:{...point},v,holder:null,ignore:p.id,ignoreUntil:g.tick+lock,crossing:false,locks:[],setupFoot:false})
   g.releaseAt=g.lastAction=g.tick
-  a.charge=a.fire=a.passUntil=a.tossUntil=-1
+  a.charge=a.fire=a.passUntil=-1
+  // One timed tap must request both halves of an explosion. Keep the
+  // remaining catch window while the loose ball can still be stolen.
+  if(action!=='explosion') a.tossUntil=-1
   return fact
 }
 export function shotVelocity(g:Game,p:Player,from:Vec,style:Action):Vec {
@@ -206,17 +213,16 @@ export function releaseIntent(g:Game,p:Player,move:Move):Fact|null {
   }
   if(!ft && a.passUntil>=t && (inbound || !p.grounded)) return passBall(g,p)
   if(p.grounded) return null
+  if(ft && g.ball.setupFoot){
+    if(p.v.z>1.2) return null
+    a.redirectUntil=-1
+    const from=bodyPoint(p,'foot')
+    pose(p,'kick',38)
+    return release(g,p,'kick','foot',shotVelocity(g,p,from,'kick'),24,from)
+  }
   const redirect=a.redirectUntil>=t || (input.redirect && !a.previous.redirect)
   if(redirect && (!ft || p.v.z<7)){
-    if(ft && input.mod) {
-      // Free-throw three: setup with a legal foot flick, no prior hand shot.
-      a.redirectUntil=-1
-      a.drop='dropkick'
-      pose(p,'kick',38)
-      const from=bodyPoint(p,'foot')
-      return release(g,p,'kick','foot',shotVelocity(g,p,from,'kick'),24,from)
-    }
-    if(ft || (r.status==='live' && (!input.y || input.y>-.5 || input.mod))) return drop(g,p,input.mod)
+    if(ft || (r.status==='live' && (!input.y || input.y>-.5 || input.mod))) return drop(g,p,!ft && input.mod)
     if(p.v.z<4.2 || !auto || (age>2 && near<.17)) return matDrop(g,p,move)
     a.redirectUntil=Math.max(a.redirectUntil,t+12)
   }
@@ -261,7 +267,7 @@ export function contactPose(g:Game,c:Contact) {
 }
 export function nextHint(g:Game,p:Player):[string,string] {
   const a=g.agents[p.id],r=g.ref
-  if(attempt(g)) return g.attempting?['L','RELEASE AT APEX']:['L','HOLD TO LEAP']
+  if(attempt(g)) return g.ball.setupFoot?['I','FOOT FLICK']:g.attempting?['L','RELEASE AT APEX']:['L','HOLD TO LEAP']
   if(open(g,p)) return ['K','PASS   /   SPACE ENTER']
   if(g.pass && g.pass.to===mate(g,p).id && r.status==='live') return ['I','HOLD FOR HEADER']
   if(g.ball.holder===p.id) {

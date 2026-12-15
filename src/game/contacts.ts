@@ -142,7 +142,9 @@ function evidence(g:Game,c:Contact):Fact {
   const p=g.players[c.player], a=g.agents[p.id]
   if(c.kind==='land' || c.kind==='catch'){
     return {...c,rising:c.kind==='catch' && p.v.z>0,stolen:p.stolen,
-      jumpAttempt:a.current.pump || p.compress>0,shooting:a.charge>=0 && !p.grounded,
+      // Only a real release edge on the contact frame can carry a shot
+      // through compression. Holding the button grants no protection.
+      jumpAttempt:a.current.pump || p.compress>0,shooting:c.kind==='land' && a.charge>=0 && a.fire===g.tick,
       zone:c.kind==='catch' && c.p.y>C.ring && Math.abs(c.p.x)<C.halfWidth}
   }
   if(c.kind==='touch' && (c.action==='block' || c.action==='deflect')){

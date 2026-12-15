@@ -112,9 +112,22 @@ export function command(g:Game, cmd:Command):boolean {
       if(!substitute(r,cmd.out,cmd.into)) return false
       const a=g.players[cmd.out], b=g.players[cmd.into]
       a.active=false;b.active=true
-      place(b,a.p.x,a.p.y)
-      g.agents[b.id]=newAgent()
-      if(g.ball.holder===a.id) {g.ball.holder=b.id;pose(b,'hold')}
+      // An injury stop may freeze the match in mid-air. Keep the same point
+      // in flight and any control obligations while swapping roster identity.
+      const {p,v,face,feet,launch,grounded,compress,pump,stolen,launchTick,landTick,
+        pose:state,poseAge,poseTicks}=a
+      Object.assign(b,structuredClone({p,v,face,feet,launch,grounded,compress,pump,stolen,launchTick,landTick,
+        pose:state,poseAge,poseTicks}))
+      g.agents[b.id]={...g.agents[a.id],mind:undefined}
+      g.agents[a.id]=newAgent()
+      if(g.ball.holder===a.id) g.ball.holder=b.id
+      if(g.ball.ignore===a.id) g.ball.ignore=b.id
+      if(g.ball.locks){
+        g.ball.locks[b.id]=g.ball.locks[a.id]??0
+        g.ball.locks[a.id]=0
+      }
+      if(g.pass?.from===a.id) g.pass.from=b.id
+      if(g.pass?.to===a.id) g.pass.to=b.id
       if(g.controlled[a.team]===a.id) select(g,b)
       return true
     }

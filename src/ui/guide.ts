@@ -1,0 +1,92 @@
+import { P, box, panel, print, stripe } from './pixel.ts'
+import { footer, mast } from './brand.ts'
+import { button, tabs } from './menu.ts'
+import type { View } from './view.ts'
+import { buttonName, keyName } from './input.ts'
+
+const plays=[
+  [
+    ['MOVE','Move and aim. Let go to aim at center.'],
+    ['SPACE','Pump the bounce or enter from the yard.'],
+    ['J','Toss before landing. Hold for assisted bobbles.'],
+    ['I','Before LIVE, bounce to the mat and pop up.'],
+    ['L','Hold, then release in the air for one point.'],
+    ['I','Tap with a live ball for a two-point drop-kick.'],
+    ['K','Pass or inbound to the marked teammate.'],
+    ['K+I','Pass and hold redirect for a clean header.'],
+  ],
+  [
+    ['MOVE','Move toward the flight path or cover a pass.'],
+    ['SPACE','Time a leap. Take off and land on black.'],
+    ['K','Switch to your teammate without control.'],
+    ['J','Reach to catch a live ball or steal a bobble.'],
+    ['L','Reach up to block. Stay out of the goal area.'],
+    ['I','Redirect without hands or save over the edge.'],
+    ['J','Bobble after catching a shot toward the dome.'],
+    ['K','Passing also clears that one-bobble rule.'],
+  ],
+  [
+    ['J','Manual explosion: toss and regrab on descent.'],
+    ['S+I','Send a held ball back down to the mat.'],
+    ['SHIFT+I','Clamp with legs, release airborne for Spens 2.'],
+    ['SHIFT+I','Face away to redirect a loose ball from behind.'],
+    ['SPACE','Jump from behind your line. Drift forward.'],
+    ['L','Free throw for one. Release at the peak.'],
+    ['I','Free throw for two with a drop-kick.'],
+    ['SHIFT+I','Set up at your foot before a free throw for 3.'],
+  ],
+]
+const rules=[
+  ['OPENING','The first shot earns possession. It adds no points.'],
+  ['MAKE IT LIVE','Touch mat or springs, then pop a falling ball upward.'],
+  ['SCORING','Hand shot 1, drop-kick 2, clean body redirect 3.'],
+  ['CONTACT','A teammate’s pass can be headed for three.'],
+  ['LINE','A made shot launched beyond your line is erased.'],
+  ['BOUNDS','Leaving the mat plane still allows an airborne save.'],
+  ['DEFENSE','No goaltending call on a three. Play the rebound.'],
+  ['SPECIAL','A clean three from a rear redirect ends the match.'],
+]
+const system=[
+  ['ESC','Pause, resume or go back. Gamepad uses Start.'],
+  ['R','Instant replay. Space pauses, arrows step or set speed.'],
+  ['C','Review a call before the next play begins.'],
+  ['T','Team timeout with possession between plays.'],
+  ['B','Box score and individual shooting stats.'],
+  ['G','Reset the current practice drill.'],
+  ['H / F3','Toggle training cues or the physics view.'],
+  ['M / F','Toggle mute or fullscreen.'],
+]
+function binding(v:View,combo:string) {
+  const pad=v.input.device==='pad',seat=v.layer.note==='p2'?1:0
+  if(combo==='MOVE'){
+    if(pad)return 'L STICK'
+    return v.prefs.bindings.keys[seat].slice(0,4).map(keyName).join('')
+  }
+  return combo.split('+').map(k=>v.input.label(k,seat,pad)).join('+')
+}
+export function guide(v:View) {
+  const c=v.ctx, n=v.layer.tab
+  mast(c,'PLAYBOOK')
+  tabs(v,['ATTACK','DEFEND','MOVES','RULES','SYSTEM'])
+  panel(c,20,130,600,256)
+  const lines=n===3?rules:n===4?system:plays[n]
+  lines.forEach(([key,help],i)=>{
+    const y=136+i*30
+    if(i%2) box(c,26,y,587,30,'#102b55')
+    const bindingText=n<3?binding(v,key):key
+    if(n!==3){
+      box(c,38,y+5,100,22,P.black);box(c,38,y+4,99,20,P.edge);box(c,39,y+6,97,17,P.steel)
+    }
+    print(c,bindingText,88,y+10,1.42,P.yellow,'center',n===3?108:87,true)
+    print(c,help,151,y+10,1.57,P.white,'left',447)
+  })
+  if(n<3){
+    const pad=v.input.device==='pad'
+    const name=pad?'GAMEPAD':v.layer.note==='p2'?'KEYBOARD 2':'KEYBOARD 1'
+    stripe(c,27,401,125,25,P.steel)
+    print(c,name,94,408,1.45,P.ice,'center',110,true)
+    print(c,pad?buttonName(4)+'  DEVICE':'Q  DEVICE',173,409,1.45,P.white)
+  } else print(c,n===3?'NDL RULES  /  OCT 2026':'DESKTOP SHORTCUTS',28,405,1.6,P.ice)
+  button(v,0,'REMAP',401,395,212,35)
+  footer(v,'← →  PAGE     ENTER  REMAP')
+}

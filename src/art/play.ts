@@ -227,7 +227,8 @@ export function drawImpacts(g:Pixels,s:Snapshot) {
         goalFlash(g,age/36)
         burst(g,p,age/36,6,17,mint)
       }else burst(g,p,age/22,5,11,white)
-    }else if(hit.action==='header'||hit.action==='pop'||hit.action==='block'||hit.action==='kick'){
+    }else if(hit.action==='header'||hit.action==='pop'||hit.action==='block'||hit.action==='kick'
+      ||hit.action==='dropkick'||hit.action==='spens'||hit.action==='rear'){
       burst(g,p,age/16,6,10,hit.action==='block'?blue:amber)
     }else if(hit.kind==='bounce'&&hit.surface==='mat'&&age<14){
       const a=age/14

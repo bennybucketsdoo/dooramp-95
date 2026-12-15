@@ -3,7 +3,7 @@ import { other, teamOf } from '../shared.ts'
 import type { Feet } from '../shared.ts'
 import { award, callPenalty, endPlay, openingResult, resolvePenalty, through } from './book.ts'
 import { attemptLanding, blockLanding, defendShot, miss, releaseShot } from './shots.ts'
-import { black, footCopy, front, log, planted, stat, tramp } from './state.ts'
+import { black, footCopy, front, log, planted, stat, towardDome, tramp } from './state.ts'
 import type { Fact, RefState } from './state.ts'
 
 function enter(r: RefState) {
@@ -191,7 +191,7 @@ function acquire(r: RefState, c: Fact, id: number) {
     r.groundDeadline = r.tick + PRESET.recoveryTicks
   }
   const rebound = r.shot != null || c.action === 'rebound'
-  const toward = c.before.y > 0
+  const toward = towardDome(c.p, c.before)
   if (rebound) stat(r, id, 'rebounds')
   else if (opposition && !pickup) stat(r, id, 'steals')
   gainTeamControl(r, id)
