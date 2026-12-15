@@ -1,5 +1,5 @@
 DOORAMP '95
-Two on two in the backyard    v1.4.1
+Two on two in the backyard    v1.5
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.
@@ -47,8 +47,15 @@ On a gamepad, use LT for Shift, B for K and RB for I. Try neutral aim first.
 Press G to retry a drill.
 
 CHOOSE YOUR TEAM
+The year beside each team name identifies the roster. Both Murray Mice
+teams can play each other. Each year has its own lineup and game plan.
+OVR shows a player's overall rating out of 100. All seven skills count.
+Shooting and ball control count twice. The energy bar tracks fatigue.
+
 On Team Select, press Down from Start Game to highlight the home team.
 Use Left and Right to change teams. Press Down again for the away team.
+From the default home team, press Left to find Bowling Bobblers, Jolly
+Jackracker, Reno Reapers and the 2025 Murray Mice.
 Press Enter on either team to choose starters. Select a starter and the
 player you want to swap in, then choose Done. The order is saved separately
 for home and away. Gold dots mark starters. Each player has a signature
@@ -81,8 +88,9 @@ coming out, pick a reserve, then choose End Timeout. Press B for player stats.
 Gold jersey numbers in the box score mark the two players on court.
 
 Options > Benny Buckets makes Ben Martinsen (#95, Murray Mice) inbound at
-the start of each regulation quarter. It starts off. In a Mice vs. Mice
-game, the rule applies to the home team. Overtime uses the normal opening.
+the start of each regulation quarter in either year. It starts off.
+When both teams are the Mice, the home side gets the ball.
+Overtime uses the normal opening.
 
 LEARN ONE RALLY
 Choose Practice, press Up once to select 11 The Full Rally, then press Enter.

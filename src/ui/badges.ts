@@ -23,7 +23,10 @@ function patch(team:Team) {
   const stroke=(col:number,width:number,...coords:number[])=>{
     for(let i=2;i<coords.length;i+=2)g.line(point(coords[i-2],coords[i-1]),point(coords[i],coords[i+1]),col,width)
   }
-  if(team.logo==='mice'){
+  if(team.logo==='mice'||team.logo==='mice25'){
+    if(team.logo==='mice25'){
+      g.oval(24,20,20,20,navy);g.oval(24,20,18,18,gold);g.oval(24,20,16,16,primary)
+    }
     poly(navy,1,20,12,10,26,15,19,23,36,24,7,37,14,26,4,26,14,20)
     poly(primary,4,19,13,12,23,17,17,25,30,25,11,33,17,24,7,24,16,19)
     g.oval(28,9,8,8,navy);g.oval(28,9,6,6,white)
@@ -38,6 +41,61 @@ function patch(team:Team) {
     stroke(navy,1,23,23,9,22);stroke(navy,1,23,25,8,29)
     g.rect(35,29,3,4,white)
     stroke(gold,2,20,33,30,35,34,34)
+    if(team.logo==='mice25'){
+      // The throwback Mice wear a gold headband and burgundy ear patch.
+      g.oval(14,13,4,4,primary)
+      stroke(navy,5,20,9,26,8,33,10,36,12)
+      stroke(gold,3,20,9,26,8,33,10,36,12)
+      stroke(white,1,21,8,26,7,32,9)
+    }
+  } else if(team.logo==='reapers'){
+    // Backlit hood and angular skull.
+    poly(navy,1,33,9,20,14,7,24,1,35,6,39,18,47,33,35,29,24,39,13,30)
+    poly(primary,5,30,11,20,16,8,24,3,33,8,37,20,43,30,34,26,24,36,14,26)
+    poly(accent,9,26,17,10,24,5,31,10,39,26,32,23,24,34,15,23)
+    poly(navy,10,30,14,17,24,8,34,17,38,30,33,28,24,36,15,28)
+    poly(ice,15,19,24,12,33,19,32,25,29,26,28,31,20,31,19,26,16,25)
+    poly(white,15,19,24,12,29,16,28,25,25,29,21,29,20,24,17,24)
+    for(const side of [-1,1]){
+      poly(navy,24+side,21,24+side*8,18,24+side*6,24,24+side*2,24)
+      stroke(primary,1,24+side*3,22,24+side*6,21)
+      stroke(primary,2,24+side*10,30,24+side*16,34)
+    }
+    poly(navy,24,24,26,27,22,27)
+    for(const x of [22,25])g.rect(x,28,1,4,navy)
+  } else if(team.logo==='jackracker'){
+    // Windswept ears, cyan cheek flashes and a single buck tooth.
+    poly(navy,1,4,11,3,21,7,27,14,36,14,41,22,47,26,45,32,38,33,36,38,21,38,11,30,4,30,11,24,2,22,17,17)
+    poly(primary,4,5,11,5,21,9,26,16,21,17,13,13)
+    poly(navy,12,1,23,2,30,7,33,16,24,18)
+    poly(ice,16,3,23,4,29,9,31,16,26,16)
+    poly(accent,19,5,26,8,29,15)
+    poly(primary,8,22,22,16,34,15,39,23,32,29,33,36,23,36,14,29,10,29,18,23)
+    poly(white,23,20,29,16,35,16,39,23,44,26,41,31,34,31,30,34,21,31,26,26,18,26)
+    poly(navy,26,19,36,22,32,25,30,22)
+    g.oval(43,26,3,2,navy);g.put(43,25,ice)
+    stroke(navy,2,27,27,30,30,39,31)
+    g.rect(34,32,3,4,white)
+    stroke(accent,2,13,27,21,23)
+    stroke(white,1,14,31,18,31)
+  } else if(team.logo==='bobblers'){
+    // Two pins behind a bowling ball with three finger holes.
+    for(const side of [-1,1]){
+      const pin=(col:number,...xy:number[])=>poly(col,...xy.map((n,i)=>i%2?n:24+side*n))
+      pin(navy,3,28,6,13,11,9,13,2,19,1,22,6,17,13,17,21,11,33)
+      pin(white,5,27,8,14,13,10,15,4,18,3,20,6,15,12,15,20,11,29)
+      pin(red,10,12,13,9,16,12,15,15)
+      pin(red,8,15,10,14,15,17,15,19)
+    }
+    g.oval(24,23,16,16,navy);g.oval(24,23,14,14,primary)
+    g.oval(24,23,12,12,accent)
+    g.arc(24,23,11,11,white,2,3.42,4.72)
+    g.arc(24,23,10,10,primary,2,.28,1.51)
+    for(const [x,y] of [[22,18],[29,19],[24,25]]){
+      g.oval(x,y+1,2,2,primary);g.oval(x,y,2,2,navy)
+    }
+    stroke(white,1,34,9,34,17);stroke(white,1,30,13,38,13)
+    stroke(gold,2,2,27,12,30);stroke(primary,2,6,33,18,35)
   } else if(team.logo==='titans'){
     poly(navy,4,27,5,15,12,5,23,1,37,2,46,11,33,16,24,12,14,27,11,38)
     poly(primary,6,26,8,15,14,6,24,3,36,4,43,10,32,14,24,10,13,24,11,33)

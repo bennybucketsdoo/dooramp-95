@@ -90,7 +90,7 @@ function chooseStarter(app:App) {
     app.notify('CHOOSE A STARTER TO SWAP');return
   }
   for(const n of [0,1])pair[n]=pair[n]===from?to:pair[n]===to?from:pair[n]
-  if(bennyTeam(p)===side && !pair.includes(benIndex)){
+  if(bennyTeam(p)===side && !pair.includes(benIndex(teams[index]))){
     app.notify('TURN OFF BENNY BUCKETS TO BENCH MARTINSEN')
     l.note='';return
   }

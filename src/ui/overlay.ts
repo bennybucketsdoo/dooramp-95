@@ -1,6 +1,7 @@
 import { canChallenge } from '../rules/index.ts'
 import { restartTeam, stopped } from '../game/flow.ts'
 import { nearest } from '../game/replay.ts'
+import { teamLabel } from '../game/roster.ts'
 import { specialties, specialty } from '../game/specialties.ts'
 import { other } from '../shared.ts'
 import type { LineScore, TeamId } from '../shared.ts'
@@ -48,7 +49,7 @@ export function choices(v:View):Item[]{
     for(const p of g.players){
       if(p.team!==side || p.active===reserves)continue
       if(page==='throws' && r.freeThrow?.player!=null && p.id!==r.freeThrow.player)continue
-      rows.push(['slot'+p.id,'#'+p.number+'  '+p.name])
+      rows.push(['slot'+p.id,'#'+p.number+'  '+p.name+(page==='throws'?'   '+p.ovr+' OVR':'')])
     }
     if(page==='throws'){
       rows.push(['subs','SUBSTITUTIONS'])
@@ -83,20 +84,23 @@ function substitutionMenu(v:View,items:Item[]){
   panel(c,71,y,498,h)
   box(c,76,y+5,487,46,team.color)
   badge(c,team,109,y+28,1.03)
-  print(c,team.name,149,y+18,2.4,team.ink,'left',282,true,true)
+  print(c,teamLabel(team),149,y+18,2.4,team.ink,'left',282,true,true)
   print(c,l.tab?'AWAY':'HOME',529,y+21,1.6,team.ink,'right',75,true)
   if(g.setup.humans!==1)area(v,-1,76,y+5,487,46,'right')
   print(c,out?'IN FOR   #'+out.number+'  '+out.name:injury?'INJURY STOP   /   WHO COMES OUT?':'WHO COMES OUT?',
     320,y+65,1.95,P.yellow,'center',460,true)
   print(c,out?'BENCH':'ON COURT',102,y+95,1.45,P.ice)
+  print(c,'OVR',319,y+95,1.4,P.mint,'center')
   for(const [i,k] of ['SHT','PAS','DEF','ENERGY'].entries())print(c,k,[361,407,453,513][i],y+95,1.4,P.ice,'center')
   items.forEach(([action,label],i)=>{
     const yy=y+114+i*39
     if(!action.startsWith('slot')){button(v,i,label,87,yy,467,36);return}
     const p=g.players[Number(action.slice(4))], selected=l.row===i
     bevel(c,87,yy,467,36,selected)
-    print(c,label,102,yy+4,1.75,selected?P.night:P.white,'left',234,true)
-    print(c,specialties[specialty(p)][0],102,yy+20,1.35,selected?P.navy:P.ice,'left',234)
+    print(c,label,102,yy+4,1.75,selected?P.night:P.white,'left',193,true)
+    print(c,specialties[specialty(p)][0],102,yy+20,1.35,selected?P.navy:P.ice,'left',193)
+    box(c,301,yy+5,36,23,P.night)
+    print(c,p.ovr,319,yy+9,2.1,P.mint,'center',32,true)
     for(const [j,n] of [p.shooting,p.passing,p.defense].entries())print(c,n,361+j*46,yy+10,1.8,selected?P.night:P.ice,'center',32,true)
     print(c,Math.round(p.energy)+'%',513,yy+10,1.8,selected?P.night:p.energy<45?P.yellow:P.mint,'center',51)
     area(v,i,87,yy,467,36)
@@ -118,7 +122,7 @@ export function pauseMenu(v:View) {
   const heading=quit?'LEAVE GAME?':ft?'SELECT SHOOTER':v.lesson?'PRACTICE':'PAUSED'
   print(c,heading,319,y+13,2.6,P.yellow,'center',309,true,true)
   if(ft){
-    print(c,g.teams[r.possession].name,320,y+51,2,P.white,'center',300,true)
+    print(c,teamLabel(g.teams[r.possession]),320,y+51,2,P.white,'center',300,true)
     print(c,r.freeThrow?.player==null?'TEAM CHOICE':'PERSONAL FOUL',320,y+74,1.5,P.ice,'center',300)
   } else if(quit) print(c,'UNFINISHED MATCH WILL END',320,y+51,1.5,P.white,'center',290)
   else {
@@ -133,7 +137,7 @@ export function result(v:View){
   dim(c,.8)
   panel(c,78,34,484,403)
   stripe(c,98,44,433,39,team.color)
-  print(c,team.name,318,54,2.8,team.ink,'center',403,true,true)
+  print(c,teamLabel(team),318,54,2.8,team.ink,'center',403,true,true)
   badge(c,team,176,142,2.4)
   const special=r.stats.some(row=>row.specials>0)
   shadow(c,special?'INSTANT WIN':'VICTORY',372,109,3.6,P.yellow,'center',258,true,true)
@@ -155,12 +159,13 @@ const totals=(rows:LineScore[])=>{
 export function stats(v:View) {
   const g=v.game,r=g.ref,c=v.ctx,t=v.layer.tab as TeamId,team=g.teams[t]
   mast(c,'BOX SCORE')
-  tabs(v,g.teams.map((tm,i)=>tm.name+'   '+r.score[i]))
+  tabs(v,g.teams.map((tm,i)=>teamLabel(tm)+'   '+r.score[i]))
   panel(c,16,132,608,200,P.night)
   box(c,21,137,597,32,team.color)
   const labels=['PTS','1PT','2PT','3PT','AST','REB','BLK','STL','TO','PF','SW']
-  const columns=[208,250,297,344,385,422,458,494,529,563,598]
-  print(c,'PLAYER / ENERGY',30,148,1.5,team.ink,'left',151,true)
+  const columns=[231,271,315,359,399,434,467,500,533,565,598]
+  print(c,'PLAYER / ENERGY',30,148,1.5,team.ink,'left',141,true)
+  print(c,'OVR',197,148,1.4,team.ink,'center',30,true)
   labels.forEach((word,i)=>print(c,word,columns[i],148,1.4,team.ink,'center',29,true))
   const group=g.players.filter(p=>p.team===t)
   const rows=group.map(p=>r.stats[p.id])
@@ -171,9 +176,10 @@ export function stats(v:View) {
     const col=p?P.white:P.yellow
     if(p){
       print(c,String(p.number).padStart(2,'0'),29,top-2,1.48,p.active?P.yellow:P.ice)
-      print(c,p.name,52,top-2,1.5,col,'left',135)
-      box(c,52,top+11,131,2,P.steel)
-      box(c,52,top+11,131*p.energy/100,2,p.energy<22?P.red:p.energy<45?P.orange:P.mint)
+      print(c,p.name,52,top-2,1.5,col,'left',122)
+      box(c,52,top+11,122,2,P.steel)
+      box(c,52,top+11,122*p.energy/100,2,p.energy<22?P.red:p.energy<45?P.orange:P.mint)
+      print(c,p.ovr,197,top,1.55,P.mint,'center',30,true)
     }else print(c,'TOTALS',29,top,1.56,col,'left',152,true)
     const shots=row.made.map((n,i)=>n+'/'+row.attempts[i])
     const data=[row.points,...shots,row.assists,row.rebounds,row.blocks,row.steals,row.turnovers,row.fouls,row.specials]

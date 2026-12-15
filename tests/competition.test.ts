@@ -19,7 +19,7 @@ import { projectBall } from '../src/physics/index.ts'
 
 test('Every roster entry keeps one specialty across the bench, starter swaps and mirror matches',()=>{
   const names=teams.flatMap(t=>bios(t).map(b=>b[0]))
-  assert.deepEqual(Object.keys(assignments).sort(),names.sort())
+  assert.deepEqual(Object.keys(assignments).sort(),[...new Set(names)].sort())
   assert.deepEqual(new Set(Object.values(assignments)),new Set(Object.keys(specialties)))
   for(let i=0;i<teams.length;i++){
     const members=bios(teams[i])

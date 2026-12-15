@@ -15,13 +15,15 @@ export type Pose = 'idle' | 'run' | 'rise' | 'fall' | 'land' | 'pump' | 'hold' |
   | 'shoot' | 'pass' | 'knee' | 'kick' | 'header' | 'clamp' | 'spens' | 'rear'
   | 'block' | 'steal' | 'catch' | 'miss' | 'stumble' | 'celebrate' | 'cheer' | 'dive' | 'whiff' | 'bump'
 export interface Team {
-  name: string; short: string; logo: 'mice' | 'titans' | 'kings' | 'bdt' | 'fredholers'
+  name: string; short: string; year: 2025 | 2026
+  logo: 'mice' | 'titans' | 'kings' | 'bdt' | 'fredholers' | 'mice25' | 'reapers' | 'jackracker' | 'bobblers'
   color: string; trim: string; ink: string; style: 'pace' | 'power' | 'passing' | 'pressure' | 'aerial'
 }
 export interface Player {
   id: PlayerId; team: TeamId; name: string; number: number; active: boolean; ben: boolean
   skin: string; hair: string; signature: Signature
   speed: number; jump: number; shooting: number; passing: number; defense: number; control: number; stamina: number
+  ovr: number // permanent roster rating, independent of energy and form
   energy: number // current reserve 0–100, independent of the seven 1–10 ratings
   impactSpeed?: number
   p: Vec; v: Vec; face: V2; grounded: boolean; feet: Feet; launch: Feet

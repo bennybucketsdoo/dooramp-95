@@ -20,6 +20,8 @@ export const assignments:Record<string,Specialty>={
   'Ashton Anderegg':'playmaker','Eli Huntsman':'playmaker','Jack Baker':'anchor','Daniel Hassan':'shooter',
   'David Anderegg':'kicker','Devin Murray':'anchor','Zachary Armijo':'spens','Aiden Shipp':'kicker',
   'Grant Bowers':'aerial','Isaac Cameron':'playmaker','Archer Rugh':'spens','Isaac Solomon':'shooter',
+  'Orion Anderegg':'aerial','Copper Armijo':'kicker','Owen Buckwalter':'shooter',
+  'Owen Simmons':'playmaker','Liam Cook':'anchor','Max Goodman':'spens',
 }
 export const specialty=(p:Pick<Player,'name'>)=>assignments[p.name]
 

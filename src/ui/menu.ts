@@ -2,8 +2,8 @@ import { teams } from '../fixture.ts'
 import { projectWorld, renderScene } from '../art/scene.ts'
 import { featured, nearest } from '../game/replay.ts'
 import { closeCall } from '../game/closecall.ts'
-import { matchup, bios, benIndex } from '../game/roster.ts'
-import { HZ } from '../preset.ts'
+import { matchup, bios, benIndex, teamLabel } from '../game/roster.ts'
+import { HZ, overall } from '../preset.ts'
 import { rallyIndex } from '../practice/rally.ts'
 import { lessonText } from '../practice/index.ts'
 import { assistKeys, enabled, preset } from '../game/assists.ts'
@@ -70,25 +70,29 @@ function teamPanel(v:View,team:Team,idx:TeamId) {
   chevron(c,x+29,y+58,-1,focus,9)
   chevron(c,x+w-30,y+58,1,focus,9)
   box(c,x+5,y+89,w-11,26,team.color)
-  print(c,team.name,mx-1,y+95,2,team.ink,'center',270,true,true)
+  box(c,x+9,y+93,51,18,P.night)
+  print(c,team.year,x+34,y+97,1.48,team.year===2025?P.yellow:P.ice,'center',44,true)
+  print(c,team.name,x+172,y+95,2,team.ink,'center',214,true,true)
   area(v,idx,x+5,y+4,w-10,236)
   area(v,idx,x+5,y+29,66,60,'left')
   area(v,idx,x+w-71,y+29,66,60,'right')
   area(v,idx,x+5,y+89,w-11,26,'extra')
   print(c,'• STARTERS',x+10,y+121,1.33,P.yellow,'left',91)
-  print(c,'LINEUP',x+115,y+121,1.33,P.ice,'left',66)
-  for(const [i,k] of ['SPD','JMP','SHT'].entries())print(c,k,x+196+i*36,y+121,1.33,P.ice,'center')
+  print(c,'OVR',x+178,y+121,1.38,P.mint,'center')
+  for(const [i,k] of ['SPD','JMP','SHT'].entries())print(c,k,x+209+i*30,y+121,1.33,P.ice,'center')
   const members=bios(team)
   for(const [j,[name,no,spd,jmp,sht]] of members.entries()){
     const yy=y+139+j*(members.length===5?20:25), active=pair.includes(j)
     const ink=active?P.white:P.ice
-    if(active)print(c,'•',x+9,yy-1,1.7,P.yellow)
-    print(c,String(no).padStart(2,'0'),x+21,yy,1.45,active?P.yellow:P.muted)
-    print(c,name,x+44,yy,1.5,ink,'left',136)
+    if(active)print(c,'•',x+7,yy-1,1.7,P.yellow)
+    print(c,String(no).padStart(2,'0'),x+18,yy,1.45,active?P.yellow:P.muted)
+    print(c,name,x+41,yy,1.5,ink,'left',120)
+    box(c,x+164,yy-2,28,15,P.night)
+    print(c,overall(members[j]),x+178,yy-1,1.65,P.mint,'center',26,true)
     for(const [i,rating] of [spd,jmp,sht].entries()) {
-      const xx=x+196+i*36
+      const xx=x+209+i*30
       print(c,rating,xx,yy,1.45,ink,'center')
-      box(c,xx-14,yy+12,28,2,P.night);box(c,xx-14,yy+12,2.8*rating,2,team.color)
+      box(c,xx-12,yy+12,24,2,P.night);box(c,xx-12,yy+12,2.4*rating,2,team.color)
     }
   }
 }
@@ -100,12 +104,13 @@ function lineupScreen(v:View) {
   panel(c,22,84,596,289,P.night)
   box(c,27,89,585,49,team.color)
   badge(c,team,60,113,1.12)
-  print(c,team.name,100,104,2.65,team.ink,'left',333,true,true)
+  print(c,teamLabel(team),100,104,2.65,team.ink,'left',333,true,true)
   print(c,(side?'AWAY':'HOME')+'  /  '+team.style,594,108,1.54,team.ink,'right',154,true)
   print(c,'#',53,149,1.52,P.ice,'center')
   print(c,'PLAYER',84,149,1.52,P.ice)
+  print(c,'OVR',283,149,1.52,P.mint,'center')
   for(const [i,title] of ['SPD','JMP','SHT','PAS','DEF','CTL','STA'].entries()){
-    print(c,title,312+i*46,149,1.5,P.ice,'center')
+    print(c,title,329+i*43,149,1.5,P.ice,'center')
   }
   const spacing=members.length===5?39:49
   members.forEach((bio,j)=>{
@@ -116,11 +121,13 @@ function lineupScreen(v:View) {
     const ink=sel?P.night:P.white, shade=sel?P.navy:P.ice
     if(active!==-1)box(c,31,y+3,4,spacing-9,sel?P.night:P.yellow)
     print(c,String(no).padStart(2,'0'),54,mid-7,1.9,sel?P.night:active===-1?P.ice:P.yellow,'center')
-    print(c,name,84,mid-13,1.95,ink,'left',198,true)
+    print(c,name,84,mid-13,1.95,ink,'left',173,true)
+    box(c,263,mid-13,40,25,P.night)
+    print(c,overall(bio),283,mid-9,2.4,P.mint,'center',36,true)
     const role=picked===j?'SELECTED':active===-1?'BENCH':'START '+(active+1)
-    print(c,role+'   /   '+specialties[assignments[name]][0],84,mid+4,1.32,sel?P.navy:picked===j?P.mint:active===-1?P.muted:P.yellow,'left',192)
+    print(c,role+'   /   '+specialties[assignments[name]][0],84,mid+4,1.32,sel?P.navy:picked===j?P.mint:active===-1?P.muted:P.yellow,'left',173)
     for(let i=0;i<7;i++){
-      const xx=312+i*46, n=bio[2+i] as number
+      const xx=329+i*43, n=bio[2+i] as number
       print(c,n,xx,mid-11,2,ink,'center',34,true)
       for(let k=0;k<10;k++) box(c,xx-19+4*k,mid+7,3,4,k<n?(sel?P.night:n>=9?P.mint:shade):sel?'#d48829':P.steel)
     }
@@ -128,7 +135,7 @@ function lineupScreen(v:View) {
   })
   const focus=members[l.row]
   const summary=focus?specialties[assignments[focus[0]]][1]:'SPEED   JUMP   SHOT   PASS   DEFENSE   CONTROL   STAMINA'
-  const instruction=picked===null?(bennyTeam(p)===side && l.row===benIndex?'BEN MARTINSEN STARTS   •   BENNY BUCKETS ON':summary):
+  const instruction=picked===null?(bennyTeam(p)===side && l.row===benIndex(team)?'BEN MARTINSEN STARTS   •   BENNY BUCKETS ON':summary):
     'SWAP '+members[picked][0]+' WITH ANOTHER PLAYER'
   print(c,instruction,320,382,1.52,picked===null?P.white:P.mint,'center',591)
   button(v,members.length,'RESET',24,402,146,35)
@@ -178,7 +185,7 @@ function diagram(c:Ctx,x:number,y:number,id:number){
 function plansScreen(v:View){
   const {layer:l,ctx:c,prefs:p}=v, side=l.tab as TeamId
   mast(c,'GAME PLAN')
-  tabs(v,matchup(p.home,p.away,p.labels).map((team,i)=>(i?'AWAY  ':'HOME  ')+team.name))
+  tabs(v,matchup(p.home,p.away,p.labels).map((team,i)=>(i?'AWAY  ':'HOME  ')+teamLabel(team)))
   const current=p.tactics[side][selectedTeam(v,side)]
   for(const [i,id] of plans.entries()){
     const y=127+70*i,sel=l.row===i,[title,copy]=orders[id]

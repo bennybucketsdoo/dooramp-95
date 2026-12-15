@@ -3,11 +3,12 @@ import { ROSTER as book } from '../preset.ts'
 import type { Pair, Player, Team, TeamId } from '../shared.ts'
 
 export const bios = (team:Team) => book[team.logo]
-export const benIndex=book.mice.findIndex(([name])=>name==='Ben Martinsen')
-/** Renaming a club does not change the rule. In a mirror match use the home Mice. */
+export const teamLabel=(team:Team)=>team.name+" '"+String(team.year).slice(2)
+export const benIndex=(team:Team)=>bios(team).findIndex(([name])=>name==='Ben Martinsen')
+/** Both years qualify, even after a rename. In a Mice matchup favor the home side. */
 export function bennySide(match:Pair<Team>,enabled:boolean):TeamId|null {
   if(!enabled)return null
-  return match[0].logo==='mice'?0:match[1].logo==='mice'?1:null
+  return benIndex(match[0])>=0?0:benIndex(match[1])>=0?1:null
 }
 export function validLineup(team:Team,pair:unknown):pair is Pair<number>{
   return Array.isArray(pair) && pair.length===2 && pair[0]!==pair[1] &&
@@ -15,7 +16,8 @@ export function validLineup(team:Team,pair:unknown):pair is Pair<number>{
 }
 export function startingPair(team:Team,pair:Pair<number>|undefined,requireBen:boolean):Pair<number>{
   if(!validLineup(team,pair))return [0,1]
-  return requireBen && !pair.includes(benIndex)?[pair[0],benIndex]:[...pair]
+  const ben=requireBen?benIndex(team):-1
+  return ben>=0 && !pair.includes(ben)?[pair[0],ben]:[...pair]
 }
 export function roster(match:Pair<Team>, benny:boolean, lineups?:Pair<Pair<number>>): Player[] {
   const side=bennySide(match,benny)
@@ -29,7 +31,7 @@ export function roster(match:Pair<Team>, benny:boolean, lineups?:Pair<Pair<numbe
     const bio=lists[t][i]
     if(!bio)return
     const p=playerAt(players.length,0,0,t,bio)
-    p.ben=t===side && bio===book.mice[benIndex]
+    p.ben=t===side && bio===bios(match[t])[benIndex(match[t])]
     players.push(p)
   }
   add(0,0); add(0,1); add(1,0); add(1,1)

@@ -1,14 +1,19 @@
-import { COURT, HZ, PRESET, ROSTER } from './preset.ts'
+import { COURT, HZ, PRESET, ROSTER, overall } from './preset.ts'
 import type { Bio } from './preset.ts'
 import { teamOf, vec } from './shared.ts'
 import type { Ball, Feet, Foot, MatchConfig, Player, Snapshot, Team } from './shared.ts'
 
+// Saved lineups, tactics and custom names refer to these stable indices.
 export const teams: Team[] = [
-  { name:'Murray Mice', short:'MUR', logo:'mice', color:'#ffbe32', trim:'#813836', ink:'#172141', style:'pace' },
-  { name:'Trampoline Titans', short:'TTN', logo:'titans', color:'#316bee', trim:'#8ceafa', ink:'#fff6dd', style:'power' },
-  { name:'River Kings', short:'RIV', logo:'kings', color:'#1a998f', trim:'#abe5af', ink:'#fff4d7', style:'passing' },
-  { name:"BDT's", short:'BDT', logo:'bdt', color:'#dd3854', trim:'#481f44', ink:'#fff1d7', style:'pressure' },
-  { name:'Freaky Fredholers', short:'FFH', logo:'fredholers', color:'#8747d7', trim:'#ccff6a', ink:'#fff6df', style:'aerial' },
+  { year:2026, name:'Murray Mice', short:'MUR', logo:'mice', color:'#ffbe32', trim:'#813836', ink:'#172141', style:'pace' },
+  { year:2026, name:'Trampoline Titans', short:'TTN', logo:'titans', color:'#316bee', trim:'#8ceafa', ink:'#fff6dd', style:'power' },
+  { year:2026, name:'River Kings', short:'RIV', logo:'kings', color:'#1a998f', trim:'#abe5af', ink:'#fff4d7', style:'passing' },
+  { year:2026, name:"BDT's", short:'BDT', logo:'bdt', color:'#dd3854', trim:'#481f44', ink:'#fff1d7', style:'pressure' },
+  { year:2026, name:'Freaky Fredholers', short:'FFH', logo:'fredholers', color:'#8747d7', trim:'#ccff6a', ink:'#fff6df', style:'aerial' },
+  { year:2025, name:'Murray Mice', short:'M25', logo:'mice25', color:'#73334e', trim:'#ffca48', ink:'#fff1c8', style:'pace' },
+  { year:2025, name:'Reno Reapers', short:'RNO', logo:'reapers', color:'#acdf40', trim:'#283256', ink:'#101a32', style:'pressure' },
+  { year:2025, name:'Jolly Jackracker', short:'JJR', logo:'jackracker', color:'#3ed4e4', trim:'#373989', ink:'#111d47', style:'aerial' },
+  { year:2025, name:'Bowling Bobblers', short:'BOW', logo:'bobblers', color:'#fa753b', trim:'#552659', ink:'#22132e', style:'passing' },
 ]
 export const defaultConfig: MatchConfig = {
   mode:'league', quarter:PRESET.quarter, overtime:PRESET.overtime, ben:null,
@@ -27,7 +32,7 @@ export function playerAt(id:number,x:number,y:number,team=teamOf(id),bio?:Bio): 
   const members=ROSTER[teams[team].logo]
   const [name,number,speed,jump,shooting,passing,defense,control,stamina,signature,skin,hair]=
     bio??members[id<4?id%2:Math.floor(id/2)%members.length]
-  return { id, team, active:id<4, name,number,ben:false,skin,hair,signature,energy:100,
+  return { id, team, active:id<4, name,number,ben:false,skin,hair,signature,energy:100,ovr:bio?overall(bio):70,
     speed:bio?speed:7, jump:bio?jump:7, shooting:bio?shooting:7, passing:bio?passing:7,
     defense:bio?defense:7,control:bio?control:7,stamina:bio?stamina:7,
     p:vec(x,y), v:vec(), face:{x:0,y:1}, feet, launch:structuredClone(feet),

@@ -19,7 +19,17 @@ npm run build
 
 Open **Release/Dooramp 95.html**. Keep this one file to play anywhere. The build also places a [short control guide](docs/How%20to%20play.txt) alongside it. For live development, use `npm run dev` and open the local URL it prints.
 
-## What's new in v1.4
+## What's new in v1.5
+
+Play any of the five 2026 rosters against the 2025 Murray Mice, Reno Reapers, Jolly Jackracker or Bowling Bobblers. The year appears beside the team name. On **Team Select**, press **Down** from **Start Game** and then **Left** to browse the 2025 teams from the default home slot.
+
+**OVR** is each player's overall rating out of 100. Shooting and ball control each count twice in the average of the seven skills. A player's ratings come from that season's roster. Ben Martinsen is 60 OVR in 2025 and 80 OVR in 2026. Both versions can play in the same match.
+
+| 2025 Murray Mice and Reno Reapers | Jolly Jackracker and Bowling Bobblers |
+| --- | --- |
+| ![Burgundy Mice and lime Reapers](docs/evidence/mice-reapers.png) | ![Cyan Jackracker and orange Bobblers](docs/evidence/jackracker-bobblers.png) |
+
+## Gameplay and competition
 
 - **Read the defense.** One defender can cut off the pass while the other guards the lane. A defender in front of you makes a rushed release harder. Take the one-point hand shot in traffic or create space for a timed kick.
 - **Choose a specialty.** Open either club on Team Select to see each player's strength. Try Adam Swartzfager for moving shots, Ben Martinsen for Spens or Frank Patrone for blocks and steals. See the [full roster](docs/rosters.md).
@@ -68,17 +78,17 @@ League starts with four two-minute quarters and repeat one-minute overtimes. Cha
 
 ## Teams and starters
 
-Choose from the Freaky Fredholers, Trampoline Titans, River Kings, Murray Mice and BDT's. Each of the [21 players](docs/rosters.md) has a signature animation and seven ratings out of 10 for speed, jump, shooting, passing, defense, ball control and stamina. The first two players on each roster start by default.
+The [nine rosters](docs/rosters.md) include 39 spots for 27 players across 2025 and 2026. Each player has a signature animation and seven ratings out of 10 for speed, jump, shooting, passing, defense, ball control and stamina. The first two players on each roster start by default.
 
 1. On **Team Select**, press **Down** from **Start Game** to highlight the home team. Use **Left** and **Right** to change teams, **E** to edit the name and **Enter** to open the lineup. Press **Down** again from the home team to select the visitors.
-2. Select a starter and a teammate to swap their spots. **Done** returns to **Start Game**. The game remembers separate home and away lineups for each club. The ten individual practice drills use these starters. The guided rally uses the fixed replay lineup.
+2. Select a starter and a teammate to swap their spots. **Done** returns to **Start Game**. The game remembers separate home and away lineups for each club and year. The ten individual practice drills use these starters. The guided rally uses the fixed replay lineup.
 3. Between plays with possession, press **T** for a timeout. Pick the outgoing player and any reserve, then select **End Timeout**. **B** shows the full box score. Gold numbers mark the players on court.
 
 | Team Select | Starting lineup |
 | --- | --- |
 | ![Fredholers and Mice](docs/evidence/fredholers.png) | ![Changing the second starter](docs/evidence/lineup.png) |
 
-**Options → Benny Buckets** is off by default. Turning it on starts Ben Martinsen (#95) for the Murray Mice and gives him the inbound each regulation quarter. If the Mice play themselves, it applies to the home side. The setting has no effect in overtime or games without the Mice.
+**Options → Benny Buckets** is off by default. Turning it on starts Ben Martinsen (#95) for either Murray Mice roster and gives him the inbound each regulation quarter. If the Mice play themselves, it applies to the home side. The setting has no effect in overtime or games without the Mice.
 
 ## Game plans and shot timing
 

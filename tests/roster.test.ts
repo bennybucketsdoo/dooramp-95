@@ -2,8 +2,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { teams } from '../src/fixture.ts'
+import { overall } from '../src/preset.ts'
 import { command, createGame } from '../src/game/flow.ts'
-import { bios, validLineup } from '../src/game/roster.ts'
+import { bios, teamLabel, validLineup } from '../src/game/roster.ts'
 import { snapshot } from '../src/game/model.ts'
 import { finishAttempt, nextPeriod, officiate, reconcile, tickRef } from '../src/rules/index.ts'
 import { vec } from '../src/shared.ts'
@@ -16,26 +17,37 @@ const expected = [
   ['River Kings','Ashton Anderegg','Eli Huntsman','Jack Baker','Daniel Hassan'],
   ["BDT's",'David Anderegg','Devin Murray','Zachary Armijo','Aiden Shipp'],
   ['Freaky Fredholers','Grant Bowers','Isaac Cameron','Archer Rugh','Isaac Solomon'],
+  ['Murray Mice','Adam Swartzfager','Ben Martinsen','Orion Anderegg','Isaac Cameron','Frank Patrone'],
+  ['Reno Reapers','Ashton Anderegg','Eli Huntsman','Jaxon Gladhart','Zachary Armijo'],
+  ['Jolly Jackracker','Jack Baker','Finn Anderegg','Copper Armijo','Archer Rugh'],
+  ['Bowling Bobblers','Owen Buckwalter','Grant Bowers','Owen Simmons','Liam Cook','Max Goodman'],
 ]
-test('all 21 supplied names appear in order, with distinct jerseys per club and numeric abilities',()=>{
+test('all 39 roster entries appear in order, with distinct jerseys per club and numeric abilities',()=>{
   const sheet=readFileSync(new URL('../docs/rosters.md',import.meta.url),'utf8')
   assert.deepEqual(teams.map(t=>[t.name,...bios(t).map(row=>row[0])]),expected)
-  assert.equal(new Set(teams.flatMap(team=>bios(team).map(row=>row[0]))).size,21)
+  assert.deepEqual(teams.map(t=>t.year),[2026,2026,2026,2026,2026,2025,2025,2025,2025])
+  assert.equal(new Set(teams.map(teamLabel)).size,9)
+  assert.equal(new Set(teams.map(t=>t.short)).size,9)
+  assert.equal(new Set(teams.flatMap(team=>bios(team).map(row=>row[0]))).size,27)
+  const tiers=['32122','3122','3221','3122','3211','31111','3112','1211','32111']
   for(const [i,team] of teams.entries()){
     const rows=bios(team)
     assert.equal(new Set(rows.map(row=>row[1])).size,rows.length)
-    assert.ok(sheet.includes('## '+team.name))
+    const section=sheet.split('## '+team.name+' ('+team.year+')')[1]?.split('\n## ')[0]
+    assert.ok(section)
+    assert.equal(rows.length,tiers[i].length)
     for(const [j,bio] of rows.entries()){
       const [,number,speed,jump,shooting,passing,defense,control,stamina]=bio
       assert.ok(Number.isInteger(number) && number>=1 && number<=99)
       const abilities=[speed,jump,shooting,passing,defense,control,stamina]
       assert.ok(abilities.every(n=>Number.isInteger(n) && n>=1 && n<=10))
       const total=abilities.reduce((a,b)=>a+b)
-      const developing=[[2],[1],[3],[1],[2,3]][i].includes(j)
-      if(j===0)assert.equal(total,63)
-      else if(developing)assert.ok(total<=43 && shooting<=6)
-      else assert.ok(total>=52 && total<=57 && shooting>=7 && shooting<=8)
-      assert.ok(sheet.includes('| '+bio.slice(0,10).join(' | ')+' |'))
+      const tier=tiers[i][j],ovr=overall(bio)
+      assert.equal(ovr,Math.round((total+shooting+control)*10/9))
+      if(tier==='3')assert.ok(total===63 && ovr>=88)
+      else if(tier==='1')assert.ok(total<=43 && shooting<=6 && ovr<65)
+      else assert.ok(total>=52 && total<=57 && shooting>=7 && shooting<=8 && ovr>=70 && ovr<85)
+      assert.ok(section.includes('| '+[bio[0],number,ovr,...bio.slice(2,10)].join(' | ')+' |'))
     }
   }
 })
@@ -55,6 +67,7 @@ test('every ordered pair can start for either seat without duplicates or missing
         for(const p of group){
           assert.equal(g.players[p.id],p)
           assert.equal(g.ref.sides[p.id],p.team)
+          assert.equal(p.ovr,overall(list.find(row=>row[0]===p.name)!))
           assert.deepEqual([p.name,p.number,p.speed,p.jump,p.shooting,p.passing,p.defense,p.control,p.stamina,
             p.signature,p.skin,p.hair],list.find(row=>row[0]===p.name))
         }
@@ -63,7 +76,7 @@ test('every ordered pair can start for either seat without duplicates or missing
   }
 })
 
-test('all 25 matchups can substitute the last listed player on each side and retain the replay',()=>{
+test('all 81 matchups can substitute the last listed player on each side and retain the replay',()=>{
   for(const home of teams.keys())for(const away of teams.keys()){
     const g=createGame({home,away,humans:2}), r=g.ref
     const size=bios(teams[home]).length+bios(teams[away]).length
@@ -81,6 +94,8 @@ test('all 25 matchups can substitute the last listed player on each side and ret
       assert.equal(command(g,{kind:'sub',out:2-out,into:into.id}),false)
       assert.ok(command(g,{kind:'sub',out,into:into.id}))
       assert.equal(g.controlled[side],into.id)
+      assert.equal(into.ovr,overall(bios(g.teams[side]).at(-1)!))
+      assert.equal(before.players[into.id].ovr,into.ovr)
       assert.equal(g.players.filter(p=>p.team===side && p.active).length,2)
       assert.ok(before.players[out].active && !before.players[into.id].active)
     }
@@ -89,8 +104,25 @@ test('all 25 matchups can substitute the last listed player on each side and ret
   }
 })
 
-test('Benny Buckets follows Ben Martinsen through team renames, lineup order and both sides',()=>{
-  for(const [home,away,side] of [[0,1,0],[1,0,1],[0,0,0],[1,4,null],[2,1,null]] as const){
+test('cross-year matchups keep ratings separate, including fatigue, reordering and renames',()=>{
+  const g=createGame({home:5,away:0,lineups:[[1,0],[0,1]],labels:['Current','','','','','Original']})
+  assert.deepEqual(g.teams.map(teamLabel),["Original '25","Current '26"])
+  const bens=g.players.filter(p=>p.name==='Ben Martinsen')
+  assert.deepEqual(bens.map(p=>[p.team,p.number,p.ovr]),[[0,95,60],[1,95,80]])
+  bens[0].energy=12
+  assert.deepEqual(bens.map(p=>p.ovr),[60,80])
+  assert.equal(bens[1].energy,100)
+  const prior=teams.slice(5).flatMap(bios)
+  for(const row of teams.slice(0,5).flatMap(bios)){
+    const old=prior.find(b=>b[0]===row[0])
+    if(!old)continue
+    assert.deepEqual([old[1],...old.slice(9)],[row[1],...row.slice(9)])
+    assert.notDeepEqual(old.slice(2,9),row.slice(2,9))
+  }
+})
+
+test('Benny Buckets follows Ben Martinsen through both seasons, team renames, lineup order and both sides',()=>{
+  for(const [home,away,side] of [[0,1,0],[1,0,1],[0,0,0],[1,4,null],[2,1,null],[0,5,0],[5,0,0],[5,5,0],[8,5,1],[5,6,0]] as const){
     for(const pair of [[0,1],[1,4],[4,2]] as Pair<number>[]){
       const prefs=defaults()
       prefs.home=home;prefs.away=away;prefs.labels[0]='New Name'

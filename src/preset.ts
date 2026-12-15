@@ -68,6 +68,11 @@ export const DIFFICULTY = {
 /** Names in roster order. Jerseys, 1–10 game ratings and sprite palettes are game design choices. */
 export type Bio = [name:string, number:number, speed:number, jump:number, shooting:number,
   passing:number, defense:number, control:number, stamina:number, signature:Signature, skin:string, hair:string]
+// One 100-point summary of the seven attributes. Shooting and ball control
+// each count twice. OVR is display-only and never adds a second skill bonus.
+export function overall([,,speed,jump,shooting,passing,defense,control,stamina]:Bio){
+  return Math.round(10*(speed+jump+2*shooting+passing+defense+2*control+stamina)/9)
+}
 const black='#241923', brown='#663a28', light='#a56232'
 export const ROSTER: Record<Team['logo'], Bio[]> = {
   mice: [
@@ -100,5 +105,31 @@ export const ROSTER: Record<Team['logo'], Bio[]> = {
     ['Isaac Cameron',13,8,9,7,9,7,8,7,'windmill','#efb47f',light],
     ['Archer Rugh',3,7,6,5,5,5,7,6,'glide','#915338',black],
     ['Isaac Solomon',30,5,7,6,6,5,6,7,'scissor','#e8a46a',brown],
+  ],
+  mice25: [
+    ['Adam Swartzfager',5,9,8,10,9,8,10,9,'snap','#a76340',black],
+    ['Ben Martinsen',95,7,6,5,6,5,7,6,'glide','#edb780',brown],
+    ['Orion Anderegg',22,7,7,6,5,5,5,6,'windmill','#dc935c',brown],
+    ['Isaac Cameron',13,6,7,5,7,5,6,6,'windmill','#efb47f',light],
+    ['Frank Patrone',31,5,7,5,5,8,5,6,'windmill','#96583a',brown],
+  ],
+  reapers: [
+    ['Ashton Anderegg',20,9,9,9,10,8,9,9,'glide','#814831',black],
+    ['Eli Huntsman',8,7,5,5,8,4,6,6,'snap','#f1b07f',light],
+    ['Jaxon Gladhart',24,7,5,6,7,5,6,6,'arch','#f2be86',light],
+    ['Zachary Armijo',16,8,8,8,6,9,8,7,'glide','#6f422b',black],
+  ],
+  jackracker: [
+    ['Jack Baker',4,6,7,5,5,7,5,6,'arch','#b5734f',black],
+    ['Finn Anderegg',12,7,9,8,7,9,8,8,'windmill','#ba7144',black],
+    ['Copper Armijo',18,6,6,6,5,6,7,5,'scissor','#bd7842',black],
+    ['Archer Rugh',3,6,6,5,5,5,7,6,'glide','#915338',black],
+  ],
+  bobblers: [
+    ['Owen Buckwalter',10,9,9,10,9,8,9,9,'snap','#c88351',brown],
+    ['Grant Bowers',1,8,9,8,7,7,8,9,'arch','#c98252',brown],
+    ['Owen Simmons',11,6,5,6,8,5,6,6,'glide','#975739',black],
+    ['Liam Cook',34,5,7,5,5,8,5,7,'scissor','#f0ad75',light],
+    ['Max Goodman',2,7,6,6,5,5,7,7,'windmill','#b77249',brown],
   ],
 }

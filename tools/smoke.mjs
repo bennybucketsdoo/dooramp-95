@@ -196,7 +196,7 @@ async function gameplay(){
 }
 async function rosters(){
   await home()
-  await key(ok,next,left,next,left)
+  await key(ok,next,right,right,right,right,next,left)
   await expect({screen:'matchup',focus:1})
   await shot('fredholers')
   await page.mouse.click(441,251)
@@ -236,7 +236,40 @@ async function rosters(){
   await home()
   await key(ok,next,right,right,next,right,right)
   await shot('river-bdt')
-  console.log('Five clubs, starter swaps by mouse and pad, saved lineup and the optional Martinsen rule passed.')
+  console.log('2026 teams, starter swaps by mouse and pad, saved lineup and the optional Martinsen rule passed.')
+}
+
+async function throwbacks(){
+  await home()
+  // Cycle backwards from the current Mice to the two newest clubs.
+  await key(ok,next,left,left,next,left,left)
+  await expect({screen:'matchup',focus:1})
+  const first=await prefs()
+  assert.deepEqual([first.home,first.away],[7,8])
+  await shot('jackracker-bobblers')
+  await key(ok,next,ok,next,next,next,ok)
+  assert.deepEqual((await prefs()).lineups[1][8],[0,4])
+  await shot('bobblers-lineup')
+  await key(back,left,left,prev,left,left)
+  const old=await prefs()
+  assert.deepEqual([old.home,old.away],[5,6])
+  await shot('mice-reapers')
+  await key(ok,next,ok,next,ok,back)
+  const swapped=await prefs()
+  assert.deepEqual(swapped.lineups[0][5],[0,2])
+  assert.deepEqual(swapped.lineups[0][0],[0,1])
+  await home(false)
+  await key(ok,next,right,right,right,right,next,left)
+  const both=await prefs()
+  assert.deepEqual([both.home,both.away],[0,5])
+  await shot('mice-years')
+  await key(prev,prev,ok)
+  await expect({screen:'game',lineup:'0,1,2,3'})
+  await shot('mice-game')
+  await key('b',right)
+  await expect({screen:'stats',tab:1})
+  await shot('mice25-box')
+  console.log('All four 2025 rosters, independent saved starters, both Mice seasons and box score passed.')
 }
 async function replays(){
   await home()
@@ -592,6 +625,7 @@ try{
   await assistChoices()
   await gameplay()
   await rosters()
+  await throwbacks()
   await replays()
   await practice()
   await signature()

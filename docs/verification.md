@@ -1,8 +1,8 @@
 # Playtest record
 
-These are automated checks of the offline Windows build, version 1.4.1. The match tests use the game simulation. The end-to-end tests open the production HTML over `file://` with browser networking disabled and drive it with keyboard, pointer and simulated gamepad inputs. No human usability session or physical gamepad test is included.
+These are automated checks of the offline Windows build, version 1.5.0. The match tests use the game simulation. The end-to-end tests open the production HTML over `file://` with browser networking disabled and drive it with keyboard, pointer and simulated gamepad inputs. No human usability session or physical gamepad test is included.
 
-The full browser suite passed in Chrome 159.0.8154.59 and Edge 159.0.4402.55. Edge ran the extracted portable ZIP. Neither run made an external request or produced a browser error. The SHA-256 of the tested standalone HTML was `63aa6a1f3175fb310bad098ec41d9b04f657d33673adc502828c930e368cf5ee`.
+The full browser suite passed in Chrome 159.0.8154.59 and Edge 159.0.4402.55. Edge ran the extracted portable ZIP. Neither run made an external request or produced a browser error. The SHA-256 of the tested standalone HTML was `cd6a087728d871c0fdd2e016af68a6c330ce9e46421d6561a727f84e96c0ef60`.
 
 ## Try the evidence
 
@@ -16,7 +16,10 @@ The full browser suite passed in Chrome 159.0.8154.59 and Edge 159.0.4402.55. Ed
 | [Close call](evidence/challenge.png) → [overturn](evidence/overturn.png) | Adam Swartzfager was 0.16 in ahead of his line. Review removes the point and awards the Titans the inbound. |
 | [Guided rally](evidence/guided.png) and [miss feedback](evidence/retry.png) | Decisions wait for a button in the eleventh drill. The shorter drills explain the missed step. |
 | [Team Select](evidence/teams.png) and [two players](evidence/local.png) | Player ratings and controls for each local seat. |
-| [Fredholers and Mice](evidence/fredholers.png) and [River Kings vs. BDT's](evidence/river-bdt.png) | All five clubs and 21 players appear across these screens and Team Select. |
+| [Fredholers and Mice](evidence/fredholers.png) and [River Kings vs. BDT's](evidence/river-bdt.png) | The original five 2026 rosters and all 21 entries appear across these screens and Team Select. |
+| [2025 Mice and Reapers](evidence/mice-reapers.png) and [Jackracker and Bobblers](evidence/jackracker-bobblers.png) | The four 2025 rosters add 18 spots. Each card shows the season, colors, emblem and OVR. |
+| [Mice vs. Mice](evidence/mice-years.png) → [opening shot](evidence/mice-game.png) → [away box score](evidence/mice25-box.png) | The 2025 and 2026 rosters can meet on court. The 2025 roster keeps Ben’s 60 OVR while the 2026 roster has him at 80. |
+| [Bowling Bobblers lineup](evidence/bobblers-lineup.png) | Max Goodman swaps into the second starting spot. Each player has seven attributes and one overall rating. |
 | [Saved starters](evidence/lineup.png) and [visitors’ box score](evidence/away-lineup.png) | Frank Patrone moves into the second starting spot and keeps his jersey after reload. |
 | [Game Plan](evidence/game-plan.png) | Switch between four plans for the home or away computer players. |
 | [Meter](evidence/shot-meter.png) → [release](evidence/release.png) | The moving marker becomes an on-time grade when the shot leaves Adam’s hand. |
@@ -25,7 +28,7 @@ The full browser suite passed in Chrome 159.0.8154.59 and Edge 159.0.4402.55. Ed
 | [Low pass](evidence/kick-timing.png) → [kick](evidence/kick-three.png) | The foot meets the low pass without a hand catch. |
 | [Ground catch](evidence/leg-catch.png) → [Spens](evidence/spens.png) | The ball remains half-live through the pickup and leg shot. |
 | [Drop-kick](evidence/drop-kick.png) | The meter signals when to tap again. Holding the first press misses the kick. |
-| [Bench](evidence/bench.png) | The Mice can choose from three substitutes. All other clubs have two. |
+| [Bench](evidence/bench.png) | Both Mice rosters and the Bowling Bobblers have three reserves. The other six rosters have two. |
 | [League final](evidence/league-final.png) and [box score](evidence/league-stats.png) | 73–57 after four two-minute quarters. |
 | [Classic final](evidence/classic-final.png) and [box score](evidence/classic-stats.png) | 7–0, first to seven with a seven-point lead. |
 
@@ -49,7 +52,7 @@ In this run the toss occurs at tick 74, the mat release at 148, the pop at 255, 
 
 ## Shot balance
 
-The v1.4.1 patch changes the view only. The following results come from the v1.3.0 and v1.4.0 simulations. Each version played the same 20 full League exhibitions, one per ordered pairing, with default starters and Normal difficulty. The starting seed is 1400 plus five times the home club index plus the visiting club index. Each game reached the final whistle and reconciled its box score against the event log. These are CPU results. Human timing and assist settings can change the balance.
+The following historical results come from the v1.3.0 and v1.4.0 simulations. Each version played the same 20 full League exhibitions, one per ordered pairing, with default starters and Normal difficulty. The starting seed is 1400 plus five times the home club index plus the visiting club index. Each game reached the final whistle and reconciled its box score against the event log. These are CPU results. Human timing and assist settings can change the balance.
 
 | Measure | v1.3.0 | v1.4.0 |
 | --- | ---: | ---: |
@@ -78,15 +81,15 @@ node tools/verify-download.mjs
 node tools/shot-balance.mjs
 node tools/cpu-sim.mjs --mode=league --seed=1995 --verify
 node tools/cpu-sim.mjs --mode=classic --seed=1995 --verify
-node tools/cpu-sim.mjs --mode=league --seed=2026 --quarter=15 --overtime=10 --runs=20 --rotate --verify --benny
+node tools/cpu-sim.mjs --mode=league --seed=2026 --quarter=15 --overtime=10 --runs=72 --rotate --verify --benny
 node tools/qa-simulation.mjs 1 1000 500000
 ```
 
-- The suite includes 234 tests for court geometry, fixed-step physics, referee decisions, keyboard actions, CPU play, drill outcomes, audio and art. The same recorded possession resolves identically with simulated 30, 60 and 144 Hz render schedules.
-- Roster checks compare all 21 names and rating ranges, all possible starting pairs on either side, last-reserve substitutions in all 25 matchups and the regulation-only Ben Martinsen rule. The ten individual drills run in 1,500 combinations of team selections, timing buffers and assistance settings, plus 210 runs with each player leading every drill.
+- The suite includes 235 tests for court geometry, fixed-step physics, referee decisions, keyboard actions, CPU play, drill outcomes, audio and art. The same recorded possession resolves identically with simulated 30, 60 and 144 Hz render schedules.
+- Roster checks compare all 39 entries and rating ranges for 27 distinct players, all possible starting pairs on either side, last-reserve substitutions in all 81 matchups and the regulation-only Ben Martinsen rule. The ten individual drills run in 4,860 combinations of team selections, timing buffers and assistance settings, plus 390 runs with each roster entry leading every drill.
 - The browser checks verify automatic replay, keyboard and pad skips, the frozen match clock, focus loss during playback, automatic return and disabling highlights. They cover custom assists via mouse, keyboard and simulated pad, settings saved across reload, game plans from the lineup and pause menu, F4, plan persistence, the release meter and independent name and timing preferences. They also include starter selection with a mouse and simulated pad, automatic lineup recall, Ben Martinsen as both a home and visiting inbounder, the original two-on-two rally, all eleven drills and five guided outcomes, team renaming, rebinding, settings reload, a failed drill, two simulated pads, one pad plus keyboard, disconnect pause, focus loss, replay scrubbing, zoom, challenges, substitutions, free throw selection and clean rematches. The suite uses an accelerated rendering clock. The separate performance run uses the browser’s real clock.
 - On v1.4.0, a 30-second real-time exhibition in headless Chrome 159.0.8154.59 at 1280 × 960 recorded 4,836 animation frames and 3,601 simulation steps. That is 161.17 frames per second and 120.01 steps per second. The 95th-percentile frame interval was 6.2 ms, with 1 interval over 25 ms. Automatic highlights were off because they intentionally freeze the live clock. These measurements apply to this machine and browser.
-- The seeded League exhibition finished 73–57 in 84,236 steps. Classic finished 7–0 in 4,148. The repeated runs matched their complete state digests and event-derived box scores. All 20 distinct home and away matchups also produced identical repeat digests with 15-second quarters and Benny Buckets enabled. One needed a single overtime and another needed two.
+- The seeded League exhibition finished 73–57 in 84,236 steps. Classic finished 7–0 in 4,148. The repeated runs matched their complete state digests and event-derived box scores. All 72 ordered pairings of different rosters also produced identical repeat digests with 15-second quarters and Benny Buckets enabled. Seven needed a single overtime and another needed two.
 - The v1.4.0 randomized one- and two-seat test finished 1,000 games across all 16 plan pairings and 64 assist combinations over 12,876,219 steps with 2,628 substitutions and no reported mismatches in ownership, clocks, scoring or stat reconciliation. Its shortened clocks and random decisions sometimes caused many scoreless overtimes. The longest test took 104,660 steps. The per-game cap was 500,000.
 - `node tools/verify-download.mjs` checks that the tracked game matches the production HTML byte for byte. It starts the game in an offline Chrome profile from both `index.html` and `Play/Dooramp 95.html`, enters Quick Game and opens Game Plan. Supply the path of an extracted GitHub download as the first argument to verify that copy.
 - The original title illustration is embedded. The game has no network dependency and the supplied DOS files remain outside both the build and Git history. The local reference archive yielded 1,701 files. Static menu and court images served as visual references. No DOS executable was launched.
