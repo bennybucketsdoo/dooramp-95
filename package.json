@@ -1,0 +1,21 @@
+{
+  "name": "dooramp95",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.18.0" },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "test": "node --test tests/*.test.ts",
+    "check": "tsc -p tsconfig.json --noEmit",
+    "build": "vite build && node tools/standalone.mjs",
+    "preview": "vite preview --host 127.0.0.1",
+    "smoke": "node tools/smoke.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "playwright-core": "^1.56.1",
+    "typescript": "^5.9.3",
+    "vite": "^7.2.2"
+  }
+}
