@@ -4,6 +4,19 @@ Each club starts with the first two players listed. To change the pair, select a
 
 Each player has seven ratings from 1 to 10 and a signature animation. Speed and jump shape movement. Shooting affects the cost of mistiming a release, and passing affects how well a player leads a teammate while moving. Defense affects contests and steals. Control helps secure the ball. Stamina slows energy loss during play. Jerseys, ratings and appearances are design choices for the game.
 
+## Player specialties
+
+Each player keeps one specialty through lineup changes and substitutions. These are game design choices. **Set Starters** shows the specialty under each player's name and explains the selected player's advantage.
+
+| Specialty | Advantage | Players |
+| --- | --- | --- |
+| Shooter | Steadier hand shots while moving or under pressure | Adam Swartzfager, Daniel Hassan, Isaac Solomon |
+| Kicker | More time on low passes and steadier drop-kicks | Ben Hoag, David Anderegg, Aiden Shipp |
+| Spens | Faster leg pickup and less error from release timing | Ben Martinsen, Zachary Armijo, Archer Rugh |
+| Anchor | Longer blocks and quicker recovery between steal attempts | Clark Sheffield, Frank Patrone, Jameson Bench, Jack Baker, Devin Murray |
+| Playmaker | Less sideways drift when passing on the run | Jaxon Gladhart, Ashton Anderegg, Eli Huntsman, Isaac Cameron |
+| Header | More accurate headers when rising or falling | Finn Anderegg, Eros Mejia, Grant Bowers |
+
 ## Freaky Fredholers
 
 | Player | Jersey | Speed | Jump | Shot | Pass | Defense | Control | Stamina | Style |

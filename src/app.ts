@@ -1,6 +1,6 @@
 import { createGame, command, restartTeam } from './game/flow.ts'
 import { stepGame } from './game/step.ts'
-import { Replay, featured, nearest } from './game/replay.ts'
+import { Replay, featured, highlight, nearest } from './game/replay.ts'
 import { closeCall } from './game/closecall.ts'
 import { HZ, TIMING } from './preset.ts'
 import type { Snapshot } from './shared.ts'
@@ -151,6 +151,10 @@ export class App {
       return
     }
     if(l.page==='replay' && clip){
+      if(clip.highlight){
+        if(['back','start','view','ok'].includes(key))this.back()
+        return
+      }
       const from=clip.frames[0].tick,to=clip.frames.at(-1)!.tick
       if(key==='back'||key==='start'||key==='view') {this.back();return}
       if(key==='extra')clip.zoom=!clip.zoom
@@ -228,6 +232,8 @@ export class App {
     action?.catch(()=>this.notify('FULLSCREEN UNAVAILABLE'))
   }
   pauseOnLoss(text:string){
+    // A timed highlight can otherwise return to live play in the background.
+    if(this.v.clip?.highlight)this.back()
     if(this.v.layer.page==='game' && this.v.game.ref.phase!=='final') {this.go('pause');this.notify(text,4000)}
     this.v.input.blur()
   }
@@ -269,6 +275,13 @@ export class App {
       if(lesson.result!=='playing')this.previous=undefined
     }else if(g.ref.phase==='final') this.go('result')
     else if(g.ref.freeThrow && g.ref.freeThrow.team<g.setup.humans && !g.ref.penalty) this.go('throws')
+    if(!lesson && v.prefs.highlights && g.stopped===0 && g.ref.review?.callTick===g.tick){
+      const play=highlight(g,v.tape)
+      if(play){
+        this.clip(play.frames,'INSTANT REPLAY')
+        v.clip!.highlight=play
+      }
+    }
   }
   update(now:number){
     const v=this.v,dt=Math.min(.12,Math.max(0,(now-(this.last||now))/1000))
@@ -301,9 +314,11 @@ export class App {
       // Snapshots include the trailing second of contacts. Play a sound only
       // when the cursor actually crosses its timestamp, never while scrubbing.
       const crossed=(e:{tick:number})=>e.tick>before && e.tick<=c.tick
-      this.sound.play(s.contacts.filter(crossed),s.events.filter(crossed))
+      this.sound.play(s.contacts.filter(crossed),c.highlight?[]:s.events.filter(crossed))
       if(c.tick>=c.frames.at(-1)!.tick){
-        if(c.repeat) {
+        if(c.highlight){
+          if(c.tick>=c.frames.at(-1)!.tick+25)this.back()
+        }else if(c.repeat) {
           if(c.tick>c.frames.at(-1)!.tick+HZ*.65)c.tick=c.frames[0].tick
         }
         else {
@@ -341,6 +356,7 @@ export class App {
     c.canvas.dataset.lesson=v.lesson?.result??''
     c.canvas.dataset.period=String(r.period)
     c.canvas.dataset.review=page==='review'?(r.review?.result??''):''
+    c.canvas.dataset.highlight=v.clip?.highlight?.title??''
     c.canvas.dataset.frame=v.clip?String(Math.round(v.clip.tick)):''
     c.canvas.dataset.zoom=v.clip?.zoom?'on':'off'
     c.canvas.dataset.holder=String(g.ball.holder??'')

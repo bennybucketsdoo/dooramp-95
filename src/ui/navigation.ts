@@ -57,8 +57,10 @@ function adjust(app:App,d:number) {
       case 8: p.effects=Math.max(0,Math.min(1,Math.round((p.effects+d*.1)*10)/10));break
       case 9: p.mute=!p.mute;break
       case 10: app.go('remap');return
-      case 11: p.meter=!p.meter;break
-      case 12: p.nameplates=!p.nameplates;break
+      case 11: p.highlights=!p.highlights;break
+      case 12: p.landing=!p.landing;break
+      case 13: p.meter=!p.meter;break
+      case 14: p.nameplates=!p.nameplates;break
     }
     app.sound.set(p.music,p.effects,p.mute)
   }

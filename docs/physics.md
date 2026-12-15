@@ -2,7 +2,9 @@
 
 The simulation advances in 1/120 s steps. Positions use feet and velocities use ft/s. The origin is the center of the mat. The crossbar runs across X at Y = 11, and positive Z goes up. A player's position is the midpoint of the soles. The ball's position is its center.
 
-The editable [game preset](../src/preset.ts) contains the dimensions, clock, movement speeds, contact strengths, reach, assistance, CPU styles and fictional player ratings. The renderer uses the same bar endpoints as the collision solver. Manual and CPU launches use a 1.15° base aim cone. Assisted launches by the controlled player use a 4.5° cone, reduced to 2.2° on drop-kicks. The ball receives no correction after launch.
+The editable [game preset](../src/preset.ts) contains the dimensions, clock, movement speeds, contact strengths, reach, assistance, CPU styles and fictional player ratings. The renderer uses the same bar endpoints as the collision solver. Manual and CPU launches use a 1.15° base aim cone. Assisted launches by the controlled player use a 4.5° cone, reduced to 2.2° on drop-kicks. An active opponent between the shooter and goal, within 3.6 ft forward and 1.9 ft sideways, narrows that cone and increases the cost of poor timing. The effect scales with distance, height, defensive rating and an active block or steal. Opening attempts and free throws keep their original trajectories. The ball receives no correction after launch.
+
+The optional landing cue solves the current free flight down to the ball radius above the local surface. It estimates the mat depression from the current players and updates with each change of velocity. It skips held balls, short hops, projected landings beyond the goal plane and distant flights. The amber mark is directly under the ball. Neither marker affects catches or collisions.
 
 ## Layout choices
 
@@ -36,9 +38,9 @@ Held balls follow the active hand or leg anchor. A release creates a loose ball 
 
 ## Kicks and leg catches
 
-A live low pass targets the arriving teammate’s lower leg. A drop-kick starts with a real release at 9.6 ft/s downward relative to the player. The ideal tap is seven simulation ticks before predicted arrival. A low pass allows seven ticks early to six ticks late, extending to fifteen ticks early with Kicking enabled. A drop-kick allows four ticks either way, extending to seven early and six late with Kicking enabled. The swing must still intersect the ball. A moving defender can intervene.
+A live low pass targets the arriving teammate’s lower leg. A drop-kick starts with a real release at 9.6 ft/s downward relative to the player. The ideal tap is seven simulation ticks before predicted arrival. A low pass allows seven ticks early to six ticks late, extending to fifteen ticks early with Kicking enabled. A Kicker receiving a low pass adds three ticks to the early window. A drop-kick allows four ticks either way, extending to seven early and six late with Kicking enabled. The swing must still intersect the ball. A moving defender can intervene.
 
-The Spens set-down aims at the mat near the shoes. The catch uses an ankle-height reach after surface contact. A player can also scoop a loose ball near the ground. The ball follows the legs up to the knee anchor over ten ticks. Release sends the ball directly from that anchor. The Spens assist widens the leg reach and can delay an early release as the player rises from a non-live pickup.
+The Spens set-down aims at the mat near the shoes. The catch uses an ankle-height reach after surface contact. A player can also scoop a loose ball near the ground. The ball follows the legs up to the knee anchor over ten ticks, or seven for a Spens specialist. Release sends the ball directly from that anchor. The Spens assist widens the leg reach and can delay an early release as the player rises from a non-live pickup.
 
 ## Flight and goal detection
 

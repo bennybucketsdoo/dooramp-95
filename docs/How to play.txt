@@ -1,5 +1,5 @@
 DOORAMP '95
-Two on two in the backyard
+Two on two in the backyard    v1.4
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.
@@ -13,13 +13,25 @@ The meter shows EARLY, ON TIME or LATE when the ball leaves your hand.
 In Options, switch Shot timing and Player names on or off separately.
 H toggles the training prompts.
 
+READ THE PLAY
+One defender can cut off a pass while the other guards the lane. If they
+close in, try a hand shot for 1. Make space before dropping the ball for 2.
+The amber mark is under the ball. The mint ring predicts its first bounce.
+A touch changes the prediction. Options > Landing marker hides these cues.
+
+HIGHLIGHTS
+Threes, buzzer beaters, late lead changes and game winners replay at half
+speed. The match clock stays frozen. Press Esc, Space or A on a gamepad to
+skip, or click the screen. Options > Auto highlights turns them off.
+Press R during a game for the regular replay controls.
+
 ASSISTANCE
 Choose Options > Assistance and press Enter. Each move has its own switch.
 Change Shooting, Bobbling, Catching, Pop-ups, Kicking and Spens separately.
 Your choices apply to both people playing and save automatically. The All
 assists row resets every switch together. Shot timing controls the meter.
 
-THREE NEW PRACTICE DRILLS
+FINISHING DRILLS
 08  Timed Kick   With a live ball, press Shift + K to pass low. Tap I
                  when KICK appears. A clean kick is worth 3 if the receiver
                  hasn't touched the ball with their hands this possession.
@@ -41,7 +53,11 @@ Press Enter on either team to choose starters. Select a starter and the
 player you want to swap in, then choose Done. The order is saved separately
 for home and away. Gold dots mark starters. Each player has a signature
 style and seven ratings out of 10 for speed, jump, shooting, passing,
-defense, ball control and stamina.
+defense, ball control and stamina. Highlight a player to see their specialty.
+Shooters handle moving shots and Playmakers keep passes on target. Anchors
+block longer and recover sooner after a steal attempt. Kickers get extra
+time on low passes. Header and Spens specialists are more accurate on their
+signature finishes. Spens specialists also lift a ground catch faster.
 E edits the club name. The Players setting also lets you watch the CPU play.
 
 GAME PLAN
@@ -122,7 +138,7 @@ F4       Game Plan
 
 After a whistle, press C before the next play to review. The offended side
 can accept with its pass button or play on with its toss button.
-In replay, Space pauses, Left and Right step through recorded frames,
+In manual replay, Space pauses, Left and Right step through recorded frames,
 Up and Down change speed, Z zooms in, and Escape returns to play.
 
 League uses four two-minute quarters and one-minute overtimes by default.

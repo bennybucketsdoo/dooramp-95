@@ -1,6 +1,7 @@
 import { canChallenge } from '../rules/index.ts'
 import { restartTeam, stopped } from '../game/flow.ts'
 import { nearest } from '../game/replay.ts'
+import { specialties, specialty } from '../game/specialties.ts'
 import { other } from '../shared.ts'
 import type { LineScore, TeamId } from '../shared.ts'
 import { projectWorld, renderScene } from '../art/scene.ts'
@@ -94,7 +95,8 @@ function substitutionMenu(v:View,items:Item[]){
     if(!action.startsWith('slot')){button(v,i,label,87,yy,467,36);return}
     const p=g.players[Number(action.slice(4))], selected=l.row===i
     bevel(c,87,yy,467,36,selected)
-    print(c,label,102,yy+10,2,selected?P.night:P.white,'left',234,true)
+    print(c,label,102,yy+4,1.75,selected?P.night:P.white,'left',234,true)
+    print(c,specialties[specialty(p)][0],102,yy+20,1.35,selected?P.navy:P.ice,'left',234)
     for(const [j,n] of [p.shooting,p.passing,p.defense].entries())print(c,n,361+j*46,yy+10,1.8,selected?P.night:P.ice,'center',32,true)
     print(c,Math.round(p.energy)+'%',513,yy+10,1.8,selected?P.night:p.energy<45?P.yellow:P.mint,'center',51)
     area(v,i,87,yy,467,36)

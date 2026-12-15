@@ -71,7 +71,7 @@ export function stepGame(g:Game, inputs:Pair<Input>=[neutral(),neutral()]) {
   }
   if(g.pass && t>g.pass.arrive+32){
     const p=g.players[g.pass.to]
-    pose(p,'miss',30)
+    pose(p,g.pass.low?'whiff':'miss',34)
     if(p.team<g.setup.humans) flash(g,'MISSED PASS',70)
     g.pass=null
   }
@@ -92,6 +92,6 @@ export function stepGame(g:Game, inputs:Pair<Input>=[neutral(),neutral()]) {
   if(stopped(g)) {
     g.stopped=0
     const score=r.events.slice(-6).find(e=>e.tick===t && e.kind==='score')
-    if(score) for(const p of g.players) if(p.active && p.team===score.team) pose(p,'celebrate',110)
+    if(score) for(const p of g.players) if(p.active && p.team===score.team) pose(p,p.id===score.player?'celebrate':'cheer',110)
   }
 }

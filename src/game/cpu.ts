@@ -3,6 +3,7 @@ import { insidePlane, PHYSICS, projectBall, surfaceAt, timeToLand } from '../phy
 import { neutral, vec } from '../shared.ts'
 import type { Ball, Input, Player, Tactic, V2, Vec } from '../shared.ts'
 import { fatigue } from './conditioning.ts'
+import { specialty } from './specialties.ts'
 import { attempt, distance, limit, mate, random, toScreen } from './model.ts'
 import type { Game } from './model.ts'
 
@@ -182,9 +183,11 @@ function plan(g: Game, p: Player, m: Mind, tune: Tune) {
   const forcedPass = r.mustBobble === p.id && (pressure || timeToLand(p) < .28)
   const advantage = (p.passing-7)*.032 + (friend.shooting-p.shooting)*.025 +
     (tired - effortCost(friend))*.2
-  const passChance = clamp(style.pass + advantage + (pressure ? .22 : 0) +
+  const role=specialty(p)
+  const passChance = clamp(style.pass + advantage + (pressure ? .22 : 0) + (role==='playmaker'?.1:0) +
     (passing ? .33 : attack ? -.21 : 0), .04, .92)
-  const kick = clamp(style.kick + (attack ? .24 : 0) + (p.control-7)*.035 - tired*.22, .08, .88)
+  const kick = clamp(style.kick + (attack ? .24 : 0) + (p.control-7)*.035 - tired*.22 +
+    (role==='kicker'?.12:role==='shooter'?-.09:0) - (pressure?.08:0), .08, .88)
   const clock = r.config.mode === 'classic' ? Infinity : r.clock/HZ
   if (r.mustBobble === p.id) {
     m.action = lane && (forcedPass || roll < passChance) ? 'pass' : 'bobble'
@@ -197,11 +200,11 @@ function plan(g: Game, p: Player, m: Mind, tune: Tune) {
   } else if (hurry || protect || g.tick - g.start > HZ*8) {
     m.action = 'one'
   } else if (lane && r.passer === null && roll < passChance) {
-    const lob = tune.heading + (passing ? .17 : 0) + (friend.control-7)*.025
+    const lob = tune.heading + (passing ? .17 : 0) + (friend.control-7)*.025 + (specialty(friend)==='aerial'?.1:0)
     m.action = clean && random(g) < lob ? 'lob' :
       pressure && p.control >= 5 && timeToLand(p) > .36 ? 'fake' : 'pass'
   } else if (roll < Math.min(.94, (lane && r.passer === null ? passChance : 0) + kick) && legal(p)) {
-    m.action = roll < .075 && p.control >= 6 && tired < .5 ? 'clamp' : 'two'
+    m.action = roll < (role==='spens'?.24:.075) && p.control >= 6 && tired < .5 ? 'clamp' : 'two'
   } else m.action = 'one'
 }
 
@@ -286,8 +289,39 @@ function carrier(g: Game, p: Player, m: Mind, tune: Tune): Input {
     return input
   }
   input.shoot = a.charge < 0 || (!finalChance && p.v.z > m.timing)
-  if (!input.shoot) Object.assign(input, toScreen(m.aim))
+  if (!input.shoot) Object.assign(input, toScreen({x:m.aim.x*.65,y:m.aim.y*.7}))
   return input
+}
+
+/** Read released passes and falling setups only after the reaction delay.
+ * Estimate interception from the ball's motion, never the queued finish.
+ * The closer defender attacks the ball. The other closes the shooting lane. */
+export function coverage(g:Game,p:Player,tune:Tune){
+  const b=g.ball,r=g.ref,age=g.tick-g.releaseAt
+  if(p.team===r.possession || b.holder!=null || r.status!=='live' || age<tune.delay ||
+     r.shot || !insidePlane(b.p))return
+  const from=r.lastRelease
+  if(!from || from.tick!==g.releaseAt)return
+  const pass=from.action==='pass'
+  const falling=from.action==='bobble' && age<46 && b.v.z<-3 && b.p.z<4.8
+  if(!pass && !falling)return
+  const carrier=g.players[from.player]
+  const target=pass?mate(g,carrier):carrier
+  const dx=target.p.x-b.p.x,dy=target.p.y-b.p.y
+  const speed2=b.v.x*b.v.x+b.v.y*b.v.y
+  const time=pass?clamp((dx*b.v.x+dy*b.v.y)/Math.max(1,speed2),.03,tune.look):.065
+  const at=projectBall(b,time*.74)
+  const cost=(d:Player)=>{
+    const drift=Math.min(time*.74,timeToLand(d))
+    return Math.hypot(at.x-d.p.x-d.v.x*drift,at.y-d.p.y-d.v.y*drift)+
+      effortCost(d)*.6-d.defense*.047
+  }
+  const partner=mate(g,p),me=cost(p),other=cost(partner)
+  const lead=me<other || (me===other && p.id<partner.id)
+  const line=pass?projectBall(b,time):target.p
+  const depth=Math.min(2.05,Math.max(.8,(C.goalY-line.y)*.18))
+  const lane=inside({x:line.x*(1-depth/Math.max(1,C.goalY-line.y)),y:line.y+depth})
+  return {lead,pass,at,goal:lead?inside(at):lane}
 }
 
 function position(g: Game, p: Player, m: Mind, tune: Tune) {
@@ -351,6 +385,18 @@ function position(g: Game, p: Player, m: Mind, tune: Tune) {
       const side = Math.sign(mark.p.x-owner.p.x || m.side)
       m.goal = inside({x:Math.abs(x-owner.p.x)<1.8 ? owner.p.x + side*1.8 : x,y})
     }
+    if(r.status==='live' && ball.holder!=null){
+      const lead=Math.min(tune.look*.6,timeToLand(mark))
+      // Keep the help defender on the moving receiver's goal side. The
+      // primary tightens the lane when a real leg catch is visible.
+      const cut=r.clamp===owner.id && primary
+      const read=clamp(.23+.035*p.defense+(specialty(p)==='anchor'?.16:0)-tired*.23,.15,.8)
+      const track=mark.p.x+mark.v.x*lead
+      const depth=cut?1.45:primary?cushion:press?1.2:2.35
+      const nextY=clamp(mark.p.y+mark.v.y*lead+depth,-2.55,4.7)
+      const nextX=track*(1-depth/Math.max(4,C.goalY-mark.p.y))
+      m.goal=inside({x:m.goal.x+(nextX-m.goal.x)*read,y:m.goal.y+(nextY-m.goal.y)*read})
+    }
     return
   }
   // A weak-side run opens a cross-court passing lane. Teams differ in how
@@ -395,8 +441,15 @@ function offBall(g: Game, p: Player, m: Mind, tune: Tune): Input {
     }
   }
   if (m.role === 'handler' || t >= m.next) position(g,p,m,tune)
-  Object.assign(input, run(p, m.goal))
   const safe = p.grounded ? p.feet.every(f => f.surface === 'mat') : p.launch.every(f => f.surface === 'mat')
+  const cover=safe?coverage(g,p,tune):undefined
+  Object.assign(input, run(p, cover?.goal??m.goal))
+  if(cover && cover.lead && d<2.25 && !p.grounded && timeToLand(p)>.1 &&
+      m.press<tune.pick+.025*p.defense-effortCost(p)*.18){
+    if(high<5.1 && high>0)input.toss=true
+    else if(high>=5.1 && high<7)input.shoot=true
+    return input
+  }
   const shot = r.shot
   const incoming = shot && b.v.y > 0 && b.p.y < C.goalY && b.p.y <= p.p.y + 1.3
   const visible = b.holder == null ? null : g.players[b.holder]
@@ -405,7 +458,7 @@ function offBall(g: Game, p: Player, m: Mind, tune: Tune): Input {
     const responding = shot && t - shot.tick >= Math.round(tune.delay * .65)
     const close = m.tactic === 'pressure' ? .12 + p.defense*.014 : 0
     if ((charge || responding) && m.press < tune.contest + close - effortCost(p)*.16) {
-      const low = shot && shot.value === 2 && high < 4.55 && timeToLand(p) > .12
+      const low = shot && (shot.value===2 || shot.action==='kick') && high < 4.55 && timeToLand(p) > .12
       if (low) input.toss = true
       else input.shoot = true
       input.pump = !!p.compress && Math.hypot(p.p.x, p.p.y) < 3.5 && !shot

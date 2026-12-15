@@ -83,7 +83,17 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false) {
   const extension=setup||pose==='clamp'||dropping?0:clamp(hitAge/10)
   const seat=pose==='clamp'?action:pose==='spens'?action*(1-extension):0
   const strike=pose==='kick'||pose==='spens'?action*extension:0
+  const sweep=clamp((elapsed-.05)*2.7)
+  const brace=Math.sin(Math.PI*elapsed)
+  const cheer=.5+.5*Math.sin(tick*.108+p.id*2)
   switch(pose){
+    case 'cheer': lean=-.17;tilt=.16*cheer;hipZ-=.19*(1-cheer);break
+    case 'bump': lean-=.47*brace;twist+=.3*brace;tilt+=.31*brace;hipZ-=.28*brace;break
+    case 'whiff':
+      lean+=(.14-.85*sweep)*action;twist-=.36*action;hipZ-=.18*action;break
+    case 'dive':
+      lean+=1.16*action*(1-.74*impact);hipZ-=.65*action*(1-impact)
+      tilt-=.16*action;headReach+=.14*action;break
     case 'hold': case 'catch': lean=.14;break
     case 'knee':
       lean-=(saving?.52:.33)*action;tilt-=.12*action;hipZ-=.15*action
@@ -168,6 +178,10 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false) {
           break
         case 'rear': place(1.14*s,1.98+s*.23,3.88+s*.48-.34*impact);break
         case 'steal': place(s*.52,s===1?2.05:1.34,3.86);break
+        case 'cheer': place(s*.83,1.25-.61*cheer,4.2+(s===1?1.66*cheer:-.72),1);break
+        case 'bump': place(s*.68,1.04,4.2+s*.27,brace);break
+        case 'whiff': place(s*1.8,-s*(1.47*sweep-.66),4.3+s*.56);break
+        case 'dive': place(s*1.04,2.53+s*.4,2.72+s*.43);break
         case 'miss': place(s*.88,1.87,4.52+s*.29);break
         case 'stumble': place(s*.77,1.2,.52);break
         case 'celebrate': place(s*1.03,.07,5.85+s*.24*breath,1);break
@@ -194,6 +208,11 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false) {
     let ankle=vec(s*(.42+.13*press),s*.07+step*run*.96+flight*(s*.69-.24),
       .22+lift+flight*(s===1?.58:.33))
     let toePitch=air*.16+lift*.3
+    if(pose==='whiff'&&s===1){
+      ankle=between(ankle,vec(.69,-.54+2.53*sweep,.63+1.29*sweep),action)
+      toePitch=mix(toePitch,.24-.62*sweep,action)
+    }
+    if(pose==='dive')ankle=between(ankle,vec(s*.43,-1.69+s*.48,1.18+s*.28),action*air)
     if(pose==='rear')ankle=between(ankle,vec(s*.47,-.82+s*.37,.22+air*(.58-s*.24)),action)
     if(pose==='clamp'||pose==='spens') {
       const lift=ball.scoop && holding?clamp((1.56-ball.p.z+p.p.z)/1.08):0
@@ -225,6 +244,7 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false) {
     }
     if(pose==='stumble') ankle=between(ankle,vec(s*.43,-1,.24),action)
     let knee=joint(upper,ankle,vec(.19*s,1,0),1.24)
+    if(pose==='dive'&&s===1&&hit?.part==='knee')knee=between(knee,vec(.23,1.21,1.93),impact)
     if(pose==='knee'&&s===1){
       const high=vec(.18,1.14,2.04)
       const contactKnee=vec(clamp(contact.x,.08,.54),clamp(contact.y,.44,saving?1.34:1.12),clamp(contact.z-.4,1.46,2.1))

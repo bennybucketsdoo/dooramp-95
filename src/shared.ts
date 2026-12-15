@@ -13,7 +13,7 @@ export type SurfaceTag = Surface | 'bar' | 'dome' | 'bricks' | 'goal' | 'plane' 
 export type Body = 'hands' | 'head' | 'knee' | 'foot' | 'torso' | 'rear' | 'legs'
 export type Pose = 'idle' | 'run' | 'rise' | 'fall' | 'land' | 'pump' | 'hold' | 'bobble'
   | 'shoot' | 'pass' | 'knee' | 'kick' | 'header' | 'clamp' | 'spens' | 'rear'
-  | 'block' | 'steal' | 'catch' | 'miss' | 'stumble' | 'celebrate'
+  | 'block' | 'steal' | 'catch' | 'miss' | 'stumble' | 'celebrate' | 'cheer' | 'dive' | 'whiff' | 'bump'
 export interface Team {
   name: string; short: string; logo: 'mice' | 'titans' | 'kings' | 'bdt' | 'fredholers'
   color: string; trim: string; ink: string; style: 'pace' | 'power' | 'passing' | 'pressure' | 'aerial'
@@ -29,7 +29,7 @@ export interface Player {
   pose: Pose; poseAge: number; poseTicks: number; // soles center anchor; timings in 120 Hz ticks
 }
 export interface Ball {
-  scoop?:{tick:number; offset:Vec}
+  scoop?:{tick:number; offset:Vec; duration?:number}
   p: Vec; v: Vec; holder: PlayerId | null; ignore: PlayerId | null; ignoreUntil: number
   crossing: boolean; spin: number; omega?:Vec; locks?: number[]; setupFoot?:boolean
 }
@@ -76,6 +76,7 @@ export interface Snapshot {
   lines: (number | null)[]; events: RuleEvent[]; contacts: Contact[]
 }
 export interface SceneOptions {
+  landing?: boolean
   training: boolean; debug: boolean; replay: boolean; showMarkers: boolean; bricks?: boolean
 }
 export const vec = (x=0, y=0, z=0): Vec => ({ x, y, z })

@@ -13,6 +13,11 @@ try{
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
   await page.goto(pathToFileURL(resolve('Release/Dooramp 95.html')).href)
+  // Auto highlights intentionally stop the live clock. Measure gameplay
+  // at full speed, with the normal landing marker and HUD still enabled.
+  for(const key of ['ArrowUp','Enter','ArrowUp','ArrowUp','ArrowUp','ArrowUp','ArrowLeft','Escape','ArrowDown'])
+    await page.keyboard.press(key)
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('dooramp95.settings.v1')).highlights),false)
   for(const key of ['Enter','ArrowUp','ArrowLeft','ArrowDown','Enter'])await page.keyboard.press(key)
   await page.waitForFunction(()=>document.querySelector('canvas').dataset.players==='0',null,{timeout:3000})
   const data=await page.evaluate(async duration=>{

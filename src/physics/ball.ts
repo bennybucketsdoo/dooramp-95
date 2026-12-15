@@ -304,7 +304,7 @@ export function stepBall(ball: Ball, players: Player[], tick: number, options: B
     if (player) {
       let anchor = bodyPoint(player, ball.setupFoot ? 'foot' : player.pose === 'clamp' ? 'legs' : 'hands')
       if(ball.scoop){
-        const t=Math.min(1,(tick-ball.scoop.tick)/TIMING.scoopTicks)
+        const t=Math.min(1,(tick-ball.scoop.tick)/(ball.scoop.duration??TIMING.scoopTicks))
         anchor=add(anchor,mul(ball.scoop.offset,1-t*t*(3-2*t)))
         if(t===1)delete ball.scoop
       }

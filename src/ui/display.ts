@@ -12,6 +12,7 @@ import { playerCues } from './onCourt.ts'
 import { P, box, panel, print, shadow, stripe } from './pixel.ts'
 import type { Ctx } from './pixel.ts'
 import type { View } from './view.ts'
+import { badge } from './badges.ts'
 import { area } from './view.ts'
 
 export interface Positions {players:Vec[];ball:Vec;tick:number}
@@ -46,10 +47,41 @@ function replayCaption(s:Snapshot,now:number) {
   if(label==='bar')return 'OFF THE BAR'
   return (label??'').toUpperCase()
 }
+function drawHighlight(v:View,s:Snapshot){
+  const clip=v.clip!,play=clip.highlight!,c=v.ctx
+  const start=clip.frames[0].tick,end=clip.frames.at(-1)!.tick
+  const p=s.players[play.player],team=s.teams[p.team]
+  const progress=Math.min(1,(clip.tick-start)/(end-start))
+  const frame=clip.tick>end?{...s,tick:Math.floor(clip.tick)}:s
+  renderScene(c,frame,{training:false,replay:true,debug:false,showMarkers:false,bricks:clip.bricks})
+  // Keep the goal and shooter in the crop as the ball moves downcourt.
+  const focus=projectWorld(s.ball.p)
+  const x=Math.round(Math.max(0,Math.min(96,48+(focus.x-320)*.32)))
+  const y=Math.round(Math.max(0,Math.min(72,36+(focus.y-226)*.32)))
+  c.imageSmoothingEnabled=false
+  c.drawImage(c.canvas,x,y,544,408,0,0,640,480)
+  panel(c,17,15,293,30,P.night)
+  stripe(c,21,19,178,22,P.red)
+  print(c,'INSTANT REPLAY',110,23,1.95,P.white,'center',158,true,true)
+  print(c,'1/2 SPEED',253,24,1.72,P.yellow,'center',92,true)
+  panel(c,18,398,604,66,P.night)
+  box(c,22,402,67,53,P.steel)
+  badge(c,team,55,429,1.24)
+  print(c,'#'+p.number+'  '+p.name,100,409,2.65,P.white,'left',365,true,true)
+  const feed=play.assist!=null?'   /   ASSIST  '+s.players[play.assist].name:''
+  print(c,play.title+feed,101,437,1.65,P.yellow,'left',362,true)
+  stripe(c,475,404,57,46,P.blue)
+  print(c,'+'+play.value,503,416,3.15,P.white,'center',48,true,true)
+  print(c,v.input.device==='pad'?'A SKIP':'ESC SKIP',575,422,1.55,P.ice,'center',74)
+  box(c,22,456,596,4,P.steel)
+  box(c,22,456,Math.round(progress*596),4,P.yellow)
+  area(v,1,0,0,640,480,'back')
+}
 export function drawReplay(v:View) {
   const clip=v.clip!
   const c=v.ctx,frames=clip.frames,from=frames[0].tick,end=frames[frames.length-1].tick
   const s=frames[nearest(frames,clip.tick)]
+  if(clip.highlight)return drawHighlight(v,s)
   renderScene(c,s,{training:false,replay:true,debug:v.debug,showMarkers:true,bricks:clip.bricks})
   if(clip.zoom){
     // Stay on the same contact frame and magnify its original pixels.
@@ -116,7 +148,7 @@ function usesPad(v:View,side:0|1) {
 export function gameView(v:View,from?:Positions,fraction=1){
   const g=v.game,s=between(g,from,fraction)
   const training=v.prefs.training || g.practice!=null
-  renderScene(v.ctx,s,{training,replay:false,debug:v.debug,showMarkers:true,bricks:g.ref.config.bricks})
+  renderScene(v.ctx,s,{training,replay:false,debug:v.debug,showMarkers:true,bricks:g.ref.config.bricks,landing:v.prefs.landing})
   if(!v.lesson || v.lesson.result==='playing')playerCues(v.ctx,s,g,v.prefs.nameplates,v.prefs.meter)
   playHud(v.ctx,s,g,training,(k,t=0)=>v.input.label(k,t,usesPad(v,t)))
   if(v.lesson) lessonBanner(v)

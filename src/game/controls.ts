@@ -8,6 +8,7 @@ import type { Game } from './model.ts'
 import { fatigue } from './conditioning.ts'
 import { assisted, enabled } from './assists.ts'
 import { kickTiming } from './kicking.ts'
+import { pressure, scoopTicks, specialty } from './specialties.ts'
 import { attempt, distance, flash, human, mate, pose, select, toWorld, toward } from './model.ts'
 
 const open = (g:Game,p:Player) => g.ref.phase==='inbound' && g.ball.holder===p.id
@@ -85,8 +86,9 @@ export function route(g:Game, inputs:[Input,Input], cpu:(p:Player)=>Input) {
       if(attempt(g) && (input.shoot || input.pump || input.redirect || a.fire>=0)) g.attempting=true
       if(open(g,p) && (input.pump || input.toss || input.redirect || input.shoot)) g.attempting=true
     } else {
-      if(fired(input,old,'shoot')) a.blockUntil=g.tick+16+2*p.defense
-      if(fired(input,old,'toss') && g.ref.possession!==p.team && g.tick-a.stealAt>58-2*p.defense) {
+      const anchor=specialty(p)==='anchor'
+      if(fired(input,old,'shoot')) a.blockUntil=g.tick+16+2*p.defense+(anchor?6:0)
+      if(fired(input,old,'toss') && g.ref.possession!==p.team && g.tick-a.stealAt>58-2*p.defense-(anchor?7:0)) {
         a.stealAt=g.tick
         pose(p,'steal',28)
       }
@@ -151,13 +153,24 @@ export function shotVelocity(g:Game,p:Player,from:Vec,style:Action):Vec {
     const {delta}=kickTiming(g,a.kick,a.kick.kickAt)
     timing=timing*.65+delta/8
   }
-  const aimFactor=style==='shot' ? 1 : .85
+  // Preserve opening and free-throw trajectories for every roster and drill.
+  const setPlay=attempt(g)
+  const role=specialty(p), contest=setPlay?0:pressure(g,p)
+  const drop=style==='dropkick', hand=style==='shot', shooter=role==='shooter'
+  const specialist=role==='kicker' && skill==='kicking'
+  const aimFactor=hand ? 1 : drop&&!setPlay?(specialist?1.02:1.24):.85
   const accuracy=.7+.045*(10-p.shooting)+.22*fatigue(p)
+  const touch=setPlay?1:hand?(shooter?.66:.88):style==='spens'&&role==='spens'?.65:
+    style==='header'&&role==='aerial'?.64:drop?(specialist?1.08:1.38):specialist?.8:1
+  const crowd=contest*(hand&&shooter?.4:1)
+  const carry=setPlay?1:hand?(shooter?.58:.84):drop?(specialist?1.04:1.32):1
+  const cone=adjusted ? (drop?2.2:TIMING.assistedCone) : TIMING.baseCone
   return aimShot(from,{
     speed:style==='shot'?TIMING.shootSpeed:style==='header'?TIMING.headerSpeed:TIMING.redirectSpeed,
-    velocity:p.v, timing:timing*accuracy,
+    velocity:vec(p.v.x*carry,p.v.y*carry,p.v.z*carry),
+    timing:timing*accuracy*touch*(1+crowd*.45),
     aim:{x:aim.x*aimFactor,y:aim.y*aimFactor},
-    assist:adjusted ? (style==='dropkick'?2.2:TIMING.assistedCone) : TIMING.baseCone,
+    assist:cone*(1-crowd*.72),
   })
 }
 function handShot(g:Game,p:Player):Fact {
@@ -186,7 +199,7 @@ function passBall(g:Game,p:Player):Fact {
   const location=vec(land.x+dir.x*reach+aim.x*.8,land.y+dir.y*reach+aim.y*.8,land.z+height)
   const v=solveArc(from,location,t)
   // A good passer compensates for more of their own sideways momentum.
-  const drift=.08+.024*(9-p.passing)+.065*fatigue(p)
+  const drift=(.08+.024*(9-p.passing)+.065*fatigue(p))*(specialty(p)==='playmaker'?.45:1)
   v.x+=p.v.x*drift;v.y+=p.v.y*drift
   const tip=live && input.shoot && !redirect && !low && human(g,p)
   g.pass={from:p.id,to:target.id,tick:g.tick,arrive:g.tick+Math.round(HZ*t),redirect,tip,aim}
@@ -268,7 +281,7 @@ export function releaseIntent(g:Game,p:Player,move:Move):Fact|null {
   const ft=attempt(g), inbound=open(g,p), held=g.ball.holder===p.id
   if(!held) return null
   if(r.clamp===p.id) {
-    if(!input.redirect && !p.grounded && age>=TIMING.scoopTicks) {
+    if(!input.redirect && !p.grounded && age>=scoopTicks(p)) {
       if(r.status!=='live' && assisted(g,p,'spens') && p.v.z>1.5)return null
       const from=bodyPoint(p,'legs'), v=shotVelocity(g,p,from,'spens')
       pose(p,'spens',41)
@@ -336,7 +349,13 @@ export function contactPose(g:Game,c:Contact) {
     pose(p,'stumble',22)
     if(human(g,p)) flash(g,'BOUNCE STOLEN',65)
   }
-  if(c.kind==='collision' && c.other!=null && distance(c.before,c.after)>5) pose(g.players[c.other],'stumble',14)
+  if(c.kind==='collision' && c.other!=null && c.part==='torso'){
+    const q=g.players[c.other], speed=distance(c.before,c.after)
+    if(speed>5) pose(q,'stumble',14)
+    if(speed>1.45 && p.team!==q.team) for(const body of [p,q]){
+      if(g.ball.holder!==body.id && body.poseAge>=body.poseTicks)pose(body,'bump',19)
+    }
+  }
 }
 export function nextHint(g:Game,p:Player):[string,string] {
   const a=g.agents[p.id],r=g.ref

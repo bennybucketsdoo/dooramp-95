@@ -1,5 +1,5 @@
 import { COURT, PRESET } from '../preset.ts'
-import { goalBars, matHeight } from '../physics/index.ts'
+import { goalBars, matHeight, projectBall } from '../physics/index.ts'
 import type { Feet, Player, SceneOptions, Snapshot } from '../shared.ts'
 import { vec } from '../shared.ts'
 import { Pixels, c, colors, point, clamp, lerp, tint, tau } from './pixels.ts'
@@ -104,6 +104,37 @@ function edgeRecovery(g:Pixels,s:Snapshot){
   }
 }
 
+/** First surface crossing of this free flight. Recompute after any contact. */
+export function landingSpot(s:Snapshot) {
+  const b=s.ball
+  if(b.holder!=null || (s.phase!=='play'&&s.phase!=='opening'&&s.phase!=='freeThrow'))return
+  const time=(z:number)=>(b.v.z+Math.sqrt(b.v.z**2+2*COURT.gravity*Math.max(0,b.p.z-COURT.ball-z)))/COURT.gravity
+  let t=time(0)
+  if(t<.07 || t>1.45)return
+  let p=projectBall(b,t)
+  const z=matHeight(s.players,p.x,p.y)
+  if(z){ t=time(z);p=projectBall(b,t) }
+  if(p.y>=COURT.goalY || Math.hypot(p.x,p.y)>10.6)return
+  return {p:vec(p.x,p.y,z),t}
+}
+
+function landingCue(g:Pixels,s:Snapshot,from:Pt){
+  const spot=landingSpot(s)
+  if(!spot)return
+  const at=projectWorld(spot.p),r=9+10*clamp(spot.t)
+  const d=Math.hypot(at.x-from.x,at.y-from.y)
+  if(d>48)for(const f of [.42,.61,.8]){
+    const q=lerp(from,at,f)
+    g.oval(q.x,q.y,2,1,dark);g.oval(q.x,q.y,1,1,mint)
+  }
+  for(let i=0;i<4;i++){
+    const angle=i*tau/4
+    g.arc(at.x,at.y,r,r*.46,dark,4,angle-.53,angle+.53)
+    g.arc(at.x,at.y,r,r*.46,mint,2,angle-.53,angle+.53)
+  }
+  g.oval(at.x,at.y,3,2,dark);g.oval(at.x,at.y,2,1,cream)
+}
+
 export function drawSurfaceCues(g:Pixels,s:Snapshot,options:SceneOptions,players:Player[]) {
   if(options.training&&(s.phase==='opening'||s.phase==='freeThrow'))freeThrow(g)
   for(const p of players){
@@ -125,7 +156,16 @@ export function drawSurfaceCues(g:Pixels,s:Snapshot,options:SceneOptions,players
   const b=s.ball
   const ground=world(b.p.x,b.p.y,matHeight(s.players,b.p.x,b.p.y))
   const r=clamp(1-b.p.z*.047,.57,1)
-  shadowAt(g,ground,8*r,4*r,.86*r)
+  shadowAt(g,ground,11*r,5*r,.4*r)
+  shadowAt(g,ground,8*r,4*r,.94*r)
+  if(options.showMarkers && options.landing && b.holder==null){
+    landingCue(g,s,ground)
+    if(b.p.z>1.4){
+      g.arc(ground.x,ground.y,8*r,4*r,amber,1,.22,Math.PI-.22)
+      for(let i=1;i<=Math.min(4,Math.floor(b.p.z*1.35)-1);i++)
+        g.oval(ground.x,ground.y-i*6,1,1,tint(amber,dark,i*.13))
+    }
+  }
   if(options.training||options.replay)edgeRecovery(g,s)
 }
 

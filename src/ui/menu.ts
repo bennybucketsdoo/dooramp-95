@@ -2,11 +2,12 @@ import { teams } from '../fixture.ts'
 import { projectWorld, renderScene } from '../art/scene.ts'
 import { featured, nearest } from '../game/replay.ts'
 import { closeCall } from '../game/closecall.ts'
-import { matchup, bios } from '../game/roster.ts'
+import { matchup, bios, benIndex } from '../game/roster.ts'
 import { HZ } from '../preset.ts'
 import { rallyIndex } from '../practice/rally.ts'
 import { lessonText } from '../practice/index.ts'
 import { assistKeys, enabled, preset } from '../game/assists.ts'
+import { assignments, specialties } from '../game/specialties.ts'
 import { bennyTeam, plans, starters } from './settings.ts'
 import type { Team, TeamId } from '../shared.ts'
 import { badge } from './badges.ts'
@@ -117,7 +118,7 @@ function lineupScreen(v:View) {
     print(c,String(no).padStart(2,'0'),54,mid-7,1.9,sel?P.night:active===-1?P.ice:P.yellow,'center')
     print(c,name,84,mid-13,1.95,ink,'left',198,true)
     const role=picked===j?'SELECTED':active===-1?'BENCH':'START '+(active+1)
-    print(c,role+'   /   '+bio[9],84,mid+4,1.32,sel?P.navy:picked===j?P.mint:active===-1?P.muted:P.yellow,'left',192)
+    print(c,role+'   /   '+specialties[assignments[name]][0],84,mid+4,1.32,sel?P.navy:picked===j?P.mint:active===-1?P.muted:P.yellow,'left',192)
     for(let i=0;i<7;i++){
       const xx=312+i*46, n=bio[2+i] as number
       print(c,n,xx,mid-11,2,ink,'center',34,true)
@@ -125,7 +126,9 @@ function lineupScreen(v:View) {
     }
     area(v,j,28,y,585,spacing-2)
   })
-  const instruction=picked===null?(bennyTeam(p)===side?'BEN MARTINSEN STARTS   •   BENNY BUCKETS ON':'SPEED   JUMP   SHOT   PASS   DEFENSE   CONTROL   STAMINA'):
+  const focus=members[l.row]
+  const summary=focus?specialties[assignments[focus[0]]][1]:'SPEED   JUMP   SHOT   PASS   DEFENSE   CONTROL   STAMINA'
+  const instruction=picked===null?(bennyTeam(p)===side && l.row===benIndex?'BEN MARTINSEN STARTS   •   BENNY BUCKETS ON':summary):
     'SWAP '+members[picked][0]+' WITH ANOTHER PLAYER'
   print(c,instruction,320,382,1.52,picked===null?P.white:P.mint,'center',591)
   button(v,members.length,'RESET',24,402,146,35)
@@ -238,6 +241,8 @@ export function options(v:View){
     ['Effects',Math.round(p.effects*100)+'%','Mat, shoes, ball, crowd, towels and whistle.'],
     ['Mute',toggle(p.mute),'M toggles all sound. Music and effect levels are saved.'],
     ['Control mapping','CONFIGURE','Customize both keyboards and gamepad buttons.'],
+    ['Auto highlights',toggle(p.highlights),'Show slow-motion threes and clutch plays. Skip at any time.'],
+    ['Landing marker',toggle(p.landing),'Estimate the first bounce of a loose ball.'],
     ['Shot timing',toggle(p.meter),'Show release timing for shots, low passes and Spens.'],
     ['Player names',toggle(p.nameplates),'Show names and remaining energy below controlled players.'],
   ]
@@ -246,7 +251,7 @@ function optionsScreen(v:View){
   const rows=options(v)
   mast(v.ctx,'OPTIONS')
   panel(v.ctx,48,86,544,334)
-  rows.forEach(([k,val],i)=>row(v,i,k,val,55,91+i*25,530,25,i!==10))
+  rows.forEach(([k,val],i)=>row(v,i,k,val,55,89+i*22,530,22,i!==10))
   print(v.ctx,rows[v.layer.row][2],320,427,1.45,P.white,'center',600)
   footer(v,'↑ ↓  CHOOSE     ← →  CHANGE     ENTER  SELECT')
 }

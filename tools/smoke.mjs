@@ -140,7 +140,7 @@ async function assistChoices(){
   await expect({screen:'pause'})
   await key(prev,prev,prev,ok)
   await expect({screen:'options'})
-  await page.mouse.click(196,153)
+  await page.mouse.click(196,144)
   await expect({screen:'assists',focus:1})
   await pads([13]);await pads([]);await pads([0]);await pads([])
   await expect({screen:'assists',focus:2})
@@ -181,12 +181,14 @@ async function gameplay(){
   await shot('release')
   await home()
   await key(prev,ok,prev)
-  await expect({screen:'options',focus:12})
+  await expect({screen:'options',focus:14})
   await shot('options')
-  await key(left,prev,right,back)
+  await key(left,prev,right,prev,left,prev,right,back)
   await home(false)
   assert.equal((await prefs()).nameplates,false)
   assert.equal((await prefs()).meter,false)
+  assert.equal((await prefs()).landing,false)
+  assert.equal((await prefs()).highlights,false)
   await key(ok,ok)
   await down('l');await clock(64);await up('l')
   await shot('clean-court')
@@ -366,8 +368,10 @@ async function practice(){
 // This uses Quick Game, the default CPU and the actual opening shot.
 // The same key timings produce different outcomes with only the aim changed.
 async function signature(){
-  for(const bar of [false,true]){
+  for(const run of ['skip','bar','auto','blur','pad','off']){
+    const bar=run==='bar'
     await home()
+    if(run==='off')await key(prev,ok,prev,prev,prev,prev,left,back,next)
     await key(ok,ok,'l')
     await clock(186)
     await expect({phase:'stoppage',possession:0,players:1})
@@ -380,15 +384,35 @@ async function signature(){
     if(bar)await down('a')
     await down('i');await clock(47)
     await expect({tick:515,holder:'',controlled:'0,'})
-    if(!bar)await shot('quick-header')
+    if(run==='skip')await shot('quick-header')
     await clock(13);await up('i')
     if(bar)await up('a')
     await clock(50)
     if(bar)await expect({score:'0-0',notice:'OFF THE BAR'})
-    else await expect({score:'3-0',phase:'stoppage',finish:'header'})
-    await shot(bar?'quick-bar':'quick-goal')
+    else {
+      const goal=await expect({score:'3-0',phase:'stoppage',finish:'header',screen:run==='off'?'game':'replay'})
+      if(run!=='off'){
+        await expect({highlight:'HEADER'})
+        await clock(122)
+        await expect({screen:'replay',tick:goal.tick,clock:goal.clock,score:'3-0'})
+        if(run==='skip'){
+          await shot('highlight')
+          await key(back)
+          await expect({screen:'game',tick:goal.tick,clock:goal.clock})
+        }else if(run==='blur'){
+          await page.evaluate(()=>window.dispatchEvent(new Event('blur')))
+          await expect({screen:'pause',tick:goal.tick,clock:goal.clock})
+          await key(back)
+        }else if(run==='pad'){
+          await pads([]);await pads([0]);await pads([])
+          await expect({screen:'game',tick:goal.tick})
+        }else await clock(215)
+        await expect({screen:'game',phase:'stoppage',clock:goal.clock,score:'3-0'})
+      }
+    }
+    if(bar || run==='skip')await shot(bar?'quick-bar':'quick-goal')
   }
-  console.log('Quick Game on Normal, actual keyboard rally from opening to three points or a bar rebound passed.')
+  console.log('Quick Game keyboard header and bar finish, half-speed replay, skip, pad, focus loss, auto-return and disabled highlights passed.')
 }
 async function solo(){
   await home()
@@ -543,7 +567,7 @@ async function fullMatch(classic){
   for(let part=0;part<14;part++){
     state=await clock(120*90)
     if(state.screen==='result')break
-    assert.equal(state.screen,'game')
+    assert.ok(state.screen==='game' || state.screen==='replay' && state.highlight)
   }
   await expect({screen:'result',phase:'final'})
   const [a,b]=state.score.split('-').map(Number)

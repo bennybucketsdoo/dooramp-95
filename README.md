@@ -19,11 +19,23 @@ npm run build
 
 Open **Release/Dooramp 95.html**. Keep this one file to play anywhere. The build also places a [short control guide](docs/How%20to%20play.txt) alongside it. For live development, use `npm run dev` and open the local URL it prints.
 
+## What's new in v1.4
+
+- **Read the defense.** One defender can cut off the pass while the other guards the lane. A defender in front of you makes a rushed release harder. Take the one-point hand shot in traffic or create space for a timed kick.
+- **Choose a specialty.** Open either club on Team Select to see each player's strength. Try Adam Swartzfager for moving shots, Ben Martinsen for Spens or Frank Patrone for blocks and steals. See the [full roster](docs/rosters.md).
+- **Follow the ball.** The amber mark sits under the ball. The mint ring shrinks toward its projected first bounce. An interception or rebound changes that prediction.
+- **Watch the finish.** Threes, buzzer beaters, late go-ahead scores and game winners play back at half speed. The clock stays frozen. Press **Esc**, **Space** or **A** on a pad to skip. You can switch **Auto highlights** and **Landing marker** off separately in **Options**.
+- **Read the contact.** Airborne saves, missed kicks, shoulder contact and teammate celebrations have separate animations.
+
+| Player specialties | Half-speed replay |
+| --- | --- |
+| ![Murray Mice starters and bench](docs/evidence/lineup.png) | ![Ben Martinsen scores off Adam Swartzfager's pass](docs/evidence/highlight.png) |
+
 ## Tune the assists
 
 Choose **Options → Assistance** and press **Enter**. Turn **Shooting**, **Bobbling**, **Catching**, **Pop-ups**, **Kicking** and **Spens** on or off individually. Use the top row to reset all six together. Your choices save automatically, apply to both local players and can be changed from the pause menu. **Shot timing** controls the visual meter separately.
 
-## Try the new finishes
+## Practice the finishes
 
 | Practice drill | Keyboard | Xbox-style pad |
 | --- | --- | --- |
@@ -107,7 +119,7 @@ One connected pad controls player two in Local Versus. Two pads provide one per 
 - Release **L** in the air on a free throw, tap **I** twice with a timed gap for a drop-kick or hold **Shift + I** and release **I** near the peak for a three-point foot attempt.
 - Press **H** for training, **F3** for physical contact markers, **B** for the box score, **T** for a team timeout, **M** to mute and **F** for fullscreen.
 - At a whistle, the offended team can accept with its pass button or play on with its toss button. Use **C** before restart to review. **Replay Booth → Challenge the Call** lets you overturn a real close call.
-- In replay, **Space** pauses, **Left/Right** step through stored frames, **Up/Down** change playback speed and **Z** zooms. **Esc** returns.
+- In manual replay, **Space** pauses, **Left/Right** step through stored frames, **Up/Down** change playback speed and **Z** zooms. **Esc** returns.
 
 ## How to verify it
 

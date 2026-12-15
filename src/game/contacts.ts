@@ -6,6 +6,7 @@ import type { Action, Body, Contact } from '../shared.ts'
 import { contactPose, shotVelocity } from './controls.ts'
 import { assisted, enabled } from './assists.ts'
 import { swinging } from './kicking.ts'
+import { scoopTicks } from './specialties.ts'
 import { fatigue } from './conditioning.ts'
 import type { Game } from './model.ts'
 import { attempt, distance, flash, human, pose, select, toward } from './model.ts'
@@ -20,6 +21,7 @@ export function buildReaches(g:Game):Reach[] {
   for(const p of g.players) {
     const a=g.agents[p.id], id=p.id, input=a.current
     a.want=null
+    if(a.drop==='dropkick' && a.kick?.kickAt!=null && t===a.kick.arrive+8)pose(p,'whiff',35)
     if(a.drop && (a.kick?t>a.kick.arrive+14:t>g.releaseAt+60)){
       a.drop=null;a.redirectUntil=-1;delete a.kick
     }
@@ -233,6 +235,7 @@ export function handleFact(g:Game,c:Contact) {
     a.redirectUntil=(c.action!=='clamp' && r.status!=='live' && a.current.redirect && assisted(g,p,'pop')) ? g.tick+g.ref.config.buffer : -1
     a.charge=a.fire=-1
     a.want=null
+    if(g.ball.scoop && c.action==='clamp')g.ball.scoop.duration=scoopTicks(p)
     pose(p,c.action==='clamp'?'clamp':'catch',13)
     if(g.controlled[p.team]!==p.id && g.setup.humans>p.team) {
       select(g,p)
@@ -247,7 +250,8 @@ export function handleFact(g:Game,c:Contact) {
       if(r.status==='live') flash(g,'LIVE',54)
     } else if(c.action==='header') pose(p,'header',37)
     else if(c.action==='dropkick' || c.action==='kick' || c.action==='save') {
-      pose(p,c.part==='head'?'header':c.part==='knee'?'knee':'kick',40)
+      if(c.action==='save' && c.part!=='foot' && !p.grounded)pose(p,'dive',42)
+      else pose(p,c.part==='head'?'header':c.part==='knee'?'knee':'kick',40)
     } else if(c.action==='rear') pose(p,'rear',40)
     else if(c.action==='block') pose(p,'block',26)
     else if(c.action==='tip') pose(p,'shoot',27)

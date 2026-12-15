@@ -158,7 +158,7 @@ test('A foot free throw carries the ball at the foot before takeoff and through 
 
 test('Two local seats can play from the opening through a rear instant winner while still trailing', () => {
   // A recorded input trace. Every point, stoppage and restart comes from play.
-  const g=createGame({humans:2,seed:3,lineups:[[0,3],[0,3]],
+  const g=createGame({humans:2,seed:25,lineups:[[0,3],[0,3]],
     config:{...defaultSetup.config,difficulty:'rookie'}})
   const r=g.ref
   for (let t=1;t<4*HZ && !stopped(g);t++) play(g,{shoot:t<66})

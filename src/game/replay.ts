@@ -32,6 +32,28 @@ export function nearest(frames:Snapshot[],tick:number) {
   if(lo && tick-frames[lo-1].tick<frames[lo].tick-tick) lo--
   return lo
 }
+/** Use the actual decision and this possession's recorded frames. A later
+ * whistle, an awarded goal or a challenge must never replay a stale score. */
+export function highlight(g:Game,tape:Replay){
+  const r=g.ref,shot=r.review?.shot
+  if(g.practice!=null || !shot || r.review?.result==='overturned' || r.review?.callTick!==g.tick)return
+  const event=r.events.slice(-6).find(e=>e.tick===g.tick && e.kind==='score' && e.player===shot.player)
+  if(!event || event.rule==='9.1' || event.rule==='8.6')return
+  const league=r.config.mode==='league'
+  const lead=r.score[shot.team]-r.score[1-shot.team]
+  const late=league && r.period>=4 && r.clock<=5*HZ && lead>0 && lead<=shot.value
+  const winner=r.winner===shot.team || (late && r.clock===0)
+  const buzzer=league && r.clock===0
+  if(shot.value<3 && !winner && !late && !buzzer)return
+  const first=Math.max(shot.tick-68,g.tick-164,g.start)
+  const frames=tape.last.filter(s=>s.tick>=first)
+  if(frames.length<3 || frames.at(-1)?.tick!==g.tick || frames[0].tick>shot.tick)return
+  const finish=shot.action==='shot'?'HAND SHOT':shot.action==='dropkick'?'DROP-KICK':shot.action.toUpperCase()
+  const title=shot.instant?'INSTANT WIN':winner?'GAME WINNER':buzzer?'AT THE HORN':late?'TAKES THE LEAD':finish
+  return {frames,title,player:shot.player,value:shot.value,assist:shot.assist}
+}
+export type Highlight=NonNullable<ReturnType<typeof highlight>>
+
 /** The two feature plays differ only in the direction held for the redirect. */
 export function featuredGame(seed=2013) {
   const g=createGame({humans:2,config:{...defaultConfig,difficulty:'rookie'},seed})
