@@ -227,7 +227,7 @@ export function releaseIntent(g:Game,p:Player,move:Move):Fact|null {
   if(ft) return null
   if(age<2) return null
   const press=a.tossUntil>=t
-  const rescue=near<.105 && auto && age>2
+  const rescue=near<.105 && auto && age>2 && g.practice!==1
   if(press && p.v.z<-.5 && near>.115 && near<.31 && r.status==='live' && !input.mod && !auto){
     return tossBall(g,p,move,true)
   }

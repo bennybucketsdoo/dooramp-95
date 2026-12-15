@@ -3,7 +3,9 @@ import type {Vec} from '../shared.ts'
 import {point} from './pixels.ts'
 
 /** Orthographic broadcast frame. The planar rotation is shared with controls. */
-export const CX=244, CY=300, SX=26, SY=14.6, SZ=17.5
+// Reserve just over twenty pixels at the far left yard limit for an airborne
+// save. The rightmost climbing bar and its bolt still fit at the other end.
+export const CX=264, CY=300, SX=25.1, SY=14.6, SZ=17.5
 export const depth=(x:number,y:number)=>COURT.sin*x-COURT.cos*y
 export const world=(x:number,y:number,z=0)=>point(CX+(COURT.cos*x+COURT.sin*y)*SX,CY+depth(x,y)*SY-z*SZ)
 export const projectWorld=(p:Vec)=>world(p.x,p.y,p.z)

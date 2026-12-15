@@ -27,9 +27,9 @@ function recovery(g:Game) {
     if(g.tick-g.lastMotion>2*HZ || (p.y>21 || Math.abs(p.x)>17)) finishAttempt(r)
     return
   }
-  const away=p.y>21 || p.y< -14 || Math.abs(p.x)>15
+  const away=p.y>21 && b.v.y>=0 || p.y< -14 && b.v.y<=0 || Math.abs(p.x)>15 && p.x*b.v.x>=0
   const resting=g.tick-g.lastMotion>HZ*1.7
-  if((away && !r.shot) || resting || g.tick-g.lastAction>HZ*PRESET.delaySeconds && !r.shot){
+  if((away && !r.block) || resting || g.tick-g.lastAction>HZ*PRESET.delaySeconds && !r.shot){
     const id=r.lastTouch
     const restart=r.entitled??(id==null?other(r.possession):other(teamOf(id)))
     endPlay(r,restart,away?'OUT OF BOUNDS':resting?'DEAD BALL':'DELAY','7',r.shot?undefined:id??undefined)

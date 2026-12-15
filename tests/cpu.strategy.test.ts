@@ -1,0 +1,98 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { defaultConfig } from '../src/fixture.ts'
+import { cpuInput } from '../src/game/cpu.ts'
+import { createGame, lineUp, place } from '../src/game/flow.ts'
+import { toWorld } from '../src/game/model.ts'
+import { beginInbound } from '../src/rules/index.ts'
+import { neutral, vec } from '../src/shared.ts'
+import type { MatchConfig } from '../src/shared.ts'
+
+function start(difficulty: MatchConfig['difficulty'] = 'pro') {
+  const g = createGame({ humans: 0, seed: 813, config: { ...defaultConfig, difficulty } })
+  beginInbound(g.ref, 0, 0)
+  lineUp(g)
+  return g
+}
+
+test('the teammate cuts wide, one defender shades the ball and one helps', () => {
+  const g = start()
+  for (const t of [1, 35]) {
+    g.tick = t
+    for (const p of g.players) if (p.active) cpuInput(g, p)
+  }
+  const minds = g.agents.slice(0,4).map(a => a.mind!)
+  assert.deepEqual(minds.map(m => m.role), ['handler', 'wing', 'guard', 'help'])
+  assert(minds[1].goal.x > 4.2)
+  assert(minds[2].goal.y < minds[3].goal.y)
+  assert(Math.hypot(minds[2].goal.x - minds[3].goal.x, minds[2].goal.y - minds[3].goal.y) > 1)
+})
+
+test('a defender only reacts after the visible pop, with difficulty-dependent delay', () => {
+  const first = (difficulty: MatchConfig['difficulty']) => {
+    const g = start(difficulty), p = g.players[2]
+    g.tick = 100
+    place(p, -1, 0)
+    p.grounded = false
+    p.p.z = 1.1
+    p.v.z = 1.5
+    g.ball.holder = g.ref.holder = null
+    g.ball.p = vec(-1, 1.7, 4.6)
+    g.ref.phase = 'play'
+    g.ref.status = 'live'
+    g.ref.lastTouch = 0
+    g.agents[0].popAt = g.tick
+    g.releaseAt = 5
+    cpuInput(g,p)
+    const m = g.agents[2].mind!
+    m.press = .01
+    m.next = 1_000
+    m.role = 'guard'
+    for (; g.tick < 160; g.tick++) if (cpuInput(g,p).toss) return g.tick - 100
+    throw Error('defender never reacted')
+  }
+  const rookie = first('rookie'), pro = first('pro'), star = first('allstar')
+  assert(star > 0 && star < pro && pro < rookie)
+})
+
+test('opposing uncommitted buttons have no effect on CPU choices or physics', () => {
+  const g = start(), clone = structuredClone(g)
+  const hidden = { ...neutral(), x: 1, shoot: true, toss: true, redirect: true, pump: true }
+  clone.inputs[0] = hidden
+  clone.agents[0].current = hidden
+  const before = structuredClone([g.ref, g.ball, g.players])
+  for (let i = 0; i < 120; i++) {
+    g.tick = clone.tick = i + 1
+    assert.deepEqual(cpuInput(g,g.players[2]), cpuInput(clone,clone.players[2]))
+  }
+  assert.deepEqual(before, [g.ref, g.ball, g.players])
+})
+
+test('a grounded carrier retreats behind the line and passes if the last takeoff was illegal', () => {
+  const g = start(), p = g.players[0]
+  place(p, 0, 0)
+  Object.assign(g.ref, { phase: 'play', status: 'live', firstJump: false, inbound: false })
+  g.ref.lines[0] = -1.2
+  g.tick = 20
+  assert(toWorld(cpuInput(g,p)).y < 0)
+  p.grounded = false
+  p.p.z = 1.45
+  g.tick += 35
+  const input = cpuInput(g,p)
+  assert(input.pass && !input.shoot)
+})
+
+test('a lead near the horn favors the safe hand finish unless a transition bobble is due', () => {
+  const g = start(), p = g.players[0]
+  place(p, 0, 0)
+  p.grounded = false
+  p.p.z = 1.4
+  p.v.z = 1
+  Object.assign(g.ref, { phase: 'play', status: 'live', firstJump: false, inbound: false, clock: 700, score: [3,2] })
+  cpuInput(g,p)
+  g.tick = 32
+  assert(cpuInput(g,p).shoot)
+  g.ref.mustBobble = p.id
+  const transition = cpuInput(g,p)
+  assert(transition.toss && !transition.shoot)
+})

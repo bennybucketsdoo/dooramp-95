@@ -36,7 +36,9 @@ export function simulate(settings = {}) {
   }
   const start = performance.now()
   while (g.tick < limit && r.phase !== 'final') {
+    const previousTick = g.tick
     stepGame(g)
+    if (g.tick === previousTick) { flag('clock did not advance'); break }
     const t = g.tick, report = trace && t >= from
     const active = r.phase === 'play' || r.phase === 'opening' || r.phase === 'inbound' || r.phase === 'freeThrow'
     if (r.clock < 0 || (r.period === previousPeriod && r.clock > previousClock)) flag('clock')
@@ -70,6 +72,7 @@ export function simulate(settings = {}) {
         const team = teamOf(c.player)
         bump(counts, c.action ?? c.kind)
         bump(byTeam[team], c.action ?? c.kind)
+        if (c.action === 'pass' && g.agents[c.player].mind?.action === 'fake') bump(counts, 'fake')
         if (lastPop && c.kind === 'catch') {
           if (lastPop.team !== team && t - lastPop.tick < HZ * .45) {
             bump(counts, 'popStolen')
@@ -124,7 +127,7 @@ export function simulate(settings = {}) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const options = Object.fromEntries(['seed','mode','difficulty','home','away','runs','ticks','from','quarter','overtime','ben']
     .map(k => [k, { type: 'string' }]))
-  for (const k of ['trace','detail','rotate','bricks']) options[k] = { type: 'boolean' }
+  for (const k of ['trace','detail','rotate','bricks','verify']) options[k] = { type: 'boolean' }
   const { values: args } = parseArgs({ options })
   for (const key of ['seed','home','away','runs','ticks','from','quarter','overtime','ben']) {
     if (args[key] == null) continue
@@ -133,10 +136,24 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   }
   if (!['league','classic'].includes(args.mode ?? 'league')) throw Error('Choose --mode=league or --mode=classic')
   if (!['rookie','pro','allstar'].includes(args.difficulty ?? 'pro')) throw Error('Choose rookie, pro or allstar')
+  for (const key of ['runs','quarter','overtime','ticks']) {
+    if (args[key] != null && (!Number.isInteger(args[key]) || args[key] < 1)) throw Error('Use a positive integer for --' + key)
+  }
+  for (const key of ['home','away','ben']) {
+    if (args[key] != null && (!Number.isInteger(args[key]) || args[key] < 0 || args[key] > (key === 'ben' ? 5 : 3))) {
+      throw Error('Invalid slot for --' + key)
+    }
+  }
   for (let i = 0; i < (args.runs ?? 1); i++) {
     const home = args.rotate ? i % 4 : args.home
     const away = args.rotate ? (home + 1 + Math.floor(i / 4) % 3) % 4 : args.away
-    const result = simulate({ ...args, home, away, seed: (args.seed ?? 1995) + i })
+    const settings = { ...args, home, away, seed: (args.seed ?? 1995) + i }
+    const result = simulate(settings)
+    if (args.verify) {
+      const second = simulate({ ...settings, trace: false })
+      result.reproduced = result.hash === second.hash && result.ticks === second.ticks
+      if (!result.reproduced) result.errors.push({ tick: result.ticks, what: 'repeat diverged' })
+    }
     console.log(JSON.stringify(result))
     if (result.errors.length) process.exitCode = 1
   }

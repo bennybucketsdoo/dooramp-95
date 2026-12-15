@@ -46,8 +46,8 @@ export interface RefState {
   penalty: Penalty | null; timeout: TeamId | 'referee' | 'injury' | null
 
   // Administration outlives individual plays.
-  openingTeam: TeamId; personal: number[]; teamInfractions: Pair<number>
-  penaltyPhase: Phase; stoppedAt: number; startTick: number; clockTick: number
+  openingTeam: TeamId; benRequired: boolean; personal: number[]; teamInfractions: Pair<number>
+  penaltyPhase: Phase; penaltyGoal: boolean; stoppedAt: number; startTick: number; clockTick: number
 
   // Individual facts retained only until a new play or change of control.
   launch: (Feet | null)[]; landed: (Feet | null)[]; launchTick: number[]
@@ -158,8 +158,8 @@ export function createRef(config: MatchConfig, openingShooter = 0): RefState {
     events: [{tick: 0, kind: 'opening', text: 'SHOOT FOR BALL', rule: '10.1', team, player: openingShooter}],
     stats: Array.from({length: 6}, emptyLine), restartPlayer: null, shooter: openingShooter,
     freeThrow: null, winner: null, openingRebound: false, active, timeouts: [1, 1],
-    wrong: [0, 0], review: null, penalty: null, timeout: null, openingTeam: team,
-    personal: slots(0), teamInfractions: [0, 0], penaltyPhase: 'play', stoppedAt: 0,
+    wrong: [0, 0], review: null, penalty: null, timeout: null, openingTeam: team, benRequired: false,
+    personal: slots(0), teamInfractions: [0, 0], penaltyPhase: 'play', penaltyGoal: false, stoppedAt: 0,
     startTick: 0, clockTick: 0,
     launch: slots(null), landed: slots(null), launchTick: slots(-1), lineAwait: slots(false),
     lineTick: slots(-1), firstJump: false, lastRelease: null, passer: null, explosion: null,

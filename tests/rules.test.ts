@@ -911,6 +911,20 @@ describe('§10 clock, possession, timeout and challenge decisions', () => {
     tickRef(r, HZ * 2)
     assert.equal(r.clock, 0)
   })
+  test('a recorded post-horn catch tracks the holder until the blocking feet are known', () => {
+    const r = withShot()
+    r.clock = 1
+    tickRef(r,r.tick+1)
+    grab(r,2,{launch:mat(),before:goalward})
+    assert.equal(r.holder,2)
+    assert.equal(r.block?.player,2)
+    assert.equal(r.shot,null)
+    land(r,2)
+    tickRef(r,r.tick)
+    assert.equal(r.penalty,null)
+    assert.equal(r.stats[2].blocks,1)
+    assert.equal(r.phase,'period')
+  })
   test('a challenge is available until restart. Two wrong calls or a failed computer end it', () => {
     for (const computer of [true, false]) {
       const r = withShot()
@@ -938,7 +952,7 @@ describe('§10 clock, possession, timeout and challenge decisions', () => {
     grab(r)
     shoot(r)
     tickRef(r, r.tick+12)
-    const clock = r.clock
+    const clock = r.clock - 1
     goal(r)
     assert.equal(r.score[0], 1)
     assert.equal(r.review?.tick, deciding)

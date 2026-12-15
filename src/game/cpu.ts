@@ -24,10 +24,10 @@ export interface Mind {
 const styles: Record<Team['style'], {
   spread: number; lead: number; entryPass: number; pass: number; kick: number; shade: number
 }> = {
-  pace:     { spread: 4.7, lead: 3.3, entryPass: .21, pass: .30, kick: .25, shade: 0 },
-  power:    { spread: 3.9, lead: 2.7, entryPass: .27, pass: .20, kick: .44, shade: .05 },
+  pace:     { spread: 4.7, lead: 3.3, entryPass: .21, pass: .30, kick: .33, shade: -.08 },
+  power:    { spread: 4.3, lead: 2.8, entryPass: .27, pass: .22, kick: .51, shade: .05 },
   passing:  { spread: 4.4, lead: 3.8, entryPass: .35, pass: .51, kick: .17, shade: .18 },
-  pressure: { spread: 4.0, lead: 2.4, entryPass: .26, pass: .28, kick: .33, shade: -.17 },
+  pressure: { spread: 4.0, lead: 2.4, entryPass: .26, pass: .28, kick: .33, shade: -.12 },
 }
 const difficulty = {
   rookie:  { delay: 24, look: .23, error: .54, shade: 1.85, pick: .22, contest: .33, heading: .31, gamble: 0 },
@@ -80,7 +80,7 @@ function forecast(b: Ball, seconds: number): Vec {
   return { ...dest, z: C.ball + Math.max(0, (seconds-t) * (up - C.gravity*(seconds-t)*.5)) }
 }
 
-function intercept(p: Player, b: Ball, horizon: number): V2 {
+function intercept(p: Player, b: Ball, horizon: number) {
   const land = timeToLand(p)
   let best = b.p, cost = Infinity
   for (let i = 1; i <= 5; i++) {
@@ -93,7 +93,7 @@ function intercept(p: Player, b: Ball, horizon: number): V2 {
     const miss = gap + Math.max(0, Math.abs(target.z - z - 3.4) - 2.65) + t*.44
     if (miss < cost) { cost = miss; best = target }
   }
-  return inside(best)
+  return { at: best, cost }
 }
 
 function plan(g: Game, p: Player, m: Mind, tune: Tune) {
@@ -112,7 +112,8 @@ function plan(g: Game, p: Player, m: Mind, tune: Tune) {
   m.timing = .65 + signed(g)*scale*6
   const roll = random(g)
   if (attempt(g)) {
-    m.action = r.phase === 'freeThrow' && roll < .31 ? 'two' : 'one'
+    m.action = r.phase !== 'freeThrow' ? 'one' :
+      needThree || roll < .09 ? 'lob' : roll < .4 ? 'two' : 'one'
     m.start += 36
     return
   }
@@ -143,7 +144,10 @@ function carrier(g: Game, p: Player, m: Mind, tune: Tune): Input {
   if (m.got !== a.got || m.role !== 'handler') plan(g,p,m,tune)
   if (attempt(g)) {
     if (r.shooter !== p.id || r.attempt?.released || t < m.start) return input
-    if (m.action === 'two') input.redirect = true
+    if (m.action === 'two' || m.action === 'lob') {
+      input.redirect = true
+      input.mod = m.action === 'lob'
+    }
     else {
       input.shoot = p.grounded || p.v.z > m.timing
       if (!input.shoot) Object.assign(input, toScreen(m.aim))
@@ -170,6 +174,12 @@ function carrier(g: Game, p: Player, m: Mind, tune: Tune): Input {
       // Recover the individual line before the next launch.
       Object.assign(input, run(p, { x: p.p.x, y: line - .55 }))
     }
+    return input
+  }
+  // A scoop caught just before touchdown still uses button edges. Release
+  // the catch button for one tick before asking for a fresh toss.
+  if (t === a.got + 1 && (a.previous.toss || a.previous.redirect)) {
+    if (left <= 3/HZ) input.pass = true
     return input
   }
   if (r.status !== 'live') {
@@ -228,11 +238,12 @@ function position(g: Game, p: Player, m: Mind, tune: Tune) {
     return
   }
   if (r.shot || r.entitled != null || loose || r.openingRebound) {
-    const target = intercept(p, ball, tune.look)
-    const lead = distance(p.p, target) < distance(friend.p, target)
+    const me = intercept(p, ball, tune.look), partner = intercept(friend, ball, tune.look)
+    const lead = me.cost < partner.cost || (me.cost === partner.cost && p.id < friend.id)
+    const target = me.at
     if (!bound && (lead || r.openingRebound)) {
       m.role = 'chase'
-      m.goal = target
+      m.goal = inside(target, r.entitled === p.team ? PHYSICS.awayLimit - .35 : C.black - .5)
     } else {
       m.role = 'rebound'
       m.goal = inside({ x: lead ? target.x : -Math.sign(target.x || m.side) * 2.6,
@@ -309,9 +320,16 @@ function offBall(g: Game, p: Player, m: Mind, tune: Tune): Input {
   if (b.holder != null || incoming) return input
   const left = timeToLand(p)
   const ready = !p.grounded && left > .09
+  // Commit to a recoverable edge ball only when launched from the bed.
+  // After crossing the plane, use the ordinary hands-free save control.
+  if (m.role === 'chase' && !shot && r.out && r.status === 'live' && d < 4.1 &&
+      p.compress && safe && Math.hypot(b.p.x,b.p.y) < PHYSICS.awayLimit && high > 1.1) {
+    Object.assign(input, run(p, b.p, 1.3))
+    input.pump = true
+  }
   if (r.out && !insidePlane(b.p) && d < 2.15 && !r.shot) {
-    if (safe || !p.grounded && legal(p)) input.redirect = true
-    else if (r.entitled === p.team && !insidePlane(p.p)) input.toss = true
+    if (r.entitled === p.team && !insidePlane(p.p)) input.toss = true
+    else if (safe || !p.grounded && legal(p)) input.redirect = true
     return input
   }
   if (r.status !== 'live') {
@@ -327,7 +345,7 @@ function offBall(g: Game, p: Player, m: Mind, tune: Tune): Input {
   // visible pop, not the preceding release toward the bed.
   const recentPop = r.lastTouch == null ? -Infinity : g.agents[r.lastTouch].popAt
   const react = Math.max(g.releaseAt + tune.delay, recentPop + tune.delay)
-  const pressure = g.teams[p.team].style === 'pressure' ? .06 : 0
+  const pressure = g.teams[p.team].style === 'pressure' ? .025 : 0
   const loose = m.role === 'chase' || !!r.shot
   if (t >= react && (loose || m.press < tune.pick + pressure) && d < 2.35) {
     if (d < 1.15 && high > 4 && high < 5.7 && !r.shot && legal(p) && m.press < tune.pick * .18) {
@@ -341,7 +359,5 @@ function offBall(g: Game, p: Player, m: Mind, tune: Tune): Input {
 export function cpuInput(g: Game, p: Player): Input {
   const a = g.agents[p.id], tune = difficulty[g.ref.config.difficulty]
   const m = a.mind ??= prepare(g,p,tune)
-  const input = g.ball.holder === p.id ? carrier(g,p,m,tune) : offBall(g,p,m,tune)
-  a.cpu = input
-  return input
+  return g.ball.holder === p.id ? carrier(g,p,m,tune) : offBall(g,p,m,tune)
 }

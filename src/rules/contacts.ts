@@ -1,13 +1,16 @@
 import { COURT, PRESET } from '../preset.ts'
 import { other, teamOf } from '../shared.ts'
 import type { Feet } from '../shared.ts'
-import { award, callPenalty, endPlay, openingResult, resolvePenalty } from './book.ts'
-import { attemptLanding, blockLanding, defendShot, miss, releaseShot, through } from './shots.ts'
+import { award, callPenalty, endPlay, openingResult, resolvePenalty, through } from './book.ts'
+import { attemptLanding, blockLanding, defendShot, miss, releaseShot } from './shots.ts'
 import { black, footCopy, front, log, planted, stat, tramp } from './state.ts'
 import type { Fact, RefState } from './state.ts'
 
 function enter(r: RefState) {
-  if (r.phase === 'inbound') r.phase = 'play'
+  if (r.phase === 'inbound') {
+    r.phase = 'play'
+    r.benRequired = false
+  }
 }
 function gainTeamControl(r: RefState, id: number) {
   if (r.possession === teamOf(id)) return
@@ -22,6 +25,7 @@ function live(r: RefState, id: number) {
   enter(r)
   gainTeamControl(r, id)
   r.inbound = r.firstJump = false
+  r.outsideBobbles = 0
   r.holder = r.kicker = r.groundTick = r.entitled = null
   if (r.status !== 'live') {
     r.status = 'live'
@@ -52,6 +56,9 @@ function land(r: RefState, c: Fact, id: number) {
     blockLanding(r, id, feet)
     if (r.phase !== 'play') return
   }
+  // After the horn only the legality of the block remains at issue. Landing
+  // with the rebounded ball cannot create a new grounding foul or possession.
+  if (r.config.mode === 'league' && !r.clock && !r.attempt) return
   if (r.shooter === id && r.attempt && r.attempt.landed == null) {
     attemptLanding(r, feet)
     return
@@ -67,11 +74,15 @@ function land(r: RefState, c: Fact, id: number) {
       !c.deliberateStep && r.lines[id] != null) {
     r.lines[id] = Math.max(r.lines[id]!, front(feet))
   }
-  if (r.mustBobble === id && r.bobbleReleased) {
+  if (r.mustBobble === id && r.bobbleReleased && r.holder !== id) {
     r.touchedDown = true
     r.mustBobble = null
   }
-  if (r.holder !== id || r.clamp === id) return
+  if (r.holder !== id) return
+  if (r.clamp === id) {
+    if (feet.some(f => f.surface === 'ground')) callPenalty(r, {kind:'grounding',player:id})
+    return
+  }
   if (r.inbound && !feet.some(tramp)) return
   enter(r)
   const steppingOn = r.inbound && r.firstJump && r.launchTick[id] < 0
@@ -225,7 +236,7 @@ function release(r: RefState, c: Fact, id: number) {
   if (action === 'bobble' || action === 'explosion') {
     if (launchFeet?.every(f => f.surface === 'ground') && !r.inbound && ++r.outsideBobbles > 1)
       return callPenalty(r, {kind:'other', player:id, rule:'7', text:'ONE OUTSIDE BOBBLE'})
-    if (r.mustBobble === id) r.bobbleReleased = true
+    if (r.mustBobble === id) r.bobbleReleased = action === 'bobble'
   }
   if (action === 'pass' || action === 'inbound') {
     r.passer = id
@@ -289,7 +300,9 @@ function collision(r: RefState, c: Fact) {
  * used by AI, humans, deterministic input playback, and isolated fixtures. */
 export function officiate(r: RefState, c: Fact): void {
   const id = c.player
-  if (r.penalty?.kind === 'foul' && id != null && teamOf(id) !== teamOf(r.penalty.player) &&
+  if (r.penalty && c.kind === 'goal') return through(r, c)
+  if ((r.penalty?.kind === 'foul' || r.penalty?.kind === 'screen') &&
+    id != null && teamOf(id) !== teamOf(r.penalty.player) &&
     c.intentional && (c.kind === 'release' || c.kind === 'touch')) resolvePenalty(r, false)
   if (r.phase === 'final' || r.phase === 'period' || r.phase === 'stoppage') return
   r.tick = c.tick
@@ -300,6 +313,12 @@ export function officiate(r: RefState, c: Fact): void {
   if (id == null) return
   if (c.kind === 'launch') return launch(r, c, id)
   if (c.kind === 'land') return land(r, c, id)
+  // A physical release is still a release if the attempt is illegal. This
+  // matters when the other side declines the call and the ball stays loose.
+  if (c.kind === 'release' && r.holder === id) {
+    r.holder = r.groundDeadline = null
+    r.lastTouch = id
+  }
   if (r.attempt && r.shooter !== id) {
     if (r.phase === 'opening') openingResult(r, true, 'INTERFERENCE')
     else if (teamOf(id) !== r.possession)
@@ -307,7 +326,11 @@ export function officiate(r: RefState, c: Fact): void {
     return
   }
   if (r.config.mode === 'league' && !r.clock && !r.attempt && r.phase === 'play') {
-    if (c.kind === 'catch') r.shot = null
+    if (r.shot && teamOf(id) !== r.shot.team) defendShot(r, c, id)
+    if (c.kind === 'catch' && r.phase === 'play') {
+      r.holder = id
+      r.shot = null
+    }
     return
   }
   if (contactOffCourt(r, c, id)) return

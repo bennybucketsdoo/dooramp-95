@@ -81,8 +81,8 @@ function leadIn(g: Game, side: TeamId, lesson: number) {
   r.config.assisted = assisted
 }
 
-/** The loose feed is a practice placement. It starts just after a legal pop.
- * The crossing, contact and return are all resolved by the live simulation. */
+/** The loose feed is a practice placement just outside the plane, following
+ * a legal pop. Every save contact and return uses the live simulation. */
 function edgeFeed(g: Game) {
   place(g.players[0], 5.8, .2)
   place(g.players[1], -3, -3)
@@ -184,6 +184,9 @@ export function inspectLesson(g: Game): LessonResult {
         success('STOP AND RECOVERY.', 'ONE FULL BOBBLE CLEARED THE SHOT.')
     if (contact && contact.action !== 'bobble')
       return miss(contact.action === 'pass' ? 'LEGAL PASS. TRY THE BOBBLE.' : 'USE A FULL BOBBLE.', keys)
+    if (i === 4 && recent.some(c => c.player === 0 && (c.action === 'deflect' || c.action === 'block')))
+      return miss('YOU TIPPED IT AWAY.', 'USE J TO CATCH THE SHOT INSTEAD.')
+    if (i === 4 && r.holder === 1) return miss('YOUR TEAMMATE GOT THERE FIRST.', keys)
     if (i === 4 && (r.score[1] || (r.possession === 1 && age > HZ)))
       return miss('THE SHOT GOT PAST YOU.', 'HOLD J TO CATCH THE SHOT.')
     if (done || (bobble && g.tick - a.lastBobble > HZ * 1.5))
@@ -229,7 +232,8 @@ export function inspectLesson(g: Game): LessonResult {
     if (r.attempt?.through) return playing('THROUGH! WAIT FOR THE LANDING.')
   }
   if (bar && bar.after.y < 0) return miss('OFF THE BAR.', 'AIM NEUTRAL AT THE TOP OF THE JUMP.')
-  if (done || r.status === 'dead' || (i === 6 && r.attempt?.missTick != null)) {
+  const missed = r.status === 'dead' || (i === 6 && r.attempt?.missTick != null)
+  if (done || (missed && (!r.shot || g.ball.v.y <= 0 || g.ball.p.y > COURT.goalY + COURT.ball))) {
     const release = recent.find(c => c.action === 'shot')
     const timing = release?.before.z
     const why = bar ? 'OFF THE BAR.' : timing == null ? 'MISSED THE OPENING.' :

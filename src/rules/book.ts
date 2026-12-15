@@ -2,7 +2,7 @@ import { HZ, PRESET } from '../preset.ts'
 import { other, teamOf } from '../shared.ts'
 import type { PlayerId, TeamId } from '../shared.ts'
 import { activePlayer, front, log, stat } from './state.ts'
-import type { Penalty, RefState, Shot } from './state.ts'
+import type { Fact, Penalty, RefState, Shot } from './state.ts'
 
 function resetPlay(r: RefState, player: PlayerId, tick: number) {
   r.tick = r.startTick = r.clockTick = tick
@@ -14,6 +14,7 @@ function resetPlay(r: RefState, player: PlayerId, tick: number) {
   r.groundDeadline = r.outsidePickup = r.groundTick = r.entitled = null
   r.clamp = r.kicker = r.explosion = r.passer = null
   r.mat = r.inbound = r.crossed = r.firstJump = r.openingRebound = false
+  r.penaltyGoal = false
   r.bobbleReleased = r.touchedDown = r.out = r.outsidePass = r.recovery = false
   r.outsideBobbles = 0
   r.lines.fill(null)
@@ -32,7 +33,7 @@ export function beginInbound(r: RefState, team = r.possession, player?: PlayerId
     team = r.possession
   }
   if (r.freeThrow) return
-  const candidate = player ?? r.restartPlayer
+  const candidate = r.benRequired ? r.config.ben : player ?? r.restartPlayer
   const id = candidate != null && teamOf(candidate) === team && r.active.includes(candidate)
     ? candidate : activePlayer(r, team)
   resetPlay(r, id, tick)
@@ -45,6 +46,7 @@ export function beginInbound(r: RefState, team = r.possession, player?: PlayerId
 
 function setAttempt(r: RefState, id: number, opening: boolean, tick: number) {
   resetPlay(r, id, tick)
+  r.benRequired = false
   r.phase = opening ? 'opening' : 'freeThrow'
   r.shooter = id
   r.attempt = { released: false, landed: null, through: false, reboundShot: false, missTick: null }
@@ -71,6 +73,14 @@ function lockFinal(r: RefState, team: TeamId, reason: string, rule: string) {
   r.winner = team
   r.stoppedAt = r.tick
   log(r, {kind: 'final', team, text: reason, rule})
+}
+/** Account for a live tick even when a contact stops play before tickRef.
+ * clockTick prevents the same interval from being charged a second time. */
+function clockTo(r: RefState, tick: number) {
+  const delta = Math.max(0, tick - r.clockTick)
+  r.clockTick = tick
+  if (r.phase === 'play' && r.config.mode === 'league' && r.timeout == null)
+    r.clock = Math.max(0, r.clock - delta)
 }
 function closePeriod(r: RefState) {
   if (r.phase === 'period' || r.phase === 'final' || r.config.mode !== 'league') return
@@ -109,12 +119,15 @@ export function nextPeriod(r: RefState, otShooter?: PlayerId) {
       ? otShooter : activePlayer(r, alternate))
   } else {
     const id = forceBen(r, r.period === 4 ? r.openingTeam : other(r.openingTeam))
+    r.benRequired = r.config.ben != null
     beginInbound(r, teamOf(id), id)
   }
 }
 
 /** Leave the final play available for replay and review until a restart. */
 function stop(r: RefState, team: TeamId, text: string, rule: string, shot: Shot | null) {
+  clockTo(r, r.tick)
+  r.benRequired = false
   r.stoppedAt = r.tick
   r.phase = 'stoppage'
   r.possession = team
@@ -145,6 +158,7 @@ export function openingResult(r: RefState, made: boolean, reason?: string) {
   if (r.period === 1) r.openingTeam = team
   log(r, {kind: 'opening', team, player: id, text, rule: '10.1', restart: team})
   stop(r, team, text, '10.1', null)
+  r.benRequired = r.config.ben != null && r.period <= 4
   r.restartPlayer = id
 }
 export function finishAttempt(r: RefState) {
@@ -154,7 +168,8 @@ export function finishAttempt(r: RefState) {
 export function award(r: RefState, shot: Shot, reason?: string) {
   if (r.phase === 'stoppage' || r.phase === 'period' || r.phase === 'final') return
   if (shot.opening) {
-    openingResult(r, true)
+    const valid = shot.fromTramp && !shot.forwarded
+    openingResult(r, valid, valid ? undefined : 'INVALID REBOUND')
     return
   }
   const { player, team, value, instant, assist } = shot
@@ -178,6 +193,21 @@ export function award(r: RefState, shot: Shot, reason?: string) {
     lockFinal(r, team, 'FINAL', 'CLASSIC')
 }
 
+function settleCrossing(r: RefState) {
+  if (!r.shot) return
+  if (r.block) r.block.through = true
+  else if (r.attempt && r.attempt.landed !== true) r.attempt.through = true
+  else award(r, r.shot)
+}
+
+/** The court emits a goal only after the trailing edge clears the plane. A
+ * crossing later in the same step as a foul is preserved for play-on. */
+export function through(r: RefState, c: Fact) {
+  if (!r.shot || c.halfCrossing || c.backward || c.before.y < 0 || c.after.y < 0) return
+  if (r.penalty) r.penaltyGoal = true
+  else settleCrossing(r)
+}
+
 const penaltyNames = {
   foul: ['FOUL', '8.2'], technical: ['TECHNICAL', '8.3'], np: ['NO POINTER', '8.5'],
   grounding: ['GROUNDING', '8.1'], hands: ['HANDS', '8.4'], screen: ['ILLEGAL SCREEN', '8.2'],
@@ -193,8 +223,12 @@ export function callPenalty(r: RefState, p: Penalty) {
     openingResult(r, helped, helped ? 'INTERFERENCE' : p.text ?? text)
     return
   }
+  clockTo(r, r.tick)
   r.penalty = { ...p, text: p.text ?? text, rule: p.rule ?? rule }
   r.penaltyPhase = r.phase
+  r.penaltyGoal = false
+  r.review = {tick: r.tick, callTick: r.tick, result: 'pending', shot: null,
+    text: r.penalty.text!, rule: r.penalty.rule!, clock: r.clock}
   r.phase = 'stoppage'
   r.stoppedAt = r.tick
   log(r, {kind: 'penalty', text: r.penalty.text!, rule: r.penalty.rule, player: p.player,
@@ -205,10 +239,16 @@ export function resolvePenalty(r: RefState, accept: boolean): boolean {
   if (!p) return false
   r.phase = r.penaltyPhase
   const team = other(teamOf(p.player))
+  const crossed = r.penaltyGoal
+  r.penaltyGoal = false
   if (!accept) {
     r.penalty = null
+    r.review = null
     r.groundDeadline = null
+    if (r.phase === 'inbound') r.startTick = r.tick
     log(r, {kind: 'status', text: 'PLAY ON', team, rule: '8'})
+    if (crossed) settleCrossing(r)
+    if (!r.clock && !r.shot && !r.block) closePeriod(r)
     return true
   }
   const personal = p.kind === 'foul' || p.kind === 'screen'
@@ -226,6 +266,7 @@ export function resolvePenalty(r: RefState, accept: boolean): boolean {
   const lostBall = teamOf(p.player) === r.possession
   endPlay(r, team, p.text!, p.rule, lostBall ? p.player : undefined)
   r.penalty = null
+  if (!r.clock && !r.freeThrow) closePeriod(r)
   return true
 }
 
@@ -254,6 +295,7 @@ export function challenge(r: RefState, team: TeamId, computer = false): boolean 
     if (s.assist != null) stat(r, s.assist, 'assists', -1)
     if (s.instant) stat(r, s.player, 'specials', -1)
     stat(r, s.player, 'turnovers')
+    if (r.clock === 0) closePeriod(r)
     return true
   }
   review.result = 'upheld'
@@ -264,7 +306,7 @@ export function challenge(r: RefState, team: TeamId, computer = false): boolean 
 
 export function requestTimeout(r: RefState, team: TeamId) {
   if (r.timeout !== null || r.penalty || r.possession !== team || !r.timeouts[team] ||
-    (r.phase !== 'stoppage' && r.phase !== 'inbound' && r.phase !== 'period')) return false
+    (r.phase !== 'stoppage' && r.phase !== 'inbound')) return false
   r.timeouts[team]--
   r.timeout = team
   log(r, {kind: 'timeout', team, text: 'TIMEOUT', rule: '10.3'})
@@ -281,7 +323,7 @@ export function substitute(r: RefState, outId: PlayerId, inId: PlayerId): boolea
   if ((r.timeout == null && r.phase !== 'freeThrow' && !r.freeThrow) ||
       idx < 0 || inId < 0 || inId >= r.stats.length || r.active.includes(inId) ||
       teamOf(outId) !== teamOf(inId) || r.freeThrow?.player === outId || r.shooter === outId ||
-      (r.restartPlayer === outId && r.config.ben === outId && r.period <= 4)) return false
+      (r.benRequired && r.config.ben === outId)) return false
   r.active[idx] = inId
   if (r.restartPlayer === outId) r.restartPlayer = inId
   if (r.holder === outId) {
@@ -294,12 +336,9 @@ export function substitute(r: RefState, outId: PlayerId, inId: PlayerId): boolea
 
 /** Call after all contacts of this fixed step. A released shot survives the horn. */
 export function tickRef(r: RefState, tick: number) {
-  const delta = Math.max(0, tick - r.clockTick)
-  r.tick = r.clockTick = tick
+  r.tick = tick
+  clockTo(r, tick)
   if (r.timeout !== null || r.phase === 'final' || r.phase === 'period') return
-  if (r.phase === 'play' && r.config.mode === 'league') {
-    r.clock = Math.max(0, r.clock - delta)
-  }
   if (r.config.mode === 'league' && r.clock === 0 && !r.penalty && !r.freeThrow &&
     (r.phase === 'play' || r.phase === 'stoppage')) {
     const pending = r.block?.shot ?? r.shot

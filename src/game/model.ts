@@ -15,12 +15,10 @@ export interface Agent {
   charge:number; fire:number; got:number; lastBobble:number; stealAt:number
   drop:'dropkick'|'clamp'|null; matAt:number; explosionAt:number; popAt:number
   want:'hands'|'header'|'knee'|'redirect'|'block'|'steal'|'save'|'spens'|'kick'|'rear'|null
-  cpu:Input; decideAt:number; tactic:number; aim:number; run:V2
 }
 export const newAgent = (): Agent => ({
   previous:neutral(),current:neutral(),tossUntil:-1,passUntil:-1,redirectUntil:-1,blockUntil:-1,
   charge:-1,fire:-1,got:-1,lastBobble:-1e4,stealAt:-1e4,drop:null,matAt:-1e4,explosionAt:-1e4,popAt:-1e4,want:null,
-  cpu:neutral(),decideAt:-1,tactic:0,aim:0,run:{x:0,y:0},
 })
 export interface Pass {
   from:number; to:number; tick:number; arrive:number; redirect:boolean; aim:V2

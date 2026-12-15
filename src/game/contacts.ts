@@ -13,6 +13,7 @@ import type { Fact } from '../rules/index.ts'
  * afforded by reaching. A queued non-hand action never installs a catch. */
 export function buildReaches(g:Game):Reach[] {
   const out:Reach[]=[], r=g.ref, t=g.tick, ball=g.ball
+  if(r.config.mode==='league' && r.phase==='play' && r.clock===0 && !r.attempt) return out
   for(const p of g.players) {
     const a=g.agents[p.id], id=p.id, input=a.current
     a.want=null

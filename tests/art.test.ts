@@ -8,7 +8,7 @@ import { Pixels } from '../src/art/pixels.ts'
 import { drawPlayer } from '../src/art/players.ts'
 import { projectWorld, renderPixels, renderScene } from '../src/art/scene.ts'
 import { fromScreen } from '../src/art/projection.ts'
-import { goalBars } from '../src/physics/index.ts'
+import { goalBars, domeBars, PHYSICS } from '../src/physics/index.ts'
 import type { Pose } from '../src/shared.ts'
 
 const options={training:true,replay:false,showMarkers:true,debug:false}
@@ -20,6 +20,12 @@ test('broadcast projection agrees with floor axes and keeps the marked opening c
     const a=projectWorld(v)
     assert.ok(a.x>p.x&&a.y<p.y&&a.y>=48&&a.x<=600)
   }
+  for(const bar of domeBars) for(const v of [bar.a,bar.b]) {
+    const a=projectWorld(v)
+    assert.ok(a.x<635&&a.y>5)
+  }
+  const left=projectWorld({x:-COURT.cos*PHYSICS.awayLimit,y:-COURT.sin*PHYSICS.awayLimit,z:0})
+  assert.ok(left.x>=20,'a save at the yard limit must remain in frame')
   for(let i=0;i<32;i++){
     const x=COURT.ring*Math.cos(i*Math.PI/16),y=COURT.ring*Math.sin(i*Math.PI/16)
     const pt=projectWorld({x,y,z:0}),back=fromScreen(pt.x,pt.y)

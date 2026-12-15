@@ -23,6 +23,8 @@ export function releaseShot(r: RefState, c: Fact, id: number) {
   const launch = c.launch ?? r.launch[id]
   const onGround = !!c.feet?.some(planted) && !c.grassOnly
   const fromTramp = !!launch?.every(tramp)
+  if (action === 'spens' && (part !== 'legs' || r.clamp !== id))
+    return callPenalty(r, {kind:'other', player:id, text:'NO LEG CLAMP', rule:'4.3'})
   if (free) {
     if (r.shooter !== id || attempt.released) return
     if (onGround || !launch || !fromTramp || front(launch) > -COURT.black * PRESET.ftRearRatio) {
@@ -78,20 +80,6 @@ export function releaseShot(r: RefState, c: Fact, id: number) {
   stat(r, id, 'attempt', value)
 }
 
-/** The court emits a goal fact only after the trailing edge clears the plane.
- * Half and backward crossings can also be supplied explicitly in review tests. */
-export function through(r: RefState, c: Fact) {
-  if (!r.shot || c.halfCrossing || c.backward || c.before.y < 0 || c.after.y < 0) return
-  if (r.block) {
-    r.block.through = true
-    return
-  }
-  if (r.attempt && r.attempt.landed !== true) {
-    r.attempt.through = true
-    return
-  }
-  award(r, r.shot)
-}
 export function attemptLanding(r: RefState, feet: Feet) {
   const a = r.attempt
   if (!a || a.landed != null) return

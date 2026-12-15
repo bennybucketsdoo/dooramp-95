@@ -57,8 +57,10 @@ export class Sound {
     if(!this.ctx||!this.musicBus||!this.fxBus)return
     const now=this.ctx.currentTime
     const set=(gain:AudioParam,n:number)=>{
-      gain.cancelScheduledValues(now)
-      if(this.muted||n===0)gain.setValueAtTime(0,now)
+      // A browser may suspend an unconnected bus and leave its last scheduled
+      // value frozen. Clear that ramp and write zero even on an inactive bus.
+      gain.cancelScheduledValues(0)
+      if(this.muted||n===0)gain.value=0
       else gain.setTargetAtTime(n,now,.009)
     }
     set(this.musicBus.gain,this.music*.69);set(this.fxBus.gain,this.sfx*.82)
@@ -73,6 +75,7 @@ export class Sound {
 
   private sync() {
     const silent=this.muted||!this.music||this.ended
+    if(silent)this.pendingSting=false
     if(!this.inMenu||silent){this.track?.stop();this.track=undefined}
     if(this.inMenu||silent){this.sting?.stop();this.sting=undefined}
     if(silent||this.ctx?.state!=='running'||!this.musicBus)return

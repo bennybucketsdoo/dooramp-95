@@ -77,6 +77,7 @@ export function command(g:Game, cmd:Command):boolean {
       if(r.timeout!==null || !stopped(g) || r.phase==='final') return false
       if(r.penalty){
         resolvePenalty(r,true)
+        if(r.winner!==null) return true
         if(r.freeThrow && r.freeThrow.team<g.setup.humans){g.stopped=0;return true}
       }
       if(r.phase==='period') nextPeriod(r)

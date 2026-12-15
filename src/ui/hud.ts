@@ -60,7 +60,7 @@ export function playHud(c:Ctx,s:Snapshot,g:Game,training:boolean,button:(k:strin
   const agent=g.agents[id]
   if(s.phase==='opening' && r.attempt?.released) lower(c,'NDL','SHOT FOR POSSESSION')
   else if(attempt(g) && r.shooter!==player.id) lower(c,'AWAY','SHOOTING FOR POSSESSION',P.cyan)
-  else if(agent.want && agent.want!=='hands' && agent.want!=='steal' && !s.ball.holder && s.ball.holder!==0) {
+  else if(agent.want && agent.want!=='hands' && agent.want!=='steal' && s.ball.holder==null) {
     lower(c,'QUEUED',agent.want.toUpperCase(),P.mint)
   } else if(g.noteUntil>g.tick && g.note!=='LIVE') lower(c,player.name,g.note)
   else lower(c,button(key),note.replace(/\b(K|I|L|J|SPACE)\b/g,m=>button(m)))
