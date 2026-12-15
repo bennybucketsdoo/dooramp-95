@@ -8,6 +8,7 @@ export interface Setup {
   humans:0|1|2; seed:number
 }
 export interface Agent {
+  mind?:import('./cpu.ts').Mind
   previous:Input; current:Input
   // Ticks are absolute. Negative numbers mean that the request is inactive.
   tossUntil:number; passUntil:number; redirectUntil:number; blockUntil:number

@@ -34,7 +34,7 @@ export function nearest(frames:Snapshot[],tick:number) {
 }
 /** The two feature plays differ only in the direction held for the redirect. */
 export function featuredGame() {
-  const g=createGame({humans:2,config:{...defaultConfig,difficulty:'rookie'},seed:1995})
+  const g=createGame({humans:2,config:{...defaultConfig,difficulty:'rookie'},seed:2011})
   beginInbound(g.ref,0,0)
   lineUp(g)
   return g

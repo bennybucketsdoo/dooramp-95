@@ -1,0 +1,105 @@
+import { neutral } from '../shared.ts'
+import type { Input, Pair } from '../shared.ts'
+
+export const actions=['up','down','left','right','pump','toss','pass','shoot','redirect','mod'] as const
+export type Key=typeof actions[number]
+export type Bindings={ keys:Pair<string[]>; pad:number[] }
+export const defaultKeys:Bindings={
+  keys:[
+    ['KeyW','KeyS','KeyA','KeyD','Space','KeyJ','KeyK','KeyL','KeyI','ShiftLeft'],
+    ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Numpad0','Numpad1','Numpad2','Numpad3','Numpad5','ShiftRight'],
+  ],
+  pad:[12,13,14,15,0,2,1,3,5,6],
+}
+const xbox=['A','B','X','Y','LB','RB','LT','RT','VIEW','START','LS','RS','↑','↓','←','→','HOME']
+export const buttonName=(idx:number)=>xbox[idx]??('B'+idx)
+export function keyName(code:string) {
+  const name:Record<string,string>={ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',
+    ShiftLeft:'SHIFT',ShiftRight:'R SHIFT',ControlLeft:'CTRL',ControlRight:'R CTRL',Backspace:'BKSP',Space:'SPACE',
+    Semicolon:'SEMICOLON',Quote:"'",Backslash:'SLASH',BracketLeft:'[',BracketRight:']',Slash:'/',Period:'.',Comma:',',
+    CapsLock:'CAPS',Minus:'-',Equal:'=',Backquote:'TILDE',AltLeft:'ALT',AltRight:'R ALT'}
+  return name[code]??code.replace(/^Key|^Digit/g,'').replace('Numpad','NUM ').toUpperCase()
+}
+export const reserved=['Escape','Enter','Backspace','Tab','F1','F2','F3','F4','F5','F6','F7','F8','F9','F10','F11','F12',
+  'KeyC','KeyT','KeyH','KeyG','KeyM','KeyP','KeyR','KeyB','KeyF','MetaLeft','MetaRight','ContextMenu']
+
+export type Nav='up'|'down'|'left'|'right'|'ok'|'back'|'start'|'extra'|'prev'|'next'|'view'
+export type Device='keyboard'|'pad'
+const navKeys:Record<string,Nav>={
+  KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right',ArrowUp:'up',ArrowDown:'down',
+  ArrowLeft:'left',ArrowRight:'right',Enter:'ok',Space:'ok',NumpadEnter:'ok',
+  Escape:'back',Backspace:'back',KeyP:'start',KeyE:'extra',KeyQ:'prev',Tab:'next',
+}
+const padNav:Record<number,Nav>={
+  0:'ok',1:'back',2:'extra',3:'view',4:'prev',5:'next',8:'view',9:'start',12:'up',13:'down',14:'left',15:'right',
+}
+type Pad={id:string; axes:number[]; buttons:boolean[]}
+export function readInput(keys:Set<string>,pad:Pad|undefined,b:Bindings,seat:0|1):Input {
+  const down=(key:Key)=>{
+    const idx=actions.indexOf(key)
+    return keys.has(b.keys[seat][idx]) || !!pad?.buttons[b.pad[idx]]
+  }
+  const stick=(v:number=0)=>Math.abs(v)<.2 ? 0 : Math.sign(v)*Math.min(1,(Math.abs(v)-.2)/.8)
+  const x=Number(down('right'))-Number(down('left')) || stick(pad?.axes[0])
+  const y=Number(down('up'))-Number(down('down')) || -stick(pad?.axes[1])
+  return {x,y,pump:down('pump'),toss:down('toss'),pass:down('pass'),shoot:down('shoot'),
+    redirect:down('redirect'),mod:down('mod')}
+}
+export class Controls {
+  bindings:Bindings
+  held=new Set<string>()
+  tapped=new Set<string>()
+  blocked=new Set<string>()
+  pads:Pad[]=[]
+  device:Device='keyboard'
+  suppressPads=false
+  constructor(bindings:Bindings){this.bindings=bindings}
+  press(code:string){
+    if(!this.blocked.has(code)) {this.held.add(code);this.tapped.add(code)}
+    this.device='keyboard'
+    return navKeys[code]
+  }
+  release(code:string){this.blocked.delete(code);this.held.delete(code)}
+  clear() {
+    for(const code of this.held) this.blocked.add(code)
+    this.held.clear();this.tapped.clear()
+    this.suppressPads=this.pads.some(p=>p.buttons.some(Boolean))
+  }
+  blur(){this.clear();this.blocked.clear()}
+  poll(onPress:(nav:Nav|undefined,id:number,seat:number)=>void, lost:()=>void) {
+    const old=this.pads
+    const list=Array.from(navigator.getGamepads?.()??[]).filter((p):p is Gamepad=>!!p?.connected)
+    this.pads=list.slice(0,2).map(p=>({id:p.index+' '+p.id,axes:[...p.axes],buttons:p.buttons.map(b=>b.pressed||b.value>.54)}))
+    if(old.some(prev=>!this.pads.some(p=>p.id===prev.id))) lost()
+    if(this.suppressPads) {
+      if(!this.pads.some(p=>p.buttons.some(Boolean))) this.suppressPads=false
+      return
+    }
+    this.pads.forEach((pad,seat)=>{
+      const prev=old.find(x=>x.id===pad.id)
+      for(let i=0;i<pad.buttons.length;i++){
+        if(pad.buttons[i] && !prev?.buttons[i]) {this.device='pad';onPress(padNav[i],i,seat)}
+      }
+      for(let axis=0;axis<2;axis++){
+        const v=pad.axes[axis]??0
+        if(Math.abs(v)>.65 && Math.abs(prev?.axes[axis]??0)<.65){
+          this.device='pad'
+          onPress(axis===0?v>0?'right':'left':v>0?'down':'up',-1,seat)
+        }
+      }
+    })
+  }
+  sample(humans:number):Pair<Input> {
+    const keys=this.tapped.size?new Set([...this.held,...this.tapped]):this.held
+    this.tapped.clear()
+    const pads=this.suppressPads?[]:this.pads
+    const duo=humans===2 && pads.length===1
+    return [readInput(keys,duo?undefined:pads[0],this.bindings,0),
+      humans===2?readInput(keys,duo?pads[0]:pads[1],this.bindings,1):neutral()]
+  }
+  label(key:string,seat:0|1=0,pad=this.device==='pad') {
+    const idx=defaultKeys.keys[0].findIndex(k=>keyName(k)===key)
+    if(idx<0) return key
+    return pad?buttonName(this.bindings.pad[idx]):keyName(this.bindings.keys[seat][idx])
+  }
+}

@@ -1,0 +1,54 @@
+import { App } from './app.ts'
+import type { HitArea } from './ui/view.ts'
+const canvas=document.querySelector<HTMLCanvasElement>('#game')!
+const cover=new Image()
+cover.src=new URL('./assets/cover.png',import.meta.url).href
+const app=new App(canvas,cover)
+const v=app.v
+function layout(){
+  const fit=Math.min(window.innerWidth/640,window.innerHeight/480)
+  // Prefer integer scaling near an exact fit. Use the remaining area on laptops.
+  const scale=fit>=1 && fit%1<.13?Math.floor(fit):fit
+  canvas.style.width=Math.round(640*scale)+'px'
+  canvas.style.height=Math.round(480*scale)+'px'
+}
+layout()
+window.addEventListener('resize',layout)
+window.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.altKey||e.metaKey||['F5','F11','F12'].includes(e.code)) return
+  e.preventDefault()
+  if(e.repeat && !['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','Backspace'].includes(e.code))return
+  const nav=v.input.press(e.code)
+  app.key(e.code,nav,e.key)
+})
+window.addEventListener('keyup',e=>v.input.release(e.code))
+window.addEventListener('blur',()=>app.pauseOnLoss('GAME PAUSED'))
+document.addEventListener('visibilitychange',()=>{if(document.hidden) app.pauseOnLoss('GAME PAUSED')})
+function point(e:PointerEvent) {
+  const r=canvas.getBoundingClientRect()
+  const x=(e.clientX-r.left)*640/r.width,y=(e.clientY-r.top)*480/r.height
+  const hit=(a:HitArea)=>x>=a.x&&x<a.x+a.w&&y>=a.y&&y<a.y+a.h
+  return {x,y,target:v.targets.slice().reverse().find(hit)}
+}
+canvas.addEventListener('pointermove',e=>{
+  const {target}=point(e)
+  canvas.style.cursor=target?'pointer':'default'
+  if(target && target.row>=0) v.layer.row=target.row
+})
+canvas.addEventListener('pointerdown',e=>{
+  canvas.focus()
+  const {target,x}=point(e)
+  if(!target)return
+  if(v.layer.page==='replay' && !target.row && v.clip){
+    const c=v.clip
+    c.paused=true;c.tick=c.frames[0].tick+Math.max(0,Math.min(1,(x-26)/586))*(c.frames.at(-1)!.tick-c.frames[0].tick)
+    return
+  }
+  if(target.row>=0) v.layer.row=target.row
+  app.nav(target.action??'ok')
+})
+function loop(t:number){
+  app.update(t)
+  requestAnimationFrame(loop)
+}
+requestAnimationFrame(loop)

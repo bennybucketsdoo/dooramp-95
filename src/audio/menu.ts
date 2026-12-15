@@ -1,0 +1,186 @@
+import { decay, fit, hz, limit, noise, rate, tau, wave } from './wave.ts'
+import type { AudioData } from './wave.ts'
+
+// “Over the Fence” • an original 16-bar, 112.5 BPM tracker loop in E.
+// Voices are short synthesized notes. Patterns mix into a seamless stereo
+// buffer once, so no animation timer has to keep the drums on the beat.
+const step=3200
+const sin=Math.sin
+type Voice='bass'|'keys'|'brass'|'lead'|'kick'|'snare'|'hat'|'open'|'clap'|'crash'|'tom'
+
+function instrument(v:Voice,n:number) {
+  const rnd=noise(55095+n)
+  let low=0,last=0
+  const hiss=()=>{
+    const n=rnd()
+    low+=.4*(n-low)
+    const high=n-.76*last
+    last=n
+    return high*.85+(n-low)*.15
+  }
+  switch(v){
+    case 'kick':
+      return wave(.29,t=>{
+        const phase=tau*(52*t+2.8*(1-decay(t,54)))
+        return limit((sin(phase)+.16*sin(2*phase))*2.1*decay(t,15)+hiss()*.45*decay(t,260))
+      })
+    case 'snare':
+      return wave(.22,t=>{
+        const drum=sin(tau*(180*t+.57*(1-decay(t,100))))
+        return drum*decay(t,30)*.56+(hiss()*.42+low*.7)*decay(t,16)
+      })
+    case 'clap':
+      return wave(.16,t=>{
+        const burst=t<.033?decay(t%.011,195):decay(t-.033,34)
+        return (.69*hiss()+low)*burst
+      })
+    case 'hat':case 'open':case 'crash':
+      return wave(v==='crash'?.83:v==='open'?.24:.075,t=>{
+        const metal=.15*sin(tau*4792*t)+.11*sin(tau*6141*t)+.16*sin(tau*8270*t)
+        return (hiss()*.65+metal)*decay(t,v==='crash'?5.6:v==='open'?17:58)
+      })
+    case 'tom':
+      return wave(.23,t=>sin(tau*(hz(n)*t+.57*(1-decay(t,24))))*decay(t,16))
+  }
+  const f=hz(n)
+  return wave(v==='keys'?.42:.78,t=>{
+    const s=tau*f*t
+    if(v==='bass'){
+      const p=s+.30*(1-decay(t,110)),pluck=decay(t,20)
+      return limit((sin(p+.83*sin(2*p)*pluck)+.33*sin(2*p)+.19*sin(3*p)+.13*hiss()*decay(t,80))*decay(t,3))
+    }
+    if(v==='brass'){
+      const p=s-.33*(1-decay(t,28))+.04*sin(t*29)
+      const body=sin(p)+.42*sin(2*p)+.31*sin(3*p)+.16*sin(4*p)
+      return limit((body+.49*sin(s*1.009))*fit(t*105)*decay(t,3.8))
+    }
+    if(v==='keys'){
+      const tine=sin(s+sin(s*3.01)*.83*decay(t,26))
+      return (tine+.27*sin(s*2.007)+.18*sin(s*.998))*decay(t,12)
+    }
+    const wobble=sin(t*32)*fit((t-.12)*6)*.34
+    const p=s+wobble-.41*(1-decay(t,55))
+    return limit((sin(p+sin(p*2)*.57*decay(t,9))+.34*sin(p*1.004)+.23*sin(p*2.01))
+      *fit(t*130)*decay(t,2.3))
+  })
+}
+
+class Track {
+  left:Float32Array
+  right:Float32Array
+  samples=new Map<string,Float32Array>()
+  constructor(steps:number) {
+    this.left=new Float32Array(step*steps);this.right=new Float32Array(this.left.length)
+  }
+  add(v:Voice,pos:number,n:number,duration:number,level:number,pan=0) {
+    const key=v+n
+    let sample=this.samples.get(key)
+    if(!sample){sample=instrument(v,n);this.samples.set(key,sample)}
+    const left=level*(1-Math.max(0,pan)),right=level*(1+Math.min(0,pan))
+    const len=Math.min(Math.round(step*duration),sample.length)
+    const offset=Math.round(pos*step),size=this.left.length
+    for(let i=0;i<len;i++){
+      const at=(offset+i)%size
+      const value=sample[i]*fit((len-i)/275)
+      this.left[at]+=value*left
+      this.right[at]+=value*right
+    }
+  }
+  finish(loop:boolean):AudioData {
+    const {left,right}=this
+    // Two short cross-channel reflections, wrapping only on the menu loop.
+    const size=left.length,a=rate*.059|0,b=rate*.116|0
+    const tailL=left.slice(-b),tailR=right.slice(-b)
+    for(let i=size-1;i>=0;i--){
+      const l=i>=b?left[i-b]:loop?tailL[i]:0
+      const r=i>=a?right[i-a]:loop?tailR[b-a+i]:0
+      const fade=loop?1:fit((size-i)/1900)
+      left[i]=limit(left[i]+r*.135)*fade
+      right[i]=limit(right[i]+l*.14)*fade
+    }
+    return [left,right]
+  }
+}
+
+const chords=[
+  [40,59,62,67,71], // Em7
+  [45,61,64,67,71], // A9
+  [43,59,62,67,69], // Gadd9
+  [38,57,60,64,66], // D9
+  [36,55,59,62,64], // Cmaj9
+  [35,57,63,66,71], // B7
+]
+const progression=[0,1,0,3,0,1,2,5,4,3,0,1,4,3,0,5]
+const hook=[
+  [[0,64,1.3],[3,67,1.8],[6,71,3],[10,69,1.3],[12,67,2.5]],
+  [[2,64,2.5],[5,66,.85],[6,67,2.5],[11,64,1.4],[14,61,1.5]],
+  [[0,62,1.5],[2,64,3.75],[8,59,1.4],[11,62,2.3],[14,64,1.5]],
+  [[2,66,1.8],[5,69,1.7],[9,67,1.5],[11,66,1.7],[13,62,1.55]],
+]
+
+export function renderMenu():AudioData {
+  const track=new Track(16*16)
+  for(let bar=0;bar<16;bar++){
+    const start=bar*16,k=progression[bar],chord=chords[k],root=chord[0]
+    const add=(v:Voice,at:number,key:number,len:number,level:number,pan=0)=>{
+      track.add(v,start+at+(at%2===1?.067:0),key,len,level,pan)
+    }
+    const fill=bar%8===7,bridge=bar>=8&&bar<12
+    const stop=fill?12:16
+    for(const t of bar%2?[0,2,7,9,14]:[0,3,6,8,11])if(t<stop)add('kick',t,0,2,.69)
+    for(const t of [4,12]){
+      add('snare',t,0,2,.59,-.08);add('clap',t+.098,0,2,.28,.25)
+    }
+    if(bar%2===0)add('snare',15,0,.72,.13,.08)
+    if(bar%4===0)add('crash',0,0,6,.16,-.32)
+    for(let t=0;t<stop;t++){
+      if(t%2===0){
+        const open=(t===6&&bar%2===1)||t===14
+        add(open?'open':'hat',t,0,open?1.9:.75,t%4===0?.13:.185,.29)
+      }else if(t===3||t===7||t===15)add('hat',t,0,.63,.084,-.31)
+    }
+    if(fill){
+      add('tom',12.5,51,1,.4,-.48);add('tom',13,47,1,.42,-.12)
+      add('tom',14,43,1,.48,.23);add('tom',15,39,1,.53,.53)
+    }
+    const bass=bar%2===0?
+      [[0,0,2.37],[3,12,.89],[5,7,.81],[6,0,1.8],[9,10,.87],[11,12,2.34],[14,7,1.2]]:
+      [[0,0,1.58],[2,7,1.24],[6,12,.77],[7,0,1.5],[10,7,1.3],[13,0,2.2]]
+    for(const [t,interval,len] of bass)if(t<stop)add('bass',t,root+interval,len,interval===0?.6:.465)
+    const stabs=bridge?[0,6,10,14]:[2,5,10,14]
+    for(const t of stabs)if(t<stop)for(let i=1;i<5;i++){
+      add('keys',t,chord[i],bridge?2:1.1,bridge?.116:.084,i%2?-.55:.18)
+    }
+    if(bar<4||bar===12||bar===13){
+      for(const [t,n,len] of hook[bar%4]){
+        const key=bar===12&&n===69?67:bar===13&&n===61?62:n
+        add('lead',t,key,len,.29,.13)
+      }
+    }else{
+      for(const t of bar%2===0?[0,3,9]:[2,6,11])for(let i=1;i<5;i++){
+        add('brass',t,chord[i],t===0?2.4:1.4,.12,i%2?.3:-.33)
+      }
+      if(bridge) {
+        add('lead',1,chord[2]+12,3.5,.224,-.07)
+        add('lead',8,chord[3],2.2,.204,.07)
+        add('lead',11,chord[1],3,.22,.09)
+      }
+    }
+  }
+  return track.finish(true)
+}
+
+/** Three clipped calls, a two-tom answer, then the full downbeat. */
+export function renderSting():AudioData {
+  const track=new Track(12)
+  for(const t of [0,1.5,3,6]){
+    const end=t===6
+    track.add('kick',t,0,2,.6)
+    track.add('bass',t,end?40:35,end?4:1.15,.59)
+    for(const note of chords[end?0:5].slice(1))track.add('brass',t,note,end?5:1.12,.23,note%2?.28:-.28)
+  }
+  track.add('snare',3,0,1.6,.42)
+  track.add('tom',4,49,1.1,.45,-.35);track.add('tom',5,42,1.1,.48,.32)
+  track.add('lead',6,76,4,.23);track.add('crash',6,0,5.7,.29,-.2)
+  return track.finish(false)
+}

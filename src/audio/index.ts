@@ -1,0 +1,200 @@
+import type { Contact, RuleEvent } from '../shared.ts'
+import { COURT } from '../preset.ts'
+import { renderEffect } from './effects.ts'
+import type { Effect } from './effects.ts'
+import { renderMenu, renderSting } from './menu.ts'
+import { fit, rate } from './wave.ts'
+
+type Cue='sting'|'move'|'confirm'|'back'|'buzzer'|'whistle'|'score'
+type Clip=Effect|'sting'|'menu'
+
+/** The menu loop and title music have their own bus. Nothing opens an audio
+ * device until a key, pointer or controller gesture calls unlock(). */
+export class Sound {
+  private ctx?:AudioContext
+  private musicBus?:GainNode
+  private fxBus?:GainNode
+  private music=.55
+  private sfx=.8
+  private muted=false
+  private inMenu=false
+  private pendingSting=false
+  private ended=false
+  private track?:AudioBufferSourceNode
+  private sting?:AudioBufferSourceNode
+  private effects=new Set<AudioBufferSourceNode>()
+  private buffers=new Map<Clip,AudioBuffer>()
+  private last=new Map<Effect,number>()
+
+  unlock() {
+    if(this.ended||typeof AudioContext==='undefined')return
+    if(!this.ctx){
+      let ctx:AudioContext
+      try{ctx=new AudioContext({latencyHint:'interactive'})}
+      catch{return} // a disabled output device must not prevent play
+      this.ctx=ctx
+      this.musicBus=ctx.createGain();this.fxBus=ctx.createGain()
+      const master=ctx.createDynamicsCompressor()
+      master.threshold.value=-6;master.knee.value=5;master.ratio.value=4
+      master.attack.value=.003;master.release.value=.14
+      this.musicBus.connect(master);this.fxBus.connect(master);master.connect(ctx.destination)
+      this.volumes()
+    }
+    if(this.ctx.state!=='running') {
+      void this.ctx.resume().then(()=>this.sync()).catch(()=>{})
+    }else this.sync()
+  }
+
+  set(music:number,sfx:number,muted:boolean) {
+    this.music=Number.isFinite(music)?fit(music):0
+    this.sfx=Number.isFinite(sfx)?fit(sfx):0
+    this.muted=muted
+    this.volumes()
+    this.sync()
+  }
+
+  private volumes() {
+    if(!this.ctx||!this.musicBus||!this.fxBus)return
+    const now=this.ctx.currentTime
+    const set=(gain:AudioParam,n:number)=>{
+      gain.cancelScheduledValues(now)
+      if(this.muted||n===0)gain.setValueAtTime(0,now)
+      else gain.setTargetAtTime(n,now,.009)
+    }
+    set(this.musicBus.gain,this.music*.69);set(this.fxBus.gain,this.sfx*.82)
+    if(this.muted||!this.sfx)this.stopEffects()
+  }
+
+  menu(active:boolean) {
+    this.inMenu=active
+    if(active)this.pendingSting=false
+    this.sync()
+  }
+
+  private sync() {
+    const silent=this.muted||!this.music||this.ended
+    if(!this.inMenu||silent){this.track?.stop();this.track=undefined}
+    if(this.inMenu||silent){this.sting?.stop();this.sting=undefined}
+    if(silent||this.ctx?.state!=='running'||!this.musicBus)return
+    if(this.inMenu&&!this.track){
+      const track=this.source('menu')
+      track.loop=true;track.connect(this.musicBus)
+      track.start();this.track=track
+    }else if(this.pendingSting&&!this.inMenu){
+      const sting=this.source('sting')
+      this.sting?.stop()
+      this.sting=sting;this.pendingSting=false
+      sting.onended=()=>{if(this.sting===sting)this.sting=undefined}
+      sting.connect(this.musicBus);sting.start()
+    }
+  }
+
+  private source(name:Clip) {
+    const ctx=this.ctx!
+    let buffer=this.buffers.get(name)
+    if(!buffer){
+      const pcm=name==='menu'?renderMenu():name==='sting'?renderSting():renderEffect(name)
+      buffer=ctx.createBuffer(pcm.length,pcm[0].length,rate)
+      for(let ch=0;ch<pcm.length;ch++){
+        const data=pcm[ch]
+        let peak=1
+        for(const v of data)peak=Math.max(peak,Math.abs(v))
+        if(peak>1)for(let i=0;i<data.length;i++)data[i]/=peak
+        buffer.getChannelData(ch).set(data)
+      }
+      this.buffers.set(name,buffer)
+    }
+    const node=ctx.createBufferSource()
+    node.buffer=buffer
+    return node
+  }
+
+  private fx(name:Effect,level:number,pitch=1,pan=0,delay=0) {
+    const ctx=this.ctx
+    if(!ctx||ctx.state!=='running'||!this.fxBus||this.ended||this.muted||this.sfx<=0)return
+    const now=ctx.currentTime
+    // Four simultaneous landings should produce one weighty chord, not
+    // four copies of the same transient. Cap the short voices during scrubs.
+    if(now-(this.last.get(name)??-1)<.021||this.effects.size>=28)return
+    this.last.set(name,now)
+    const source=this.source(name),gain=ctx.createGain()
+    source.playbackRate.value=pitch
+    gain.gain.value=level;source.connect(gain)
+    if(pan&&ctx.createStereoPanner){
+      const stereo=ctx.createStereoPanner()
+      stereo.pan.value=pan;gain.connect(stereo);stereo.connect(this.fxBus)
+    }else gain.connect(this.fxBus)
+    this.effects.add(source)
+    source.onended=()=>this.effects.delete(source)
+    source.start(ctx.currentTime+delay)
+  }
+
+  cue(name:Cue) {
+    if(this.ended)return
+    if(name==='sting'){
+      this.pendingSting=!this.muted&&this.music>0&&!this.inMenu
+      this.sync()
+      return
+    }
+    if(name==='score'){
+      this.fx('score',.83)
+      this.fx('crowd',1,1,0,.14)
+    }else this.fx(name,name==='whistle'?.61:name==='buzzer'?.67:.75)
+  }
+
+  play(contacts:Contact[],events:RuleEvent[]) {
+    if(this.ended||this.muted||this.sfx<=0||this.ctx?.state!=='running')return
+    for(const e of contacts) {
+      const pan=Math.max(-.62,Math.min(.62,(e.p.x*COURT.cos+e.p.y*COURT.sin)*.064))
+      const pitch=.95+((e.tick+13*(e.player??0))%15)*.007
+      const force=.32+.68*fit(Math.abs(e.before.z)/12)
+      switch(e.kind){
+        case 'land':
+          if(e.surface==='mat'||e.surface==='springs')this.fx('mat',.51*force,pitch,pan)
+          else this.fx('shoe',.54*force,pitch,pan)
+          break
+        case 'launch':
+          if(e.surface==='ground')this.fx('shoe',.32,pitch,pan)
+          else this.fx('spring',e.action==='pump'?.40:.15,pitch,pan)
+          break
+        case 'catch': this.fx('hand',.67,pitch,pan);break
+        case 'release': this.fx(e.part==='hands'?'hand':'kick',.39,pitch*1.12,pan);break
+        case 'touch':
+          if(e.part==='hands')this.fx('hand',.83,pitch,pan)
+          else if(e.part==='head')this.fx('head',.81,pitch,pan)
+          else this.fx('kick',.73,pitch*(e.part==='knee'?.88:1.05),pan)
+          break
+        case 'bounce':
+          if(e.surface==='bar'||e.surface==='dome'){
+            this.fx('bar',e.surface==='bar'?.85:.55,e.surface==='bar'?1:.78,pan)
+            if(e.surface==='bar')this.fx('towel',.72,pitch,pan,.037)
+          }else if(e.surface==='springs'||e.surface==='ring'){
+            this.fx('spring',.72,pitch*.88,pan)
+          }else if(e.surface==='bricks'){
+            this.fx('kick',.7,pitch*1.2,pan)
+          }else if(Math.abs(e.before.z)>.75){
+            this.fx('bounce',force*.75,pitch*(e.surface==='mat'?1:.83),pan)
+          }
+          break
+        case 'goal':this.fx('towel',.9,pitch,pan);break
+        case 'collision':if(e.action==='pump')this.fx('spring',.6,.68,pan);break
+      }
+    }
+    if(events.some(e=>e.kind==='score'))this.cue('score')
+    if(events.some(e=>e.kind==='period'||e.kind==='final'))this.cue('buzzer')
+    else if(events.some(e=>e.kind==='penalty'||e.kind==='call'||e.kind==='timeout'))this.cue('whistle')
+  }
+
+  private stopEffects() {
+    for(const source of this.effects)source.stop()
+    this.effects.clear();this.last.clear()
+  }
+
+  destroy() {
+    if(this.ended)return
+    this.ended=true;this.pendingSting=false
+    this.stopEffects();this.sync();this.buffers.clear()
+    if(this.ctx)void this.ctx.close().catch(()=>{})
+    this.ctx=undefined
+  }
+}
