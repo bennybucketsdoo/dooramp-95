@@ -2,7 +2,7 @@
 
 The simulation advances in 1/120 s steps. Positions use feet and velocities use ft/s. The origin is the center of the mat. The crossbar runs across X at Y = 11, and positive Z goes up. A player's position is the midpoint of the soles. The ball's position is its center.
 
-The dimensions and clock are editable in `src/preset.ts`. Contact strengths, movement speeds, grip, player reach and assistance are in `src/physics/settings.ts`. The renderer uses the same bar endpoints as the collision solver.
+The editable [game preset](../src/preset.ts) contains the dimensions, clock, movement speeds, contact strengths, reach, assistance, CPU styles and fictional player ratings. The renderer uses the same bar endpoints as the collision solver. Manual and CPU launches use a 1.15° base aim cone. Assisted launches by the controlled player use a 4.5° cone. The ball receives no correction after launch.
 
 ## Layout choices
 

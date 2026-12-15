@@ -2,10 +2,10 @@ import { COURT as C, HZ } from '../preset.ts'
 import { bodyPoint, insidePlane, predictPlayer, solveArc, timeToLand } from '../physics/index.ts'
 import type { Hit, Move, Reach, Response } from '../physics/index.ts'
 import { vec } from '../shared.ts'
-import type { Action, Body, Contact, Player } from '../shared.ts'
+import type { Action, Body, Contact } from '../shared.ts'
 import { assisted, contactPose, shotVelocity } from './controls.ts'
 import type { Game } from './model.ts'
-import { attempt, distance, flash, human, pose, select, toWorld, toward } from './model.ts'
+import { attempt, distance, flash, human, pose, select, toward } from './model.ts'
 import { officiate } from '../rules/index.ts'
 import type { Fact } from '../rules/index.ts'
 
@@ -59,6 +59,14 @@ export function buildReaches(g:Game):Reach[] {
       }
       continue
     }
+    if(r.status==='live' && !foe && (pass && g.pass?.tip || input.mod && input.shoot && human(g,p))){
+      a.want='tip'
+      if(!p.grounded){
+        out.push({player:id,part:'hands',action:'tip',offset:vec(p.face.x*.64,p.face.y*.64,5.12),radius:.84})
+        add('hands','tip',.91)
+      }
+      continue
+    }
     if((input.shoot || a.blockUntil>=t) && foe) {
       a.want='block'
       add('hands','block',1.06)
@@ -101,7 +109,7 @@ export function decideHit(g:Game,hit:Hit,move:Move):Response|null {
   switch(action){
     case 'clamp': return {action,grab:true}
     case 'rebound':case 'steal':case 'catch':
-      if(g.pass?.to===p.id && g.pass.redirect) return null
+      if(g.pass?.to===p.id && (g.pass.redirect || g.pass.tip)) return null
       return {action,grab:true}
     case 'block': {
       if(!r.shot && r.status!=='live') return {action:'bdt',intentional:false}
@@ -131,7 +139,7 @@ export function decideHit(g:Game,hit:Hit,move:Move):Response|null {
       }
       break
   }
-  if(action==='kick' || action==='header' || action==='dropkick' || action==='rear'){
+  if(action==='kick' || action==='header' || action==='dropkick' || action==='rear' || action==='tip'){
     return {action,v:shotVelocity(g,p,hit.p,action),lock:24}
   }
   return null
@@ -140,6 +148,7 @@ export function decideHit(g:Game,hit:Hit,move:Move):Response|null {
 function evidence(g:Game,c:Contact):Fact {
   if(c.player==null) return c
   const p=g.players[c.player], a=g.agents[p.id]
+  if(c.kind==='touch' && c.action==='tip')return {...c,shot:true}
   if(c.kind==='land' || c.kind==='catch'){
     return {...c,rising:c.kind==='catch' && p.v.z>0,stolen:p.stolen,
       // Only a real release edge on the contact frame can carry a shot
@@ -198,6 +207,7 @@ export function handleFact(g:Game,c:Contact) {
       pose(p,c.part==='head'?'header':c.part==='knee'?'knee':'kick',40)
     } else if(c.action==='rear') pose(p,'rear',40)
     else if(c.action==='block') pose(p,'block',26)
+    else if(c.action==='tip') pose(p,'shoot',27)
     a.redirectUntil=-1;a.drop=null
     if(c.action!=='bdt') g.pass=null
   }

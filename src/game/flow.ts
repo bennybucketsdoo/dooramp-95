@@ -1,5 +1,5 @@
 import { ballAt, defaultConfig, stillFeet } from '../fixture.ts'
-import { HZ } from '../preset.ts'
+import { HZ, TIMING } from '../preset.ts'
 import { bodyPoint } from '../physics/index.ts'
 import { createRef } from '../rules/state.ts'
 import {
@@ -138,7 +138,8 @@ export function stationaryTick(g:Game) {
   const r=g.ref
   if(g.practice!=null || r.phase==='final') return
   const wait=r.freeThrow && r.freeThrow.team<g.setup.humans ? 8 :
-    r.phase==='period'? 3.5 : r.penalty && restartTeam(g)<g.setup.humans ? 3 : g.setup.humans?2.15:1
+    r.phase==='period'?TIMING.periodSeconds:r.penalty && restartTeam(g)<g.setup.humans?TIMING.penaltySeconds:
+      g.setup.humans?TIMING.whistleSeconds:TIMING.exhibitionSeconds
   if(r.penalty && restartTeam(g)>=g.setup.humans && g.stopped===24){
     const canContinue=r.penaltyPhase==='play' && g.ball.holder!=null &&
       teamOf(g.ball.holder)===restartTeam(g) && r.status==='live'

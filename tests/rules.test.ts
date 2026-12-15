@@ -10,7 +10,7 @@ import {
 } from '../src/rules/index.ts'
 import type { Fact, Penalty, RefState } from '../src/rules/index.ts'
 import type { Action, Feet, MatchConfig, TeamId } from '../src/shared.ts'
-import { teamOf, vec } from '../src/shared.ts'
+import { vec } from '../src/shared.ts'
 
 // Build facts using the same coordinates and player ids as the simulation.
 const mat = (y = 0, x = 0) => stillFeet(x, y)
@@ -651,6 +651,8 @@ describe('§8 distinct penalties and advantage', () => {
     const q = withShot(2)
     emit(q, 'collision', {fan:true, interference:true, affected:0})
     assert.equal(q.score[0], 2)
+    assert.equal(q.review?.rule, '8.6')
+    assert.equal(q.review?.tick, q.tick)
   })
   test('a downed player is grounded on court, grass blades are not a landing', () => {
     const r = live()
@@ -690,6 +692,11 @@ describe('§9 blocks, legal follows, and transitions', () => {
       assert.equal(r.score[0], 0)
       assert.equal(r.stats[2].blocks, 0)
       land(r, 2, [mat(5)[0], valid?mat(5)[1]:yard()[1]])
+      if(!valid){
+        assert.equal(r.review?.tick,r.tick)
+        assert.equal(r.review?.fact?.kind,'land')
+        assert.equal(r.review?.fact?.player,2)
+      }
       land(r, 2, yard())
       assert.equal(r.score[0], valid ? 0 : 2)
       assert.equal(r.stats[2].blocks, valid ? 1 : 0)

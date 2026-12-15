@@ -4,6 +4,7 @@ import { nearest } from '../game/replay.ts'
 import { restartTeam } from '../game/flow.ts'
 import { HZ } from '../preset.ts'
 import { lessonText } from '../practice/index.ts'
+import { rallyCue, rallyIndex } from '../practice/rally.ts'
 import type { Game } from '../game/model.ts'
 import type { Snapshot, Vec } from '../shared.ts'
 import { playHud, scoreboard } from './hud.ts'
@@ -80,14 +81,15 @@ function lessonBanner(v:View) {
   const accent=done?(win?P.mint:P.yellow):P.yellow
   const label=(text:string)=>lessonText(text,key=>v.input.label(key))
   const pad=v.input.device==='pad',top=done?388:405
+  const cue=v.game.practice===rallyIndex && lesson.waiting?rallyCue(v.game):null
   panel(c,11,top,618,471-top,P.night)
   print(c,lead,24,top+9,2,accent,'left',246,true,true)
   const next=pad?'A':'ENTER',retry=pad?'X':'G'
   const extra=done?(win?next+' NEXT  •  '+retry+' RETRY':next+' RETRY'):
-    lesson.waiting?label(lesson.keys):pad?'START MENU':'G RESET   ESC MENU'
+    lesson.waiting?label(cue?.keys??lesson.keys):pad?'START MENU':'G RESET   ESC MENU'
   print(c,extra,614,top+10,1.6,P.ice,'right',321)
   box(c,23,top+29,590,1,P.steel)
-  print(c,done?lesson.message:lesson.waiting?lesson.goal:label(lesson.hint||lesson.goal),24,top+38,1.9,P.white,'left',590)
+  print(c,done?lesson.message:lesson.waiting?label(cue?.text??lesson.goal):label(lesson.hint||lesson.goal),24,top+38,1.9,P.white,'left',590)
   if(done){
     print(c,label(lesson.hint),24,top+59,1.6,P.ice,'left',590)
     area(v,0,11,top,618,471-top)
@@ -123,7 +125,7 @@ export function gameView(v:View,from?:Positions,fraction=1){
     print(c,'SHOOT FOR POSSESSION',320,63,2,P.yellow,'center',340,true,true)
     print(c,'LAND OFF THE BACK   •   NO POINTS',320,84,1.45,P.ice,'center',352)
   }
-  if(g.setup.humans===2 && g.ref.phase==='inbound' && g.tick-g.start<HZ*2) {
+  if(!v.lesson && g.setup.humans===2 && g.ref.phase==='inbound' && g.tick-g.start<HZ*2) {
     shadow(v.ctx,'P2  '+(v.input.pads.length?'GAMEPAD':'ARROWS + NUMPAD'),620,53,1.5,P.cyan,'right',184,true)
   }
 }

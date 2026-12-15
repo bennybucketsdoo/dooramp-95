@@ -1,6 +1,6 @@
 import { COURT as C, DT } from '../preset.ts'
 import { vec } from '../shared.ts'
-import type { Ball, Body, Contact, Feet, Player, SurfaceTag, Vec } from '../shared.ts'
+import type { Ball, Contact, Feet, Player, SurfaceTag, Vec } from '../shared.ts'
 import type { BallOptions, Hit, Reach, Response } from './api.ts'
 import { bodyPoint, domeBars, goalBars, inOpening, reachRadii, surfaceAt, zoneAt } from './geometry.ts'
 import { PHYSICS as T } from './settings.ts'

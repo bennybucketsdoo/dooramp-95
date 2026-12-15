@@ -2,7 +2,7 @@ import { createGame, command, restartTeam } from './game/flow.ts'
 import { stepGame } from './game/step.ts'
 import { Replay, featured, nearest } from './game/replay.ts'
 import { closeCall } from './game/closecall.ts'
-import { HZ } from './preset.ts'
+import { HZ, TIMING } from './preset.ts'
 import type { Snapshot } from './shared.ts'
 import { Controls } from './ui/input.ts'
 import type { Nav } from './ui/input.ts'
@@ -12,6 +12,7 @@ import { drawReplay, gameView, positions, tip } from './ui/display.ts'
 import type { Positions } from './ui/display.ts'
 import { Sound } from './audio/index.ts'
 import { createLesson, inspectLesson, lessons } from './practice/index.ts'
+import { createRally, inspectRally, rallyCue, rallyIndex, rallyLesson } from './practice/rally.ts'
 import { drawMenu, nameScreen } from './ui/menu.ts'
 import { choices, defaultReviewTeam, pauseMenu, result, review, stats } from './ui/overlay.ts'
 import { guide } from './ui/guide.ts'
@@ -23,9 +24,10 @@ export function layer(page:Page,row=0,tab=0,note=''):Layer {
 export function startView(canvas:HTMLCanvasElement,cover:HTMLImageElement):View {
   const prefs=loadPrefs(),input=new Controls(prefs.bindings)
   const root=layer('home')
+  const drills=[...lessons,rallyLesson]
   return {ctx:canvas.getContext('2d',{alpha:false})!,cover,prefs,input,now:0,intro:0,humans:1,
     stack:[root],layer:root,targets:[],game:createGame(),tape:new Replay(),clip:null,debug:false,lesson:null,
-    tip:'',tipUntil:0,names:[],editing:'',binding:false,lessonNames:lessons.map(l=>l.name),lessonGoals:lessons.map(l=>l.goal)}
+    tip:'',tipUntil:0,names:[],editing:'',binding:false,lessonNames:drills.map(l=>l.name),lessonGoals:drills.map(l=>l.goal)}
 }
 
 export class App {
@@ -82,9 +84,14 @@ export class App {
   }
   practice(index:number) {
     const v=this.v,{config,home,away,labels}=v.prefs
-    if(!lessons[index]){v.lesson=null;this.root('home');this.go('lessons');return}
-    v.game=createLesson(index,{config,home,away,labels,humans:1,seed:1995})
-    v.lesson={...lessons[index],...inspectLesson(v.game),waiting:true}
+    if(index===rallyIndex){
+      v.game=createRally()
+      v.lesson={...rallyLesson,...inspectRally(v.game),waiting:true}
+    }else{
+      if(!lessons[index]){v.lesson=null;this.root('home');this.go('lessons');return}
+      v.game=createLesson(index,{config,home,away,labels,humans:1,seed:1995})
+      v.lesson={...lessons[index],...inspectLesson(v.game),waiting:true}
+    }
     v.tape.reset();v.tape.record(v.game)
     this.root('game')
   }
@@ -218,11 +225,15 @@ export class App {
   }
   tick(){
     const v=this.v,g=v.game
-    const inputs=v.input.sample(g.setup.humans)
+    const inputs=v.input.sample(v.lesson?1:g.setup.humans)
     const lesson=v.lesson
+    const rally=g.practice===rallyIndex
     if(lesson){
       if(lesson.result!=='playing')return
-      if(lesson.waiting && !Object.values(inputs[0]).some(Boolean)) return
+      if(lesson.waiting){
+        const cue=rally?rallyCue(g):null
+        if(cue?!cue.ready(inputs[0]):!Object.values(inputs[0]).some(Boolean)) return
+      }
       lesson.waiting=false
     }
     if(g.ref.penalty){
@@ -239,7 +250,12 @@ export class App {
     v.tape.record(g)
     this.sound.play(g.contacts,g.ref.events.slice(index))
     if(lesson){
-      Object.assign(lesson,inspectLesson(g))
+      Object.assign(lesson,rally?inspectRally(g):inspectLesson(g))
+      if(rally && lesson.result==='playing' && rallyCue(g)){
+        lesson.waiting=true
+        this.previous=undefined
+        v.input.clear()
+      }
       if(lesson.result!=='playing')this.previous=undefined
     }else if(g.ref.phase==='final') this.go('result')
     else if(g.ref.freeThrow && g.ref.freeThrow.team<g.setup.humans && !g.ref.penalty) this.go('throws')
@@ -262,7 +278,7 @@ export class App {
       }else if(key) this.nav(key)
     },()=>this.pauseOnLoss('GAMEPAD DISCONNECTED'))
     if(v.layer.page==='game'){
-      this.accumulator+=dt*HZ*(v.lesson?.result==='playing'?.7:1)
+      this.accumulator+=dt*HZ*(v.lesson?.result==='playing'?TIMING.practiceRate:1)
       while(this.accumulator+1e-7>=1 && v.layer.page==='game'){
         this.accumulator-=1
         this.tick()
@@ -326,5 +342,7 @@ export class App {
     c.canvas.dataset.clock=String(r.clock)
     c.canvas.dataset.call=r.penalty?.kind??''
     c.canvas.dataset.possession=String(r.possession)
+    c.canvas.dataset.notice=g.noteUntil>g.tick?g.note:''
+    c.canvas.dataset.finish=r.review?.shot?.action??''
   }
 }

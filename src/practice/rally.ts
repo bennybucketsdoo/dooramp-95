@@ -1,0 +1,53 @@
+import {featuredGame} from '../game/replay.ts'
+import type {Game} from '../game/model.ts'
+import type {Input} from '../shared.ts'
+import type {Lesson, LessonResult} from './index.ts'
+
+export const rallyIndex=7
+export const rallyLesson:Lesson={
+  name:'THE FULL RALLY',goal:'Run the Replay Booth play. Choose your own finish.',keys:'SPACE TO ENTER',
+}
+
+/** Use the exact opening lineup, seed, assistance and defender positions of the
+ * two recordings. The second seat is neutral. No contact, score, trajectory or
+ * movement is scripted. Only the clock pauses to give time to read a cue. */
+export function createRally(){
+  const game=featuredGame()
+  game.practice=rallyIndex
+  return game
+}
+
+interface Cue {keys:string; text:string; ready:(input:Input)=>boolean}
+export function rallyCue(g:Game):Cue|null{
+  switch(g.tick){
+    case 0:return {keys:'SPACE',text:'Step in with the ball. Leave movement neutral.',ready:i=>i.pump}
+    case 45:return {keys:'J',text:'Toss before landing. The ball is up for grabs.',ready:i=>i.toss}
+    case 137:return {keys:'I',text:'Send it to the mat and pop the falling ball up.',ready:i=>i.redirect}
+    case 272:
+      if(g.ref.status==='live' && g.ball.holder===0)
+        return {keys:'L   /   I   /   K',text:'Tap L for one, I for two, or K to pass.',ready:i=>i.pass||i.redirect||i.shoot}
+      break
+    case 282:
+      if(g.pass && !g.pass.redirect && !g.pass.tip)
+        return {keys:'I   /   L',text:'I heads for three. Aim left for the bar. L tips.',ready:i=>i.redirect||i.shoot}
+  }
+  return null
+}
+export function inspectRally(g:Game):LessonResult{
+  const r=g.ref, shot=r.review?.shot
+  if(r.score[0] && shot){
+    const call=shot.action==='tip'?'HAND TIP':shot.value===3?'CLEAN HEADER':shot.value===2?'DROP-KICK':'HAND SHOT'
+    return {result:'success',message:call+'   +'+shot.value,hint:'TRY ANOTHER FINISH FROM THE SAME PLAY.'}
+  }
+  const bar=g.recent.find(c=>c.surface==='bar' && c.kind==='bounce')
+  if(bar && g.tick-bar.tick>=6){
+    return {result:'success',message:'OFF THE BAR. NO SCORE.',hint:'THE REBOUND IS LOOSE. TRY NEUTRAL AIM TO SCORE.'}
+  }
+  if(r.penalty || r.phase==='stoppage'|| g.tick>540 || (g.tick===272 && g.ball.holder!==0)){
+    return {result:'miss',message:r.penalty?.text??'THE BALL GOT AWAY.',hint:'LET GO OF MOVEMENT AND FOLLOW THE BUTTON CUES.'}
+  }
+  const hint=g.tick<46?'WATCH THE FIRST LEAP.':g.tick<138?'LAND WHILE THE BALL IS LOOSE.':
+    g.tick<255?'MAT FIRST. WAIT FOR THE KNEE POP.':g.tick<273?'LIVE. THE NEXT CATCH IS YOURS.':
+    g.pass?'WATCH YOUR TEAMMATE BREAK WIDE.':'TRACK THE BALL THROUGH THE TRIANGLE.'
+  return {result:'playing',message:'',hint}
+}

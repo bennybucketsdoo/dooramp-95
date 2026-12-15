@@ -197,8 +197,58 @@ async function practice(){
     if(i===3)await shot('practice')
     await key(ok)
   }
+  for(const [finish,score] of [['shot',1],['drop',2],['tip',1],['header',3],['bar',0]]){
+    await expect({screen:'game',lesson:'playing',tick:0})
+    for(const [k,tick] of [['Space',45],['j',137],['i',272]]){
+      await key(k)
+      await clock(180,true)
+      await expect({tick,lesson:'playing'})
+    }
+    if(finish==='header')await shot('guided')
+    if(finish==='shot')await key('l')
+    else if(finish==='drop')await key('i')
+    else{
+      await key('k')
+      await clock(32,true)
+      await expect({tick:282})
+      if(finish==='bar')await down('a')
+      await key(finish==='tip'?'l':'i')
+    }
+    await clock(220,true)
+    if(finish==='bar')await up('a')
+    await expect({lesson:'success',score:score+'-0'})
+    await key(finish==='bar'?ok:'g')
+  }
   await expect({screen:'lessons'})
-  console.log('All seven interactive practice checkpoints, miss feedback and retry passed.')
+  console.log('All eight drills, every guided rally finish, miss feedback and retry passed.')
+}
+// This uses Quick Game, the default Pro CPU and the actual opening shot.
+// The same key timings produce different outcomes with only the aim changed.
+async function signature(){
+  for(const bar of [false,true]){
+    await home()
+    await key(ok,ok,'l')
+    await clock(186)
+    await expect({phase:'stoppage',possession:0,players:1})
+    await key(ok)
+    await clock(30)
+    await down('Space');await clock(11);await up('Space');await clock(34)
+    await down('j');await clock(50);await up('j');await clock(10)
+    await down('i');await clock(158);await up('i');await clock(9)
+    await expect({status:'live',holder:0,tick:488})
+    await down('k');await clock(7);await up('k');await clock(3)
+    if(bar)await down('a')
+    await down('i');await clock(45)
+    await expect({tick:543,holder:'',controlled:'0,'})
+    if(!bar)await shot('quick-header')
+    await clock(15);await up('i')
+    if(bar)await up('a')
+    await clock(50)
+    if(bar)await expect({score:'0-0',notice:'OFF THE BAR'})
+    else await expect({score:'3-0',phase:'stoppage',finish:'header'})
+    await shot(bar?'quick-bar':'quick-goal')
+  }
+  console.log('Quick Game on Pro, actual keyboard rally from opening to three points or a bar rebound passed.')
 }
 async function solo(){
   await home()
@@ -285,6 +335,56 @@ async function local(){
   await quit()
   console.log('Local versus, two simulated pads, disconnect pause and keyboard plus one pad passed.')
 }
+// Consecutive inbound delays count toward the team award. The third call
+// against the same side must present shooter selection to the other seat.
+async function penaltySequence(){
+  await home()
+  await key(next,ok,ok)
+  await down('l');await clock(66);await up('l')
+  await clock(120);await key(ok)
+  await expect({phase:'inbound',possession:0})
+  for(let i=0;i<5;i++){
+    await clock(963)
+    await expect({phase:'stoppage',call:'technical',possession:i%2})
+    if(i===0){
+      await key('c')
+      await expect({screen:'review',tab:0,review:'pending'})
+      await key('Tab')
+      await expect({tab:1})
+      await key(back,'k')
+      await clock(2)
+      await expect({phase:'stoppage',call:'technical'})
+      await key('Numpad1')
+      await clock(2)
+      await expect({phase:'inbound',possession:0,call:''})
+      await clock(963)
+      await expect({call:'technical'})
+    }
+    await key(i%2?'k':'Numpad2')
+    await clock(2)
+    if(i<4)await expect({phase:'inbound',possession:1-i%2})
+  }
+  await expect({screen:'throws',possession:1,focus:0})
+  await key(prev,ok)
+  await expect({screen:'review',tab:0,review:'pending'})
+  await key(back,back)
+  await expect({screen:'pause'})
+  await key(back);await clock(2)
+  await expect({screen:'throws'})
+  await key(next,next,ok)
+  const before=await expect({screen:'sub',tab:1})
+  await key(next,ok)
+  assert.notEqual((await clock()).lineup,before.lineup)
+  await key(ok)
+  await expect({screen:'throws'})
+  await key(prev,prev,ok)
+  await expect({screen:'game',phase:'freeThrow',possession:1})
+  await down('Numpad3');await clock(66);await up('Numpad3')
+  await clock(115)
+  await expect({screen:'game',phase:'stoppage',score:'0-1'})
+  await quit()
+  console.log('Decline, five accepted calls, late review, bench, shooter selection and a P2 free throw passed.')
+}
 async function fullMatch(classic){
   await home()
   if(!classic && !values.full){
@@ -322,8 +422,10 @@ try{
   await settings()
   await replays()
   await practice()
+  await signature()
   await solo()
   await local()
+  await penaltySequence()
   await fullMatch(false)
   await fullMatch(true)
   assert.deepEqual(requests,[])

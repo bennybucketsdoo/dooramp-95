@@ -1,3 +1,5 @@
+import {HZ} from '../preset.ts'
+
 /** DOORAMP's original five-column bitmap alphabet. Text metrics stay fixed
  * across Windows, macOS, Linux and machines without any system fonts. */
 export type Ctx = CanvasRenderingContext2D
@@ -105,7 +107,7 @@ export function dim(c:Ctx,opacity=.66) {
   c.save();c.globalAlpha=opacity;box(c,0,0,640,480,P.black);c.restore()
 }
 export function clockText(ticks:number) {
-  const s=Math.max(0,Math.ceil(ticks/120))
+  const s=Math.max(0,Math.ceil(ticks/HZ))
   return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
 }
 export function periodText(n:number) {return n<=4?'Q'+n:'OT'+(n-4)}

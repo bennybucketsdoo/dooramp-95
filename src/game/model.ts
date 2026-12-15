@@ -14,14 +14,14 @@ export interface Agent {
   tossUntil:number; passUntil:number; redirectUntil:number; blockUntil:number
   charge:number; fire:number; got:number; lastBobble:number; stealAt:number
   drop:'dropkick'|'clamp'|null; matAt:number; explosionAt:number; popAt:number
-  want:'hands'|'header'|'knee'|'redirect'|'block'|'steal'|'save'|'spens'|'kick'|'rear'|null
+  want:'hands'|'header'|'knee'|'redirect'|'block'|'steal'|'save'|'spens'|'kick'|'rear'|'tip'|null
 }
 export const newAgent = (): Agent => ({
   previous:neutral(),current:neutral(),tossUntil:-1,passUntil:-1,redirectUntil:-1,blockUntil:-1,
   charge:-1,fire:-1,got:-1,lastBobble:-1e4,stealAt:-1e4,drop:null,matAt:-1e4,explosionAt:-1e4,popAt:-1e4,want:null,
 })
 export interface Pass {
-  from:number; to:number; tick:number; arrive:number; redirect:boolean; aim:V2
+  from:number; to:number; tick:number; arrive:number; redirect:boolean; tip?:boolean; aim:V2
 }
 export interface Game {
   setup: Setup; ref:RefState; tick:number; players:Player[]; teams:Pair<Team>; ball:Ball

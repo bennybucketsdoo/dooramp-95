@@ -1,4 +1,4 @@
-import { COURT, HZ } from '../preset.ts'
+import { COURT, HZ, PHYSICS, TIMING } from '../preset.ts'
 import { aimShot, bodyPoint, predictPlayer, solveArc, timeToLand } from '../physics/index.ts'
 import type { Move } from '../physics/index.ts'
 import { neutral, vec } from '../shared.ts'
@@ -37,9 +37,15 @@ export function route(g:Game, inputs:[Input,Input], cpu:(p:Player)=>Input) {
         input.mod=physical.mod
         input.toss=physical.toss && !input.redirect
         if(input.redirect) {
+          g.pass.tip=false
           g.pass.redirect=true
           g.pass.aim=toWorld(physical)
           a.redirectUntil=Math.max(a.redirectUntil,g.pass.arrive+g.ref.config.buffer)
+        } else if(g.ref.status==='live' && (physical.shoot || g.pass.tip)){
+          // The pass stays loose, even if the receiver misses the hand tip.
+          g.pass.tip=true
+          g.pass.aim=toWorld(physical)
+          input.toss=false
         }
       } else if(g.pass.from===p.id) input.redirect=false
     }
@@ -116,17 +122,17 @@ function release(g:Game,p:Player,action:Action,part:Body,v:Vec,lock:number,origi
   return fact
 }
 export function shotVelocity(g:Game,p:Player,from:Vec,style:Action):Vec {
-  const a=g.agents[p.id], forced=g.pass?.to===p.id && g.pass.redirect
+  const a=g.agents[p.id], forced=g.pass?.to===p.id && (g.pass.redirect||g.pass.tip)
   const aim=forced ? g.pass!.aim : toWorld(a.current)
   const inAir=!p.grounded, adjusted=assisted(g,p)
   const timing=inAir ? -p.v.z/11 : 0
   const aimFactor=style==='shot' ? 1 : .85
   const accuracy=.7+.045*(10-p.skill)
   return aimShot(from,{
-    speed:style==='shot'?26:style==='header'?24.5:28,
+    speed:style==='shot'?TIMING.shootSpeed:style==='header'?TIMING.headerSpeed:TIMING.redirectSpeed,
     velocity:p.v, timing:timing*accuracy,
     aim:{x:aim.x*aimFactor,y:aim.y*aimFactor},
-    assist:adjusted ? 4.5 : 1.15,
+    assist:adjusted ? TIMING.assistedCone : TIMING.baseCone,
   })
 }
 function handShot(g:Game,p:Player):Fact {
@@ -154,7 +160,8 @@ function passBall(g:Game,p:Player):Fact {
   const location=vec(land.x+dir.x*.35+aim.x*.8,land.y+dir.y*.35+aim.y*.8,land.z+height)
   const v=solveArc(from,location,t)
   v.x+=p.v.x*.08;v.y+=p.v.y*.08
-  g.pass={from:p.id,to:target.id,tick:g.tick,arrive:g.tick+Math.round(HZ*t),redirect,aim}
+  const tip=live && input.shoot && !redirect && human(g,p)
+  g.pass={from:p.id,to:target.id,tick:g.tick,arrive:g.tick+Math.round(HZ*t),redirect,tip,aim}
   a.redirectUntil=-1
   pose(p,'pass',29)
   return release(g,p,inbound?'inbound':'pass','hands',v,28,from)
@@ -165,7 +172,7 @@ function matDrop(g:Game,p:Player,move:Move):Fact {
   // knee; the actual surface restitution, traffic and input still decide it.
   const down=-11.4, speed=Math.sqrt(down*down+2*COURT.gravity*(from.z-COURT.ball))
   const strike=(down+speed)/COURT.gravity
-  const t=strike+Math.max(.35,2*speed*.76/COURT.gravity-.19)
+  const t=strike+Math.max(.35,2*speed*PHYSICS.matRestitution/COURT.gravity-.19)
   const dest=predictPlayer(p,t,move)
   const v=vec((dest.x+p.face.x*.48-from.x)/t,(dest.y+p.face.y*.48-from.y)/t,down)
   a.matAt=g.tick; a.redirectUntil=-1
@@ -174,16 +181,20 @@ function matDrop(g:Game,p:Player,move:Move):Fact {
 }
 function tossBall(g:Game,p:Player,move:Move,explosion:boolean):Fact {
   const a=g.agents[p.id]
-  const t=explosion?.148:Math.max(.38,Math.min(1.12,timeToLand(p)+.34))
+  const t=explosion?TIMING.explosionFlight:Math.max(.38,Math.min(1.12,timeToLand(p)+.34))
   const from=bodyPoint(p,'hands')
   const point=predictPlayer(p,t,{...move,pump:false})
   const target=vec(point.x+p.face.x*.84,point.y+p.face.y*.84,point.z+3.8)
   const v=solveArc(from,target,t)
-  if(explosion) {v.z=Math.max(p.v.z+4.6,v.z);a.explosionAt=g.tick}
+  if(explosion) {
+    v.z=Math.max(p.v.z+4.6,v.z);a.explosionAt=g.tick
+    // Regrabbing is the second half of the move, even on short buffers.
+    a.tossUntil=Math.max(a.tossUntil,g.tick+TIMING.explosionCatch)
+  }
   a.lastBobble=g.tick
   pose(p,'bobble',26)
   return release(g,p,explosion?'explosion':'bobble','hands',v,
-    explosion?10:Math.max(18,Math.round(HZ*(t-.135))),from)
+    explosion?TIMING.explosionLock:Math.max(18,Math.round(HZ*(t-.135))),from)
 }
 function drop(g:Game,p:Player,clamp:boolean):Fact {
   const a=g.agents[p.id]
@@ -233,11 +244,13 @@ export function releaseIntent(g:Game,p:Player,move:Move):Fact|null {
   if(ft) return null
   if(age<2) return null
   const press=a.tossUntil>=t
-  const rescue=near<.105 && auto && age>2 && g.practice!==1
-  if(press && p.v.z<-.5 && near>.115 && near<.31 && r.status==='live' && !input.mod && !auto){
+  const rescue=near<TIMING.approachSeconds && auto && age>2 && g.practice!==1 && r.explosion!==p.id
+  const secondTap=fired(input,a.previous,'toss') && t-a.lastBobble<2*HZ && a.got>a.lastBobble && r.mustBobble!==p.id
+  if(press && p.v.z<-.5 && near>.115 && near<.31 && r.status==='live' && !input.mod && (!auto || secondTap)){
     return tossBall(g,p,move,true)
   }
-  if(press || (input.toss && auto && near<.21) || (rescue && a.charge<0 && a.fire<0)){
+  if(r.explosion===p.id && auto && !press)return null
+  if(press || (input.toss && auto && near<TIMING.assistedBobble) || (rescue && a.charge<0 && a.fire<0)){
     if(auto && near>.28 && !input.mod){a.tossUntil=t+10;return null}
     return tossBall(g,p,move,false)
   }
@@ -269,7 +282,11 @@ export function nextHint(g:Game,p:Player):[string,string] {
   const a=g.agents[p.id],r=g.ref
   if(attempt(g)) return g.ball.setupFoot?['I','FOOT FLICK']:g.attempting?['L','RELEASE AT APEX']:['L','HOLD TO LEAP']
   if(open(g,p)) return ['K','PASS   /   SPACE ENTER']
-  if(g.pass && g.pass.to===mate(g,p).id && r.status==='live') return ['I','HOLD FOR HEADER']
+  if(g.pass && g.pass.to===mate(g,p).id && r.status==='live') {
+    if(g.pass.redirect)return ['QUEUED',a.current.mod?'REAR REDIRECT':'HEADER']
+    if(g.pass.tip)return ['QUEUED','HAND TIP']
+    return ['I','HEADER   L HAND TIP']
+  }
   if(g.ball.holder===p.id) {
     if(r.clamp===p.id) return ['I','RELEASE LEGS']
     if(a.charge>=0) return ['L','RELEASE AT APEX']

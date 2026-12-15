@@ -160,6 +160,15 @@ function evidence(v:View,a:Review) {
   const s=a.shot??a.disallowed, player=a.penalty?.player
   const who=player==null?'':v.game.players[player].name+'   /   '
   if(a.result==='overturned' && a.penalty) return 'PENALTY ERASED   •   INBOUND '+v.game.teams[v.game.ref.possession].short
+  if(a.rule==='8.6')return 'SPECTATOR CONTACT AFFECTED THE PLAY.'
+  if(a.rule==='9.1' && s) {
+    const f=a.fact
+    if(f?.zone || f?.surface==='zone'||f?.surface==='red')return 'THE DEFENDER INTERFERED IN THE GOAL AREA.'
+    const air=f?.feet?.every(foot=>foot.surface==='air')
+    const feet=air?f?.launch:f?.feet
+    const type=f?.kind==='land'?'LANDING':air?'TAKEOFF':'BLOCK'
+    if(feet)return type+'   '+feet.map(foot=>foot.surface).join(' / ')+'   •   BOTH FEET MUST BE ON BLACK.'
+  }
   if(s?.line!=null && s.launch && s.action!=='spens'){
     const front=Math.max(...s.launch.map(f=>f.y)), delta=(front-s.line)*12
     const mark=Math.abs(delta)<.005?'ON LINE':Math.abs(delta).toFixed(2)+' IN '+(delta>0?'OVER':'BEHIND')
@@ -193,7 +202,7 @@ export function review(v:View) {
   const frame=history[nearest(history,a.tick)]
   if(frame) renderScene(c,frame,{training:true,debug:false,replay:true,showMarkers:true,bricks:r.config.bricks})
   const t=reviewTeam(v),shot=a.shot??a.disallowed
-  if(shot?.launch && shot.line!=null && shot.action!=='spens'){
+  if(shot?.launch && shot.line!=null && shot.action!=='spens' && a.rule!=='8.6' && a.rule!=='9.1'){
     const foot=shot.launch.reduce((a,b)=>a.y>=b.y?a:b)
     const p=projectWorld(foot)
     for(const d of [-1,1]){

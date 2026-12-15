@@ -5,7 +5,7 @@ import type { Game } from '../game/model.ts'
 import { ballPrompt } from '../rules/index.ts'
 import { nextHint } from '../game/controls.ts'
 import { attempt } from '../game/model.ts'
-import { HZ } from '../preset.ts'
+import { HZ, PRESET } from '../preset.ts'
 
 export function scoreboard(c:Ctx,s:Snapshot,status:string,classic=false) {
   panel(c,11,10,351,35,P.night)
@@ -18,7 +18,7 @@ export function scoreboard(c:Ctx,s:Snapshot,status:string,classic=false) {
     box(c,x+105,15,1,24,P.steel)
   }
   if(classic) {
-    print(c,'TO 7',298,19,2,P.yellow,'center',78,true)
+    print(c,'TO '+PRESET.classicTarget,298,19,2,P.yellow,'center',78,true)
   } else {
     print(c,periodText(s.period),255,21,1.6,P.ice,'center',28)
     print(c,clockText(s.clock),314,18,2.5,s.clock<10*HZ?P.yellow:P.white,'center',70,true)
@@ -54,7 +54,9 @@ function seatHint(g:Game,t:TeamId,button:(k:string,t:TeamId)=>string):[string,st
 }
 export function playHud(c:Ctx,s:Snapshot,g:Game,training:boolean,button:(k:string,t:TeamId)=>string=(k)=>k) {
   const r=g.ref
-  scoreboard(c,s,ballPrompt(r),r.config.mode==='classic')
+  const status=r.phase==='final'?'FINAL':r.phase==='period'?'BREAK':
+    r.phase==='stoppage'?r.penalty?'CALL':r.freeThrow?'FREE THROW':'WHISTLE':ballPrompt(r)
+  scoreboard(c,s,status,r.config.mode==='classic')
   const id=g.controlled[0]
   if(g.practice!=null){
     if(id!=null && s.ball.holder===id && !g.players[id].grounded)releaseMeter(c,238,390,g.players[id].v.z)
@@ -64,7 +66,11 @@ export function playHud(c:Ctx,s:Snapshot,g:Game,training:boolean,button:(k:strin
     const event=r.events.slice().reverse().find(e=>!['status','stat','timeout','sub'].includes(e.kind))
     const scored=event?.kind==='score'
     const side=event?.team??r.possession
-    const title=event?.text??'WHISTLE'
+    const shot=r.review?.shot
+    const method=shot?.action==='shot'?'HAND SHOT':shot?.action==='tip'?'HAND TIP':
+      shot?.action==='dropkick'?'DROP-KICK':shot?.action==='spens'?'SPENS 2':shot?.action
+    const title=scored && shot && method && r.review?.rule!=='9.1' && r.review?.rule!=='8.6'?
+      g.players[shot.player].name+'   /   '+method:event?.text??'WHISTLE'
     const prefix=r.phase==='period'?periodText(r.period):scored?'+'+event.value:g.teams[side].short
     lower(c,prefix,title,scored?P.mint:P.yellow)
     return
@@ -85,7 +91,8 @@ export function playHud(c:Ctx,s:Snapshot,g:Game,training:boolean,button:(k:strin
       stripe(c,x+5,438,40,24,t?P.cyan:P.yellow)
       print(c,'P'+(t+1),x+29,443,1.8,P.night,'center',32,true,true)
       print(c,key+' '+note,x+58,444,1.55,P.white,'left',238)
-    }else if(g.noteUntil>g.tick && g.note!=='LIVE' && key!=='QUEUED') lower(c,player.name,g.note)
+    }else if(g.noteUntil>g.tick && g.note==='OFF THE BAR') lower(c,'REBOUND',g.note)
+    else if(g.noteUntil>g.tick && g.note!=='LIVE' && key!=='QUEUED') lower(c,player.name,g.note)
     else lower(c,key,note,key==='QUEUED'?P.mint:P.yellow)
     if(player.active && !player.grounded && training && (s.ball.holder===playerId || g.agents[playerId].charge>=0)) {
       releaseMeter(c,duo?x+70:238,420,player.v.z)

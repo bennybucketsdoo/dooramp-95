@@ -195,12 +195,15 @@ export function award(r: RefState, shot: Shot, reason?: string) {
     recordDisallowed(r, shot)
     return
   }
-  const rule = reason ? '9.1' : instant ? '4.5' : shot.free ? '5' : '4.' + (value + 1)
+  const rule = reason==='FAN INTERFERENCE' ? '8.6' : reason ? '9.1' : instant ? '4.5' : shot.free ? '5' : '4.' + (value + 1)
   const text = reason ?? (instant ? 'INSTANT WIN' : value === 1 ? 'GOOD' : value + ' POINTS')
   log(r, {kind: 'score', team, player, value, text, rule, restart})
   if (assist != null) stat(r, assist, 'assists')
   if (instant) stat(r, player, 'specials')
   stop(r, restart, text, rule, shot)
+  // An awarded goal depends on the interfering contact or the defender's
+  // landing. Show that frame first, retaining the shooter's feet separately.
+  if(reason && r.review)r.review.tick=r.tick
   if (instant) lockFinal(r, team, text, '4.5')
   else if (r.config.mode === 'classic' && r.score[team] >= PRESET.classicTarget &&
     r.score[team] - r.score[restart] >= PRESET.margin)
@@ -387,6 +390,7 @@ export function challenge(r: RefState, team: TeamId, computer = false): boolean 
     review.result = 'overturned'
     review.text = 'FORWARDING • NO SCORE'
     review.rule = '2.3'
+    review.tick = shotFrame(s)
     r.winner = null
     r.phase = 'stoppage'
     r.possession = team

@@ -1,23 +1,8 @@
 import { playerAt, teams } from '../fixture.ts'
+import { ROSTER as book } from '../preset.ts'
 import { teamOf } from '../shared.ts'
 import type { Pair, Player, Team, TeamId } from '../shared.ts'
 
-type Bio = [name:string, number:number, speed:number, jump:number, skill:number, skin:string, hair:string]
-const black='#241923', brown='#663a28', light='#a56232'
-const book: Record<Team['logo'], Bio[]> = {
-  mice: [
-    ['Ellis',5,10,7,8,'#a76340',black], ['Boone',24,9,8,7,'#edb780',brown], ['Miles',7,9,6,9,'#cc7951',black],
-  ],
-  titans: [
-    ['Grant',12,7,10,8,'#ba7144',black], ['Tate',33,6,10,8,'#714336',black], ['Diaz',14,8,8,8,'#da9861',brown],
-  ],
-  kings: [
-    ['Banks',20,7,7,10,'#814831',black], ['Hart',8,8,8,9,'#f1b07f',light], ['Vega',4,8,6,10,'#b5734f',black],
-  ],
-  bdt: [
-    ['Dunn',9,9,8,8,'#e1a677',brown], ['Marsh',42,7,9,8,'#935433',black], ['King',16,9,7,8,'#6f422b',black],
-  ],
-}
 export const bios = (team:Team) => book[team.logo]
 export const starters = (team:TeamId) => team === 0 ? [0,1,4] : [2,3,5]
 export function roster(match:Pair<Team>, ben:number|null): Player[] {

@@ -1,13 +1,14 @@
 import type { App } from '../app.ts'
-import { command, restartTeam } from '../game/flow.ts'
+import { command } from '../game/flow.ts'
 import { teams } from '../fixture.ts'
-import type { TeamId } from '../shared.ts'
+import { rallyIndex } from '../practice/rally.ts'
 import { actions, defaultKeys, reserved } from './input.ts'
 import type { Nav } from './input.ts'
 import { cycle } from './settings.ts'
 import { homes } from './brand.ts'
 import { options, selectedTeam, teamName } from './menu.ts'
 import { choices, reviewTeam } from './overlay.ts'
+import { guideDevice } from './guide.ts'
 
 export function bind(app:App,key:string|number) {
   const v=app.v,{tab,row}=v.layer,b=v.prefs.bindings
@@ -51,7 +52,7 @@ function adjust(app:App,d:number) {
       case 9: p.mute=!p.mute;break
       case 10: app.go('remap');return
     }
-    Object.assign(v.game.ref.config,{assisted:c.assisted,buffer:c.buffer})
+    if(v.game.practice!==rallyIndex)Object.assign(v.game.ref.config,{assisted:c.assisted,buffer:c.buffer})
     app.sound.set(p.music,p.effects,p.mute)
   }
   app.persist()
@@ -144,8 +145,8 @@ export function navigate(app:App,key:Nav){
     return
   }
   if(page==='controls'){
-    if(ok)app.go('remap',0,v.input.device==='pad'?2:l.note==='p2'?1:0)
-    if(key==='prev'||key==='extra') l.note=l.note==='p2'?'':'p2'
+    if(ok)app.go('remap',0,guideDevice(v))
+    if(key==='prev'||key==='extra') l.note=['p1','p2','pad'][(guideDevice(v)+1)%3]
     if(side||key==='next'||key==='up'||key==='down')l.tab=(l.tab+delta+5)%5
     return
   }

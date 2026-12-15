@@ -4,6 +4,13 @@ import { button, tabs } from './menu.ts'
 import type { View } from './view.ts'
 import { buttonName, keyName } from './input.ts'
 
+export function guideDevice(v:View) {
+  if(v.layer.note==='p1')return 0
+  if(v.layer.note==='p2')return 1
+  if(v.layer.note==='pad')return 2
+  return v.input.device==='pad'?2:0
+}
+
 const plays=[
   [
     ['MOVE','Move and aim. Let go to aim at center.'],
@@ -14,6 +21,7 @@ const plays=[
     ['I','Tap with a live ball for a two-point drop-kick.'],
     ['K','Pass or inbound to the marked teammate.'],
     ['K+I','Pass and hold redirect for a clean header.'],
+    ['K+L','Tip a live pass toward the goal for one.'],
   ],
   [
     ['MOVE','Move toward the flight path or cover a pass.'],
@@ -26,7 +34,7 @@ const plays=[
     ['K','Passing also clears that one-bobble rule.'],
   ],
   [
-    ['J','Tap on descent for a manual explosion.'],
+    ['J','Tap again on descent for an explosion.'],
     ['S+I','Send a held ball back down to the mat.'],
     ['SHIFT+I','Clamp with legs, release airborne for Spens 2.'],
     ['SHIFT+I','Face away to redirect a loose ball from behind.'],
@@ -57,7 +65,7 @@ const system=[
   ['M / F','Toggle mute or fullscreen.'],
 ]
 function binding(v:View,combo:string) {
-  const pad=v.input.device==='pad',seat=v.layer.note==='p2'?1:0
+  const device=guideDevice(v),pad=device===2,seat=device===1?1:0
   if(combo==='MOVE'){
     if(pad)return 'L STICK'
     return v.prefs.bindings.keys[seat].slice(0,4).map(keyName).join('')
@@ -70,9 +78,10 @@ export function guide(v:View) {
   tabs(v,['ATTACK','DEFEND','MOVES','RULES','SYSTEM'])
   panel(c,20,130,600,256)
   const lines=n===3?rules:n===4?system:plays[n]
+  const height=Math.floor(243/lines.length)
   lines.forEach(([key,help],i)=>{
-    const y=136+i*30
-    if(i%2) box(c,26,y,587,30,'#102b55')
+    const y=136+i*height
+    if(i%2) box(c,26,y,587,height,'#102b55')
     const bindingText=n<3?binding(v,key):key
     if(n!==3){
       box(c,38,y+5,100,22,P.black);box(c,38,y+4,99,20,P.edge);box(c,39,y+6,97,17,P.steel)
@@ -82,7 +91,7 @@ export function guide(v:View) {
   })
   if(n<3){
     const pad=v.input.device==='pad'
-    const name=pad?'GAMEPAD':v.layer.note==='p2'?'KEYBOARD 2':'KEYBOARD 1'
+    const name=['KEYBOARD 1','KEYBOARD 2','GAMEPAD'][guideDevice(v)]
     stripe(c,27,401,125,25,P.steel)
     print(c,name,94,408,1.45,P.ice,'center',110,true)
     print(c,pad?buttonName(4)+'  DEVICE':'Q  DEVICE',173,409,1.45,P.white)

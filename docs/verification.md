@@ -1,0 +1,66 @@
+# Playtest record
+
+These are automated checks of the offline Windows build. The match tests use the game simulation. The end-to-end tests open the production HTML over `file://` with browser networking disabled and drive it with keyboard, pointer and simulated gamepad inputs. No human usability session or physical gamepad test is included.
+
+The full browser suite passed in Chrome 159.0.8154.59 and Edge 159.0.4402.55. Edge ran the extracted portable ZIP. Neither run made an external request or produced a browser error. The SHA-256 of the tested standalone HTML was `800b2613d7bb37058644b98e426f0f2391f3df6bc817d7c6556f14e41f218f0c`.
+
+## Try the evidence
+
+| Play | What to look for |
+| --- | --- |
+| [Header contact](evidence/quick-header.png) → [three points](evidence/quick-goal.png) | The receiver meets the pass with his head and the whole opening flashes. |
+| [Bar rebound](evidence/quick-bar.png) | The aim alone changes. Sparks appear on the left bar, the ball comes back and the score stays level. |
+| [Close call](evidence/challenge.png) → [overturn](evidence/overturn.png) | Ellis was 0.16 in ahead of his line. Review removes the point and awards the Titans the inbound. |
+| [Guided rally](evidence/guided.png) and [miss feedback](evidence/retry.png) | Decisions wait for a button in the eighth drill. The shorter drills explain the missed step. |
+| [Team Select](evidence/teams.png) and [two players](evidence/local.png) | Player ratings and controls for each local seat. |
+| [League final](evidence/league-final.png) and [box score](evidence/league-stats.png) | 95–107 after four two-minute quarters. |
+| [Classic final](evidence/classic-final.png) and [box score](evidence/classic-stats.png) | 8–6, a two-point winning margin. |
+
+**Replay Booth** plays both input recordings through the normal fixed-step simulation. Left and right step through contact frames. **Challenge the Call** opens an actual review after the play. The controller can choose a normal or computer challenge. The original input recordings live in [replay.ts](../src/game/replay.ts) and [closecall.ts](../src/game/closecall.ts).
+
+**Practice → The Full Rally** pauses the clock before each input with a fixed assisted lineup. The second human seat stays neutral, with an active CPU teammate on each side. All ball movement, contacts and scoring still use the regular game. The seven individual drills use short lead-ins or practice placements and hold some players out of the play.
+
+## Reproduce the Quick Game rally
+
+The browser test also plays the rally outside practice, against both default Pro computer opponents. It starts Quick Game with a fresh settings profile, taps L, takes the awarded inbound at match tick 186 and waits 30 steps. The following input times count from the start of the run-up, in 120 Hz simulation ticks.
+
+| Ticks held, inclusive | Input |
+| --- | --- |
+| 1–11 | Space |
+| 46–95 | J |
+| 106–263 | I |
+| 273–279 | K |
+| 283–342 | I for the goal, A + I for the rebound |
+
+In this run the toss occurs at tick 74, the mat release at 148, the pop at 255, the catch at 272 and the header at 327. The centered ball clears at 388. The left-aimed shot hits a bar at 386. Changing the entry timing can give a defender time to intercept it.
+
+## Testing commands
+
+Use Node.js 22.18 or later. Install the locked development dependencies with `npm ci` before building. Tests run with the native Node test runner. The offline browser checks use an installed Chrome or Edge through Playwright Core.
+
+```sh
+npm run check
+npm test
+npm run build
+npm run smoke -- --full --evidence
+npm run smoke -- --browser=msedge --full
+npm run benchmark -- --seconds=30
+npm run capture
+node tools/cpu-sim.mjs --mode=league --seed=1995 --verify
+node tools/cpu-sim.mjs --mode=classic --seed=1995 --verify
+node tools/qa-simulation.mjs 1 1000 500000
+```
+
+- The suite includes 168 tests for court geometry, fixed-step physics, referee decisions, keyboard actions, CPU play, drill outcomes, audio and art. The same recorded possession resolves identically with simulated 30, 60 and 144 Hz render schedules.
+- The browser checks include the original two-on-two rally, all eight drills and five guided outcomes, team renaming, rebinding, settings reload, a failed drill, two simulated pads, one pad plus keyboard, disconnect pause, focus loss, replay scrubbing, zoom, challenges, substitutions, free throw selection and clean rematches. The suite uses an accelerated rendering clock. The separate performance run uses the browser’s real clock.
+- A 30.01-second real-time exhibition in headless Chrome 159 at a 1280 × 960 viewport recorded 4,930 animation frames and 3,601 simulation steps. That is 164.3 frames per second and 120.01 steps per second. The 95th-percentile frame interval was 6.2 ms. Two intervals exceeded 25 ms. These readings describe this machine and browser. Other displays, system loads and browsers can differ.
+- The seeded League exhibition finished 95–107 in 86,659 steps. Classic finished 8–6 in 5,114. The repeated runs matched their complete state digests and event-derived box scores. A further 120 varied CPU match pairs finished with identical digests, including seven games that required overtime.
+- The randomized one- and two-seat test finished 1,000 games over 11,252,922 steps with no reported mismatches in ownership, clocks, scoring or stat reconciliation. Its shortened clocks and random decisions sometimes caused many scoreless overtimes. The longest test took 81,817 steps. The per-game cap was 500,000.
+- The original title illustration is embedded. The game has no network dependency and the supplied DOS files remain outside both the build and Git history. The local reference archive yielded 1,701 files. Static menu and court images served as visual references. No DOS executable was launched.
+- `npm run capture` records the game canvas and its synthesized sound. The sample clip runs about 27 seconds at 640 × 480. It shows both finishes followed by the interactive review. It uses neither the system desktop nor the microphone.
+
+## Assumptions and limits
+
+The [NDL interpretation notes](rules.md) distinguish the rulebook from game-specific timings, geometry and referee judgments. [Court and flight](physics.md) details the physical approximations. The body model uses moving regions and independent foot coordinates. Some exceptional rulings, including spectator interference, an official miscall or a forced screen, are covered through referee fixtures. There is no general-purpose human official or spectator collision simulator.
+
+One backyard is included, with an optional brick rebound wall. Matches are local. Settings stay in browser storage when available, and the replay buffer lasts for the current session. Different browsers or a different local file path can have separate settings. The game targets desktop keyboards and standard gamepads.

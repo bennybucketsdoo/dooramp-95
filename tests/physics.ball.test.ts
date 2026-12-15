@@ -136,7 +136,7 @@ test('a moving body can intercept between frames even when both endpoints are cl
   const b = ballAt(0, .23, 5.15)
   const [hit] = stepBall(b, [blocker], 12, {
     previous: [prev], reaches: [{ player: 2, part: 'head', action: 'block' }],
-    respond: strike => ({ action: 'block', v: vec(5, -6, 8), intentional: true }),
+    respond: () => ({ action: 'block', v: vec(5, -6, 8), intentional: true }),
   })
   assert.equal(hit.kind, 'touch')
   assert.equal(hit.player, 2)

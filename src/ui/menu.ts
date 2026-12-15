@@ -8,7 +8,7 @@ import type { Team } from '../shared.ts'
 import { badge } from './badges.ts'
 import { footer, mast, titleScreen } from './brand.ts'
 import { buttonName, keyName } from './input.ts'
-import { P, bevel, box, chevron, clockText, dim, panel, print, shadow, stripe } from './pixel.ts'
+import { P, bevel, box, chevron, clockText, dim, panel, print, stripe } from './pixel.ts'
 import { area } from './view.ts'
 import type { View } from './view.ts'
 
@@ -207,17 +207,18 @@ function listScreen(v:View) {
     mast(c,'PRACTICE')
     panel(c,54,87,532,293)
     labels.forEach((text,i)=>{
-      const y=95+i*40,sel=v.layer.row===i
-      if(sel) bevel(c,62,y,516,38,true)
-      else box(c,62,y,516,38,i%2?'#122f5e':P.navy)
+      const y=92+i*35.5,sel=v.layer.row===i
+      if(sel) bevel(c,62,y,516,34,true)
+      else box(c,62,y,516,34,i%2?'#122f5e':P.navy)
       const tint=sel?P.night:P.white
-      print(c,'0'+(i+1),86,y+11,2,sel?P.navy:P.ice,'left',40,true,true)
-      print(c,text,154,y+11,2,tint,'left',354,true,true)
-      chevron(c,543,y+18,1,sel?P.night:P.edge,6)
-      area(v,i,62,y,516,38)
+      print(c,'0'+(i+1),86,y+9,2,sel?P.navy:P.ice,'left',40,true,true)
+      print(c,text,154,y+9,2,tint,'left',354,true,true)
+      if(i===7)print(c,'GUIDED',506,y+11,1.5,sel?P.navy:P.mint,'right')
+      chevron(c,543,y+16,1,sel?P.night:P.edge,6)
+      area(v,i,62,y,516,35)
     })
     print(c,v.lessonGoals[v.layer.row],320,391,1.7,P.white,'center',570)
-    print(c,'THE DRILL STARTS ON YOUR FIRST INPUT',320,419,1.4,P.ice,'center',572)
+    print(c,v.layer.row===7?'ASSISTED    •    THE CLOCK WAITS FOR EACH BUTTON':'THE DRILL STARTS ON YOUR FIRST INPUT',320,419,1.4,P.ice,'center',572)
     footer(v,'↑ ↓  CHOOSE     ENTER  START')
 }
 export function drawMenu(v:View,page=v.layer.page){

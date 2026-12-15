@@ -1,4 +1,4 @@
-// node tools/qa-simulation.mjs [first seed] [number of matches]
+// node tools/qa-simulation.mjs [first seed] [number of matches] [max ticks per match]
 // Exercise mixed human inputs, the other seat, and stoppage commands. Each
 // match has its own input RNG so a failing seed can be run by itself.
 import assert from 'node:assert/strict'
@@ -9,10 +9,12 @@ import { reconcile } from '../src/rules/index.ts'
 import { neutral, teamOf } from '../src/shared.ts'
 
 const first=Number(process.argv[2]??1), count=Number(process.argv[3]??24)
+const limit=Number(process.argv[4]??50000)
+if (!Number.isSafeInteger(limit) || limit<1) throw Error('Expected a positive tick limit')
 if (!Number.isSafeInteger(first) || !Number.isSafeInteger(count) || first<0 || count<1)
   throw Error('Expected a nonnegative first seed and a positive match count')
 
-const totals={matches:0,finished:0,frames:0,periods:0,commands:{},actions:{}}
+const totals={matches:0,finished:0,frames:0,periods:0,mostPeriods:0,longestGame:0,cappedSeeds:[],commands:{},actions:{}}
 const tally=(record,key)=>{ record[key]=(record[key]??0)+1 }
 
 function run(seed) {
@@ -57,7 +59,7 @@ function run(seed) {
   try {
     // Random two-seat games can tie repeatedly. Cap the sample by frame
     // count and report the actual number of finals.
-    for (let t=1;t<50000 && r.phase!=='final';t++) {
+    for (let t=1;t<=limit && r.phase!=='final';t++) {
       const clock=r.clock, period=r.period, prev=r.phase
       if (stopped(g)) restart()
       if (r.phase==='final') break
@@ -97,7 +99,12 @@ function run(seed) {
     if (r.phase==='final') {
       assert.notEqual(r.winner,null)
       totals.finished++
-    } else assert.ok(r.period>4,'regulation stalled')
+    } else {
+      assert.ok(r.period>4,'regulation stalled')
+      totals.cappedSeeds.push(seed)
+    }
+    totals.mostPeriods=Math.max(totals.mostPeriods,r.period)
+    totals.longestGame=Math.max(totals.longestGame,g.tick)
     totals.matches++
     totals.frames+=g.tick
     totals.periods+=r.period

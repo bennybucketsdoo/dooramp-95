@@ -1,7 +1,7 @@
-import { COURT as C, HZ, PRESET } from '../preset.ts'
+import { COURT as C, HZ, PRESET, STYLES as styles, DIFFICULTY as difficulty } from '../preset.ts'
 import { insidePlane, PHYSICS, projectBall, surfaceAt, timeToLand } from '../physics/index.ts'
 import { neutral, vec } from '../shared.ts'
-import type { Ball, Input, Player, Team, V2, Vec } from '../shared.ts'
+import type { Ball, Input, Player, V2, Vec } from '../shared.ts'
 import { attempt, distance, limit, mate, random, toScreen } from './model.ts'
 import type { Game } from './model.ts'
 
@@ -21,19 +21,6 @@ export interface Mind {
   aim: V2
 }
 
-const styles: Record<Team['style'], {
-  spread: number; lead: number; entryPass: number; pass: number; kick: number; shade: number
-}> = {
-  pace:     { spread: 4.7, lead: 3.3, entryPass: .21, pass: .30, kick: .33, shade: -.08 },
-  power:    { spread: 4.3, lead: 2.8, entryPass: .27, pass: .22, kick: .51, shade: .05 },
-  passing:  { spread: 4.4, lead: 3.8, entryPass: .35, pass: .51, kick: .17, shade: .18 },
-  pressure: { spread: 4.0, lead: 2.4, entryPass: .26, pass: .28, kick: .33, shade: -.12 },
-}
-const difficulty = {
-  rookie:  { delay: 24, look: .23, error: .54, shade: 1.85, pick: .22, contest: .33, heading: .31, gamble: 0 },
-  pro:     { delay: 14, look: .38, error: .35, shade: 1.56, pick: .46, contest: .54, heading: .58, gamble: .16 },
-  allstar: { delay: 8,  look: .53, error: .22, shade: 1.20, pick: .68, contest: .81, heading: .76, gamble: .28 },
-}
 type Tune = typeof difficulty.pro
 const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(high, n))
 const signed = (g: Game) => random(g) * 2 - 1

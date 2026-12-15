@@ -1,0 +1,68 @@
+DOORAMP '95
+Two on two in the backyard
+
+START
+Open Dooramp 95.html in Chrome or Edge. The whole game is in that file.
+If you downloaded a ZIP, extract it first. No server or account is needed.
+
+Press Enter twice for Quick Game. The first shot decides possession and
+doesn't count for points. Hold L to jump. Release it near the top.
+
+LEARN ONE RALLY
+Choose Practice, press Up once to select 08 The Full Rally, then press Enter.
+The clock waits for each decision. Tap each button when its cue appears.
+
+    Space      Step in
+    J          Toss before landing
+    I          Send the ball into the mat and pop it up with a knee
+
+When the ball is LIVE, choose a finish.
+
+    L          Tap for a hand shot worth 1
+    I          Drop-kick for 2
+    K then I   Pass to your teammate for a clean header worth 3
+    K then L   Pass for a hand tip worth 1
+
+Keep movement neutral to aim at center. For the bar rebound, hold A while
+heading the pass. Press G to try again. Press R to see the last play.
+
+DEFAULT CONTROLS
+
+Action                    Keyboard 1       Keyboard 2        Gamepad
+Move and aim              W A S D          Arrows            Left stick
+Enter or pump             Space            Num 0             A
+Toss, catch or steal      J                Num 1             X
+Pass, inbound or switch   K                Num 2             B
+Shoot or block            L                Num 3             Y
+Body contact              I                Num 5             RB
+Modifier                  Left Shift       Right Shift       LT
+Pause                     Esc                                Start
+Replay                    R                                  View
+
+With one gamepad in Local Versus, the keyboard is P1 and the pad is P2.
+With two pads, the first is P1. Use Options to change the controls.
+If your keyboard drops simultaneous presses, try different keys or a pad.
+
+MOVES
+Hold J in Assisted mode to keep bobbling. Tap J again on the way down
+after a catch for an explosion, a short release and regrab.
+Hold I before LIVE for mat and knee. In Manual, use J to catch the pop.
+On a live ball, hold Shift + I to clamp. Let go of I for a Spens 2.
+Face away from a loose ball with Shift + I for a rear redirect.
+Free throws use L for one, I for two, or Shift + I from the start for three.
+
+MATCH KEYS
+F1       Controls and rules        H        Training prompts
+B        Box score                 C        Review the last whistle
+T        Team timeout              Esc      Pause or go back
+M        Mute                      F        Fullscreen
+F3       Contact and court view    G        Retry a practice drill
+
+After a whistle, press C before the next play to review. The offended side
+can accept with its pass button or play on with its toss button.
+In replay, Space pauses, Left and Right step through recorded frames,
+Up and Down change speed, Z zooms in, and Escape returns to play.
+
+League uses four two-minute quarters and one-minute overtimes by default.
+Classic is first to seven, win by two. A clean three-point rear redirect
+wins immediately, even if the scoring team is still behind.
