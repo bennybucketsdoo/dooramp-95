@@ -1,4 +1,4 @@
-import { COURT as C, DT } from '../preset.ts'
+import { COURT as C, DT, TIMING } from '../preset.ts'
 import { vec } from '../shared.ts'
 import type { Ball, Contact, Feet, Player, SurfaceTag, Vec } from '../shared.ts'
 import type { BallOptions, Hit, Reach, Response } from './api.ts'
@@ -269,7 +269,14 @@ function resolveBody(ball: Ball, region: Region, impact: Impact, options: BallOp
     ball.omega = undefined
     ball.crossing = false
     ball.v = { ...player.v }
-    ball.p = bodyPoint(player, answer.action === 'clamp' ? 'legs' : 'hands')
+    const anchor=bodyPoint(player, answer.action === 'clamp' ? 'legs' : 'hands')
+    if(answer.action==='clamp' && hit.p.z<=1.2){
+      // Keep the contact at ankle height until both legs lift the ball.
+      ball.scoop={tick,offset:sub(hit.p,anchor)}
+    }else{
+      delete ball.scoop
+      ball.p=anchor
+    }
   } else if (answer.v) {
     torque(ball,impact.normal,sub(answer.v,ball.v),T.redirectTorque)
     ball.v = { ...answer.v }
@@ -295,9 +302,14 @@ export function stepBall(ball: Ball, players: Player[], tick: number, options: B
   if (ball.holder !== null) {
     const player = players.find(p => p.active && p.id === ball.holder)
     if (player) {
-      const hand = bodyPoint(player, ball.setupFoot ? 'foot' : player.pose === 'clamp' ? 'legs' : 'hands')
-      crossings(ball, hand, player.v, tick, 0, 1, 0, out)
-      ball.p = hand
+      let anchor = bodyPoint(player, ball.setupFoot ? 'foot' : player.pose === 'clamp' ? 'legs' : 'hands')
+      if(ball.scoop){
+        const t=Math.min(1,(tick-ball.scoop.tick)/TIMING.scoopTicks)
+        anchor=add(anchor,mul(ball.scoop.offset,1-t*t*(3-2*t)))
+        if(t===1)delete ball.scoop
+      }
+      crossings(ball, anchor, player.v, tick, 0, 1, 0, out)
+      ball.p = anchor
       ball.v = { ...player.v }
       ball.omega = undefined
       return out

@@ -14,15 +14,20 @@ export interface Agent {
   // Ticks are absolute. Negative numbers mean that the request is inactive.
   tossUntil:number; passUntil:number; redirectUntil:number; blockUntil:number
   charge:number; fire:number; got:number; lastBobble:number; stealAt:number
-  drop:'dropkick'|'clamp'|null; matAt:number; explosionAt:number; popAt:number
+  drop:'dropkick'|'clamp'|'ground'|null; matAt:number; explosionAt:number; popAt:number
+  kick?:KickTarget
+  waitRedirectUp?:boolean
   want:'hands'|'header'|'knee'|'redirect'|'block'|'steal'|'save'|'spens'|'kick'|'rear'|'tip'|null
 }
 export const newAgent = (): Agent => ({
   previous:neutral(),current:neutral(),tossUntil:-1,passUntil:-1,redirectUntil:-1,blockUntil:-1,
   charge:-1,fire:-1,got:-1,lastBobble:-1e4,stealAt:-1e4,drop:null,matAt:-1e4,explosionAt:-1e4,popAt:-1e4,want:null,
 })
-export interface Pass {
-  from:number; to:number; tick:number; arrive:number; redirect:boolean; tip?:boolean; aim:V2
+export interface KickTarget {
+  from:number; arrive:number; low?:boolean; kickAt?:number
+}
+export interface Pass extends KickTarget {
+  to:number; tick:number; redirect:boolean; tip?:boolean; aim:V2
 }
 export interface Game {
   tactics:Pair<Tactic>

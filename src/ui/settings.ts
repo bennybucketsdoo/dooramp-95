@@ -1,4 +1,5 @@
 import { defaultConfig, teams } from '../fixture.ts'
+import { assistKeys } from '../game/assists.ts'
 import { bennySide, startingPair, validLineup } from '../game/roster.ts'
 import type { MatchConfig, Pair, Tactic, TeamId } from '../shared.ts'
 import { defaultKeys } from './input.ts'
@@ -54,6 +55,10 @@ export function loadPrefs():Preferences {
         if(Number.isInteger(conf[key]) && conf[key]>=5 && conf[key]<=600) opt.config[key]=conf[key]
       }
       for(const key of ['assisted','bricks'] as const) if(typeof conf[key]==='boolean')opt.config[key]=conf[key]
+      for(const key of assistKeys) if(typeof conf.assists?.[key]==='boolean'){
+        opt.config.assists??={}
+        opt.config.assists[key]=conf.assists[key]
+      }
     }
     const b=data.bindings
     if(Array.isArray(b?.keys) && b.keys.length===2 && b.keys.every((keys:unknown)=>Array.isArray(keys) &&

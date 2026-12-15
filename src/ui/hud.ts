@@ -44,7 +44,8 @@ function seatHint(g:Game,t:TeamId,button:(k:string,t:TeamId)=>string):[string,st
   if(r.openingRebound && player.id!==r.shooter)return ['NDL','PROTECTED REBOUND']
   if(g.ball.holder==null && a.want && a.want!=='hands' && a.want!=='steal')return ['QUEUED',a.want.toUpperCase()]
   const [key,note]=nextHint(g,player)
-  return [button(key,t),note.replace(/\b(K|I|L|J|SPACE)\b/g,m=>button(m,t))]
+  const label=(text:string)=>text.replace(/\b(K|I|L|J|SPACE|SHIFT)\b/g,m=>button(m,t))
+  return [label(key),label(note)]
 }
 export function playHud(c:Ctx,s:Snapshot,g:Game,training:boolean,button:(k:string,t:TeamId)=>string=(k)=>k) {
   const r=g.ref

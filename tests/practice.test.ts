@@ -21,6 +21,9 @@ function controls(g: Game, lesson: number, elapsed: number): Partial<Input> {
     case 4: return {toss:g.ball.holder !== 0 || g.tick - g.agents[0].got >= 4}
     case 5: return {redirect:true}
     case 6: return {shoot:elapsed < 66}
+    case 7: return {pass:!elapsed,mod:!elapsed,redirect:g.pass?.arrive===g.tick+8}
+    case 8: return {mod:true,redirect:g.ref.clamp!==0 || g.players[0].grounded || g.players[0].v.z>1}
+    case 9: return {redirect:!elapsed || g.agents[0].kick?.arrive===g.tick+8}
     default: throw Error('Unexpected lesson')
   }
 }
@@ -46,6 +49,7 @@ function run(index: number, input = controls, setup: Setup = defaultSetup) {
 const required: Action[][] = [
   ['mat','pop','catch'], ['bobble','catch'], ['shot'], ['pass','header'],
   ['steal','bobble','catch'], ['save'], ['shot'],
+  ['pass','kick'], ['clamp','spens'], ['bobble','dropkick'],
 ]
 const matchups = teams.flatMap((_,home) => teams.map((_,away) => ({home,away})))
 for (const [index, lesson] of lessons.entries()) {
@@ -78,7 +82,7 @@ for (const [index, lesson] of lessons.entries()) {
   })
 }
 
-test('all 21 players can lead the seven individual drills from a saved starting lineup', () => {
+test('all 21 players can lead the ten individual drills from a saved starting lineup', () => {
   const prefs=defaults()
   for(const [home,team] of teams.entries()){
     const list=bios(team)

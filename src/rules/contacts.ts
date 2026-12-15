@@ -169,6 +169,13 @@ function acquire(r: RefState, c: Fact, id: number) {
   const exploding = self && previous.action === 'explosion' && previous.descending &&
     c.tick > previous.tick && c.tick - previous.tick <= PRESET.explosionTicks
   const clamping = c.action === 'clamp' && c.part === 'legs'
+  if (clamping && r.status !== 'live') {
+    if (c.p.z > 1.2 || r.entitled != null && team !== r.entitled)
+      return callPenalty(r,{kind:'other',player:id,text:'GROUND CATCH REQUIRED',rule:'4.3'})
+    enter(r)
+    r.inbound = r.firstJump = false
+    r.entitled = r.groundTick = r.groundDeadline = null
+  }
   const yardLaunch = !grounded && (c.fromOutside || launchFeet?.every(f => f.surface === 'ground'))
   const pickup = r.entitled === team && r.out
   if (pickup) {
@@ -176,9 +183,9 @@ function acquire(r: RefState, c: Fact, id: number) {
       kind:'grounding', player:id, rule:'7', text:'PICK UP OUTSIDE'})
     if (grounded) return endPlay(r, team, 'INBOUND', '7')
     r.outsidePickup = id
-  } else if (r.status === 'dead' && !yardLaunch && !r.attempt)
+  } else if (!clamping && r.status === 'dead' && !yardLaunch && !r.attempt)
     return callPenalty(r, {kind: opposition ? 'np' : 'hands', player: id})
-  if (r.status === 'half' && opposition && !pickup) {
+  if (r.status === 'half' && opposition && !pickup && !clamping) {
     const legalIntercept = r.inbound && !grounded && launchFeet?.every(tramp) &&
       (r.crossed || Math.hypot(c.p.x, c.p.y) <= COURT.ring)
     if (!legalIntercept) return callPenalty(r, {kind: 'np', player: id, text: 'PRE-POP HANDS'})

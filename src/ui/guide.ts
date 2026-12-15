@@ -18,7 +18,7 @@ const plays=[
     ['J','Toss before landing. Hold for assisted bobbles.'],
     ['I','Before LIVE, bounce to the mat and pop up.'],
     ['L','Hold, then release in the air for one point.'],
-    ['I','Tap with a live ball for a two-point drop-kick.'],
+    ['I','Tap to drop. Tap again on green for two.'],
     ['K','Pass or inbound to the marked teammate.'],
     ['K+I','Pass and hold redirect for a clean header.'],
     ['K+L','Tip a live pass toward the goal for one.'],
@@ -36,19 +36,20 @@ const plays=[
   [
     ['J','Tap again on descent for an explosion.'],
     ['S+I','Send a held ball back down to the mat.'],
-    ['SHIFT+I','Clamp with legs, release airborne for Spens 2.'],
+    ['SHIFT+K','Low pass. Tap I in the green to kick for three.'],
+    ['SHIFT+I','Scoop off the mat. Release in air for Spens 2.'],
     ['SHIFT+I','Face away to redirect a loose ball from behind.'],
     ['SPACE','Jump from behind your line. Drift forward.'],
     ['L','Free throw for one. Release at the peak.'],
-    ['I','Free throw for two with a drop-kick.'],
-    ['SHIFT+I','Set up at your foot before a free throw for 3.'],
+    ['I','Free throw for two. Tap again on green.'],
+    ['SHIFT+I','Free throw for three. Release at the peak.'],
   ],
 ]
 const rules=[
   ['OPENING','The first shot earns possession. It adds no points.'],
   ['MAKE IT LIVE','Touch mat or springs, then pop a falling ball upward.'],
   ['SCORING','Hand shot 1, drop-kick 2, clean body redirect 3.'],
-  ['CONTACT','A teammate’s pass can be headed for three.'],
+  ['SPENS','Leg catch to leg shot scores two without a pop.'],
   ['LINE','A made shot launched beyond your line is erased.'],
   ['BOUNDS','Leaving the mat plane still allows an airborne save.'],
   ['DEFENSE','No goaltending call on a three. Play the rebound.'],
@@ -87,7 +88,8 @@ export function guide(v:View) {
       box(c,38,y+5,100,22,P.black);box(c,38,y+4,99,20,P.edge);box(c,39,y+6,97,17,P.steel)
     }
     print(c,bindingText,88,y+10,1.42,P.yellow,'center',n===3?108:87,true)
-    print(c,help,151,y+10,1.57,P.white,'left',447)
+    const text=n===2 && key==='SHIFT+K'?help.replace(' I ',' '+binding(v,'I')+' '):help
+    print(c,text,151,y+10,1.57,P.white,'left',447)
   })
   if(n<3){
     const pad=v.input.device==='pad'

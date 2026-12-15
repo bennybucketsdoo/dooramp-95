@@ -2,6 +2,7 @@ import { projectWorld } from '../art/scene.ts'
 import { HZ } from '../preset.ts'
 import type { Snapshot, TeamId } from '../shared.ts'
 import type { Game } from '../game/model.ts'
+import { kickTiming } from '../game/kicking.ts'
 import { P, box, print, width } from './pixel.ts'
 import type { Ctx } from './pixel.ts'
 
@@ -58,28 +59,42 @@ export const timingWindow=1.6
 export function releaseLabel(vz:number){
   return Math.abs(vz)<=timingWindow?'ON TIME':vz>0?'EARLY':'LATE'
 }
-/** The marker follows the vertical velocity of the shooter. Freeze on the real
- * release contact, including cases when assisted shooting holds an early input. */
+/** The kick gauge follows time to foot contact. Hand and leg releases use
+ * vertical speed at release, including assisted shots held for the apex. */
 function meter(c:Ctx,s:Snapshot,g:Game,t:TeamId,y:number){
   const id=s.controlled[t]
   if(id==null || !s.players[id].active)return
+  const x=g.setup.humans===2 && g.practice==null?45+t*312:199
+  const kick=g.pass?.low && g.pass.from===id?g.pass:g.agents[id].kick
+  if(kick){
+    const at=kick.low && kick.kickAt!=null && kickTiming(g,kick,kick.kickAt).grade==='EARLY'?undefined:kick.kickAt
+    const {delta,window,grade,late}=kickTiming(g,kick,at)
+    const text=at!=null?grade:grade==='EARLY'?'WAIT':grade==='LATE'?'LATE':'KICK'
+    const scale=kick.low?2:3
+    gauge(c,x,y,text,grade==='ON TIME'?P.mint:text==='WAIT'?P.white:P.orange,
+      96+delta*scale,96-window*scale,(window+late)*scale+1)
+    return
+  }
   const player=s.players[id]
   const held=s.ball.holder===id
   const release=!held && s.contacts.slice().reverse().find(hit=>hit.player===id && hit.kind==='release' &&
-    hit.action==='shot' && s.tick-hit.tick<.62*HZ)
-  if(!release && (!held || player.grounded || g.ref.clamp===id || g.ball.setupFoot))return
+    (hit.action==='shot'||hit.action==='spens'||hit.action==='kick') && s.tick-hit.tick<.62*HZ)
+  if(!release && (!held || player.grounded))return
   const velocity=release?release.before.z:player.v.z
-  const x=g.setup.humans===2 && g.practice==null?45+t*312:199, slider=x+80
   const green=Math.abs(velocity)<=timingWindow
-  const text=release?releaseLabel(velocity):g.agents[id].charge<0?'APEX':green?'RELEASE':velocity>0?'HOLD':'LATE'
+  const text=release?releaseLabel(velocity):g.agents[id].charge<0 && g.ref.clamp!==id && !g.ball.setupFoot?'APEX':green?'RELEASE':velocity>0?'HOLD':'LATE'
   const tint=green?P.mint:release?P.orange:P.white
+  gauge(c,x,y,text,tint,76-velocity*6,76-timingWindow*6,timingWindow*12)
+}
+function gauge(c:Ctx,x:number,y:number,text:string,tint:string,position:number,left:number,width:number){
+  const slider=x+80
   box(c,x,y,242,22,P.black)
   box(c,x+1,y+1,240,20,P.night)
   print(c,text,x+40,y+6,1.4,tint,'center',68)
   box(c,slider,y+8,152,6,P.steel)
   for(let i=1;i<8;i++)box(c,slider+i*19,y+8,1,6,P.navy)
-  box(c,slider+76-timingWindow*6,y+7,timingWindow*12,8,P.mint)
-  const cursor=slider+Math.round(Math.max(2,Math.min(150,76-velocity*6)))
+  box(c,slider+left,y+7,width,8,P.mint)
+  const cursor=slider+Math.round(Math.max(2,Math.min(150,position)))
   box(c,cursor-3,y+3,7,16,P.black);box(c,cursor-1,y+4,3,14,tint)
 }
 export function playerCues(c:Ctx,s:Snapshot,g:Game,names:boolean,timing:boolean){

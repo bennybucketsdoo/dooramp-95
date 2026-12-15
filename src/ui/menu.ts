@@ -4,6 +4,9 @@ import { featured, nearest } from '../game/replay.ts'
 import { closeCall } from '../game/closecall.ts'
 import { matchup, bios } from '../game/roster.ts'
 import { HZ } from '../preset.ts'
+import { rallyIndex } from '../practice/rally.ts'
+import { lessonText } from '../practice/index.ts'
+import { assistKeys, enabled, preset } from '../game/assists.ts'
 import { bennyTeam, plans, starters } from './settings.ts'
 import type { Team, TeamId } from '../shared.ts'
 import { badge } from './badges.ts'
@@ -226,7 +229,7 @@ export function options(v:View){
   return [
     ['Quarter length',clockText(c.quarter*HZ),timing],
     ['Overtime',clockText(c.overtime*HZ),timing],
-    ['Assistance',c.assisted?'ASSISTED':'MANUAL','Assisted timing helps toss and catch. All rules stay active.'],
+    ['Assistance',preset(c),'Enter to edit each assist. Left or right changes them all.'],
     ['Input buffer',Math.round(c.buffer*1000/HZ)+' MS','How long a button press waits for a legal contact.'],
     ['Training cues',toggle(p.training),'Show the forwarding line and hints for your next move.'],
     ['Benny Buckets',toggle(p.benny),future?timing:'Ben Martinsen inbounds every regulation quarter for the Mice.'],
@@ -235,7 +238,7 @@ export function options(v:View){
     ['Effects',Math.round(p.effects*100)+'%','Mat, shoes, ball, crowd, towels and whistle.'],
     ['Mute',toggle(p.mute),'M toggles all sound. Music and effect levels are saved.'],
     ['Control mapping','CONFIGURE','Customize both keyboards and gamepad buttons.'],
-    ['Shot timing',toggle(p.meter),'Show the jump apex and feedback on hand shots.'],
+    ['Shot timing',toggle(p.meter),'Show release timing for shots, low passes and Spens.'],
     ['Player names',toggle(p.nameplates),'Show names and remaining energy below controlled players.'],
   ]
 }
@@ -246,6 +249,28 @@ function optionsScreen(v:View){
   rows.forEach(([k,val],i)=>row(v,i,k,val,55,91+i*25,530,25,i!==10))
   print(v.ctx,rows[v.layer.row][2],320,427,1.45,P.white,'center',600)
   footer(v,'↑ ↓  CHOOSE     ← →  CHANGE     ENTER  SELECT')
+}
+const assistHelp={
+  shooting:['Shooting','Hold early shots until near the peak and help aim.'],
+  bobbling:['Bobbling','Toss before landing and repeat while you hold the button.'],
+  catching:['Catching','Reach for a friendly pass, a live ball or a regrab.'],
+  pop:['Pop-ups','Time the mat drop and knee pop on a falling ball.'],
+  kicking:['Kicking','Give kicks a longer timing window and help aim.'],
+  spens:['Spens','Help catch with both legs and aim the leg shot.'],
+}
+function assistance(v:View){
+  const c=v.ctx,config=v.prefs.config,focus=v.layer.row
+  mast(c,'ASSISTANCE')
+  panel(c,42,89,556,53)
+  row(v,0,'All assists',preset(config),49,96,542,39)
+  panel(c,42,150,556,226)
+  assistKeys.forEach((key,i)=>{
+    row(v,i+1,assistHelp[key][0],enabled(config,key)?'ON':'OFF',49,157+i*35,542,35)
+  })
+  const tip=focus?assistHelp[assistKeys[focus-1]][1]:'Switch every assist on or off. Adjust individual moves below.'
+  print(c,tip,320,393,1.65,P.white,'center',582)
+  print(c,'BOTH PLAYERS    •    CHANGES SAVE AUTOMATICALLY',320,420,1.35,P.ice,'center',585)
+  footer(v,'↑ ↓  CHOOSE     ← →  CHANGE     ENTER  TOGGLE')
 }
 function remap(v:View){
   const tab=v.layer.tab,c=v.ctx,b=v.prefs.bindings
@@ -315,20 +340,21 @@ function booth(v:View) {
 function listScreen(v:View) {
     const c=v.ctx,labels=v.lessonNames
     mast(c,'PRACTICE')
-    panel(c,54,87,532,293)
+    panel(c,54,85,532,297)
+    const step=Math.floor(286/labels.length)
     labels.forEach((text,i)=>{
-      const y=92+i*35.5,sel=v.layer.row===i
-      if(sel) bevel(c,62,y,516,34,true)
-      else box(c,62,y,516,34,i%2?'#122f5e':P.navy)
+      const y=90+i*step,sel=v.layer.row===i
+      if(sel) bevel(c,62,y,516,step,true)
+      else box(c,62,y,516,step,i%2?'#122f5e':P.navy)
       const tint=sel?P.night:P.white
-      print(c,'0'+(i+1),86,y+9,2,sel?P.navy:P.ice,'left',40,true,true)
-      print(c,text,154,y+9,2,tint,'left',354,true,true)
-      if(i===7)print(c,'GUIDED',506,y+11,1.5,sel?P.navy:P.mint,'right')
-      chevron(c,543,y+16,1,sel?P.night:P.edge,6)
-      area(v,i,62,y,516,35)
+      print(c,String(i+1).padStart(2,'0'),86,y+6,2,sel?P.navy:P.ice,'left',40,true,true)
+      print(c,text,154,y+6,2,tint,'left',354,true,true)
+      if(i===rallyIndex)print(c,'GUIDED',506,y+8,1.5,sel?P.navy:P.mint,'right')
+      chevron(c,543,y+14,1,sel?P.night:P.edge,6)
+      area(v,i,62,y,516,step)
     })
-    print(c,v.lessonGoals[v.layer.row],320,391,1.7,P.white,'center',570)
-    print(c,v.layer.row===7?'ASSISTED    •    THE CLOCK WAITS FOR EACH BUTTON':'THE DRILL STARTS ON YOUR FIRST INPUT',320,419,1.4,P.ice,'center',572)
+    print(c,lessonText(v.lessonGoals[v.layer.row],key=>v.input.label(key)),320,391,1.7,P.white,'center',570)
+    print(c,v.layer.row===rallyIndex?'ASSISTED    •    THE CLOCK WAITS FOR EACH BUTTON':'THE DRILL STARTS ON YOUR FIRST INPUT',320,419,1.4,P.ice,'center',572)
     footer(v,'↑ ↓  CHOOSE     ENTER  START')
 }
 export function drawMenu(v:View,page=v.layer.page){
@@ -337,6 +363,7 @@ export function drawMenu(v:View,page=v.layer.page){
   if(page==='lineup')lineupScreen(v)
   if(page==='plans')plansScreen(v)
   if(page==='options')optionsScreen(v)
+  if(page==='assists')assistance(v)
   if(page==='remap')remap(v)
   if(page==='lessons')listScreen(v)
   if(page==='chooser')booth(v)

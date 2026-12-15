@@ -147,6 +147,7 @@ export function ballPrompt(r: RefState) {
   if (r.phase === 'opening') return r.openingRebound ? 'REBOUND' : 'FOR BALL'
   if (r.phase === 'freeThrow') return 'FREE THROW'
   if (r.mustBobble != null) return 'BOBBLE OR PASS'
+  if (r.clamp != null || r.shot?.action==='spens') return 'SPENS 2'
   if (r.status === 'live') return 'LIVE'
   return r.mat ? 'POP UP' : 'NEED MAT'
 }

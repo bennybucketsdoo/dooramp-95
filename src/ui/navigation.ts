@@ -1,5 +1,6 @@
 import type { App } from '../app.ts'
 import { command } from '../game/flow.ts'
+import { assistKeys, preset, setAll, toggleAssist } from '../game/assists.ts'
 import { benIndex, bios } from '../game/roster.ts'
 import type { TeamId } from '../shared.ts'
 import { teams } from '../fixture.ts'
@@ -40,11 +41,14 @@ function adjust(app:App,d:number) {
       case 3: c.difficulty=cycle(['rookie','pro','allstar'] as const,c.difficulty,d);break
       case 4: v.humans=cycle([1,2,0] as const,v.humans,d);break
     }
+  }else if(l.page==='assists'){
+    if(l.row===0)setAll(c,preset(c)!=='ASSISTED')
+    else toggleAssist(c,assistKeys[l.row-1])
   }else{
     switch(l.row){
       case 0: c.quarter=cycle([15,30,60,90,120,180,240,300],c.quarter,d);break
       case 1: c.overtime=cycle([10,15,30,45,60,90,120,180],c.overtime,d);break
-      case 2: c.assisted=!c.assisted;break
+      case 2: setAll(c,preset(c)!=='ASSISTED');break
       case 3: c.buffer=cycle([6,12,20,24,30,36],c.buffer,d);break
       case 4: p.training=!p.training;break
       case 5: p.benny=!p.benny;break
@@ -56,8 +60,10 @@ function adjust(app:App,d:number) {
       case 11: p.meter=!p.meter;break
       case 12: p.nameplates=!p.nameplates;break
     }
-    if(v.game.practice!==rallyIndex)Object.assign(v.game.ref.config,{assisted:c.assisted,buffer:c.buffer})
     app.sound.set(p.music,p.effects,p.mute)
+  }
+  if(l.page!=='matchup' && v.game.practice!==rallyIndex){
+    Object.assign(v.game.ref.config,{assisted:c.assisted,assists:c.assists,buffer:c.buffer})
   }
   app.persist()
 }
@@ -228,6 +234,12 @@ export function navigate(app:App,key:Nav){
       else if(l.row!==5)adjust(app,delta)
       return
     }
+  }
+  if(page==='options' && l.row===2 && ok){app.go('assists',1);return}
+  if(page==='assists'){
+    if(side||ok)adjust(app,delta)
+    else if(key==='up'||key==='down'||tab)l.row=(l.row+delta+assistKeys.length+1)%(assistKeys.length+1)
+    return
   }
   if(page==='options' && (side||ok)){
     adjust(app,delta);return

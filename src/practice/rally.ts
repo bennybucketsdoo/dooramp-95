@@ -2,8 +2,10 @@ import {featuredGame} from '../game/replay.ts'
 import type {Game} from '../game/model.ts'
 import type {Input} from '../shared.ts'
 import type {Lesson, LessonResult} from './index.ts'
+import { lessons } from './index.ts'
+import { TIMING } from '../preset.ts'
 
-export const rallyIndex=7
+export const rallyIndex=lessons.length
 export const rallyLesson:Lesson={
   name:'THE FULL RALLY',goal:'Run the Replay Booth play. Choose your own finish.',keys:'SPACE TO ENTER',
 }
@@ -19,16 +21,20 @@ export function createRally(){
 
 interface Cue {keys:string; text:string; ready:(input:Input)=>boolean}
 export function rallyCue(g:Game):Cue|null{
+  const kick=g.agents[0].kick
+  if(kick && kick.arrive-TIMING.kickLead===g.tick+1){
+    return {keys:'I AGAIN',text:'Tap I again now to kick the falling ball for two.',ready:i=>i.redirect}
+  }
   switch(g.tick){
     case 0:return {keys:'SPACE',text:'Step in with the ball. Leave movement neutral.',ready:i=>i.pump}
     case 45:return {keys:'J',text:'Toss before landing. The ball is up for grabs.',ready:i=>i.toss}
     case 137:return {keys:'I',text:'Send it to the mat and pop the falling ball up.',ready:i=>i.redirect}
     case 272:
       if(g.ref.status==='live' && g.ball.holder===0)
-        return {keys:'L   /   I   /   K',text:'Tap L for one, I for two, or K to pass.',ready:i=>i.pass||i.redirect||i.shoot}
+        return {keys:'L   /   I   /   K',text:'Tap L for one, I to drop for two, or K to pass.',ready:i=>i.pass||i.redirect||i.shoot}
       break
     case 282:
-      if(g.pass && !g.pass.redirect && !g.pass.tip)
+      if(g.pass && !g.pass.low && !g.pass.redirect && !g.pass.tip)
         return {keys:'I   /   L',text:'I heads for three. Aim left for the bar. L tips.',ready:i=>i.redirect||i.shoot}
   }
   return null

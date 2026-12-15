@@ -240,7 +240,9 @@ export class App {
       if(lesson.result!=='playing')return
       if(lesson.waiting){
         const cue=rally?rallyCue(g):null
+        if((g.practice===7||g.practice===8) && inputs[0].mod && !inputs[0].pass && !inputs[0].redirect)return
         if(cue?!cue.ready(inputs[0]):!Object.values(inputs[0]).some(Boolean)) return
+        if(cue && g.agents[0].kick)g.agents[0].previous.redirect=false
       }
       lesson.waiting=false
     }

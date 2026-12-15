@@ -19,11 +19,29 @@ npm run build
 
 Open **Release/Dooramp 95.html**. Keep this one file to play anywhere. The build also places a [short control guide](docs/How%20to%20play.txt) alongside it. For live development, use `npm run dev` and open the local URL it prints.
 
+## Tune the assists
+
+Choose **Options → Assistance** and press **Enter**. Turn **Shooting**, **Bobbling**, **Catching**, **Pop-ups**, **Kicking** and **Spens** on or off individually. Use the top row to reset all six together. Your choices save automatically, apply to both local players and can be changed from the pause menu. **Shot timing** controls the visual meter separately.
+
+## Try the new finishes
+
+| Practice drill | Keyboard | Xbox-style pad |
+| --- | --- | --- |
+| **08 Timed Kick** | With a live ball, press **Shift + K** to pass low. Tap **I** when the meter says **KICK**. | **LT + B**, then tap **RB** |
+| **09 Spens 2** | Hold **Shift + I** to scoop the ball off the ground with your legs. Release **I** at the top of the jump. | Hold **LT + RB**, release **RB** |
+| **10 Drop-kick** | Tap **I** to drop a live ball. Let go, then tap **I** again in the green zone. | Tap **RB**, wait for **KICK**, tap **RB** again |
+
+A clean kick from a low pass earns three if the receiver has kept their hands off the ball this possession. For Spens, the direct shot from the legs earns two even with a non-live ball. You can start the move from an inbound by holding **Shift + I** through entry and the ground catch. A drop-kick takes two separate taps. Holding the button or mistiming the second tap leaves the ball loose.
+
+| Custom assists | Catching with the legs |
+| --- | --- |
+| ![Changing Bobbling independently of Shooting](docs/evidence/assistance.png) | ![Ball secured for a Spens 2](docs/evidence/leg-catch.png) |
+
 ## Try a full rally
 
-1. Select **Practice**, press **Up** once, and choose **08 The Full Rally**. Each decision waits for a button. The drill uses the same assisted lineup as the featured replays.
+1. Select **Practice**, press **Up** once, and choose **11 The Full Rally**. Each decision waits for a button. The drill uses the same assisted lineup as the featured replays.
 2. Tap **Space** to enter, **J** to toss before landing, then **I** to send the ball into the mat. Watch the knee pop turn the ball live.
-3. Choose **L** for a hand shot worth one, **I** for a drop-kick worth two or **K** to pass. During the pass, **I** heads the ball for three and **L** tips it for one.
+3. Choose **L** for a hand shot worth one, **I** to drop and **I** again when prompted for a two-point kick or **K** to pass. During the pass, **I** heads the ball for three and **L** tips it for one.
 4. For a rebound, hold **A** while heading the pass. Press **G** to try another finish or **R** to inspect the play.
 
 | Clean header | Bar rebound |
@@ -41,7 +59,7 @@ League starts with four two-minute quarters and repeat one-minute overtimes. Cha
 Choose from the Freaky Fredholers, Trampoline Titans, River Kings, Murray Mice and BDT's. Each of the [21 players](docs/rosters.md) has a signature animation and seven ratings out of 10 for speed, jump, shooting, passing, defense, ball control and stamina. The first two players on each roster start by default.
 
 1. On **Team Select**, press **Down** from **Start Game** to highlight the home team. Use **Left** and **Right** to change teams, **E** to edit the name and **Enter** to open the lineup. Press **Down** again from the home team to select the visitors.
-2. Select a starter and a teammate to swap their spots. **Done** returns to **Start Game**. The game remembers separate home and away lineups for each club. The seven individual practice drills use these starters. The guided rally uses the fixed replay lineup.
+2. Select a starter and a teammate to swap their spots. **Done** returns to **Start Game**. The game remembers separate home and away lineups for each club. The ten individual practice drills use these starters. The guided rally uses the fixed replay lineup.
 3. Between plays with possession, press **T** for a timeout. Pick the outgoing player and any reserve, then select **End Timeout**. **B** shows the full box score. Gold numbers mark the players on court.
 
 | Team Select | Starting lineup |
@@ -85,8 +103,8 @@ Select **Players** to switch between solo, local versus and CPU versus CPU.
 One connected pad controls player two in Local Versus. Two pads provide one per player. The keyboard remains available. Use **Options → Control Mapping** to remap either keyboard or the pad. **F1** opens the playbook and **Q** cycles device diagrams.
 
 - Hold **J** for assisted bobbles. Tap it again on descent after a bobble to release and regrab before landing.
-- Hold **Shift + I** while carrying a live ball to clamp it, then release **I** airborne for a Spens 2. With a loose ball behind you, the same combination requests the rear redirect.
-- Release **L** in the air on a free throw, use **I** for a drop-kick, or start with **Shift + I** for a three-point foot attempt.
+- Face away from a loose live ball and press **Shift + I** to request a rear redirect.
+- Release **L** in the air on a free throw, tap **I** twice with a timed gap for a drop-kick or hold **Shift + I** and release **I** near the peak for a three-point foot attempt.
 - Press **H** for training, **F3** for physical contact markers, **B** for the box score, **T** for a team timeout, **M** to mute and **F** for fullscreen.
 - At a whistle, the offended team can accept with its pass button or play on with its toss button. Use **C** before restart to review. **Replay Booth → Challenge the Call** lets you overturn a real close call.
 - In replay, **Space** pauses, **Left/Right** step through stored frames, **Up/Down** change playback speed and **Z** zooms. **Esc** returns.

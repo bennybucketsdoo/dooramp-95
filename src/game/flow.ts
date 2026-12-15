@@ -128,6 +128,7 @@ export function command(g:Game, cmd:Command):boolean {
       Object.assign(b,structuredClone({p,v,face,feet,launch,grounded,compress,impactSpeed,pump,stolen,launchTick,landTick,
         pose:state,poseAge,poseTicks}))
       g.agents[b.id]={...g.agents[a.id],mind:undefined}
+      if(g.agents[b.id].kick)g.agents[b.id].kick!.from=b.id
       g.agents[a.id]=newAgent()
       if(g.ball.holder===a.id) g.ball.holder=b.id
       if(g.ball.ignore===a.id) g.ball.ignore=b.id

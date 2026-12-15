@@ -1,4 +1,4 @@
-import { COURT as C, HZ, PRESET, STYLES as styles, DIFFICULTY as difficulty } from '../preset.ts'
+import { COURT as C, HZ, PRESET, TIMING, STYLES as styles, DIFFICULTY as difficulty } from '../preset.ts'
 import { insidePlane, PHYSICS, projectBall, surfaceAt, timeToLand } from '../physics/index.ts'
 import { neutral, vec } from '../shared.ts'
 import type { Ball, Input, Player, Tactic, V2, Vec } from '../shared.ts'
@@ -211,7 +211,7 @@ function carrier(g: Game, p: Player, m: Mind, tune: Tune): Input {
   if (attempt(g)) {
     if (r.shooter !== p.id || r.attempt?.released || t < m.start) return input
     if (m.action === 'two' || m.action === 'lob') {
-      input.redirect = true
+      input.redirect = m.action==='two' || p.grounded || p.v.z>m.timing
       input.mod = m.action === 'lob'
     }
     else {
@@ -368,6 +368,12 @@ function offBall(g: Game, p: Player, m: Mind, tune: Tune): Input {
   const input = neutral(), r = g.ref, b = g.ball, t = g.tick, a = g.agents[p.id]
   const ours = p.team === r.possession
   const d = distance(p.p, b.p), high = b.p.z - p.p.z
+  if(a.drop==='dropkick' && a.kick){
+    // The same two inputs as a human, with the player's planned timing error.
+    input.redirect=t===a.kick.arrive-TIMING.kickLead+Math.round((m.timing-.65)*2.5)
+    Object.assign(input,toScreen({x:m.aim.x*1.75,y:m.aim.y*1.25}))
+    return input
+  }
   if (attempt(g) || r.openingRebound && p.id !== r.shooter) return input
   if (a.drop) {
     input.redirect = true

@@ -196,7 +196,8 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false) {
     let toePitch=air*.16+lift*.3
     if(pose==='rear')ankle=between(ankle,vec(s*.47,-.82+s*.37,.22+air*(.58-s*.24)),action)
     if(pose==='clamp'||pose==='spens') {
-      const grip=vec(s*.31,-.15-.25*air,.23+.22*air)
+      const lift=ball.scoop && holding?clamp((1.56-ball.p.z+p.p.z)/1.08):0
+      const grip=vec(s*(.31+.11*lift),-.15-.25*air+.46*lift,.23+.22*air+.1*lift)
       ankle=between(ankle,between(grip,vec(s*.46,1.96,1.81),extension),action)
       toePitch=mix(toePitch,.13-.49*extension,action)
     }

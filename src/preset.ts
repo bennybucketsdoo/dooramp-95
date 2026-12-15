@@ -44,6 +44,8 @@ export const TIMING = {
   shootSpeed:26, headerSpeed:24.5, redirectSpeed:28, baseCone:1.15, assistedCone:4.5,
   explosionFlight:.148, explosionLock:10, explosionCatch:18,
   approachSeconds:.105, assistedBobble:.21, practiceRate:.7,
+  kickLead:7, kickWindow:7, assistedKickWindow:15, scoopTicks:10,
+  dropSpeed:9.6, dropWindow:4, assistedDropWindow:7,
   whistleSeconds:2.15, periodSeconds:3.5, penaltySeconds:3, exhibitionSeconds:1,
 }
 

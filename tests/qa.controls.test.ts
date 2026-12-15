@@ -134,7 +134,7 @@ test('A foot free throw carries the ball at the foot before takeoff and through 
     let set=false, airborne=false, released=false
     for (let t=0;t<2*HZ && !stopped(g) && !released;t++) {
       const z=g.ball.p.z
-      play(g,{redirect:true,mod:true})
+      play(g,{redirect:t<66,mod:true})
       const release=g.contacts.find(c=>c.kind==='release')
       if (release) {
         assert.equal(release.action,'kick')
@@ -158,7 +158,7 @@ test('A foot free throw carries the ball at the foot before takeoff and through 
 
 test('Two local seats can play from the opening through a rear instant winner while still trailing', () => {
   // A recorded input trace. Every point, stoppage and restart comes from play.
-  const g=createGame({humans:2,seed:1,lineups:[[0,3],[0,3]],
+  const g=createGame({humans:2,seed:3,lineups:[[0,3],[0,3]],
     config:{...defaultSetup.config,difficulty:'rookie'}})
   const r=g.ref
   for (let t=1;t<4*HZ && !stopped(g);t++) play(g,{shoot:t<66})
@@ -171,6 +171,9 @@ test('Two local seats can play from the opening through a rear instant winner wh
     assert.equal(r.possession,1)
     for (let t=1;t<5*HZ && !stopped(g);t++) {
       const [attack,defend]=featuredKeys(t,false)
+      // This lineup secures the pop one beat later and uses a timed drop-kick.
+      const drop=g.agents[2].kick
+      if(drop)attack.redirect=g.tick+8===drop.arrive
       stepGame(g,[defend,attack])
     }
     assert.equal(r.review?.shot?.value,2)

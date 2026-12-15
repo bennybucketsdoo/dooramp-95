@@ -125,6 +125,33 @@ async function settings(){
   await expect({phase:'inbound',holder:1,possession:0})
   console.log('Settings, team name, both device mappings, guide and reload passed.')
 }
+async function assistChoices(){
+  await home()
+  await key(prev,ok,next,next,ok)
+  await expect({screen:'assists',focus:1})
+  await key(ok,next)
+  await shot('assistance')
+  await key(next,next,next,left,back)
+  await expect({screen:'options',focus:2})
+  const config=(await prefs()).config
+  assert.deepEqual(config.assists,{shooting:false,kicking:false})
+  await home(false)
+  await key(ok,ok,back)
+  await expect({screen:'pause'})
+  await key(prev,prev,prev,ok)
+  await expect({screen:'options'})
+  await page.mouse.click(196,153)
+  await expect({screen:'assists',focus:1})
+  await pads([13]);await pads([]);await pads([0]);await pads([])
+  await expect({screen:'assists',focus:2})
+  assert.deepEqual((await prefs()).config.assists,{shooting:false,kicking:false,bobbling:false})
+  await key(prev,prev,ok)
+  assert.equal((await prefs()).config.assists,undefined)
+  assert.equal((await prefs()).config.assisted,true)
+  await key(back,back,back)
+  await expect({screen:'game',tick:0})
+  console.log('Individual assists saved across reload, pause, mouse and gamepad. All-assist reset passed.')
+}
 async function gameplay(){
   await home()
   await key(ok,next,ok)
@@ -259,7 +286,7 @@ async function practice(){
   await shot('retry')
   await key(ok)
   await expect({lesson:'playing',tick:start.tick})
-  for(let i=0;i<7;i++){
+  for(let i=0;i<10;i++){
     if(i===0){
       await down('i');await clock(210,true);await up('i')
     }
@@ -278,8 +305,32 @@ async function practice(){
     if(i===6){
       await down('l');await clock(66,true);await up('l')
     }
+    if(i===7){
+      await down('ShiftLeft','k');await clock(2,true);await up('k','ShiftLeft')
+      await clock(56,true)
+      await shot('kick-timing')
+      await key('i');await clock(6,true)
+      await shot('kick-three')
+    }
+    if(i===8){
+      await down('ShiftLeft','i');await clock(4,true)
+      await expect({status:'half',holder:0})
+      await shot('leg-catch')
+      await clock(48,true)
+      await shot('spens')
+      await up('i','ShiftLeft')
+    }
+    if(i===9){
+      await down('i');await clock(65,true);await up('i')
+      await expect({lesson:'miss',score:'0-0'})
+      await key('g')
+      await key('i');await clock(27,true)
+      await shot('drop-kick')
+      await key('i')
+    }
     await clock(300,true)
     await expect({lesson:'success'})
+    if(i>=7)await expect({score:i===7?'3-0':'2-0',finish:['kick','spens','dropkick'][i-7]})
     if(i===3)await shot('practice')
     await key(ok)
   }
@@ -292,7 +343,11 @@ async function practice(){
     }
     if(finish==='header')await shot('guided')
     if(finish==='shot')await key('l')
-    else if(finish==='drop')await key('i')
+    else if(finish==='drop'){
+      await key('i');await clock(80,true)
+      await expect({tick:297})
+      await key('i')
+    }
     else{
       await key('k')
       await clock(32,true)
@@ -306,7 +361,7 @@ async function practice(){
     await key(finish==='bar'?ok:'g')
   }
   await expect({screen:'lessons'})
-  console.log('All eight drills, every guided rally finish, miss feedback and retry passed.')
+  console.log('All eleven drills including ground Spens, timed low kick, two-tap drop-kick and guided finishes passed.')
 }
 // This uses Quick Game, the default CPU and the actual opening shot.
 // The same key timings produce different outcomes with only the aim changed.
@@ -510,6 +565,7 @@ async function fullMatch(classic){
 try{
   console.log('Offline '+values.browser+' '+browser.version())
   await settings()
+  await assistChoices()
   await gameplay()
   await rosters()
   await replays()

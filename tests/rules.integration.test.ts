@@ -71,8 +71,8 @@ test('Free throws from the real controls can score 1, 2 and 3 and wait for both 
     for (const p of g.players.filter(p=>p.active && p.id!==r.shooter))
       assert.ok(p.feet.every(f=>Math.abs(f.x)>7))
     for (let t=0;t<400 && !stopped(g);t++) {
-      const input = value===1 ? {shoot:t<66} : value===2 ? {redirect:true}
-        : {redirect:true,mod:true}
+      const input = value===1 ? {shoot:t<66} : value===2 ? {redirect:t===0 || t===67}
+        : {redirect:t<66,mod:true}
       frame(g,input)
       if (!g.players[0].grounded) assert.equal(r.score[0],0)
     }

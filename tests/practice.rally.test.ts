@@ -28,6 +28,7 @@ for(const [finish,points] of [['hand',1],['kick',2],['tip',1],['header',3],['bar
           if(finish==='tip')input.shoot=true
           else input.redirect=true
         }
+        if(cue.keys==='I AGAIN')input.redirect=true
         assert.ok(cue.ready(input))
       }
       if(i>=282 && finish==='bar')input.x=-1
@@ -40,7 +41,7 @@ for(const [finish,points] of [['hand',1],['kick',2],['tip',1],['header',3],['bar
     }
     assert.equal(result.result,'success')
     const pass=!['hand','kick'].includes(finish)
-    assert.deepEqual(gates,pass?[0,45,137,272,282]:[0,45,137,272])
+    assert.deepEqual(gates,pass?[0,45,137,272,282]:finish==='kick'?[0,45,137,272,297]:[0,45,137,272])
     for(const action of ['bobble','mat','mat-bounce','pop','catch'])assert.ok(seen.includes(action))
     assert.equal(seen.includes('pass'),pass)
     if(finish==='bar')assert.ok(seen.includes('bar-bounce'))

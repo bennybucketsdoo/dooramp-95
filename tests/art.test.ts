@@ -117,7 +117,7 @@ test('the free-throw flick stays on the shoe from compression to release',()=>{
   const g=createLesson(6),p=g.players[0]
   let released=false
   for(let i=0;i<120;i++){
-    stepGame(g,[{...neutral(),redirect:true,mod:true},neutral()])
+    stepGame(g,[{...neutral(),redirect:i<66,mod:true},neutral()])
     const hit=g.contacts.find(c=>c.player===p.id&&c.part==='foot')
     const r=rig(p,g.tick,g.ball,hit)
     const feet=projectWorld(p.p),ball=projectWorld(g.ball.p)

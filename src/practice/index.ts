@@ -2,6 +2,8 @@ import { ballAt } from '../fixture.ts'
 import { createGame, defaultSetup, lineUp, place, stopped } from '../game/flow.ts'
 import type { Game, Setup } from '../game/model.ts'
 import { stepGame } from '../game/step.ts'
+import { enabled } from '../game/assists.ts'
+import { kickTiming } from '../game/kicking.ts'
 import { COURT, HZ } from '../preset.ts'
 import { beginFreeThrow, beginInbound, callPenalty, officiate, resolvePenalty, tickRef } from '../rules/index.ts'
 import { neutral, vec } from '../shared.ts'
@@ -19,12 +21,15 @@ export const lessons: Lesson[] = [
   {name:'CLEAN HEADER', goal:'Pass to your teammate for a hands-free three.', keys:'K AND I TOGETHER'},
   {name:'BLOCK AND BOBBLE', goal:'Catch the shot, then bobble through one landing.', keys:'J TO INTERCEPT, THEN J AGAIN'},
   {name:'EDGE SAVE', goal:'Keep one foot on black or jump from the mat.', keys:'HOLD I TO RETURN THE BALL'},
-  {name:'FREE THROW', goal:'Shoot in the air and land behind the trampoline.', keys:'HOLD L, RELEASE AT THE PEAK'},
+  {name:'FREE THROW', goal:'Shoot in the air and land behind the trampoline.', keys:'L FOR 1, I FOR 2, SHIFT+I FOR 3'},
+  {name:'TIMED KICK', goal:'Send a low pass. Tap I as it reaches the foot.', keys:'SHIFT+K, THEN TAP I'},
+  {name:'SPENS 2', goal:'Catch off the mat with your legs. Shoot without a pop.', keys:'HOLD SHIFT+I, RELEASE I AT PEAK'},
+  {name:'DROP-KICK', goal:'Tap I to drop. Tap again when it reaches your foot.', keys:'TAP I TWICE WITH A SHORT GAP'},
 ]
 
 /** Substitute the current device labels only for complete button names. */
 export function lessonText(text: string, button: (key:string) => string) {
-  return text.replace(/\b(W|D|K|I|L|J|SPACE)\b/g, name => button(name))
+  return text.replace(/\b(W|D|K|I|L|J|SPACE|SHIFT)\b/g, name => button(name))
 }
 
 function drive(g: Game, side: TeamId, input: Partial<Input>) {
@@ -36,8 +41,9 @@ function drive(g: Game, side: TeamId, input: Partial<Input>) {
  * gives each save a genuine bounce phase, foot history, and loose-ball path. */
 function leadIn(g: Game, side: TeamId, lesson: number) {
   const id = side * 2, player = g.players[id], r = g.ref
-  const assisted = r.config.assisted
+  const {assisted,assists} = r.config
   r.config.assisted = false
+  delete r.config.assists
   beginInbound(r, side, id)
   lineUp(g)
   g.freeze = r.active.filter(k => k !== id)
@@ -79,6 +85,7 @@ function leadIn(g: Game, side: TeamId, lesson: number) {
     drive(g, side, {})
   }
   r.config.assisted = assisted
+  if(assists)r.config.assists=assists
 }
 
 /** The loose feed is a practice placement just outside the plane, following
@@ -118,8 +125,13 @@ export function createLesson(index: number, setup: Setup = defaultSetup): Game {
   g.practice = index
   if (index === 6) foulLine(g)
   else {
-    leadIn(g, defense ? 1 : 0, index)
+    leadIn(g, defense ? 1 : 0, index===8?0:index)
     if (index === 5) edgeFeed(g)
+    if (index === 8) {
+      // Stop on the real mat contact, just before a leg reach could grab it.
+      for(let t=0;t<HZ && !g.ref.mat;t++)drive(g,0,{mod:true,redirect:true})
+      g.agents[0].drop=null
+    }
   }
   g.setup.humans = 1
   g.controlled = [0, null]
@@ -165,6 +177,41 @@ export function inspectLesson(g: Game): LessonResult {
   }
   const timedOut = age > HZ * 4
   const done = stopped(g) || timedOut
+  if(i===9){
+    if(r.score[0]===2 && shot?.action==='dropkick')
+      return success('DROP-KICK FOR TWO.', 'THE SECOND TAP MET THE FALLING BALL.')
+    if(shot)return done||bar||r.status!=='live'?miss('THE KICK MISSED.', 'AIM NEUTRAL AND TIME THE SECOND TAP.'):playing('TRACK THE KICK.')
+    const kick=a.kick
+    if(!kick)return age===0||(!contact&&age<40)?playing('TAP I ONCE TO DROP THE BALL.'):miss('NO DROP-KICK.',keys)
+    const {grade}=kickTiming(g,kick,kick.kickAt)
+    if(kick.kickAt!=null && grade!=='ON TIME')return miss(grade+' SECOND TAP.', 'WAIT FOR KICK. TAP I ONCE IN THE GREEN.')
+    if(grade==='LATE'||g.tick>kick.arrive+7)return miss('MISSED THE SECOND TAP.', 'LET GO AFTER THE DROP. TAP AGAIN AT THE SHOE.')
+    if(kick.kickAt!=null)return playing('WATCH THE FOOT MEET THE BALL.')
+    return playing(grade==='EARLY'?'LET GO. WAIT FOR THE BALL TO FALL.':'TAP I AGAIN NOW.')
+  }
+  if(i===7){
+    if(r.score[0]===3 && shot?.action==='kick' && shot.part==='foot')
+      return success('KICK FOR THREE.', 'THE RECEIVER KEPT BOTH HANDS CLEAR.')
+    if(shot)return done||bar||r.status!=='live'?miss('THE KICK MISSED.', 'AIM NEUTRAL AND TAP I IN THE GREEN.'):playing('TRACK THE KICK.')
+    if(!g.pass)return age===0?playing(keys):miss('NO LOW PASS.', 'PRESS SHIFT AND K TOGETHER.')
+    if(!g.pass.low)return miss('THAT PASS WAS HIGH.', 'USE SHIFT+K FOR A LOW PASS.')
+    const timing=kickTiming(g,g.pass,g.pass.kickAt)
+    if(g.tick>g.pass.arrive+7 || done){
+      const why=g.pass.kickAt==null?'NO KICK.':timing.grade==='EARLY'?'EARLY KICK.':timing.grade==='LATE'?'LATE KICK.':'OUT OF REACH.'
+      return miss(why,'TAP I WHEN THE BALL REACHES THE SHOE.')
+    }
+    if(g.pass.kickAt!=null && timing.grade==='ON TIME')return playing('FOOT READY. WATCH THE CONTACT.')
+    const now=kickTiming(g,g.pass).grade
+    if(g.pass.kickAt!=null && now==='EARLY')return playing('EARLY. WAIT BEFORE TAPPING AGAIN.')
+    return playing(now==='EARLY'?'WAIT FOR THE LOW PASS.':now==='LATE'?'TOO LATE.':'TAP I NOW FOR THREE.')
+  }
+  if(i===8){
+    if(r.score[0]===2 && shot?.action==='spens')return success('SPENS FOR TWO.', 'GROUND TO LEGS TO GOAL. NO POP NEEDED.')
+    if(shot)return done||bar?miss('THE LEG SHOT MISSED.', 'RELEASE I AT THE TOP OF THE JUMP.'):playing('WATCH THE LEG SHOT.')
+    if(r.clamp===0)return playing(p.grounded||p.v.z>1.6?'LEGS LOCKED. HOLD I AS YOU RISE.':'RELEASE I TO SHOOT FROM THE LEGS.')
+    if(age>30 || done || r.holder!=null || r.status==='live')return miss('MISSED THE LEG CATCH.', 'HOLD SHIFT AND I TOGETHER AT GROUND LEVEL.')
+    return playing('HOLD SHIFT+I TO TRAP IT BETWEEN YOUR LEGS.')
+  }
   if (i === 0) {
     if (r.status === 'live' && r.holder === 0 && a.popAt > g.start)
       return success('LIVE BALL SECURED.', 'THE MAT AND KNEE MADE IT LIVE.')
@@ -193,7 +240,7 @@ export function inspectLesson(g: Game): LessonResult {
       return miss('NO REGRAB AFTER LANDING.', 'KEEP J HELD AS YOU RISE.')
     if (i === 4 && r.possession === 1) return playing('HOLD J TO INTERCEPT THE SHOT.')
     if (bobble) return playing('KEEP J HELD THROUGH THE LANDING.')
-    if (i === 4 && !r.config.assisted) return playing('LET GO, THEN HOLD J AGAIN.')
+    if (i === 4 && !enabled(r.config,'bobbling')) return playing('LET GO, THEN HOLD J AGAIN.')
     return playing('HOLD J TO TOSS AND CATCH.')
   }
   if (i === 5) {
@@ -228,7 +275,9 @@ export function inspectLesson(g: Game): LessonResult {
     if (r.score[0] > 0) return success('FREE THROW GOOD.', 'YOU RELEASED IN AIR AND LANDED BEHIND.')
     if (r.review?.text === 'LAND OFF THE BACK')
       return miss('NO LEGAL RELEASE AND LANDING.', 'RELEASE L AT THE TOP OF THE JUMP.')
-    if (!g.attempting && !done) return playing('HOLD L TO START THE FADEAWAY.')
+    if (!g.attempting && !done) return playing('HOLD L FOR ONE, I FOR TWO OR SHIFT+I FOR THREE.')
+    if(g.ball.setupFoot)return playing(p.grounded||p.v.z>1.6?'HOLD I. BALANCE THE BALL ON THE SHOE.':'RELEASE I AT THE TOP FOR THREE.')
+    if(a.kick)return playing(kickTiming(g,a.kick).grade==='EARLY'?'WAIT FOR THE DROP.':'TAP I AGAIN TO KICK.')
     if (r.attempt?.through) return playing('THROUGH! WAIT FOR THE LANDING.')
   }
   if (bar && bar.after.y < 0) return miss('OFF THE BAR.', 'AIM NEUTRAL AT THE TOP OF THE JUMP.')

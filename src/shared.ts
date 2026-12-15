@@ -29,6 +29,7 @@ export interface Player {
   pose: Pose; poseAge: number; poseTicks: number; // soles center anchor; timings in 120 Hz ticks
 }
 export interface Ball {
+  scoop?:{tick:number; offset:Vec}
   p: Vec; v: Vec; holder: PlayerId | null; ignore: PlayerId | null; ignoreUntil: number
   crossing: boolean; spin: number; omega?:Vec; locks?: number[]; setupFoot?:boolean
 }
@@ -60,7 +61,9 @@ export interface LineScore {
   assists: number; rebounds: number; blocks: number; steals: number; turnovers: number
   fouls: number; specials: number; points: number
 }
+export type Assist = 'shooting'|'bobbling'|'catching'|'pop'|'kicking'|'spens'
 export interface MatchConfig {
+  assists?: Partial<Record<Assist,boolean>>
   mode: 'league' | 'classic'; quarter: number; overtime: number; ben: PlayerId | null
   difficulty: 'rookie' | 'pro' | 'allstar'; assisted: boolean; buffer: number; bricks: boolean
 }

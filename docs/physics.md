@@ -2,7 +2,7 @@
 
 The simulation advances in 1/120 s steps. Positions use feet and velocities use ft/s. The origin is the center of the mat. The crossbar runs across X at Y = 11, and positive Z goes up. A player's position is the midpoint of the soles. The ball's position is its center.
 
-The editable [game preset](../src/preset.ts) contains the dimensions, clock, movement speeds, contact strengths, reach, assistance, CPU styles and fictional player ratings. The renderer uses the same bar endpoints as the collision solver. Manual and CPU launches use a 1.15° base aim cone. Assisted launches by the controlled player use a 4.5° cone. The ball receives no correction after launch.
+The editable [game preset](../src/preset.ts) contains the dimensions, clock, movement speeds, contact strengths, reach, assistance, CPU styles and fictional player ratings. The renderer uses the same bar endpoints as the collision solver. Manual and CPU launches use a 1.15° base aim cone. Assisted launches by the controlled player use a 4.5° cone, reduced to 2.2° on drop-kicks. The ball receives no correction after launch.
 
 ## Layout choices
 
@@ -33,6 +33,12 @@ Energy falls during play and recovers on the bench and at breaks. Stamina change
 The shooting rating scales the effect of releasing above or below the ideal vertical speed. The optional meter marks speeds within 1.6 ft/s of the jump apex as on time. It reads the hand’s release event, so a buffered input can produce a different time from the original keypress. A pass inherits a fraction of the passer’s horizontal velocity equal to `0.08 + 0.024 × (9 − passing) + 0.065 × fatigue`. Control affects tracking and the regrab window. Defense affects tracking, block duration and the recovery between steal attempts.
 
 Held balls follow the active hand or leg anchor. A release creates a loose ball with a short per-player cooldown. Other players can still intercept it. Active regions are swept along their motion. The caller decides whether to take a catch, redirect, block, ignore the encounter or accept a passive deflection. A player’s collider approximates their reachable pose with spheres. Contact testing uses interpolated world positions even when a sprite turns or a touch occurs partway through a tick.
+
+## Kicks and leg catches
+
+A live low pass targets the arriving teammate’s lower leg. A drop-kick starts with a real release at 9.6 ft/s downward relative to the player. The ideal tap is seven simulation ticks before predicted arrival. A low pass allows seven ticks early to six ticks late, extending to fifteen ticks early with Kicking enabled. A drop-kick allows four ticks either way, extending to seven early and six late with Kicking enabled. The swing must still intersect the ball. A moving defender can intervene.
+
+The Spens set-down aims at the mat near the shoes. The catch uses an ankle-height reach after surface contact. A player can also scoop a loose ball near the ground. The ball follows the legs up to the knee anchor over ten ticks. Release sends the ball directly from that anchor. The Spens assist widens the leg reach and can delay an early release as the player rises from a non-live pickup.
 
 ## Flight and goal detection
 

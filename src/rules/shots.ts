@@ -24,6 +24,7 @@ export function releaseShot(r: RefState, c: Fact, id: number) {
   // A grounded redirect cannot borrow a prior jump after the landing.
   const launch = onGround ? c.feet : c.launch ?? r.launch[id]
   const fromTramp = !!launch?.every(tramp)
+  const spens = action === 'spens' && part === 'legs' && r.clamp === id
   if (action === 'spens' && (part !== 'legs' || r.clamp !== id))
     return callPenalty(r, {kind:'other', player:id, text:'NO LEG CLAMP', rule:'4.3'})
   if (free) {
@@ -35,7 +36,9 @@ export function releaseShot(r: RefState, c: Fact, id: number) {
     attempt.released = true
   } else {
     if (part === 'hands' && onGround) return callPenalty(r, {kind: 'grounding', player: id})
-    if (r.status !== 'live') {
+    // A leg pickup can go straight to a Spens 2 without a live-ball pop.
+    // The exception belongs to this release only. A miss stays non-live.
+    if (r.status !== 'live' && !spens) {
       if (part === 'foot') {
         r.kicker = r.lastTouch = id
         r.holder = null
@@ -55,7 +58,6 @@ export function releaseShot(r: RefState, c: Fact, id: number) {
   }
   // A direct hand-free interception begins a fresh team possession.
   const redirected = meaningful(c.before, c.after)
-  const spens = action === 'spens' && part === 'legs'
   const value: Value = spens ? 2 : part === 'hands' || !redirected ? 1 :
     r.hands[id] || action === 'dropkick' ? 2 : 3
   if (part === 'hands') r.hands[id] = true

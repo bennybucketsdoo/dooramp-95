@@ -13,6 +13,27 @@ The meter shows EARLY, ON TIME or LATE when the ball leaves your hand.
 In Options, switch Shot timing and Player names on or off separately.
 H toggles the training prompts.
 
+ASSISTANCE
+Choose Options > Assistance and press Enter. Each move has its own switch.
+Change Shooting, Bobbling, Catching, Pop-ups, Kicking and Spens separately.
+Your choices apply to both people playing and save automatically. The All
+assists row resets every switch together. Shot timing controls the meter.
+
+THREE NEW PRACTICE DRILLS
+08  Timed Kick   With a live ball, press Shift + K to pass low. Tap I
+                 when KICK appears. A clean kick is worth 3 if the receiver
+                 hasn't touched the ball with their hands this possession.
+09  Spens 2      Hold Shift + I to catch a ball off the ground with your
+                 legs. Keep I down until the jump peaks, then release I.
+                 A direct leg shot can score 2 even before the ball is live.
+                 From an inbound, hold Shift + I to step in and set it down.
+10  Drop-kick    Tap I to drop a live ball, let go, then tap I again in
+                 the green zone to kick for 2. Holding I won't kick it.
+                 An early or late second tap leaves the ball loose.
+
+On a gamepad, use LT for Shift, B for K and RB for I. Try neutral aim first.
+Press G to retry a drill.
+
 CHOOSE YOUR TEAM
 On Team Select, press Down from Start Game to highlight the home team.
 Use Left and Right to change teams. Press Down again for the away team.
@@ -48,7 +69,7 @@ the start of each regulation quarter. It starts off. In a Mice vs. Mice
 game, the rule applies to the home team. Overtime uses the normal opening.
 
 LEARN ONE RALLY
-Choose Practice, press Up once to select 08 The Full Rally, then press Enter.
+Choose Practice, press Up once to select 11 The Full Rally, then press Enter.
 The clock waits for each decision. Tap each button when its cue appears.
 
     Space      Step in
@@ -58,7 +79,7 @@ The clock waits for each decision. Tap each button when its cue appears.
 When the ball is LIVE, choose a finish.
 
     L          Tap for a hand shot worth 1
-    I          Drop-kick for 2
+    I then I   Drop, wait for KICK, then tap again for 2
     K then I   Pass to your teammate for a clean header worth 3
     K then L   Pass for a hand tip worth 1
 
@@ -83,12 +104,13 @@ With two pads, the first is P1. Use Options to change the controls.
 If your keyboard drops simultaneous presses, try different keys or a pad.
 
 MOVES
-Hold J in Assisted mode to keep bobbling. Tap J again on the way down
+With Bobbling on, hold J to keep bobbling. Tap J again on the way down
 after a catch for an explosion, a short release and regrab.
-Hold I before LIVE for mat and knee. In Manual, use J to catch the pop.
-On a live ball, hold Shift + I to clamp. Let go of I for a Spens 2.
+Hold I before LIVE for mat and knee. With Catching off, press J to catch.
+For Spens, hold Shift + I to trap with the legs and release I at the peak.
 Face away from a loose ball with Shift + I for a rear redirect.
-Free throws use L for one, I for two, or Shift + I from the start for three.
+Free throws use L for one. For two, tap I to start, then I on the green.
+For three, hold Shift + I from the start and release I at the top.
 
 MATCH KEYS
 F1       Controls and rules        H        Training prompts
