@@ -1,0 +1,76 @@
+/** Shared serializable data. No DOM, event emitters or random sources in the simulation. */
+export type TeamId = 0 | 1
+export type PlayerId = number // slots 0,1,4 home, 2,3,5 visitors; ids stay stable at substitutions
+export type Pair<T> = [T, T]
+export type V2 = { x: number; y: number }
+export type Vec = V2 & { z: number }
+export type Surface = 'mat' | 'springs' | 'ring' | 'ground' | 'air'
+export type Foot = Vec & { surface: Surface }
+export type Feet = Pair<Foot>
+export type SurfaceTag = Surface | 'bar' | 'dome' | 'bricks' | 'goal' | 'plane' | 'red' | 'zone'
+export type Body = 'hands' | 'head' | 'knee' | 'foot' | 'torso' | 'rear' | 'legs'
+export type Pose = 'idle' | 'run' | 'rise' | 'fall' | 'land' | 'pump' | 'hold' | 'bobble'
+  | 'shoot' | 'pass' | 'knee' | 'kick' | 'header' | 'clamp' | 'spens' | 'rear'
+  | 'block' | 'steal' | 'catch' | 'miss' | 'stumble' | 'celebrate'
+export interface Team {
+  name: string; short: string; logo: 'mice' | 'titans' | 'kings' | 'bdt'
+  color: string; trim: string; ink: string; style: 'pace' | 'power' | 'passing' | 'pressure'
+}
+export interface Player {
+  id: PlayerId; team: TeamId; name: string; number: number; active: boolean; ben: boolean
+  skin: string; hair: string; speed: number; jump: number; skill: number // ratings 1–10
+  p: Vec; v: Vec; face: V2; grounded: boolean; feet: Feet; launch: Feet
+  compress: number; pump: number; stolen: boolean; launchTick: number; landTick: number
+  pose: Pose; poseAge: number; poseTicks: number; // soles center anchor; timings in 120 Hz ticks
+}
+export interface Ball {
+  p: Vec; v: Vec; holder: PlayerId | null; ignore: PlayerId | null; ignoreUntil: number
+  crossing: boolean; spin: number
+}
+/** Screen-positive right and up, transformed to a world vector by controller code. */
+export interface Input {
+  x: number; y: number; pump: boolean; toss: boolean; pass: boolean; shoot: boolean
+  redirect: boolean; mod: boolean
+}
+export type Action = 'inbound' | 'bobble' | 'explosion' | 'mat' | 'pass' | 'shot' | 'dropkick'
+  | 'pop' | 'header' | 'kick' | 'rear' | 'spens' | 'clamp' | 'tip' | 'block' | 'save'
+  | 'catch' | 'steal' | 'bdt' | 'deflect' | 'rebound' | 'screen' | 'pump' | 'move'
+export interface Contact {
+  tick: number; sub?: number; kind: 'land' | 'launch' | 'bounce' | 'catch' | 'touch'
+    | 'release' | 'goal' | 'outside' | 'return' | 'collision'
+  player?: PlayerId; other?: PlayerId; part?: Body; surface?: SurfaceTag
+  action?: Action; intentional?: boolean; p: Vec; before: Vec; after: Vec
+  feet?: Feet; launch?: Feet; // foot facts at contact, and at most recent launch
+}
+export type Eligibility = 'dead' | 'half' | 'live'
+export type Phase = 'opening' | 'inbound' | 'play' | 'stoppage' | 'freeThrow' | 'period' | 'final'
+export interface RuleEvent {
+  tick: number; kind: 'call' | 'score' | 'status' | 'stat' | 'restart' | 'period' | 'review'
+    | 'penalty' | 'timeout' | 'sub' | 'final' | 'opening' | 'freeThrow'
+  text: string; rule?: string; team?: TeamId; player?: PlayerId; value?: number
+  restart?: TeamId; stat?: string
+}
+export interface LineScore {
+  made: [number, number, number]; attempts: [number, number, number]
+  assists: number; rebounds: number; blocks: number; steals: number; turnovers: number
+  fouls: number; specials: number; points: number
+}
+export interface MatchConfig {
+  mode: 'league' | 'classic'; quarter: number; overtime: number; ben: PlayerId | null
+  difficulty: 'rookie' | 'pro' | 'allstar'; assisted: boolean; buffer: number; bricks: boolean
+}
+/** Every rendered frame can be reproduced from this record including transient cues. */
+export interface Snapshot {
+  tick: number; players: Player[]; teams: Pair<Team>; ball: Ball
+  controlled: Pair<PlayerId | null>; target: PlayerId | null
+  phase: Phase; status: Eligibility; possession: TeamId; score: Pair<number>
+  clock: number; period: number; // clock in ticks, period 5+ is overtime
+  lines: (number | null)[]; events: RuleEvent[]; contacts: Contact[]
+}
+export interface SceneOptions {
+  training: boolean; debug: boolean; replay: boolean; showMarkers: boolean
+}
+export const vec = (x=0, y=0, z=0): Vec => ({ x, y, z })
+export const neutral = (): Input => ({x:0,y:0,pump:false,toss:false,pass:false,shoot:false,redirect:false,mod:false})
+export const other = (t: TeamId): TeamId => t === 0 ? 1 : 0
+export const teamOf = (id: PlayerId): TeamId => id === 0 || id === 1 || id === 4 ? 0 : 1
