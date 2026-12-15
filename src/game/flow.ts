@@ -6,7 +6,7 @@ import {
   beginFreeThrow, beginInbound, canChallenge, challenge, closeTimeout, nextPeriod,
   officialStop, requestTimeout, resolvePenalty, substitute,
 } from '../rules/book.ts'
-import { neutral, other, teamOf, vec } from '../shared.ts'
+import { neutral, other, vec } from '../shared.ts'
 import type { Player, TeamId } from '../shared.ts'
 import { flash, newAgent, pose, select } from './model.ts'
 import type { Command, Game, Setup } from './model.ts'
@@ -18,9 +18,10 @@ export const defaultSetup: Setup = {
 export function createGame(options:Partial<Setup>={}):Game {
   const setup=structuredClone({...defaultSetup,...options})
   const teams=matchup(setup.home,setup.away,setup.labels)
-  const players=roster(teams,setup.config.ben)
+  const players=roster(teams,setup.benny??(setup.config.ben!==null),setup.lineups)
+  setup.config.ben=players.find(p=>p.ben)?.id??null
   const g:Game={
-    setup,ref:createRef(setup.config),teams,players,tick:0,ball:ballAt(0,0,4),
+    setup,ref:createRef(setup.config,0,players.map(p=>p.team)),teams,players,tick:0,ball:ballAt(0,0,4),
     controlled:[null,null],inputs:[neutral(),neutral()],agents:players.map(newAgent),
     start:0,stopped:0,attempting:false,pass:null,rng:setup.seed>>>0,releaseAt:-1,
     contacts:[],recent:[],lastAction:0,lastMotion:0,practice:null,freeze:[],note:'',noteUntil:0,
@@ -38,8 +39,8 @@ export function place(p:Player,x:number,y:number) {
 export function lineUp(g:Game) {
   const r=g.ref, id=r.holder
   if(id==null) throw Error('No inbounder or shooter assigned')
-  const a=g.players[id], same=r.active.find(i=>teamOf(i)===a.team && i!==id)!
-  const [d1,d2]=r.active.filter(i=>teamOf(i)!==a.team)
+  const a=g.players[id], same=r.active.find(i=>g.players[i].team===a.team && i!==id)!
+  const [d1,d2]=r.active.filter(i=>g.players[i].team!==a.team)
   for(const p of g.players) p.active=r.active.includes(p.id)
   if(r.phase==='inbound'){
     place(a,-1.0,-7.72)
@@ -69,7 +70,7 @@ export function lineUp(g:Game) {
   }
 }
 export const stopped = (g:Game) => ['stoppage','period','final'].includes(g.ref.phase)
-export const restartTeam = (g:Game):TeamId => g.ref.penalty ? other(teamOf(g.ref.penalty.player)) : g.ref.possession
+export const restartTeam = (g:Game):TeamId => g.ref.penalty ? other(g.players[g.ref.penalty.player].team) : g.ref.possession
 export function command(g:Game, cmd:Command):boolean {
   const r=g.ref
   switch(cmd.kind) {
@@ -142,7 +143,7 @@ export function stationaryTick(g:Game) {
       g.setup.humans?TIMING.whistleSeconds:TIMING.exhibitionSeconds
   if(r.penalty && restartTeam(g)>=g.setup.humans && g.stopped===24){
     const canContinue=r.penaltyPhase==='play' && g.ball.holder!=null &&
-      teamOf(g.ball.holder)===restartTeam(g) && r.status==='live'
+      g.players[g.ball.holder].team===restartTeam(g) && r.status==='live'
     if(canContinue) { command(g,{kind:'decline'});return }
   }
   if(g.stopped>=Math.round(wait*HZ)) command(g,{kind:'next'})

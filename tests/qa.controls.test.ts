@@ -61,10 +61,13 @@ test('A landing-frame recovery requires a genuine shot release', () => {
 })
 
 test('Intercepting a cross-court pass wide of the dome permits an immediate counter', () => {
-  const g=featuredGame(), r=g.ref
+  const g=featuredGame(459), r=g.ref
   for (let t=1;t<=360 && !stopped(g) && r.holder!==2;t++) {
     const stick=t<=315 ? {x:1,y:-1} : {}
-    stepGame(g,[featuredKeys(t,false)[0],{...neutral(),...stick,toss:true}])
+    const attack=t<273 ? featuredKeys(t,false)[0] : t===273 ? {...neutral(),pass:true,x:-1,y:1} : neutral()
+    const passer=g.pass?.from
+    stepGame(g,[attack,{...neutral(),...stick,toss:true}])
+    if (g.ball.holder===2) assert.equal(passer,0)
   }
   const catchBall=g.contacts.find(c=>c.kind==='catch' && c.player===2)
   assert.ok(catchBall)
@@ -155,7 +158,8 @@ test('A foot free throw carries the ball at the foot before takeoff and through 
 
 test('Two local seats can play from the opening through a rear instant winner while still trailing', () => {
   // A recorded input trace. Every point, stoppage and restart comes from play.
-  const g=createGame({humans:2,seed:8,config:{...defaultSetup.config,difficulty:'rookie'}})
+  const g=createGame({humans:2,seed:1,lineups:[[0,3],[0,3]],
+    config:{...defaultSetup.config,difficulty:'rookie'}})
   const r=g.ref
   for (let t=1;t<4*HZ && !stopped(g);t++) play(g,{shoot:t<66})
   assert.equal(r.possession,0)

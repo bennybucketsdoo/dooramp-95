@@ -1,16 +1,28 @@
-import { defaultConfig } from '../fixture.ts'
-import type { MatchConfig } from '../shared.ts'
+import { defaultConfig, teams } from '../fixture.ts'
+import { bennySide, startingPair, validLineup } from '../game/roster.ts'
+import type { MatchConfig, Pair, TeamId } from '../shared.ts'
 import { defaultKeys } from './input.ts'
 import type { Bindings } from './input.ts'
 
 export interface Preferences {
   config:MatchConfig; labels:string[]; home:number; away:number
+  lineups:Pair<Pair<number>[]>; benny:boolean
   training:boolean; music:number; effects:number; mute:boolean; bindings:Bindings
 }
 export const storageKey='dooramp95.settings.v1'
 export function defaults():Preferences{
   return {config:{...defaultConfig},home:0,away:1,labels:[],training:true,music:.4,effects:.8,mute:false,
-    bindings:structuredClone(defaultKeys)}
+    lineups:[teams.map(()=>[0,1]),teams.map(()=>[0,1])],benny:false,bindings:structuredClone(defaultKeys)}
+}
+export const bennyTeam=(p:Preferences)=>bennySide([teams[p.home],teams[p.away]],p.benny)
+export function starters(p:Preferences,side:TeamId):Pair<number> {
+  const i=side===0?p.home:p.away
+  return startingPair(teams[i],p.lineups[side][i],bennyTeam(p)===side)
+}
+export function matchSettings(p:Preferences){
+  const {home,away,labels,config,benny}=p
+  const lineups:Pair<Pair<number>>=[starters(p,0),starters(p,1)]
+  return {home,away,labels,lineups,config,benny}
 }
 export function loadPrefs():Preferences {
   try{
@@ -21,13 +33,17 @@ export function loadPrefs():Preferences {
       if(Number.isFinite(data[key])) opt[key]=Math.min(1,Math.max(0,data[key]))
     }
     for(const key of ['training','mute'] as const) if(typeof data[key]==='boolean')opt[key]=data[key]
-    for(const key of ['home','away'] as const) if([0,1,2,3].includes(data[key]))opt[key]=data[key]
-    if(Array.isArray(data.labels))opt.labels=data.labels.slice(0,4).map((s:unknown)=>typeof s==='string'?s.slice(0,18):'')
+    for(const key of ['home','away'] as const) if(Number.isInteger(data[key]) && teams[data[key]])opt[key]=data[key]
+    if(Array.isArray(data.labels))opt.labels=data.labels.slice(0,teams.length).map((s:unknown)=>typeof s==='string'?s.slice(0,18):'')
+    for(const side of [0,1] as const)teams.forEach((team,i)=>{
+      const pair=data.lineups?.[side]?.[i]
+      if(validLineup(team,pair))opt.lineups[side][i]=pair
+    })
     const conf=data.config
+    opt.benny=typeof data.benny==='boolean'?data.benny:conf?.ben===0 || conf?.ben===2
     if(conf){
       if(['league','classic'].includes(conf.mode))opt.config.mode=conf.mode
       if(['rookie','pro','allstar'].includes(conf.difficulty))opt.config.difficulty=conf.difficulty
-      if([0,2,null].includes(conf.ben))opt.config.ben=conf.ben
       for(const key of ['quarter','overtime','buffer'] as const) {
         if(Number.isInteger(conf[key]) && conf[key]>=5 && conf[key]<=600) opt.config[key]=conf[key]
       }

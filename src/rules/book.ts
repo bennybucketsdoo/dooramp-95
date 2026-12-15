@@ -1,12 +1,12 @@
 import { COURT, HZ, PRESET } from '../preset.ts'
-import { other, teamOf } from '../shared.ts'
+import { other } from '../shared.ts'
 import type { PlayerId, TeamId } from '../shared.ts'
-import { activePlayer, front, log, planted, stat } from './state.ts'
+import { activePlayer, front, log, planted, sideOf, stat } from './state.ts'
 import type { Fact, Penalty, RefState, Review, Shot } from './state.ts'
 
 function resetPlay(r: RefState, player: PlayerId, tick: number) {
   r.tick = r.startTick = r.clockTick = tick
-  r.possession = teamOf(player)
+  r.possession = sideOf(r, player)
   r.holder = r.lastTouch = player
   r.status = 'half'
   r.shot = r.review = r.penalty = r.block = r.attempt = r.lastRelease = null
@@ -37,7 +37,7 @@ export function beginInbound(r: RefState, team = r.possession, player?: PlayerId
   }
   if (r.freeThrow) return
   const candidate = r.benRequired ? r.config.ben : player ?? r.restartPlayer
-  const id = candidate != null && teamOf(candidate) === team && r.active.includes(candidate)
+  const id = candidate != null && sideOf(r, candidate) === team && r.active.includes(candidate)
     ? candidate : activePlayer(r, team)
   resetPlay(r, id, tick)
   r.phase = 'inbound'
@@ -53,7 +53,7 @@ function setAttempt(r: RefState, id: number, opening: boolean, tick: number) {
   r.phase = opening ? 'opening' : 'freeThrow'
   r.shooter = id
   r.attempt = { released: false, landed: null, through: false, reboundShot: false, missTick: null }
-  log(r, {kind: r.phase, team: teamOf(id), player: id,
+  log(r, {kind: r.phase, team: sideOf(r, id), player: id,
     text: opening ? 'SHOOT FOR BALL' : 'FREE THROW', rule: opening ? '10.1' : '5'})
 }
 export function beginOpening(r: RefState, shooter: PlayerId, tick = r.tick) {
@@ -64,7 +64,7 @@ export function beginFreeThrow(r: RefState, shooter?: PlayerId, tick = r.tick): 
   const ft = r.freeThrow
   if (!ft) return false
   const id = shooter ?? ft.player ?? activePlayer(r, ft.team)
-  if (!r.active.includes(id) || teamOf(id) !== ft.team || (ft.player != null && id !== ft.player))
+  if (!r.active.includes(id) || sideOf(r, id) !== ft.team || (ft.player != null && id !== ft.player))
     return false
   setAttempt(r, id, false, tick)
   return true
@@ -102,10 +102,10 @@ function forceBen(r: RefState, fallback: TeamId) {
   const ben = r.config.ben
   if (ben == null || r.period > 4) return activePlayer(r, fallback)
   if (!r.active.includes(ben)) {
-    const idx = r.active.findIndex(id => teamOf(id) === teamOf(ben))
+    const idx = r.active.findIndex(id => sideOf(r, id) === sideOf(r, ben))
     if (idx >= 0) {
       r.active[idx] = ben
-      log(r, {kind: 'sub', team: teamOf(ben), player: ben, text: 'BEN STARTS', rule: '10.2'})
+      log(r, {kind: 'sub', team: sideOf(r, ben), player: ben, text: 'MARTINSEN STARTS', rule: '10.2'})
     }
   }
   return ben
@@ -123,7 +123,7 @@ export function nextPeriod(r: RefState, otShooter?: PlayerId) {
   } else {
     const id = forceBen(r, r.period === 4 ? r.openingTeam : other(r.openingTeam))
     r.benRequired = r.config.ben != null
-    beginInbound(r, teamOf(id), id)
+    beginInbound(r, sideOf(r, id), id)
   }
 }
 
@@ -152,16 +152,16 @@ export function endPlay(r: RefState, team: TeamId, text: string, rule = '7', pla
     return
   }
   if (player != null) stat(r, player, 'turnovers')
-  log(r, {kind: 'call', text, rule, player, team: player == null ? undefined : teamOf(player),
+  log(r, {kind: 'call', text, rule, player, team: player == null ? undefined : sideOf(r, player),
     restart: team})
   stop(r, team, text, rule, null)
 }
 export function openingResult(r: RefState, made: boolean, reason?: string) {
   if (r.phase !== 'opening') return
   const id = forceBen(r, made ? r.possession : other(r.possession))
-  const team = teamOf(id)
+  const team = sideOf(r, id)
   const text = r.config.ben != null && r.period <= 4
-    ? 'BEN INBOUNDS' : reason ?? (made ? 'WON POSSESSION' : 'OTHER SIDE INBOUNDS')
+    ? 'MARTINSEN INBOUNDS' : reason ?? (made ? 'WON POSSESSION' : 'OTHER SIDE INBOUNDS')
   if (r.period === 1) r.openingTeam = team
   log(r, {kind: 'opening', team, player: id, text, rule: '10.1', restart: team})
   stop(r, team, text, '10.1', null)
@@ -239,7 +239,7 @@ export function callPenalty(r: RefState, p: Penalty, contact?: Fact) {
   if (r.penalty || r.phase === 'stoppage' || r.phase === 'period' || r.phase === 'final') return
   const [text, rule] = penaltyNames[p.kind]
   if (r.phase === 'opening') {
-    const helped = teamOf(p.player) !== r.possession
+    const helped = sideOf(r, p.player) !== r.possession
     openingResult(r, helped, helped ? 'INTERFERENCE' : p.text ?? text)
     return
   }
@@ -254,13 +254,13 @@ export function callPenalty(r: RefState, p: Penalty, contact?: Fact) {
   r.phase = 'stoppage'
   r.stoppedAt = r.tick
   log(r, {kind: 'penalty', text: r.penalty.text!, rule: r.penalty.rule, player: p.player,
-    team: teamOf(p.player), restart: other(teamOf(p.player))})
+    team: sideOf(r, p.player), restart: other(sideOf(r, p.player))})
 }
 export function resolvePenalty(r: RefState, accept: boolean): boolean {
   const p = r.penalty
   if (!p) return false
   r.phase = r.penaltyPhase
-  const team = other(teamOf(p.player))
+  const team = other(sideOf(r, p.player))
   const crossed = r.penaltyGoal
   r.penaltyGoal = false
   if (!accept) {
@@ -276,7 +276,7 @@ export function resolvePenalty(r: RefState, accept: boolean): boolean {
   const personal = p.kind === 'foul' || p.kind === 'screen'
   const technical = p.kind === 'technical' || p.kind === 'np'
   const whistle = r.review
-  const victim = p.victim != null && teamOf(p.victim) === team ? p.victim : activePlayer(r, team)
+  const victim = p.victim != null && sideOf(r, p.victim) === team ? p.victim : activePlayer(r, team)
   if (personal || technical) {
     const count = personal ? ++r.personal[victim] : ++r.teamInfractions[team]
     stat(r, p.player, 'fouls')
@@ -286,7 +286,7 @@ export function resolvePenalty(r: RefState, accept: boolean): boolean {
         value: count, rule: '5', text: 'FREE THROW AWARDED'})
     }
   }
-  const lostBall = teamOf(p.player) === r.possession
+  const lostBall = sideOf(r, p.player) === r.possession
   endPlay(r, team, p.text!, p.rule, lostBall ? p.player : undefined)
   if (whistle?.penalty) {
     whistle.accepted = {personal:personal ? victim : null, technical:technical ? team : null, turnover:lostBall}
@@ -378,7 +378,7 @@ export function challenge(r: RefState, team: TeamId, computer = false): boolean 
   if (!canChallenge(r, team, computer) || !r.review) return false
   const review = r.review
   const phase = r.phase, winner = r.winner
-  if (review.penalty && teamOf(review.penalty.player) === team && contradictsPenalty(review)) {
+  if (review.penalty && sideOf(r, review.penalty.player) === team && contradictsPenalty(review)) {
     overturnPenalty(r, review, team)
     settleReviewClock(r, phase, winner)
     return true
@@ -461,11 +461,11 @@ export function substitute(r: RefState, outId: PlayerId, inId: PlayerId): boolea
   const idx = r.active.indexOf(outId)
   if ((r.timeout == null && r.phase !== 'freeThrow' && !r.freeThrow) ||
       idx < 0 || !Number.isInteger(inId) || inId < 0 || inId >= r.stats.length || r.active.includes(inId) ||
-      teamOf(outId) !== teamOf(inId) || r.freeThrow?.player === outId || r.shooter === outId ||
+      sideOf(r, outId) !== sideOf(r, inId) || r.freeThrow?.player === outId || r.shooter === outId ||
       awaitingLanding(r, outId) || (r.benRequired && r.config.ben === outId)) return false
   r.active[idx] = inId
   transferPlay(r, outId, inId)
-  log(r, {kind: 'sub', player: inId, team: teamOf(inId), text: 'SUBSTITUTION', rule: '10.3'})
+  log(r, {kind: 'sub', player: inId, team: sideOf(r, inId), text: 'SUBSTITUTION', rule: '10.3'})
   return true
 }
 
@@ -501,5 +501,5 @@ export function tickRef(r: RefState, tick: number) {
   }
   if (r.groundTick != null && r.entitled != null && tick - r.groundTick >= PRESET.saveSeconds * HZ)
     endPlay(r, r.entitled, 'OUT OF BOUNDS', '7',
-      r.shot == null && r.lastTouch != null && teamOf(r.lastTouch) !== r.entitled ? r.lastTouch : undefined)
+      r.shot == null && r.lastTouch != null && sideOf(r, r.lastTouch) !== r.entitled ? r.lastTouch : undefined)
 }

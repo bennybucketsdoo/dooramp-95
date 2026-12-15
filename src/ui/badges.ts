@@ -60,6 +60,31 @@ function patch(team:Team) {
       stroke(y?accent:white,3,4,yy+1,13,yy-2,25,yy+1,35,yy-2,43,yy)
       stroke(primary,2,4,yy+3,13,yy,25,yy+3,35,yy,43,yy+2)
     }
+  } else if(team.logo==='fredholers'){
+    const plum=color('4e2583'),lilac=color('bd82ff'),ivory=color(team.ink)
+    poly(navy,7,13,13,8,18,7,25,2,24,6,31,4,30,7,36,9,41,14,40,25,34,33,24,39,13,34,8,27)
+    poly(plum,9,14,18,9,24,8,31,9,38,14,38,25,33,31,24,37,14,32,10,26)
+    poly(primary,9,14,18,9,22,6,21,9,28,7,27,9,36,12,38,23,30,30,23,35,12,28)
+    poly(lilac,10,14,17,10,22,8,20,11,26,9,22,14,15,12)
+    for(const side of [-1,1]){
+      const half=(col:number,...coords:number[])=>poly(col,...coords.map((v,i)=>i%2?v:24+side*v))
+      // Swept horns, flared ears and a low, angular brow.
+      half(navy,8,9,15,6,20,1,20,10,16,15,23,12,21,21,15,26,12,20)
+      half(ivory,11,10,18,5,17,10,14,13)
+      half(lilac,11,10,16,9,14,13)
+      half(primary,13,16,21,15,18,21,14,24)
+      half(plum,15,18,20,16,15,22)
+      half(navy,1,16,15,11,13,18,10,21,5,21,1,19)
+      half(accent,3,17,13,14,10,19,6,19)
+      g.rect(24+side*8-1,15,2,3,navy)
+      g.put(24+side*10,16,white)
+    }
+    poly(plum,20,21,24,22,28,21,24,24)
+    poly(navy,10,21,22,24,31,23,39,19,34,28,27,33,20,33,13,28)
+    poly(ivory,13,23,23,26,31,25,35,23,30,30,29,27,19,28,17,31)
+    stroke(navy,1,20,26,20,28);stroke(navy,1,26,26,26,28)
+    poly(ivory,20,30,28,29,26,31,22,31)
+    stroke(lilac,1,15,31,21,34,25,34)
   } else {
     poly(navy,7,5,42,5,47,12,44,25,24,39,3,25,2,12)
     poly(accent,9,7,40,7,45,13,41,24,24,36,6,24,4,13)

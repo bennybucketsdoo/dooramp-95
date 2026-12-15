@@ -2,11 +2,13 @@
 // Exercise mixed human inputs, the other seat, and stoppage commands. Each
 // match has its own input RNG so a failing seed can be run by itself.
 import assert from 'node:assert/strict'
-import { defaultConfig } from '../src/fixture.ts'
+import { teams } from '../src/fixture.ts'
+import { bios } from '../src/game/roster.ts'
+import { defaults, matchSettings } from '../src/ui/settings.ts'
 import { command, createGame, restartTeam, stopped } from '../src/game/flow.ts'
 import { stepGame } from '../src/game/step.ts'
 import { reconcile } from '../src/rules/index.ts'
-import { neutral, teamOf } from '../src/shared.ts'
+import { neutral } from '../src/shared.ts'
 
 const first=Number(process.argv[2]??1), count=Number(process.argv[3]??24)
 const limit=Number(process.argv[4]??50000)
@@ -20,11 +22,16 @@ const tally=(record,key)=>{ record[key]=(record[key]??0)+1 }
 function run(seed) {
   let state=seed
   const chance=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296)
-  const humans=seed%2+1, home=seed%4, away=(home+1+Math.floor(seed/4)%3)%4
-  const config={...defaultConfig,assisted:!!((seed>>1)%2),bricks:!!(seed&1),
-    quarter:7+seed%9,overtime:3+seed%17,ben:[null,0,1,2,3,4,5][seed%7],
-    buffer:[0,20,36][(seed>>1)%3],difficulty:['rookie','pro','allstar'][seed%3]}
-  const g=createGame({humans,seed,home,away,config}), r=g.ref
+  const humans=seed%2+1, home=seed%teams.length, away=Math.floor(seed/teams.length)%teams.length
+  const prefs={...defaults(),home,away,benny:!!(seed&1)}
+  for(const [side,team] of [home,away].entries()){
+    const n=bios(teams[team]).length, first=Math.floor(chance()*n)
+    prefs.lineups[side][team]=[first,(first+1+Math.floor(chance()*(n-1)))%n]
+  }
+  Object.assign(prefs.config,{assisted:!!((seed>>1)%2),bricks:!!(seed&1),
+    quarter:7+seed%9,overtime:3+seed%17,buffer:[0,20,36][(seed>>1)%3],
+    difficulty:['rookie','pro','allstar'][seed%3]})
+  const g=createGame({humans,seed,...matchSettings(prefs)}), r=g.ref
   const keys=[neutral(),neutral()]
   let phaseStart=0, lastScoreStart=-1, event=0
   function send(cmd) {
@@ -37,8 +44,9 @@ function run(seed) {
     const team=restartTeam(g)
     if (r.review && chance()<.04) send({kind:chance()<.05?'computer':'challenge',team})
     if (r.freeThrow || (chance()<.23 && send({kind:'timeout',team}))) {
-      const active=r.active.filter(id=>teamOf(id)===team)
-      const into=g.players.find(p=>!p.active && p.team===team).id
+      const active=r.active.filter(id=>g.players[id].team===team)
+      const reserves=g.players.filter(p=>!p.active && p.team===team)
+      const into=reserves[Math.floor(chance()*reserves.length)].id
       send({kind:'sub',out:active[chance()<.5?0:1],into})
       if (r.timeout!==null) send({kind:'resume'})
     }
@@ -82,13 +90,13 @@ function run(seed) {
       assert.equal(g.players.filter(p=>p.active).length,4)
       for (const [team,id] of g.controlled.entries()) {
         if (team>=humans) assert.equal(id,null)
-        else assert.ok(r.active.includes(id) && teamOf(id)===team,'inactive or wrong-side control')
+        else assert.ok(r.active.includes(id) && g.players[id].team===team,'inactive or wrong-side control')
       }
       if (!stopped(g)) {
         assert.equal(g.ball.holder,r.holder)
         if (r.holder!==null) {
           assert.ok(r.active.includes(r.holder))
-          assert.equal(teamOf(r.holder),r.possession)
+          assert.equal(g.players[r.holder].team,r.possession)
           if (r.possession<humans) assert.equal(g.controlled[r.possession],r.holder)
         }
       }

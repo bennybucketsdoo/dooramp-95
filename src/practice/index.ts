@@ -113,7 +113,7 @@ export function createLesson(index: number, setup: Setup = defaultSetup): Game {
   const saved = saves[index]
   if (saved?.key === key) return structuredClone(saved.game)
   const defense = index === 4 || index === 5
-  const g = createGame({...setup, humans:defense ? 2 : 1,
+  const g = createGame({...setup, benny:false, humans:defense ? 2 : 1,
     config:{...setup.config, ben:null, quarter:Math.max(12, setup.config.quarter)}})
   g.practice = index
   if (index === 6) foulLine(g)

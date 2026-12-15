@@ -1,18 +1,40 @@
 import { playerAt, teams } from '../fixture.ts'
 import { ROSTER as book } from '../preset.ts'
-import { teamOf } from '../shared.ts'
 import type { Pair, Player, Team, TeamId } from '../shared.ts'
 
 export const bios = (team:Team) => book[team.logo]
-export const starters = (team:TeamId) => team === 0 ? [0,1,4] : [2,3,5]
-export function roster(match:Pair<Team>, ben:number|null): Player[] {
-  return Array.from({length:6},(_,id)=>{
-    const team=teamOf(id), slot=starters(team).indexOf(id)
-    const [name,number,speed,jump,skill,skin,hair]=bios(match[team])[slot]
-    const p={...playerAt(id,0,0),name,number,speed,jump,skill,skin,hair}
-    if (id===ben) Object.assign(p,{name:'Ben',number:95,ben:true})
-    return p
+export const benIndex=book.mice.findIndex(([name])=>name==='Ben Martinsen')
+/** Renaming a club does not change the rule. In a mirror match use the home Mice. */
+export function bennySide(match:Pair<Team>,enabled:boolean):TeamId|null {
+  if(!enabled)return null
+  return match[0].logo==='mice'?0:match[1].logo==='mice'?1:null
+}
+export function validLineup(team:Team,pair:unknown):pair is Pair<number>{
+  return Array.isArray(pair) && pair.length===2 && pair[0]!==pair[1] &&
+    pair.every(i=>Number.isInteger(i) && i>=0 && i<bios(team).length)
+}
+export function startingPair(team:Team,pair:Pair<number>|undefined,requireBen:boolean):Pair<number>{
+  if(!validLineup(team,pair))return [0,1]
+  return requireBen && !pair.includes(benIndex)?[pair[0],benIndex]:[...pair]
+}
+export function roster(match:Pair<Team>, benny:boolean, lineups?:Pair<Pair<number>>): Player[] {
+  const side=bennySide(match,benny)
+  // Keep the four on-court slots first, then alternate reserves while both benches have players.
+  const lists=match.map((team,t)=>{
+    const members=bios(team), pair=startingPair(team,lineups?.[t],t===side)
+    return [members[pair[0]],members[pair[1]],...members.filter((_,i)=>!pair.includes(i))]
   })
+  const players:Player[]=[]
+  function add(t:TeamId,i:number){
+    const bio=lists[t][i]
+    if(!bio)return
+    const p=playerAt(players.length,0,0,t,bio)
+    p.ben=t===side && bio===book.mice[benIndex]
+    players.push(p)
+  }
+  add(0,0); add(0,1); add(1,0); add(1,1)
+  for(let i=2;i<Math.max(lists[0].length,lists[1].length);i++){add(0,i);add(1,i)}
+  return players
 }
 export function matchup(home=0,away=1,labels?:string[]): Pair<Team> {
   return [home,away].map((idx,t)=>{

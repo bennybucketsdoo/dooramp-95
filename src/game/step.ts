@@ -1,7 +1,7 @@
 import { COURT, HZ, PRESET } from '../preset.ts'
 import { stepBall, stepPlayers } from '../physics/index.ts'
 import { callPenalty, endPlay, finishAttempt, tickRef } from '../rules/index.ts'
-import { neutral, other, teamOf, vec } from '../shared.ts'
+import { neutral, other, vec } from '../shared.ts'
 import type { Input, Pair } from '../shared.ts'
 import { buildReaches, decideHit, handleFact } from './contacts.ts'
 import { animate, motion, releaseIntent, route } from './controls.ts'
@@ -31,7 +31,7 @@ function recovery(g:Game) {
   const resting=g.tick-g.lastMotion>HZ*1.7
   if((away && !r.block) || resting || g.tick-g.lastAction>HZ*PRESET.delaySeconds && !r.shot){
     const id=r.lastTouch
-    const restart=r.entitled??(id==null?other(r.possession):other(teamOf(id)))
+    const restart=r.entitled??(id==null?other(r.possession):other(g.players[id].team))
     endPlay(r,restart,away?'OUT OF BOUNDS':resting?'DEAD BALL':'DELAY','7',r.shot?undefined:id??undefined)
   }
 }

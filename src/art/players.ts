@@ -297,23 +297,25 @@ function head(s:Rig,kit:Kit,p:Player) {
     if(key==='.')continue
     put(i,j,map[key]??kit.skin[Number(key)])
   }
-  if(p.id===1||p.id===4) {
+  // A player's look follows the jersey even when the starting order changes.
+  const style=p.number%4
+  if(style===3) {
     for(let i=1;i<11;i++){
       const y=i<5?-1:0
       put(i,y,kit.hair[4]);put(i,y+1,kit.hair[3])
       if(i>2&&i<8)put(i,y-1,kit.hair[3])
     }
-  }else if(p.id===3||p.ben){
+  }else if(style===2){
     for(let i=1;i<11;i++){
       put(i,(i%2)-1,kit.hair[3]);put(i,0,kit.hair[4]);put(i,1,kit.hair[3])
       if(i>2&&i<9)put(i,-2,kit.hair[2])
     }
   }
-  if(p.id===0||p.id===3||p.ben) {
+  if(style===1||p.ben) {
     for(let i=0;i<12;i++){
       const k=dir>2?5:4
       put(i,k,sneakers[clamp(5-Math.floor(i/4),2,5)])
-      put(i,k+1,p.id===3?kit.jersey[3]:sneakers[3])
+      put(i,k+1,p.number%3===0?kit.jersey[3]:sneakers[3])
     }
   }
 }
@@ -324,7 +326,7 @@ export function drawPlayer(g:Pixels,p:Player,team:Team,tick:number,ball:Ball,hit
   sprite.begin(s)
   for(const l of s.legs)leg(s,kit,l)
   tank(s,kit,p.number)
-  for(const a of s.arms)arm(s,kit,a,a.side===1||p.id%2===0)
+  for(const a of s.arms)arm(s,kit,a,a.side===1||p.number%2===0)
   head(s,kit,p)
   const origin=projectWorld(p.p),headPosition=s.project(s.head)
   sprite.stamp(g,origin)

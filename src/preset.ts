@@ -49,6 +49,7 @@ export const STYLES: Record<Team['style'], {
   power:    { spread: 4.3, lead: 2.8, entryPass: .27, pass: .22, kick: .51, shade: .05 },
   passing:  { spread: 4.4, lead: 3.8, entryPass: .35, pass: .51, kick: .17, shade: .18 },
   pressure: { spread: 4.0, lead: 2.4, entryPass: .26, pass: .28, kick: .33, shade: -.12 },
+  aerial:   { spread: 4.6, lead: 3.6, entryPass: .32, pass: .39, kick: .44, shade: .03 },
 }
 export const DIFFICULTY = {
   rookie:  { delay: 24, look: .23, error: .54, shade: 1.85, pick: .22, contest: .33, heading: .31, gamble: 0 },
@@ -56,20 +57,39 @@ export const DIFFICULTY = {
   allstar: { delay: 8,  look: .53, error: .22, shade: 1.20, pick: .68, contest: .81, heading: .76, gamble: .28 },
 }
 
-/** Fictional rosters. Ratings use the 1–10 scale displayed on Team Select. */
-type Bio = [name:string, number:number, speed:number, jump:number, skill:number, skin:string, hair:string]
+/** Names in roster order. Jerseys, 1–10 game ratings and sprite palettes are game design choices. */
+export type Bio = [name:string, number:number, speed:number, jump:number, skill:number, skin:string, hair:string]
 const black='#241923', brown='#663a28', light='#a56232'
 export const ROSTER: Record<Team['logo'], Bio[]> = {
   mice: [
-    ['Ellis',5,10,7,8,'#a76340',black], ['Boone',24,9,8,7,'#edb780',brown], ['Miles',7,9,6,9,'#cc7951',black],
+    ['Adam Swartzfager',5,10,7,10,'#a76340',black],
+    ['Ben Martinsen',95,9,8,7,'#edb780',brown],
+    ['Clark Sheffield',7,7,5,5,'#cc7951',black],
+    ['Jaxon Gladhart',24,8,7,8,'#f2be86',light],
+    ['Frank Patrone',31,7,9,7,'#96583a',brown],
   ],
   titans: [
-    ['Grant',12,7,10,8,'#ba7144',black], ['Tate',33,6,10,8,'#714336',black], ['Diaz',14,8,8,8,'#da9861',brown],
+    ['Finn Anderegg',12,7,10,10,'#ba7144',black],
+    ['Eros Mejia',33,6,8,4,'#714336',black],
+    ['Ben Hoag',14,8,8,8,'#da9861',brown],
+    ['Jameson Bench',23,7,9,8,'#f2bc84',light],
   ],
   kings: [
-    ['Banks',20,7,7,10,'#814831',black], ['Hart',8,8,8,9,'#f1b07f',light], ['Vega',4,8,6,10,'#b5734f',black],
+    ['Ashton Anderegg',20,9,8,10,'#814831',black],
+    ['Eli Huntsman',8,8,7,8,'#f1b07f',light],
+    ['Jack Baker',4,7,8,8,'#b5734f',black],
+    ['Daniel Hassan',21,6,5,6,'#d28b55',brown],
   ],
   bdt: [
-    ['Dunn',9,9,8,8,'#e1a677',brown], ['Marsh',42,7,9,8,'#935433',black], ['King',16,9,7,8,'#6f422b',black],
+    ['David Anderegg',9,9,9,9,'#e1a677',brown],
+    ['Devin Murray',42,6,7,5,'#935433',black],
+    ['Zachary Armijo',16,9,7,8,'#6f422b',black],
+    ['Aiden Shipp',11,8,8,7,'#efb47f',light],
+  ],
+  fredholers: [
+    ['Grant Bowers',1,8,10,9,'#c98252',brown],
+    ['Isaac Cameron',13,8,9,7,'#efb47f',light],
+    ['Archer Rugh',3,7,6,5,'#915338',black],
+    ['Isaac Solomon',30,5,7,6,'#e8a46a',brown],
   ],
 }

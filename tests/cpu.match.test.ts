@@ -5,7 +5,6 @@ import { HZ, PRESET } from '../src/preset.ts'
 import { createGame } from '../src/game/flow.ts'
 import { stepGame } from '../src/game/step.ts'
 import { reconcile } from '../src/rules/index.ts'
-import { teamOf } from '../src/shared.ts'
 import type { MatchConfig } from '../src/shared.ts'
 
 /** Full-speed, unattended match on the production fixed-tick path. */
@@ -30,9 +29,9 @@ function play(seed: number, home: number, away: number, options: Partial<MatchCo
       last = step
       if (c.action === 'pop') {
         pops++
-        pop = { team: teamOf(c.player!), tick: step }
+        pop = { team: g.players[c.player!].team, tick: step }
       } else if (c.kind === 'catch' && pop) {
-        if (teamOf(c.player!) === pop.team && step - pop.tick < HZ) recovered++
+        if (g.players[c.player!].team === pop.team && step - pop.tick < HZ) recovered++
         pop = null
       }
     }
@@ -73,7 +72,7 @@ test('default League plays through four two-minute quarters with live rallies fo
   assert(r.stats.some(p => p.assists > 0))
 })
 
-for (const [home, away, difficulty, seed] of [[0,1,'rookie',111], [2,3,'pro',1995], [3,0,'allstar',7421]] as const) {
+for (const [home, away, difficulty, seed] of [[0,1,'rookie',111], [2,3,'pro',1995], [3,0,'allstar',7421], [4,0,'pro',1996]] as const) {
   test('Classic ' + difficulty + ' ends only after reaching seven with a two-point margin or a special win', () => {
     const { r } = play(seed,home,away,{ mode: 'classic', difficulty, bricks: home === 3 })
     assert.equal(r.clock, 0)

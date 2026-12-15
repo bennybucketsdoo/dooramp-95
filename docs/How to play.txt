@@ -8,6 +8,22 @@ If you downloaded a ZIP, extract it first. No server or account is needed.
 Press Enter twice for Quick Game. The first shot decides possession and
 doesn't count for points. Hold L to jump. Release it near the top.
 
+CHOOSE YOUR TEAM
+On Team Select, press Down from Start Game to highlight the home team.
+Use Left and Right to change teams. Press Down again for the away team.
+Press Enter on either team to choose starters. Select a starter and the
+player you want to swap in, then choose Done. The order is saved separately
+for home and away. Gold dots mark starters. Speed, jump and skill are /10.
+E edits the club name. The Players setting also lets you watch the CPU play.
+
+Between plays with possession, press T to take a timeout. Select the player
+coming out, pick a reserve, then choose End Timeout. Press B for player stats.
+Gold jersey numbers in the box score mark the two players on court.
+
+Options > Benny Buckets makes Ben Martinsen (#95, Murray Mice) inbound at
+the start of each regulation quarter. It starts off. In a Mice vs. Mice
+game, the rule applies to the home team. Overtime uses the normal opening.
+
 LEARN ONE RALLY
 Choose Practice, press Up once to select 08 The Full Rally, then press Enter.
 The clock waits for each decision. Tap each button when its cue appears.

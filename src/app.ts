@@ -6,7 +6,7 @@ import { HZ, TIMING } from './preset.ts'
 import type { Snapshot } from './shared.ts'
 import { Controls } from './ui/input.ts'
 import type { Nav } from './ui/input.ts'
-import { loadPrefs, savePrefs } from './ui/settings.ts'
+import { loadPrefs, matchSettings, savePrefs } from './ui/settings.ts'
 import type { Layer, Page, View } from './ui/view.ts'
 import { drawReplay, gameView, positions, tip } from './ui/display.ts'
 import type { Positions } from './ui/display.ts'
@@ -77,19 +77,19 @@ export class App {
     if(!savePrefs(this.v.prefs)) this.notify('OPTIONS KEPT FOR THIS SESSION')
   }
   newGame(){
-    const v=this.v,{config,home,away,labels}=v.prefs
-    v.game=createGame({config,home,away,labels,humans:v.humans,seed:1995})
+    const v=this.v
+    v.game=createGame({...matchSettings(v.prefs),humans:v.humans,seed:1995})
     v.lesson=null;v.tape.reset();v.tape.record(v.game)
     this.root('game')
   }
   practice(index:number) {
-    const v=this.v,{config,home,away,labels}=v.prefs
+    const v=this.v
     if(index===rallyIndex){
       v.game=createRally()
       v.lesson={...rallyLesson,...inspectRally(v.game),waiting:true}
     }else{
       if(!lessons[index]){v.lesson=null;this.root('home');this.go('lessons');return}
-      v.game=createLesson(index,{config,home,away,labels,humans:1,seed:1995})
+      v.game=createLesson(index,{...matchSettings(v.prefs),humans:1,seed:1995})
       v.lesson={...lessons[index],...inspectLesson(v.game),waiting:true}
     }
     v.tape.reset();v.tape.record(v.game)

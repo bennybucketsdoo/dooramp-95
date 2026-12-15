@@ -1,6 +1,6 @@
 /** Shared serializable data. No DOM, event emitters or random sources in the simulation. */
 export type TeamId = 0 | 1
-export type PlayerId = number // slots 0,1,4 home, 2,3,5 visitors; ids stay stable at substitutions
+export type PlayerId = number // Index in this game's roster. Stable through substitutions.
 export type Pair<T> = [T, T]
 export type V2 = { x: number; y: number }
 export type Vec = V2 & { z: number }
@@ -13,8 +13,8 @@ export type Pose = 'idle' | 'run' | 'rise' | 'fall' | 'land' | 'pump' | 'hold' |
   | 'shoot' | 'pass' | 'knee' | 'kick' | 'header' | 'clamp' | 'spens' | 'rear'
   | 'block' | 'steal' | 'catch' | 'miss' | 'stumble' | 'celebrate'
 export interface Team {
-  name: string; short: string; logo: 'mice' | 'titans' | 'kings' | 'bdt'
-  color: string; trim: string; ink: string; style: 'pace' | 'power' | 'passing' | 'pressure'
+  name: string; short: string; logo: 'mice' | 'titans' | 'kings' | 'bdt' | 'fredholers'
+  color: string; trim: string; ink: string; style: 'pace' | 'power' | 'passing' | 'pressure' | 'aerial'
 }
 export interface Player {
   id: PlayerId; team: TeamId; name: string; number: number; active: boolean; ben: boolean
@@ -48,7 +48,7 @@ export interface RuleEvent {
   tick: number; kind: 'call' | 'score' | 'status' | 'stat' | 'restart' | 'period' | 'review'
     | 'penalty' | 'timeout' | 'sub' | 'final' | 'opening' | 'freeThrow'
   text: string; rule?: string; team?: TeamId; player?: PlayerId; value?: number
-  restart?: TeamId; stat?: string
+  restart?: TeamId; stat?: string; sides?: TeamId[]
 }
 export interface LineScore {
   made: [number, number, number]; attempts: [number, number, number]
@@ -73,4 +73,5 @@ export interface SceneOptions {
 export const vec = (x=0, y=0, z=0): Vec => ({ x, y, z })
 export const neutral = (): Input => ({x:0,y:0,pump:false,toss:false,pass:false,shoot:false,redirect:false,mod:false})
 export const other = (t: TeamId): TeamId => t === 0 ? 1 : 0
-export const teamOf = (id: PlayerId): TeamId => id === 0 || id === 1 || id === 4 ? 0 : 1
+/** Conventional slots for stand-alone fixtures. Live games use the actual player or referee roster. */
+export const teamOf = (id: PlayerId): TeamId => (id<4 ? id<2 : id%2===0) ? 0 : 1

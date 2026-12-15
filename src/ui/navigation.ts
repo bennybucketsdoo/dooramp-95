@@ -1,10 +1,12 @@
 import type { App } from '../app.ts'
 import { command } from '../game/flow.ts'
+import { benIndex, bios } from '../game/roster.ts'
+import type { TeamId } from '../shared.ts'
 import { teams } from '../fixture.ts'
 import { rallyIndex } from '../practice/rally.ts'
 import { actions, defaultKeys, reserved } from './input.ts'
 import type { Nav } from './input.ts'
-import { cycle } from './settings.ts'
+import { bennyTeam, cycle, starters } from './settings.ts'
 import { homes } from './brand.ts'
 import { options, selectedTeam, teamName } from './menu.ts'
 import { choices, reviewTeam } from './overlay.ts'
@@ -45,7 +47,7 @@ function adjust(app:App,d:number) {
       case 2: c.assisted=!c.assisted;break
       case 3: c.buffer=cycle([6,12,20,24,30,36],c.buffer,d);break
       case 4: p.training=!p.training;break
-      case 5: c.ben=cycle([null,0,2],c.ben,d);break
+      case 5: p.benny=!p.benny;break
       case 6: c.bricks=!c.bricks;break
       case 7: p.music=Math.max(0,Math.min(1,Math.round((p.music+d*.1)*10)/10));break
       case 8: p.effects=Math.max(0,Math.min(1,Math.round((p.effects+d*.1)*10)/10));break
@@ -57,10 +59,38 @@ function adjust(app:App,d:number) {
   }
   app.persist()
 }
+function chooseStarter(app:App) {
+  const v=app.v, l=v.layer, p=v.prefs, side=l.tab as TeamId
+  const index=selectedTeam(v,side), count=bios(teams[index]).length
+  if(l.row===count+1){
+    app.back()
+    v.layer.row=5
+    return
+  }
+  if(l.row===count){
+    p.lineups[side][index]=[0,1]
+    l.note='';app.persist();return
+  }
+  if(l.note===''){l.note=String(l.row);return}
+  const from=Number(l.note), to=l.row
+  if(from===to){l.note='';return}
+  const pair=starters(p,side)
+  if(!pair.includes(from) && !pair.includes(to)){
+    app.notify('CHOOSE A STARTER TO SWAP');return
+  }
+  for(const n of [0,1])pair[n]=pair[n]===from?to:pair[n]===to?from:pair[n]
+  if(bennyTeam(p)===side && !pair.includes(benIndex)){
+    app.notify('TURN OFF BENNY BUCKETS TO BENCH MARTINSEN')
+    l.note='';return
+  }
+  p.lineups[side][index]=pair
+  l.note='';v.tipUntil=0;app.persist()
+}
 function dialogAction(app:App,name:string){
   const v=app.v, l=v.layer,g=v.game,r=g.ref
   switch(name){
     case 'back':app.back();break
+    case 'cancel':l.note='';l.row=0;break
     case 'home':v.lesson=null;app.root('home');break
     case 'rematch':app.newGame();break
     case 'replay':app.clip(v.tape.available(),'INSTANT REPLAY');break
@@ -94,12 +124,14 @@ function dialogAction(app:App,name:string){
         const id=Number(name.slice(4))
         if(l.page==='throws'){
           if(command(g,{kind:'shooter',player:id}))app.root('game')
-        } else{
-          const into=g.players.find(p=>p.team===l.tab && !p.active)!
-          if(command(g,{kind:'sub',out:id,into:into.id})){
-            app.notify(into.name+' CHECKS IN',1300)
-            l.row=2
-          }else app.notify('PLAYER REQUIRED FOR CURRENT PLAY')
+        }else if(l.note===''){
+          l.note=String(id);l.row=0
+        }else if(command(g,{kind:'sub',out:Number(l.note),into:id})){
+          app.notify(g.players[id].name+' CHECKS IN',1300)
+          l.note='';l.row=2
+        }else{
+          app.notify('PLAYER REQUIRED FOR CURRENT PLAY')
+          l.note='';l.row=0
         }
       }
   }
@@ -118,6 +150,11 @@ export function navigate(app:App,key:Nav){
   const ok=key==='ok'||key==='start',side=key==='left'||key==='right'
   const tab=key==='next'||key==='prev'
   if(key==='back'){
+    if((page==='sub'||page==='lineup') && l.note!==''){
+      l.note='';v.tipUntil=0
+      if(page==='sub')l.row=0
+      return
+    }
     if(page==='result'){app.root('home');return}
     if(page==='throws' && v.stack.at(-2)?.page==='game') {
       v.stack.pop()
@@ -152,8 +189,14 @@ export function navigate(app:App,key:Nav){
   }
   if(page==='remap' && (tab||side)){l.tab=(l.tab+delta+3)%3;return}
   if(page==='sub' && (tab||side)){
-    if(g.setup.humans===2 || g.setup.humans===0) l.tab=1-l.tab
+    if(g.setup.humans===2 || g.setup.humans===0){l.tab=1-l.tab;l.note='';l.row=0}
     else app.notify('AWAY ROSTER IS CPU CONTROLLED')
+    return
+  }
+  if(page==='lineup'){
+    const count=bios(teams[selectedTeam(v,l.tab)]).length+2
+    if(ok)chooseStarter(app)
+    else if(key==='up'||key==='down'||tab||side)l.row=(l.row+delta+count)%count
     return
   }
   if(page==='matchup'){
@@ -164,6 +207,7 @@ export function navigate(app:App,key:Nav){
     }
     if(side||ok) {
       if(l.row===5 && ok)app.newGame()
+      else if(l.row<2 && ok)app.go('lineup',0,l.row)
       else if(l.row!==5)adjust(app,delta)
       return
     }

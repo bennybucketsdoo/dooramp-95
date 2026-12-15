@@ -1,8 +1,8 @@
 import { COURT, PRESET } from '../preset.ts'
-import { other, teamOf } from '../shared.ts'
+import { other } from '../shared.ts'
 import type { Action, Body, Feet, V2 } from '../shared.ts'
 import { award, callPenalty, endPlay, finishAttempt, openingResult } from './book.ts'
-import { black, footCopy, front, log, meaningful, planted, stat, towardDome, tramp } from './state.ts'
+import { black, footCopy, front, log, meaningful, planted, sideOf, stat, towardDome, tramp } from './state.ts'
 import type { Fact, RefState, Shot, Value } from './state.ts'
 
 const partFor = (action: Action): Body => {
@@ -15,7 +15,7 @@ const partFor = (action: Action): Body => {
   }
 }
 export function releaseShot(r: RefState, c: Fact, id: number) {
-  const team = teamOf(id)
+  const team = sideOf(r, id)
   const action = c.action ?? 'shot'
   const part = c.part ?? partFor(action)
   const attempt = r.attempt
@@ -62,7 +62,7 @@ export function releaseShot(r: RefState, c: Fact, id: number) {
   const line = r.lines[id]
   const forwarded = !spens && line != null && launch != null &&
     front(launch) - line > PRESET.liveLineTolerance
-  const assist = r.passer != null && id !== r.passer && teamOf(r.passer) === team ? r.passer : null
+  const assist = r.passer != null && id !== r.passer && sideOf(r, r.passer) === team ? r.passer : null
   const shot: Shot = {
     player: id, team, value, tick: c.tick, clock: r.clock, action, part, instant: part === 'rear' && value === 3,
     toward: towardDome(c.p, c.after), forwarded, fromTramp, line,
@@ -125,7 +125,7 @@ function following(s: Shot, c: Fact) {
 /** Returns true if the defensive touch has been consumed by the ruling. */
 export function defendShot(r: RefState, c: Fact, id: number): boolean {
   const shot = r.shot
-  if (!shot || shot.team === teamOf(id)) return false
+  if (!shot || shot.team === sideOf(r, id)) return false
   const catchBall = c.kind === 'catch' || c.controlled
   if (shot.value === 3) {
     if (c.deliberateOwnGoal) {

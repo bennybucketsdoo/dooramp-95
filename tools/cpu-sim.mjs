@@ -5,12 +5,11 @@
 import { createHash } from 'node:crypto'
 import { isDeepStrictEqual, parseArgs } from 'node:util'
 import { pathToFileURL } from 'node:url'
-import { defaultConfig } from '../src/fixture.ts'
+import { defaultConfig, teams } from '../src/fixture.ts'
 import { createGame } from '../src/game/flow.ts'
 import { stepGame } from '../src/game/step.ts'
 import { HZ, PRESET } from '../src/preset.ts'
 import { reconcile } from '../src/rules/state.ts'
-import { teamOf } from '../src/shared.ts'
 
 const pos = p => [p.x, p.y, p.z].map(x => x.toFixed(1)).join(',')
 const bump = (dict, key) => { dict[key] = (dict[key] ?? 0) + 1 }
@@ -21,8 +20,8 @@ const seats = (players, fn) => [0, 1].map(team => players.filter(p => p.team ===
 export function simulate(settings = {}) {
   const { home = 0, away = 1, seed = 1995, mode = 'league', difficulty = 'pro', trace = false,
     ticks, from = 0, quarter = defaultConfig.quarter, overtime = defaultConfig.overtime,
-    ben = null, bricks = false, detail = false } = settings
-  const g = createGame({ home, away, humans: 0, seed, config: { ...defaultConfig, quarter, overtime, ben, bricks, mode, difficulty } })
+    benny = settings.ben != null, bricks = false, detail = false } = settings
+  const g = createGame({ home, away, humans: 0, seed, benny, config: { ...defaultConfig, quarter, overtime, bricks, mode, difficulty } })
   const r = g.ref
   const limit = ticks ?? (mode === 'league' ? HZ * (quarter*12 + overtime*8 + 120) : HZ*600)
   const counts = {}, causes = {}, shots = {}, byTeam = [{}, {}]
@@ -69,7 +68,7 @@ export function simulate(settings = {}) {
       if (report) console.log(t, c.player ?? '-', c.kind, c.action ?? c.surface, pos(c.p),
         ...g.players.filter(p => p.active).map(p => p.id + '@' + pos(p.p)))
       if (c.player != null) {
-        const team = teamOf(c.player)
+        const team = g.players[c.player].team
         bump(counts, c.action ?? c.kind)
         bump(byTeam[team], c.action ?? c.kind)
         if (c.action === 'pass' && g.agents[c.player].mind?.action === 'fake') bump(counts, 'fake')
@@ -127,7 +126,7 @@ export function simulate(settings = {}) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const options = Object.fromEntries(['seed','mode','difficulty','home','away','runs','ticks','from','quarter','overtime','ben']
     .map(k => [k, { type: 'string' }]))
-  for (const k of ['trace','detail','rotate','bricks','verify']) options[k] = { type: 'boolean' }
+  for (const k of ['trace','detail','rotate','bricks','verify','benny']) options[k] = { type: 'boolean' }
   const { values: args } = parseArgs({ options })
   for (const key of ['seed','home','away','runs','ticks','from','quarter','overtime','ben']) {
     if (args[key] == null) continue
@@ -139,14 +138,15 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   for (const key of ['runs','quarter','overtime','ticks']) {
     if (args[key] != null && (!Number.isInteger(args[key]) || args[key] < 1)) throw Error('Use a positive integer for --' + key)
   }
-  for (const key of ['home','away','ben']) {
-    if (args[key] != null && (!Number.isInteger(args[key]) || args[key] < 0 || args[key] > (key === 'ben' ? 5 : 3))) {
+  for (const key of ['home','away']) {
+    if (args[key] != null && (!Number.isInteger(args[key]) || args[key] < 0 || args[key] >= teams.length)) {
       throw Error('Invalid slot for --' + key)
     }
   }
   for (let i = 0; i < (args.runs ?? 1); i++) {
-    const home = args.rotate ? i % 4 : args.home
-    const away = args.rotate ? (home + 1 + Math.floor(i / 4) % 3) % 4 : args.away
+    const n=teams.length
+    const home = args.rotate ? i % n : args.home
+    const away = args.rotate ? (home + 1 + Math.floor(i / n) % (n-1)) % n : args.away
     const settings = { ...args, home, away, seed: (args.seed ?? 1995) + i }
     const result = simulate(settings)
     if (args.verify) {

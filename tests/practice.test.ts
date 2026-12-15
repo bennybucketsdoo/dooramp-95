@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { teams } from '../src/fixture.ts'
 import { defaultSetup } from '../src/game/flow.ts'
+import { bios } from '../src/game/roster.ts'
+import { defaults, matchSettings } from '../src/ui/settings.ts'
 import type { Game, Setup } from '../src/game/model.ts'
 import { stepGame } from '../src/game/step.ts'
 import { createLesson, inspectLesson, lessons, lessonText } from '../src/practice/index.ts'
@@ -44,16 +47,18 @@ const required: Action[][] = [
   ['mat','pop','catch'], ['bobble','catch'], ['shot'], ['pass','header'],
   ['steal','bobble','catch'], ['save'], ['shot'],
 ]
+const matchups = teams.flatMap((_,home) => teams.map((_,away) => ({home,away})))
 for (const [index, lesson] of lessons.entries()) {
   test('Practice ' + (index+1) + ' · ' + lesson.name + ' works across teams, assistance and timing buffers', () => {
-    for (const home of [0,1,2,3]) for (const assisted of [true,false]) for (const buffer of [0,20,36]) {
+    for (const {home,away} of matchups) for (const assisted of [true,false]) for (const buffer of [0,20,36]) {
       const difficulty = buffer === 0 ? 'allstar' : buffer === 20 ? 'pro' : 'rookie'
-      const setup: Setup = {...defaultSetup, humans:2, home, away:(home+1)%4, seed:8888+home,
+      const setup: Setup = {...defaultSetup, humans:2, home, away, seed:8888+home,
         config:{...defaultSetup.config, assisted, difficulty, buffer}}
       const before = structuredClone(setup)
       const {g,seen,result} = run(index, controls, setup)
       assert.deepEqual(setup,before)
-      assert.equal(result.result, 'success', [home,assisted,buffer,result.message,seen].join(' '))
+      assert.deepEqual(g.teams.map(team=>team.logo),[teams[home].logo,teams[away].logo])
+      assert.equal(result.result, 'success', [home,away,assisted,buffer,result.message,seen].join(' '))
       assert.ok(required[index].every(action => seen.includes(action)))
       if (index === 0) assert.equal(g.ref.status, 'live')
       if (index === 1) assert.ok(g.players[0].landTick < g.agents[0].got)
@@ -72,6 +77,24 @@ for (const [index, lesson] of lessons.entries()) {
     }
   })
 }
+
+test('all 21 players can lead the seven individual drills from a saved starting lineup', () => {
+  const prefs=defaults()
+  for(const [home,team] of teams.entries()){
+    const list=bios(team)
+    prefs.home=home
+    for(const [i,[name]] of list.entries()){
+      const partner=(i+1)%list.length
+      prefs.lineups[0][home]=[i,partner]
+      for(const drill of lessons.keys()){
+        const {g,result}=run(drill,controls,{...defaultSetup,...matchSettings(prefs)})
+        assert.equal(g.players[0].name,name)
+        assert.equal(g.players[1].name,list[partner][0])
+        assert.equal(result.result,'success',name+' / '+lessons[drill].name+' / '+result.message)
+      }
+    }
+  }
+})
 
 test('Miss reasons describe what happened. Retry restores exactly the same checkpoint', () => {
   const wrong: (Partial<Input> & {why: RegExp})[] = [

@@ -34,7 +34,23 @@ Press **Enter** twice for Quick Game. Hold **L** to jump, then release at the pe
 
 League starts with four two-minute quarters and repeat one-minute overtimes. Change the clocks, assistance, input buffer, training cues or Benny Buckets option in **Options**. Classic uses the same on-court mechanics in an untimed race to seven, win by two. A clean three-point rear redirect wins instantly, even from behind.
 
-Use the arrow keys and Enter in menus. On Team Select, move to a team, use left or right to change it and press **E** to edit its name. Select **Players** to switch between solo, local versus and CPU versus CPU.
+## Teams and starters
+
+Choose from the Freaky Fredholers, Trampoline Titans, River Kings, Murray Mice and BDT's. All [21 players](docs/rosters.md) have speed, jump and skill ratings out of 10. The first two players on each roster start by default.
+
+1. On **Team Select**, press **Down** from **Start Game** to highlight the home team. Use **Left** and **Right** to change teams, **E** to edit the name and **Enter** to open the lineup. Press **Down** again from the home team to select the visitors.
+2. Select a starter and a teammate to swap their spots. **Done** returns to **Start Game**. The game remembers separate home and away lineups for each club. The seven individual practice drills use these starters. The guided rally uses the fixed replay lineup.
+3. Between plays with possession, press **T** for a timeout. Pick the outgoing player and any reserve, then select **End Timeout**. **B** shows the full box score. Gold numbers mark the players on court.
+
+| Team Select | Starting lineup |
+| --- | --- |
+| ![Fredholers and Mice](docs/evidence/fredholers.png) | ![Changing the second starter](docs/evidence/lineup.png) |
+
+**Options → Benny Buckets** is off by default. Turning it on starts Ben Martinsen (#95) for the Murray Mice and gives him the inbound each regulation quarter. If the Mice play themselves, it applies to the home side. The setting has no effect in overtime or games without the Mice.
+
+## Controls
+
+Select **Players** to switch between solo, local versus and CPU versus CPU.
 
 | Action | Player 1 | Player 2 | Xbox-style pad |
 | --- | --- | --- | --- |

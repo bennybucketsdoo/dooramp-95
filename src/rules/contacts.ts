@@ -1,9 +1,9 @@
 import { COURT, PRESET } from '../preset.ts'
-import { other, teamOf } from '../shared.ts'
+import { other } from '../shared.ts'
 import type { Feet } from '../shared.ts'
 import { award, callPenalty, endPlay, openingResult, resolvePenalty, through } from './book.ts'
 import { attemptLanding, blockLanding, defendShot, miss, releaseShot } from './shots.ts'
-import { black, footCopy, front, log, planted, stat, towardDome, tramp } from './state.ts'
+import { black, footCopy, front, log, planted, sideOf, stat, towardDome, tramp } from './state.ts'
 import type { Fact, RefState } from './state.ts'
 
 function enter(r: RefState) {
@@ -13,8 +13,8 @@ function enter(r: RefState) {
   }
 }
 function gainTeamControl(r: RefState, id: number) {
-  if (r.possession === teamOf(id)) return
-  r.possession = teamOf(id)
+  if (r.possession === sideOf(r, id)) return
+  r.possession = sideOf(r, id)
   r.hands.fill(false)
   r.lines.fill(null)
   r.lineAwait.fill(false)
@@ -29,7 +29,7 @@ function live(r: RefState, id: number) {
   r.holder = r.kicker = r.groundTick = r.entitled = null
   if (r.status !== 'live') {
     r.status = 'live'
-    log(r, {kind: 'status', text: 'LIVE', player: id, team: teamOf(id), rule: '1.1'})
+    log(r, {kind: 'status', text: 'LIVE', player: id, team: sideOf(r, id), rule: '1.1'})
   }
 }
 function pop(r: RefState, c: Fact, id: number) {
@@ -64,7 +64,7 @@ function land(r: RefState, c: Fact, id: number) {
     return
   }
   if (r.outsidePickup === id) {
-    const team = teamOf(id)
+    const team = sideOf(r, id)
     if (feet.every(f => f.surface === 'ground')) endPlay(r, team, 'INBOUND', '7')
     else callPenalty(r, {kind: 'grounding', player: id, text: 'LAND OUTSIDE', rule: '7'})
     return
@@ -153,7 +153,7 @@ function bounce(r: RefState, c: Fact) {
       r.out = true
       r.kicker = null
       r.groundTick ??= r.tick
-      r.entitled ??= other(r.lastTouch == null ? r.possession : teamOf(r.lastTouch))
+      r.entitled ??= other(r.lastTouch == null ? r.possession : sideOf(r, r.lastTouch))
       return
     }
   }
@@ -162,7 +162,7 @@ function acquire(r: RefState, c: Fact, id: number) {
   const feet = c.feet ?? r.landed[id]
   const launchFeet = c.launch ?? r.launch[id]
   const grounded = !!feet?.some(planted) && !c.grassOnly
-  const team = teamOf(id)
+  const team = sideOf(r, id)
   const opposition = team !== r.possession
   const previous = r.lastRelease
   const self = previous?.player === id && (previous.action === 'bobble' || previous.action === 'explosion')
@@ -264,7 +264,7 @@ function contactOffCourt(r: RefState, c: Fact, id: number) {
     return true
   }
   if (!r.out || r.inbound || c.action !== 'save') return false
-  if (r.entitled === teamOf(id) && c.part === 'foot') {
+  if (r.entitled === sideOf(r, id) && c.part === 'foot') {
     r.lastTouch = id
     return true
   }
@@ -290,7 +290,7 @@ function collision(r: RefState, c: Fact) {
   } else if (c.action === 'screen') {
     if (c.crowded || (c.moved && !c.forced)) callPenalty(r, {kind:'screen', player, victim})
   } else if (c.intentional && victim != null && c.interference) {
-    const teammate = teamOf(player) === teamOf(victim)
+    const teammate = sideOf(r, player) === sideOf(r, victim)
     callPenalty(r, {kind:teammate ? 'other' : 'foul', player, victim,
       rule:'8.2', text:teammate ? 'ILLEGAL CONTACT' : 'CONTACT FOUL'})
   }
@@ -308,7 +308,7 @@ function applyFact(r: RefState, c: Fact): void {
   const id = c.player
   if (r.penalty && c.kind === 'goal') return through(r, c)
   if ((r.penalty?.kind === 'foul' || r.penalty?.kind === 'screen') &&
-    id != null && teamOf(id) !== teamOf(r.penalty.player) &&
+    id != null && sideOf(r, id) !== sideOf(r, r.penalty.player) &&
     c.intentional && (c.kind === 'release' || c.kind === 'touch')) resolvePenalty(r, false)
   if (r.phase === 'final' || r.phase === 'period' || r.phase === 'stoppage') return
   r.tick = c.tick
@@ -331,12 +331,12 @@ function applyFact(r: RefState, c: Fact): void {
   }
   if (r.attempt && r.shooter !== id) {
     if (r.phase === 'opening') openingResult(r, true, 'INTERFERENCE')
-    else if (teamOf(id) !== r.possession)
+    else if (sideOf(r, id) !== r.possession)
       callPenalty(r, {kind:'other', player:id, text:'FREE THROW INTERFERENCE', rule:'5'})
     return
   }
   if (r.config.mode === 'league' && !r.clock && !r.attempt && r.phase === 'play') {
-    if (r.shot && teamOf(id) !== r.shot.team) defendShot(r, c, id)
+    if (r.shot && sideOf(r, id) !== r.shot.team) defendShot(r, c, id)
     if (c.kind === 'catch' && r.phase === 'play') {
       r.holder = id
       r.shot = null
@@ -345,14 +345,14 @@ function applyFact(r: RefState, c: Fact): void {
   }
   if (contactOffCourt(r, c, id)) return
   if (c.delay && c.intentional) return callPenalty(r, {kind:'np', player:id})
-  if (r.shot && r.shot.team !== teamOf(id) && (c.kind === 'catch' || c.action === 'block' ||
+  if (r.shot && r.shot.team !== sideOf(r, id) && (c.kind === 'catch' || c.action === 'block' ||
     c.action === 'bdt' || c.action === 'deflect' || c.deliberateOwnGoal || c.controlled)) {
     r.lastTouch = id
     if (defendShot(r, c, id)) return
   }
   if (c.action === 'bdt' || (c.part === 'hands' && c.intentional === false && c.kind === 'touch')) {
     r.lastTouch = id
-    if (r.shot?.team === teamOf(id)) r.shot = null
+    if (r.shot?.team === sideOf(r, id)) r.shot = null
     return
   }
   if (c.kind === 'catch' || c.controlled) return acquire(r, c, id)
@@ -363,8 +363,8 @@ function applyFact(r: RefState, c: Fact): void {
   if (c.kind === 'release') return release(r, c, id)
   r.lastTouch = id
   if (c.part === 'hands' && c.intentional !== false) {
-    if (r.status === 'dead' || (r.status === 'half' && teamOf(id) !== r.possession)) {
-      const defensive = teamOf(id) !== r.possession && c.action !== 'block'
+    if (r.status === 'dead' || (r.status === 'half' && sideOf(r, id) !== r.possession)) {
+      const defensive = sideOf(r, id) !== r.possession && c.action !== 'block'
       return callPenalty(r, {kind:defensive ? 'np' : 'hands', player:id})
     }
     r.hands[id] = true

@@ -1,4 +1,5 @@
-import { COURT, HZ, PRESET } from './preset.ts'
+import { COURT, HZ, PRESET, ROSTER } from './preset.ts'
+import type { Bio } from './preset.ts'
 import { teamOf, vec } from './shared.ts'
 import type { Ball, Feet, Foot, MatchConfig, Player, Snapshot, Team } from './shared.ts'
 
@@ -6,7 +7,8 @@ export const teams: Team[] = [
   { name:'Murray Mice', short:'MUR', logo:'mice', color:'#ffbe32', trim:'#813836', ink:'#172141', style:'pace' },
   { name:'Trampoline Titans', short:'TTN', logo:'titans', color:'#316bee', trim:'#8ceafa', ink:'#fff6dd', style:'power' },
   { name:'River Kings', short:'RIV', logo:'kings', color:'#1a998f', trim:'#abe5af', ink:'#fff4d7', style:'passing' },
-  { name:"BDT’s", short:'BDT', logo:'bdt', color:'#dd3854', trim:'#481f44', ink:'#fff1d7', style:'pressure' },
+  { name:"BDT's", short:'BDT', logo:'bdt', color:'#dd3854', trim:'#481f44', ink:'#fff1d7', style:'pressure' },
+  { name:'Freaky Fredholers', short:'FFH', logo:'fredholers', color:'#8747d7', trim:'#ccff6a', ink:'#fff6df', style:'aerial' },
 ]
 export const defaultConfig: MatchConfig = {
   mode:'league', quarter:PRESET.quarter, overtime:PRESET.overtime, ben:null,
@@ -19,11 +21,13 @@ export function stillFeet(x:number,y:number): Feet {
   }
   return [foot(x-.35),foot(x+.35)]
 }
-export function playerAt(id:number,x:number,y:number): Player {
+export function playerAt(id:number,x:number,y:number,team=teamOf(id),bio?:Bio): Player {
   const feet=stillFeet(x,y)
-  return { id, team:teamOf(id), active:id<4, name:['Ellis','Boone','Grant','Tate','Miles','Diaz'][id],
-    number:[5,24,12,33,7,14][id], ben:false, skin:['#a66140','#f1b07f','#c07956','#714336','#d69362','#f4bd83'][id],
-    hair:id===1?'#7b472c':'#251e26', speed:7, jump:7, skill:7,
+  // Isolated physics fixtures use average abilities. Matches always supply an actual bio.
+  const members=ROSTER[teams[team].logo]
+  const [name,number,speed,jump,skill,skin,hair]=bio??members[id<4?id%2:Math.floor(id/2)%members.length]
+  return { id, team, active:id<4, name,number,ben:false,skin,hair,
+    speed:bio?speed:7, jump:bio?jump:7, skill:bio?skill:7,
     p:vec(x,y), v:vec(), face:{x:0,y:1}, feet, launch:structuredClone(feet),
     grounded:true, compress:0,pump:0,stolen:false,launchTick:-120,landTick:0,
     pose:'idle',poseAge:0,poseTicks:0 }

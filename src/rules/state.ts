@@ -1,5 +1,4 @@
 import { COURT, HZ, PRESET } from '../preset.ts'
-import { teamOf } from '../shared.ts'
 import type {
   Action, Body, Contact, Eligibility, Feet, Foot, LineScore, MatchConfig, Pair,
   Phase, PlayerId, RuleEvent, TeamId, V2, Vec,
@@ -45,7 +44,7 @@ export interface RefState {
   shot: Shot | null; mustBobble: PlayerId | null; events: RuleEvent[]; stats: LineScore[]
   restartPlayer: PlayerId | null; shooter: PlayerId | null
   freeThrow: {team: TeamId; player: PlayerId | null} | null
-  winner: TeamId | null; openingRebound: boolean; active: PlayerId[]
+  winner: TeamId | null; openingRebound: boolean; active: PlayerId[]; sides: TeamId[]
   timeouts: Pair<number>; wrong: Pair<number>; review: Review | null
   penalty: Penalty | null; timeout: TeamId | 'referee' | 'injury' | null
 
@@ -69,7 +68,8 @@ export interface RefState {
   block: { player: PlayerId; shot: Shot; through: Shot | null; eventIndex: number } | null
 }
 
-export const slots = <T>(value: T): T[] => Array<T>(6).fill(value)
+const oldSix: TeamId[] = [0, 0, 1, 1, 0, 1]
+export const sideOf = (r: Pick<RefState, 'sides'>, id: PlayerId): TeamId => r.sides[id]
 export function emptyLine(): LineScore {
   return { made: [0, 0, 0], attempts: [0, 0, 0], assists: 0, rebounds: 0,
     blocks: 0, steals: 0, turnovers: 0, fouls: 0, specials: 0, points: 0 }
@@ -78,14 +78,14 @@ export type Counted = Exclude<keyof LineScore, 'points' | 'attempts' | 'made'> |
 
 /** Scoring and stats are projections of the same ordered event stream. Review
  * corrections are additive, preserving what the player actually saw on court. */
-function applyEvent(book: Pick<RefState, 'score' | 'stats'>, event: RuleEvent) {
+function applyEvent(book: Pick<RefState, 'score' | 'stats' | 'sides'>, event: RuleEvent) {
   const { player, value, stat } = event
   if (player == null) return
   const row = book.stats[player]
   if (event.kind === 'score' || (event.kind === 'review' && stat === 'void')) {
     const n = value ?? 0
     if (Math.abs(n) < 1 || Math.abs(n) > 3) return
-    book.score[teamOf(player)] += n
+    book.score[event.team ?? sideOf(book, player)] += n
     row.points += n
     row.made[Math.abs(n) - 1] += Math.sign(n)
   } else if (event.kind === 'stat' && stat) {
@@ -96,9 +96,12 @@ function applyEvent(book: Pick<RefState, 'score' | 'stats'>, event: RuleEvent) {
   }
 }
 export function reconcile(events: readonly RuleEvent[]) {
-  const book = { score: [0, 0] as Pair<number>, stats: Array.from({ length: 6 }, emptyLine) }
+  // Even unused reserves need an empty line in the box score. Older journals
+  // have no roster header and follow the original six-player ordering.
+  const sides = events.find(e => e.sides)?.sides ?? oldSix
+  const book = { sides, score: [0, 0] as Pair<number>, stats: sides.map(emptyLine) }
   for (const event of events) applyEvent(book, event)
-  return book
+  return { score: book.score, stats: book.stats }
 }
 export function log(r: RefState, event: Omit<RuleEvent, 'tick'>) {
   const entry = { tick: r.tick, ...event }
@@ -107,7 +110,7 @@ export function log(r: RefState, event: Omit<RuleEvent, 'tick'>) {
 }
 export function stat(r: RefState, player: number, name: Counted, value = 1) {
   if (r.phase === 'opening') return
-  log(r, { kind: 'stat', stat: name, text: name.toUpperCase(), player, team: teamOf(player), value })
+  log(r, { kind: 'stat', stat: name, text: name.toUpperCase(), player, team: sideOf(r, player), value })
 }
 
 export const tramp = (f: Foot) => f.surface === 'mat' || f.surface === 'springs'
@@ -138,7 +141,7 @@ export function meaningful(before: Vec, after: Vec): boolean {
     after.z / b - before.z / a) >= PRESET.redirectDelta
 }
 export function activePlayer(r: RefState, team: TeamId): PlayerId {
-  return r.active.find(id => teamOf(id) === team) ?? (team === 0 ? 0 : 2)
+  return r.active.find(id => sideOf(r, id) === team) ?? r.sides.indexOf(team)
 }
 export function ballPrompt(r: RefState) {
   if (r.phase === 'opening') return r.openingRebound ? 'REBOUND' : 'FOR BALL'
@@ -148,19 +151,29 @@ export function ballPrompt(r: RefState) {
   return r.mat ? 'POP UP' : 'NEED MAT'
 }
 
-export function createRef(config: MatchConfig, openingShooter = 0): RefState {
-  const team = teamOf(openingShooter)
-  const active = [0, 1, 2, 3]
-  for (const id of [config.ben, openingShooter]) {
-    if (id != null && !active.includes(id)) active[teamOf(id) * 2 + 1] = id
-  }
+export function createRef(config: MatchConfig, openingShooter = 0, sides: TeamId[] = oldSix): RefState {
+  const team = sides[openingShooter]
+  if (team == null || (config.ben != null && sides[config.ben] == null))
+    throw new RangeError('Opening player is absent from the roster')
+  const required = [config.ben, openingShooter]
+  const active = ([0, 1] as const).flatMap(side => {
+    const pair = sides.flatMap((owner, id) => owner === side ? [id] : []).slice(0, 2)
+    if (pair.length < 2) throw new RangeError('Each team needs two players')
+    for (const id of required) {
+      if (id == null || sides[id] !== side || pair.includes(id)) continue
+      pair[required.includes(pair[1]) ? 0 : 1] = id
+    }
+    return pair
+  })
+  const slots = <T>(value: T): T[] => Array<T>(sides.length).fill(value)
   return {
     tick: 0, config: {...config}, phase: 'opening', status: 'half',
     clock: config.mode === 'classic' ? 0 : Math.round(config.quarter * HZ), period: 1,
     score: [0, 0], possession: team, holder: openingShooter, lines: slots(null), mat: false,
     hands: slots(false), lastTouch: openingShooter, shot: null, mustBobble: null,
-    events: [{tick: 0, kind: 'opening', text: 'SHOOT FOR BALL', rule: '10.1', team, player: openingShooter}],
-    stats: Array.from({length: 6}, emptyLine), restartPlayer: null, shooter: openingShooter,
+    events: [{tick: 0, kind: 'opening', text: 'SHOOT FOR BALL', rule: '10.1',
+      team, player: openingShooter, sides:[...sides]}],
+    sides: [...sides], stats: sides.map(emptyLine), restartPlayer: null, shooter: openingShooter,
     freeThrow: null, winner: null, openingRebound: false, active, timeouts: [1, 1],
     wrong: [0, 0], review: null, penalty: null, timeout: null, openingTeam: team, benRequired: false,
     personal: slots(0), teamInfractions: [0, 0], penaltyPhase: 'play', penaltyGoal: false, stoppedAt: 0,

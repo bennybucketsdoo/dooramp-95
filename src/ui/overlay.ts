@@ -1,21 +1,22 @@
 import { canChallenge } from '../rules/index.ts'
 import { restartTeam, stopped } from '../game/flow.ts'
 import { nearest } from '../game/replay.ts'
-import { other, teamOf } from '../shared.ts'
+import { other } from '../shared.ts'
 import type { LineScore, TeamId } from '../shared.ts'
 import { projectWorld, renderScene } from '../art/scene.ts'
 import type { Review } from '../rules/state.ts'
 import { footer, mast } from './brand.ts'
-import { P, box, clockText, dim, panel, periodText, print, shadow, stripe } from './pixel.ts'
+import { P, bevel, box, clockText, dim, panel, periodText, print, shadow, stripe } from './pixel.ts'
 import { badge } from './badges.ts'
 import { button, tabs } from './menu.ts'
+import { area } from './view.ts'
 import type { View } from './view.ts'
 
 export type Item=[action:string,label:string]
 export function defaultReviewTeam(v:View):TeamId {
   const r=v.game.ref
   if(v.game.setup.humans<2) return 0
-  if(r.review?.penalty)return teamOf(r.review.penalty.player)
+  if(r.review?.penalty)return v.game.players[r.review.penalty.player].team
   if(r.review?.disallowed)return r.review.disallowed.team
   return r.review?.shot?other(r.review.shot.team):other(r.possession)
 }
@@ -42,8 +43,9 @@ export function choices(v:View):Item[]{
   }
   if(page==='sub' || page==='throws'){
     const side=page==='sub' ? v.layer.tab as TeamId : r.freeThrow?.team??r.possession
-    const active=g.players.filter(p=>p.team===side && p.active)
-    for(const p of active){
+    const reserves=page==='sub' && v.layer.note!==''
+    for(const p of g.players){
+      if(p.team!==side || p.active===reserves)continue
       if(page==='throws' && r.freeThrow?.player!=null && p.id!==r.freeThrow.player)continue
       rows.push(['slot'+p.id,'#'+p.number+'  '+p.name])
     }
@@ -51,6 +53,7 @@ export function choices(v:View):Item[]{
       rows.push(['subs','SUBSTITUTIONS'])
       if(review)rows.push(['review','REVIEW CALL'])
     }
+    else if(reserves)rows.push(['cancel','CANCEL SWAP'])
     else rows.push(['back',r.timeout===null?'RETURN':'END TIMEOUT'])
     return rows
   }
@@ -71,24 +74,47 @@ export function choices(v:View):Item[]{
   rows.push(['guide','CONTROLS'],['options','OPTIONS'],['rematch','REMATCH'],['quit','END GAME'])
   return rows
 }
+function substitutionMenu(v:View,items:Item[]){
+  const {ctx:c,game:g,layer:l}=v, team=g.teams[l.tab], injury=g.ref.timeout==='injury'
+  const out=l.note===''?null:g.players[Number(l.note)]
+  const h=163+items.length*39, y=Math.round((480-h)/2)
+  dim(c,.7)
+  panel(c,71,y,498,h)
+  box(c,76,y+5,487,46,team.color)
+  badge(c,team,109,y+28,1.03)
+  print(c,team.name,149,y+18,2.4,team.ink,'left',282,true,true)
+  print(c,l.tab?'AWAY':'HOME',529,y+21,1.6,team.ink,'right',75,true)
+  if(g.setup.humans!==1)area(v,-1,76,y+5,487,46,'right')
+  print(c,out?'IN FOR   #'+out.number+'  '+out.name:injury?'INJURY STOP   /   WHO COMES OUT?':'WHO COMES OUT?',
+    320,y+65,1.95,P.yellow,'center',460,true)
+  print(c,out?'BENCH':'ON COURT',102,y+95,1.45,P.ice)
+  for(const [i,k] of ['SPD','JMP','SKL'].entries())print(c,k,395+i*61,y+95,1.45,P.ice,'center')
+  items.forEach(([action,label],i)=>{
+    const yy=y+114+i*39
+    if(!action.startsWith('slot')){button(v,i,label,87,yy,467,36);return}
+    const p=g.players[Number(action.slice(4))], selected=l.row===i
+    bevel(c,87,yy,467,36,selected)
+    print(c,label,104,yy+10,2,selected?P.night:P.white,'left',256,true)
+    for(const [j,n] of [p.speed,p.jump,p.skill].entries())print(c,n,395+j*61,yy+10,2,selected?P.night:P.ice,'center',32,true)
+    area(v,i,87,yy,467,36)
+  })
+  const hint=(g.setup.humans===1?'':'← → TEAM    ')+(v.input.device==='pad'?'A SELECT   B BACK':'ENTER SELECT   ESC BACK')+(injury?'    F2 FALSE INJURY':'')
+  print(c,hint,320,y+h-32,1.44,P.ice,'center',457)
+}
 export function pauseMenu(v:View) {
   const c=v.ctx,l=v.layer,g=v.game,r=g.ref,items=choices(v)
-  const sub=l.page==='sub',ft=l.page==='throws',quit=l.page==='quit'
-  const band=sub?107:ft?95:75
+  if(l.page==='sub')return substitutionMenu(v,items)
+  const ft=l.page==='throws',quit=l.page==='quit'
+  const band=ft?95:75
   const spacing=items.length>=10?31:35
   const h=items.length*spacing+band+26
   const y=Math.round((480-h)/2)
   dim(c,.63)
   panel(c,148,y,344,h)
   box(c,152,y+4,335,37,P.steel)
-  const heading=quit?'LEAVE GAME?':ft?'SELECT SHOOTER':sub?(r.timeout==='injury'?'INJURY STOP':'SUBSTITUTION'):v.lesson?'PRACTICE':'PAUSED'
+  const heading=quit?'LEAVE GAME?':ft?'SELECT SHOOTER':v.lesson?'PRACTICE':'PAUSED'
   print(c,heading,319,y+13,2.6,P.yellow,'center',309,true,true)
-  const team=l.tab as TeamId
-  if(sub){
-    const reserve=g.players.find(p=>!p.active && p.team===team)!
-    print(c,g.setup.humans===1?g.teams[team].name:'<  '+g.teams[team].name+'  >',320,y+53,2,P.white,'center',307,true)
-    print(c,'SWAP FOR #'+reserve.number+' '+reserve.name,320,y+81,1.6,P.ice,'center',308)
-  } else if(ft){
+  if(ft){
     print(c,g.teams[r.possession].name,320,y+51,2,P.white,'center',300,true)
     print(c,r.freeThrow?.player==null?'TEAM CHOICE':'PERSONAL FOUL',320,y+74,1.5,P.ice,'center',300)
   } else if(quit) print(c,'UNFINISHED MATCH WILL END',320,y+51,1.5,P.white,'center',290)
@@ -97,10 +123,7 @@ export function pauseMenu(v:View) {
     print(c,g.teams[0].short+' '+r.score[0]+'    '+mid+'    '+g.teams[1].short+' '+r.score[1],320,y+52,1.6,P.ice,'center',308,true)
   }
   items.forEach(([,text],i)=>button(v,i,text,164,y+band+i*spacing,312,spacing-3))
-  if(sub) {
-    const extra=r.timeout==='injury'?'F2 FALSE INJURY':'ENTER TO SWAP'
-    print(c,(g.setup.humans===1?'':'← → TEAM    ')+extra,320,y+h-21,1.42,P.ice,'center',307)
-  }else print(c,v.input.device==='pad'?'B  BACK':'ESC  BACK',320,y+h-21,1.45,P.ice,'center')
+  print(c,v.input.device==='pad'?'B  BACK':'ESC  BACK',320,y+h-21,1.45,P.ice,'center')
 }
 export function result(v:View){
   const g=v.game,r=g.ref,c=v.ctx,winning=r.winner??0,team=g.teams[winning]
@@ -133,22 +156,26 @@ export function stats(v:View) {
   panel(c,16,132,608,200,P.night)
   box(c,21,137,597,32,team.color)
   const labels=['PTS','1PT','2PT','3PT','AST','REB','BLK','STL','TO','PF','SW']
-  const columns=[148,205,268,331,382,419,456,492,528,563,598]
-  print(c,'PLAYER',30,148,1.55,team.ink,'left',97,true)
+  const columns=[208,250,297,344,385,422,458,494,529,563,598]
+  print(c,'PLAYER',30,148,1.55,team.ink,'left',150,true)
   labels.forEach((word,i)=>print(c,word,columns[i],148,1.4,team.ink,'center',29,true))
   const group=g.players.filter(p=>p.team===t)
   const rows=group.map(p=>r.stats[p.id])
   rows.push(totals(rows))
   rows.forEach((row,i)=>{
-    const y=172+38*i,p=group[i]
-    if(i%2)box(c,21,y-1,596,37,i===3?P.steel:P.navy)
-    const col=i===3?P.yellow:P.white
-    print(c,p?'#'+p.number+' '+p.name:'TOTALS',30,y+11,1.6,col,'left',99,i===3)
+    const step=Math.floor(156/rows.length), y=171+step*i,p=group[i], top=y+Math.floor((step-11)/2)
+    if(!p || i%2)box(c,21,y-1,596,step-1,p?P.navy:P.steel)
+    const col=p?P.white:P.yellow
+    if(p){
+      print(c,String(p.number).padStart(2,'0'),29,top,1.48,p.active?P.yellow:P.ice)
+      print(c,p.name,52,top,1.5,col,'left',135)
+    }else print(c,'TOTALS',29,top,1.56,col,'left',152,true)
     const shots=row.made.map((n,i)=>n+'/'+row.attempts[i])
     const data=[row.points,...shots,row.assists,row.rebounds,row.blocks,row.steals,row.turnovers,row.fouls,row.specials]
-    data.forEach((val,i)=>print(c,val,columns[i],y+11,1.67,i===0?P.yellow:col,'center',i>=1&&i<=3?55:31,i===0))
+    data.forEach((val,i)=>print(c,val,columns[i],top,1.53,i===0?P.yellow:col,'center',i>=1&&i<=3?43:31,i===0))
   })
-  print(c,'1 / 2 / 3 PT    MADE / ATTEMPTED        SW    SPECIAL WINS',320,344,1.35,P.ice,'center',586)
+  print(c,'GOLD #   ON COURT',34,344,1.35,P.yellow)
+  print(c,'1 / 2 / 3 PT   MADE / ATTEMPTED     SW   SPECIAL WINS',606,344,1.35,P.ice,'right',420)
   panel(c,16,369,608,60)
   print(c,'TIMEOUTS  '+r.timeouts[t]+' / 1',35,380,1.5,P.white)
   print(c,'WRONG CHALLENGES  '+r.wrong[t]+' / 2',596,380,1.5,P.white,'right')
