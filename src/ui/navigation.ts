@@ -73,12 +73,13 @@ function dialogAction(app:App,name:string){
       if(command(g,{kind:name==='normal'?'challenge':'computer',team:t})){
         l.row=0;l.note='done'
         if(r.phase!=='final') v.stack=v.stack.filter(a=>a.page!=='result')
+        if(!r.freeThrow)v.stack=v.stack.filter(a=>a.page!=='throws')
       }
       break
     }
     case 'timeout':app.timeout();break
     case 'throws':app.go('throws');break
-    case 'subs':app.go('sub',0,r.possession);break
+    case 'subs':app.go('sub',0,g.setup.humans===1?0:r.possession);break
     case 'injury':
       if(command(g,{kind:'injury'})) app.go('sub')
       break
@@ -116,7 +117,13 @@ export function navigate(app:App,key:Nav){
   const ok=key==='ok'||key==='start',side=key==='left'||key==='right'
   const tab=key==='next'||key==='prev'
   if(key==='back'){
-    if(page!=='home' && page!=='result') app.back()
+    if(page==='result'){app.root('home');return}
+    if(page==='throws' && v.stack.at(-2)?.page==='game') {
+      v.stack.pop()
+      app.go('pause')
+      return
+    }
+    if(page!=='home') app.back()
     return
   }
   if(page==='rename'){
@@ -130,6 +137,10 @@ export function navigate(app:App,key:Nav){
   if(page==='stats'){
     if(ok)app.back()
     else if(side||tab) l.tab=1-l.tab
+    return
+  }
+  if(page==='review' && tab && g.setup.humans===2 && l.note!=='done') {
+    l.tab=1-l.tab;l.row=choices(v).length-1
     return
   }
   if(page==='controls'){
@@ -166,12 +177,12 @@ export function navigate(app:App,key:Nav){
   }
   const items=choices(v)
   const count=page==='home'?homes.length:page==='matchup'?6:page==='options'?options(v).length:
-    page==='remap'?actions.length+1:page==='lessons'?v.lessonNames.length:page==='chooser'?2:items.length
+    page==='remap'?actions.length+1:page==='lessons'?v.lessonNames.length:page==='chooser'?3:items.length
   if(key==='up'||key==='down'||tab||side) l.row=(l.row+delta+count)%count
   if(!ok)return
   if(page==='home')goHomeItem(app,l.row)
   else if(page==='lessons')app.practice(l.row)
-  else if(page==='chooser')app.showFeature(l.row===1)
+  else if(page==='chooser')app.showFeature(l.row)
   else if(page==='remap') {
     if(l.row===10){
       v.prefs.bindings=structuredClone(defaultKeys);v.input.bindings=v.prefs.bindings

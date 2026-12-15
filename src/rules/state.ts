@@ -33,6 +33,10 @@ export interface Penalty {
 export interface Review {
   tick: number; callTick: number; result: 'pending' | 'upheld' | 'overturned'
   shot: Shot | null; text: string; rule: string; clock: number
+  // The deciding frame can precede the whistle, which can itself precede
+  // penalty acceptance. Keep its evidence separate from mutable play state.
+  fact?: Fact; penalty?: Penalty; disallowed?: Shot; crossing?: Shot
+  accepted?: { personal: PlayerId | null; technical: TeamId | null; turnover: boolean }
 }
 export interface RefState {
   tick: number; config: MatchConfig; phase: Phase; status: Eligibility; clock: number

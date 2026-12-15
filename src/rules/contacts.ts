@@ -299,6 +299,12 @@ function collision(r: RefState, c: Fact) {
 /** Consume a fact exactly once, in tick / sub-tick order. The same path is
  * used by AI, humans, deterministic input playback, and isolated fixtures. */
 export function officiate(r: RefState, c: Fact): void {
+  const previous = r.review
+  applyFact(r, c)
+  if (r.review && r.review !== previous && r.review.callTick === c.tick)
+    r.review.fact = structuredClone(c)
+}
+function applyFact(r: RefState, c: Fact): void {
   const id = c.player
   if (r.penalty && c.kind === 'goal') return through(r, c)
   if ((r.penalty?.kind === 'foul' || r.penalty?.kind === 'screen') &&
@@ -306,7 +312,11 @@ export function officiate(r: RefState, c: Fact): void {
     c.intentional && (c.kind === 'release' || c.kind === 'touch')) resolvePenalty(r, false)
   if (r.phase === 'final' || r.phase === 'period' || r.phase === 'stoppage') return
   r.tick = c.tick
-  if (c.kind === 'collision') return collision(r, c)
+  if (c.kind === 'collision') {
+    // Only interference with the outstanding shot can affect a play after zero.
+    if (r.config.mode === 'league' && r.phase === 'play' && !r.clock && !(c.fan && r.shot)) return
+    return collision(r, c)
+  }
   if (c.kind === 'goal') return through(r, c)
   if (c.kind === 'bounce') return bounce(r, c)
   if (c.kind === 'outside' || c.kind === 'return') return boundary(r, c)

@@ -1,8 +1,9 @@
-import { renderScene } from '../art/scene.ts'
+import { projectWorld, renderScene } from '../art/scene.ts'
 import { frame } from '../game/model.ts'
 import { nearest } from '../game/replay.ts'
 import { restartTeam } from '../game/flow.ts'
 import { HZ } from '../preset.ts'
+import { lessonText } from '../practice/index.ts'
 import type { Game } from '../game/model.ts'
 import type { Snapshot, Vec } from '../shared.ts'
 import { playHud, scoreboard } from './hud.ts'
@@ -27,57 +28,93 @@ export function between(g:Game,from:Positions|undefined,t:number) {
 }
 function replayCaption(s:Snapshot,now:number) {
   const event=s.events.slice().reverse().find(e=>['score','call','penalty','review'].includes(e.kind) && now-e.tick<180)
-  if(event) return event.kind==='score' ? '+'+event.value+'   '+event.text:event.text
+  if(event) {
+    if(event.kind!=='score')return event.text
+    const finish=s.contacts.slice().reverse().find(c=>c.player===event.player && (c.kind==='touch'||c.kind==='release'))
+    const name=finish?.action==='shot'?'HAND SHOT':finish?.action==='tip'?'HAND TIP':finish?.action
+    return '+'+event.value+'   '+(name?.toUpperCase()??'GOOD')
+  }
+  // A bar strike is often followed by a ground skip just a few ticks later.
+  // Hold the call while the bar is still visibly flexing.
+  if(s.contacts.some(c=>c.surface==='bar' && c.kind==='bounce' && now-c.tick<62))return 'OFF THE BAR'
   const hit=s.contacts.slice().reverse().find(c=>c.kind==='goal' || c.kind==='bounce' || c.kind==='release' || c.kind==='touch' || c.kind==='catch')
   if(!hit) return (s.phase==='inbound'?'INBOUND':s.status).toUpperCase()
   const label=hit.action==='pop'?hit.part+' POP':hit.action??hit.surface
-  return label==='bar'?'OFF THE BAR':(label??'').toUpperCase()
+  if(hit.kind==='goal')return 'THROUGH'
+  if(label==='bar')return 'OFF THE BAR'
+  return (label??'').toUpperCase()
 }
 export function drawReplay(v:View) {
   const clip=v.clip!
   const c=v.ctx,frames=clip.frames,from=frames[0].tick,end=frames[frames.length-1].tick
   const s=frames[nearest(frames,clip.tick)]
   renderScene(c,s,{training:false,replay:true,debug:v.debug,showMarkers:true,bricks:clip.bricks})
-  scoreboard(c,s,'REPLAY',clip.classic)
+  if(clip.zoom){
+    // Stay on the same contact frame and magnify its original pixels.
+    const focus=projectWorld(s.ball.p)
+    const x=Math.max(0,Math.min(240,Math.round(focus.x-200)))
+    const y=Math.max(0,Math.min(180,Math.round(focus.y-135)))
+    c.imageSmoothingEnabled=false
+    c.drawImage(c.canvas,x,y,400,300,0,0,640,480)
+  }
+  scoreboard(c,s,clip.name==='INSTANT REPLAY'?'REPLAY':clip.name,clip.classic)
   panel(c,13,421,614,48,P.night)
   stripe(c,19,426,100,21,P.red)
   print(c,clip.paused?'PAUSED':(clip.speed===1?'PLAY':clip.speed+'X'),72,430,1.8,P.white,'center',89,true,true)
-  print(c,replayCaption(s,s.tick),136,431,1.7,P.yellow,'left',205,true)
-  print(c,'← → STEP   SPACE PLAY   ESC BACK',614,432,1.4,P.ice,'right',258)
-  const x=26+Math.round(586*(clip.tick-from)/Math.max(1,end-from))
+  print(c,replayCaption(s,s.tick),136,431,1.75,P.yellow,'left',153,true)
+  const pad=v.input.device==='pad'
+  const controls=pad?'← → STEP  ↑ ↓ SPEED  A PLAY  X ZOOM  B BACK':
+    clip.challenge?'C REVIEW    SPACE PLAY   Z ZOOM   ESC BACK':'← → STEP  ↑ ↓ SPEED  SPACE PLAY  Z ZOOM  ESC'
+  print(c,controls,611,432,1.38,P.ice,'right',307)
+  const x=26+Math.round(586*Math.min(1,Math.max(0,(clip.tick-from)/Math.max(1,end-from))))
   box(c,26,453,588,5,P.steel);box(c,26,453,x-26,5,P.yellow);box(c,x-2,450,5,11,P.white)
   area(v,0,18,449,604,17)
   area(v,1,19,426,100,21)
-  area(v,2,522,425,98,23,'back')
+  area(v,2,508,425,68,23,'extra')
+  area(v,3,578,425,40,23,'back')
 }
 function lessonBanner(v:View) {
   const lesson=v.lesson!,c=v.ctx
   const win=lesson.result==='success',done=lesson.result!=='playing'
   const lead=done?(win?'COMPLETE':'TRY AGAIN'):lesson.name
   const accent=done?(win?P.mint:P.yellow):P.yellow
-  panel(c,11,405,618,66,P.night)
-  print(c,lead,24,414,2,accent,'left',265,true,true)
-  const extra=done?(win?'ENTER NEXT  •  G RETRY':'ENTER RETRY'):lesson.waiting?lesson.keys:'G RESET   ESC MENU'
-  print(c,extra,614,415,1.6,P.ice,'right',300)
-  box(c,23,434,590,1,P.steel)
-  print(c,done?lesson.message:lesson.waiting?lesson.goal:lesson.hint||lesson.goal,24,443,1.9,P.white,'left',590)
+  const label=(text:string)=>lessonText(text,key=>v.input.label(key))
+  const pad=v.input.device==='pad',top=done?388:405
+  panel(c,11,top,618,471-top,P.night)
+  print(c,lead,24,top+9,2,accent,'left',246,true,true)
+  const next=pad?'A':'ENTER',retry=pad?'X':'G'
+  const extra=done?(win?next+' NEXT  •  '+retry+' RETRY':next+' RETRY'):
+    lesson.waiting?label(lesson.keys):pad?'START MENU':'G RESET   ESC MENU'
+  print(c,extra,614,top+10,1.6,P.ice,'right',321)
+  box(c,23,top+29,590,1,P.steel)
+  print(c,done?lesson.message:lesson.waiting?lesson.goal:label(lesson.hint||lesson.goal),24,top+38,1.9,P.white,'left',590)
+  if(done){
+    print(c,label(lesson.hint),24,top+59,1.6,P.ice,'left',590)
+    area(v,0,11,top,618,471-top)
+  }
 }
 function stoppageLine(v:View) {
   const g=v.game,r=g.ref,c=v.ctx
   if(r.phase==='final') return
   const team=restartTeam(g), word=r.freeThrow?'FREE THROW':r.phase==='period'?'BREAK':'INBOUND'
-  const hints=r.penalty&&team<g.setup.humans?'K ACCEPT   J PLAY ON':r.freeThrow?'ENTER SHOOTER':
-    r.review?'C REVIEW   R REPLAY   K NEXT':'R REPLAY   K NEXT'
-  const text=g.teams[team].short+' '+word+'     '+hints
-  panel(c,102,398,436,28,P.night)
-  print(c,text,320,406,1.55,P.white,'center',412)
+  const pad=usesPad(v,team)
+  const button=(k:string)=>v.input.label(k,team,pad)
+  const review=r.review?(v.input.device==='pad'?'START REVIEW   ':'C REVIEW   '):''
+  const hints=r.penalty?(team<g.setup.humans?button('K')+' ACCEPT   '+button('J')+' PLAY ON':'CPU DECISION'):
+    r.freeThrow?(team<g.setup.humans?'CHOOSE SHOOTER':'CPU SHOOTER'):g.setup.humans?
+      (pad?'VIEW REPLAY   ':'R REPLAY   ')+v.input.label('K',0,usesPad(v,0))+' NEXT':'CPU EXHIBITION'
+  const text=g.teams[team].short+(r.penalty?' CHOICE':' '+word)+'     '+review+hints
+  panel(c,67,398,506,28,P.night)
+  print(c,text,320,406,1.55,P.white,'center',486)
+}
+function usesPad(v:View,side:0|1) {
+  return v.game.setup.humans===2?(v.input.pads.length===2 || side===1 && v.input.pads.length===1):v.input.device==='pad'
 }
 export function gameView(v:View,from?:Positions,fraction=1){
   const g=v.game,s=between(g,from,fraction)
   const training=v.prefs.training || g.practice!=null
   renderScene(v.ctx,s,{training,replay:false,debug:v.debug,showMarkers:true,bricks:g.ref.config.bricks})
-  const pad=g.setup.humans===2 && v.input.pads.length===1?false:v.input.device==='pad'
-  playHud(v.ctx,s,g,training,k=>v.input.label(k,0,pad))
+  playHud(v.ctx,s,g,training,(k,t=0)=>v.input.label(k,t,usesPad(v,t)))
   if(v.lesson) lessonBanner(v)
   else if(g.ref.phase==='stoppage'||g.ref.phase==='period') stoppageLine(v)
   if(!v.lesson && g.ref.phase==='opening' && !g.attempting){

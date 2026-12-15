@@ -6,7 +6,7 @@ import type { Input, Pair } from '../shared.ts'
 import { buildReaches, decideHit, handleFact } from './contacts.ts'
 import { animate, motion, releaseIntent, route } from './controls.ts'
 import { cpuInput } from './cpu.ts'
-import { command, stationaryTick, stopped } from './flow.ts'
+import { command, restartTeam, stationaryTick, stopped } from './flow.ts'
 import type { Game } from './model.ts'
 import { flash, human, pose } from './model.ts'
 
@@ -46,7 +46,8 @@ export function stepGame(g:Game, inputs:Pair<Input>=[neutral(),neutral()]) {
   while(g.recent.length && g.recent[0].tick<t-HZ) g.recent.shift()
   if(stopped(g)){
     tickRef(r,t)
-    const advance=inputs.some((i,j)=>j<g.setup.humans && i.pass && !g.inputs[j].pass)
+    const advance=inputs.some((i,j)=>j<g.setup.humans && i.pass && !g.inputs[j].pass &&
+      (!r.penalty || restartTeam(g)===j) && (!r.freeThrow || r.freeThrow.team===j))
     g.inputs=inputs.map(i=>({...i})) as Pair<Input>
     if(advance) command(g,{kind:'next'})
     else stationaryTick(g)

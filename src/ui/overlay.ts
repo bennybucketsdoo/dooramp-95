@@ -3,7 +3,8 @@ import { restartTeam, stopped } from '../game/flow.ts'
 import { nearest } from '../game/replay.ts'
 import { other, teamOf } from '../shared.ts'
 import type { LineScore, TeamId } from '../shared.ts'
-import { renderScene } from '../art/scene.ts'
+import { projectWorld, renderScene } from '../art/scene.ts'
+import type { Review } from '../rules/state.ts'
 import { footer, mast } from './brand.ts'
 import { P, box, clockText, dim, panel, periodText, print, shadow, stripe } from './pixel.ts'
 import { badge } from './badges.ts'
@@ -11,11 +12,14 @@ import { button, tabs } from './menu.ts'
 import type { View } from './view.ts'
 
 export type Item=[action:string,label:string]
-export function reviewTeam(v:View):TeamId {
+export function defaultReviewTeam(v:View):TeamId {
   const r=v.game.ref
   if(v.game.setup.humans<2) return 0
+  if(r.review?.penalty)return teamOf(r.review.penalty.player)
+  if(r.review?.disallowed)return r.review.disallowed.team
   return r.review?.shot?other(r.review.shot.team):other(r.possession)
 }
+export const reviewTeam=(v:View):TeamId=>v.layer.tab===1?1:0
 export function choices(v:View):Item[]{
   const g=v.game,r=g.ref, page=v.layer.page
   const rows:Item[]=[]
@@ -43,7 +47,10 @@ export function choices(v:View):Item[]{
       if(page==='throws' && r.freeThrow?.player!=null && p.id!==r.freeThrow.player)continue
       rows.push(['slot'+p.id,'#'+p.number+'  '+p.name])
     }
-    if(page==='throws')rows.push(['subs','SUBSTITUTIONS'])
+    if(page==='throws'){
+      rows.push(['subs','SUBSTITUTIONS'])
+      if(review)rows.push(['review','REVIEW CALL'])
+    }
     else rows.push(['back',r.timeout===null?'RETURN':'END TIMEOUT'])
     return rows
   }
@@ -59,7 +66,7 @@ export function choices(v:View):Item[]{
   if(r.penalty && restartTeam(g)<g.setup.humans) rows.push(['accept','ACCEPT CALL'],['decline','PLAY ON'])
   else if(r.freeThrow && r.freeThrow.team<g.setup.humans)rows.push(['throws','FREE THROW'])
   else if(r.phase==='freeThrow' && !g.attempting) rows.push(['subs','SUBSTITUTIONS'])
-  else if(r.possession<g.setup.humans && r.timeouts[r.possession] && ['inbound','period','stoppage'].includes(r.phase)) rows.push(['timeout','TEAM TIMEOUT'])
+  else if(!r.penalty && r.possession<g.setup.humans && r.timeouts[r.possession] && ['inbound','stoppage'].includes(r.phase)) rows.push(['timeout','TEAM TIMEOUT'])
   if(!stopped(g) && r.phase==='play') rows.push(['injury','INJURY TIMEOUT'])
   rows.push(['guide','CONTROLS'],['options','OPTIONS'],['rematch','REMATCH'],['quit','END GAME'])
   return rows
@@ -74,12 +81,12 @@ export function pauseMenu(v:View) {
   dim(c,.63)
   panel(c,148,y,344,h)
   box(c,152,y+4,335,37,P.steel)
-  const heading=quit?'LEAVE GAME?':ft?'SELECT SHOOTER':sub?(r.timeout==='injury'?'INJURY STOP':'SUBSTITUTION'):v.lesson?'PRACTICE':'TIME OUT'
+  const heading=quit?'LEAVE GAME?':ft?'SELECT SHOOTER':sub?(r.timeout==='injury'?'INJURY STOP':'SUBSTITUTION'):v.lesson?'PRACTICE':'PAUSED'
   print(c,heading,319,y+13,2.6,P.yellow,'center',309,true,true)
   const team=l.tab as TeamId
   if(sub){
     const reserve=g.players.find(p=>!p.active && p.team===team)!
-    print(c,'<  '+g.teams[team].name+'  >',320,y+53,2,P.white,'center',307,true)
+    print(c,g.setup.humans===1?g.teams[team].name:'<  '+g.teams[team].name+'  >',320,y+53,2,P.white,'center',307,true)
     print(c,'SWAP FOR #'+reserve.number+' '+reserve.name,320,y+81,1.6,P.ice,'center',308)
   } else if(ft){
     print(c,g.teams[r.possession].name,320,y+51,2,P.white,'center',300,true)
@@ -92,8 +99,8 @@ export function pauseMenu(v:View) {
   items.forEach(([,text],i)=>button(v,i,text,164,y+band+i*spacing,312,spacing-3))
   if(sub) {
     const extra=r.timeout==='injury'?'F2 FALSE INJURY':'ENTER TO SWAP'
-    print(c,'← → TEAM    '+extra,320,y+h-21,1.42,P.ice,'center',307)
-  }else print(c,'ESC  BACK',320,y+h-21,1.45,P.ice,'center')
+    print(c,(g.setup.humans===1?'':'← → TEAM    ')+extra,320,y+h-21,1.42,P.ice,'center',307)
+  }else print(c,v.input.device==='pad'?'B  BACK':'ESC  BACK',320,y+h-21,1.45,P.ice,'center')
 }
 export function result(v:View){
   const g=v.game,r=g.ref,c=v.ctx,winning=r.winner??0,team=g.teams[winning]
@@ -149,24 +156,68 @@ export function stats(v:View) {
   print(c,r.config.mode==='classic'?'FIRST TO 7':periodText(r.period)+'  '+clockText(r.clock),596,401,1.5,P.yellow,'right')
   footer(v,'← →  TEAM      ENTER  RETURN')
 }
+function evidence(v:View,a:Review) {
+  const s=a.shot??a.disallowed, player=a.penalty?.player
+  const who=player==null?'':v.game.players[player].name+'   /   '
+  if(a.result==='overturned' && a.penalty) return 'PENALTY ERASED   •   INBOUND '+v.game.teams[v.game.ref.possession].short
+  if(s?.line!=null && s.launch && s.action!=='spens'){
+    const front=Math.max(...s.launch.map(f=>f.y)), delta=(front-s.line)*12
+    const mark=Math.abs(delta)<.005?'ON LINE':Math.abs(delta).toFixed(2)+' IN '+(delta>0?'OVER':'BEHIND')
+    return v.game.players[s.player].name+'   LINE '+s.line.toFixed(3)+' FT   FOOT '+front.toFixed(3)+' FT   '+mark
+  }
+  if(a.rule==='10.1')return 'OPENING SHOT   •   '+v.game.teams[v.game.ref.possession].short+' INBOUND   •   NO POINTS'
+  if(a.rule==='9.1') return 'BLOCKS NEED A LEGAL POSITION AND BOTH FEET ON BLACK.'
+  if(a.rule==='9.3') return who+'BOBBLE OR PASS AFTER CATCHING A SHOT.'
+  if(a.rule==='2.3') return 'THE LAST TAKEOFF WAS AHEAD OF THE FORWARDING LINE.'
+  if(a.rule==='4.1') return 'BOTH TAKEOFF FEET MUST BE ON THE TRAMPOLINE.'
+  if(s?.action==='spens')return 'LEG CLAMP RELEASE   •   FORWARDING EXCEPTION'
+  if(s) {
+    const reason=s.value===3?'NO HAND TOUCH':s.value===2?'AFTER HAND CONTROL':'LIVE FINISH'
+    return v.game.players[s.player].name+'   /   '+s.part+'   /   '+s.value+' PT   •   '+reason
+  }
+  if(a.rule==='7')return 'THE SAVE MUST BE MADE FROM THE MAT OR A LEGAL LEAP.'
+  if(a.rule==='6.3')return who+'THE INBOUND TIME LIMIT EXPIRED.'
+  if(a.rule==='5')return 'RELEASE WHILE AIRBORNE AND LAND BEHIND THE TRAMPOLINE.'
+  if(a.penalty?.kind==='grounding')return who+'TOSS BEFORE LANDING. CATCH ON THE RISE.'
+  if(a.text==='PRE-POP HANDS')return who+'WAIT UNTIL LIVE BEFORE REACHING IN.'
+  if(a.rule==='1.1')return who+'MAT OR SPRINGS, THEN POP THE FALLING BALL UP.'
+  if(a.penalty?.kind==='screen')return who+'A MOVING SCREEN RESTRICTED THE OPPONENT.'
+  if(a.penalty?.kind==='foul')return who+'ILLEGAL CONTACT LIMITED THE OPPONENT.'
+  if(a.penalty?.kind==='hands')return who+'DEAD BALL   •   HAND CONTACT'
+  return who+'WHISTLE AT '+clockText(a.clock)+'   •   RESTART '+v.game.teams[restartTeam(v.game)].short
+}
 export function review(v:View) {
   const c=v.ctx,g=v.game,r=g.ref,a=r.review
   if(!a)return
   const history=v.tape.last.length?v.tape.last:v.tape.frames
   const frame=history[nearest(history,a.tick)]
   if(frame) renderScene(c,frame,{training:true,debug:false,replay:true,showMarkers:true,bricks:r.config.bricks})
-  const t=reviewTeam(v),shot=a.shot
-  panel(c,12,10,616,63,P.night)
-  print(c,'REVIEW  /  '+a.rule,25,21,1.6,P.ice,'left',193,true)
-  print(c,a.result==='overturned'?'OVERTURNED':a.result==='upheld'?'CALL STANDS':a.text,608,18,2.2,P.yellow,'right',370,true,true)
-  const line=shot?.line, front=shot?.launch?Math.max(...shot.launch.map(f=>f.y)):null
-  const details=line!=null && front!=null?'LINE '+line.toFixed(3)+' FT    TAKEOFF '+front.toFixed(3)+' FT':
-    (shot?g.players[shot.player].name+'  /  '+shot.part+'  /  '+shot.value+' PT   •   ':'')+a.text
-  print(c,details,25,46,1.6,P.white,'left',582)
-  panel(c,12,382,616,87,P.night)
-  const why=a.result==='overturned'?'TAKEOFF AHEAD OF LINE   •   NO SCORE':
-    r.wrong[t]>=2?'NO CHALLENGES LEFT':g.teams[t].short+'   '+(2-r.wrong[t])+' LEFT    FAILED COMPUTER REVIEW ENDS ALL'
-  print(c,why,320,395,1.55,P.ice,'center',590)
+  const t=reviewTeam(v),shot=a.shot??a.disallowed
+  if(shot?.launch && shot.line!=null && shot.action!=='spens'){
+    const foot=shot.launch.reduce((a,b)=>a.y>=b.y?a:b)
+    const p=projectWorld(foot)
+    for(const d of [-1,1]){
+      box(c,p.x+d*11-4,p.y,9,1,P.white)
+      box(c,p.x,p.y+d*11-4,1,9,P.white)
+    }
+    box(c,p.x-2,p.y-2,5,5,P.black)
+    box(c,p.x-1,p.y-1,3,3,foot.y>shot.line?P.red:P.mint)
+  }
+  panel(c,12,10,616,64,P.night)
+  print(c,'REVIEW  /  '+a.rule,25,21,1.55,P.ice,'left',165)
+  const verdict=a.result==='overturned'?'OVERTURNED':a.result==='upheld'?'CALL STANDS':a.text
+  print(c,verdict,320,18,2.1,a.result==='overturned'?P.mint:P.yellow,'center',280,true,true)
+  print(c,g.teams[0].short+' '+r.score[0]+'-'+r.score[1]+' '+g.teams[1].short,610,21,1.6,P.white,'right',143)
+  print(c,evidence(v,a),25,47,1.55,P.white,'left',583)
+  panel(c,12,368,616,101,P.night)
+  const switchSide=g.setup.humans===2?(v.input.device==='pad'?'RB TEAM':'TAB TEAM'):''
+  const why=a.result==='overturned'?a.text+'    •    '+g.teams[r.possession].short+' BALL':
+    !g.setup.humans?'EXHIBITION   •   '+a.text:g.teams[t].short+'   '+(r.wrong[t]>=2?'NO CHALLENGES LEFT':
+    (2-r.wrong[t])+' CHALLENGES LEFT')+'     '+(v.layer.note==='done'?a.text:switchSide)
+  print(c,why,320,379,1.7,P.white,'center',590)
   const rows=choices(v),w=Math.floor(593/rows.length)
+  const detail=rows.length>1?'A FAILED COMPUTER REVIEW ENDS ALL CHALLENGES.':
+    'DECIDING FRAME '+a.tick+'     WHISTLE '+a.callTick
+  print(c,detail,320,400,1.4,P.ice,'center',590)
   rows.forEach(([,label],i)=>button(v,i,label,24+i*w,418,w-3,37))
 }

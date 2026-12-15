@@ -1,6 +1,7 @@
 import { createGame, command, restartTeam } from './game/flow.ts'
 import { stepGame } from './game/step.ts'
-import { Replay, featured } from './game/replay.ts'
+import { Replay, featured, nearest } from './game/replay.ts'
+import { closeCall } from './game/closecall.ts'
 import { HZ } from './preset.ts'
 import type { Snapshot } from './shared.ts'
 import { Controls } from './ui/input.ts'
@@ -12,7 +13,7 @@ import type { Positions } from './ui/display.ts'
 import { Sound } from './audio/index.ts'
 import { createLesson, inspectLesson, lessons } from './practice/index.ts'
 import { drawMenu, nameScreen } from './ui/menu.ts'
-import { choices, pauseMenu, result, review, stats } from './ui/overlay.ts'
+import { choices, defaultReviewTeam, pauseMenu, result, review, stats } from './ui/overlay.ts'
 import { guide } from './ui/guide.ts'
 import { navigate, bind } from './ui/navigation.ts'
 
@@ -91,8 +92,12 @@ export class App {
     const g=this.v.game
     this.go('controls',0,g.ref.possession===0?0:1)
   }
-  openReview(){
-    if(this.v.game.ref.review) this.go('review',choicesForReturn(this.v))
+  openReview(booth=false){
+    const v=this.v
+    if(v.game.ref.review) {
+      if(booth && v.layer.page==='replay'){v.stack.pop();v.clip=null}
+      this.go('review',booth?0:2,defaultReviewTeam(v))
+    }
     else this.notify('REVIEW AFTER A WHISTLE')
   }
   timeout(){
@@ -107,11 +112,20 @@ export class App {
     if(frames.length<3){this.notify('PLAY A FEW SECONDS FIRST');return}
     const v=this.v
     v.clip={frames:frames.slice(),tick:pauseAt??frames[0].tick,speed:.5,paused:pauseAt!=null,name,
-      repeat,classic:repeat?false:v.game.ref.config.mode==='classic',bricks:repeat?false:v.game.ref.config.bricks}
+      repeat,zoom:false,challenge:false,classic:repeat?false:v.game.ref.config.mode==='classic',bricks:repeat?false:v.game.ref.config.bricks}
     this.go('replay')
   }
-  showFeature(bar:boolean){
-    const {frames}=featured(bar)
+  showFeature(index:number){
+    if(index===2){
+      // This is a real stopped game. Run the same challenge command as a match.
+      const v=this.v,{game,frames}=closeCall()
+      v.lesson=null;v.game=game;v.tape.reset();v.tape.frames=frames;v.tape.last=frames
+      this.clip(frames,'CHALLENGE',false)
+      v.clip!.challenge=true
+      v.clip!.speed=1
+      return
+    }
+    const bar=index===1,{frames}=featured(bar)
     this.clip(frames,bar?'BAR REBOUND':'CLEAN HEADER',true)
   }
   nav(key:Nav){
@@ -127,9 +141,17 @@ export class App {
     }
     if(l.page==='replay' && clip){
       const from=clip.frames[0].tick,to=clip.frames.at(-1)!.tick
-      if(key==='back'||key==='start'||key==='view') this.back()
-      if(key==='ok') {if(clip.tick>=to) clip.tick=from;clip.paused=!clip.paused}
-      if(key==='left'||key==='right'){clip.paused=true;clip.tick=Math.min(to,Math.max(from,Math.round(clip.tick)+(key==='left'?-2:2)))}
+      if(key==='back'||key==='start'||key==='view') {this.back();return}
+      if(key==='extra')clip.zoom=!clip.zoom
+      if(key==='ok') {
+        if(clip.tick>=to && clip.challenge){this.openReview(true);return}
+        if(clip.tick>=to){clip.tick=from;clip.paused=false}
+        else clip.paused=!clip.paused
+      }
+      if(key==='left'||key==='right'){
+        const i=nearest(clip.frames,clip.tick)+(key==='left'?-1:1)
+        clip.paused=true;clip.tick=clip.frames[Math.min(clip.frames.length-1,Math.max(0,i))].tick
+      }
       if(key==='up'||key==='down'){clip.speed=Math.min(2,Math.max(.25,clip.speed*(key==='up'?2:.5)))}
       return
     }
@@ -152,6 +174,11 @@ export class App {
       command(v.game,{kind:'false injury'});this.back();this.notify('FALSE INJURY   SCORES STAND');return
     }
     if(code==='F2' && v.layer.page==='matchup'){this.nav('extra');return}
+    if(v.layer.page==='replay') {
+      if(code==='KeyZ'){this.nav('extra');return}
+      if(code==='KeyR'){this.back();return}
+      if(code==='KeyC' && v.clip?.challenge){this.openReview(true);return}
+    }
     if(code==='KeyF'){this.fullscreen();return}
     if(code==='KeyM'){
       v.prefs.mute=!v.prefs.mute;this.persist()
@@ -170,8 +197,12 @@ export class App {
         if(code==='KeyT'){this.timeout();return}
         if(code==='KeyC'){this.openReview();return}
         if(code==='KeyB'){this.go('stats');return}
-        if(code==='Enter' && v.game.ref.freeThrow){this.go('throws');return}
-        if(code==='Enter' && command(v.game,{kind:'next'}))return
+        if(code==='Enter'){
+          const g=v.game
+          if(g.ref.freeThrow && g.ref.freeThrow.team<g.setup.humans){this.go('throws');return}
+          if(!g.ref.penalty || restartTeam(g)<g.setup.humans) command(g,{kind:'next'})
+          return
+        }
       }
       if(code!=='KeyP' && code!=='Escape') return
     }
@@ -238,12 +269,21 @@ export class App {
       }
     } else if(v.layer.page==='replay' && v.clip && !v.clip.paused){
       const c=v.clip
+      const before=c.tick
       c.tick+=dt*HZ*c.speed
+      const s=c.frames[nearest(c.frames,c.tick)]
+      // Snapshots include the trailing second of contacts. Play a sound only
+      // when the cursor actually crosses its timestamp, never while scrubbing.
+      const crossed=(e:{tick:number})=>e.tick>before && e.tick<=c.tick
+      this.sound.play(s.contacts.filter(crossed),s.events.filter(crossed))
       if(c.tick>=c.frames.at(-1)!.tick){
         if(c.repeat) {
           if(c.tick>c.frames.at(-1)!.tick+HZ*.65)c.tick=c.frames[0].tick
         }
-        else {c.tick=c.frames.at(-1)!.tick;c.paused=true}
+        else {
+          c.tick=c.frames.at(-1)!.tick;c.paused=true
+          if(c.challenge)this.openReview(true)
+        }
       }
     }
     this.draw()
@@ -273,10 +313,18 @@ export class App {
     c.canvas.dataset.tick=String(g.tick)
     c.canvas.dataset.focus=String(v.layer.row)
     c.canvas.dataset.lesson=v.lesson?.result??''
+    c.canvas.dataset.period=String(r.period)
+    c.canvas.dataset.review=page==='review'?(r.review?.result??''):''
+    c.canvas.dataset.frame=v.clip?String(Math.round(v.clip.tick)):''
+    c.canvas.dataset.zoom=v.clip?.zoom?'on':'off'
+    c.canvas.dataset.holder=String(g.ball.holder??'')
+    c.canvas.dataset.tab=String(v.layer.tab)
+    c.canvas.dataset.players=String(g.setup.humans)
+    c.canvas.dataset.lineup=r.active.join(',')
+    c.canvas.dataset.controlled=g.controlled.join(',')
+    c.canvas.dataset.mode=r.config.mode
+    c.canvas.dataset.clock=String(r.clock)
+    c.canvas.dataset.call=r.penalty?.kind??''
+    c.canvas.dataset.possession=String(r.possession)
   }
-}
-
-function choicesForReturn(v:View) {
-  const t=v.game.setup.humans===2?(1-v.game.ref.possession):0
-  return v.game.ref.wrong[t]>=2?0:2
 }

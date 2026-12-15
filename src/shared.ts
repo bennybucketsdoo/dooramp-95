@@ -62,7 +62,7 @@ export interface MatchConfig {
 /** Every rendered frame can be reproduced from this record including transient cues. */
 export interface Snapshot {
   tick: number; players: Player[]; teams: Pair<Team>; ball: Ball
-  controlled: Pair<PlayerId | null>; target: PlayerId | null
+  controlled: Pair<PlayerId | null>; target: PlayerId | null; ready?: boolean
   phase: Phase; status: Eligibility; possession: TeamId; score: Pair<number>
   clock: number; period: number; // clock in ticks, period 5+ is overtime
   lines: (number | null)[]; events: RuleEvent[]; contacts: Contact[]

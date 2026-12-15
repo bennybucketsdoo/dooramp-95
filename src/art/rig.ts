@@ -25,7 +25,7 @@ function joint(a:Vec,b:Vec,pole:Vec,length:number) {
   return plus(between(a,b,.5),times(bend,Math.sqrt(Math.max(.01,length*length-dot(d,d)*.25))))
 }
 
-export function rig(p:Player,tick:number,ball:Ball,hit?:Contact) {
+export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false) {
   const holding=ball.holder===p.id,setup=holding&&ball.setupFoot===true
   const pose=setup?'kick':p.pose,dir=p.face
   const hitAge=hit?tick-hit.tick:99
@@ -71,6 +71,7 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact) {
   // Follow the real falling ball during a drop kick. A free-throw flick
   // starts on the shoe instead and stays balanced there through takeoff.
   const dropping=pose==='kick'&&hit?.action==='bobble'&&hit.kind==='release'
+  const saving=hit?.action==='save'
   const target=setup||dropping?local(ball.p):contact
   const swing=dropping?clamp((2.52-target.z)/.92):0
   const wind=dropping?Math.sin(Math.PI*clamp((3.78-target.z)/2.18)):0
@@ -79,7 +80,10 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact) {
   const strike=pose==='kick'||pose==='spens'?action*extension:0
   switch(pose){
     case 'hold': case 'catch': lean=.14;break
-    case 'knee': lean-=.33*action;tilt-=.12*action;hipZ-=.15*action;break
+    case 'knee':
+      lean-=(saving?.52:.33)*action;tilt-=.12*action;hipZ-=.15*action
+      if(saving)hipY+=.16*action
+      break
     case 'kick':
       lean-=(.18+.19*air)*action+.48*strike-.27*wind
       hipZ-=.16*(1-air)*action;hipY+=.13*strike
@@ -105,6 +109,15 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact) {
     head.y+=clamp(contact.y-head.y,-.16,.16)*impact
     head.z+=clamp(contact.z-head.z,-.08,.14)*impact
   }
+  // Call for the pass with one arm away from the flight path. Lower it
+  // before the ball arrives, so a clean header never reads as a catch.
+  let signal=0,away=0,raised=0
+  if(ready&&!holding&&(pose==='idle'||pose==='run'||pose==='rise'||pose==='fall'||landing)){
+    const b=project(local(ball.p)),h=project(head)
+    signal=clamp((Math.hypot(b.x-h.x,b.y-h.y)-23)/33)
+    away=b.x>h.x?-1:1
+    raised=Math.abs(cos)<.4?-Math.sign(sin):-Math.sign(cos)*away
+  }
   const arms=sides(s=>{
     const shoulder=plus(shoulders,vec(s*.565,s*twist,s*tilt-.05))
     const lifted=.34*air+.16*press+.3*jumping
@@ -117,6 +130,11 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact) {
       const b=local(ball.p)
       place(b.x+s*.33,b.y-.05,b.z-.06,1)
     } else {
+      if(signal&&s===raised){
+        const wave=Math.sin(tick*.127+p.id*2.9)
+        const hand=plus(shoulder,vec(s*(.53+.21*wave),away*sin*(.87+.18*wave),1.59-.12*wave))
+        palm=between(natural,hand,signal)
+      }
       switch(pose){
         case 'hold': case 'catch': place(s*.34,.98,3.79);break
         case 'shoot': place(s*.38,1.45,s===1?5.54:4.52);break
@@ -167,9 +185,11 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact) {
       ankle=between(ankle,between(grip,vec(s*.46,1.96,1.81),extension),action)
       toePitch=mix(toePitch,.13-.49*extension,action)
     }
-    if(pose==='knee'&&s===1){
-      ankle=between(ankle,vec(.14,.39,.89),action)
-      toePitch=.19
+    if(pose==='knee'){
+      if(s===1){
+        ankle=between(ankle,vec(.14,saving?.72:.39,.89),action)
+        toePitch=.19
+      }else if(saving)ankle=between(ankle,vec(-.42,-1.1,.22+.35*air),action)
     }
     if(pose==='header') ankle=between(ankle,vec(s*.32,-1.12+s*.4,.84),action)
     if(pose==='kick'&&s===-1){
@@ -187,7 +207,7 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact) {
     let knee=joint(upper,ankle,vec(.19*s,1,0),1.24)
     if(pose==='knee'&&s===1){
       const high=vec(.18,1.14,2.04)
-      const contactKnee=vec(clamp(contact.x,.08,.54),clamp(contact.y,.44,1.12),clamp(contact.z-.4,1.46,2.1))
+      const contactKnee=vec(clamp(contact.x,.08,.54),clamp(contact.y,.44,saving?1.34:1.12),clamp(contact.z-.4,1.46,2.1))
       knee=between(knee,between(high,contactKnee,impact),action)
     }
     if(seat)knee=between(knee,vec(.48*s,.34,1.53),seat)

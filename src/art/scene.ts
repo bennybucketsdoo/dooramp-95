@@ -43,7 +43,7 @@ export function renderPixels(g:Pixels,s:Snapshot,options:SceneOptions) {
       if(hit.tick<s.tick-48)break
       if(hit.player===p.id&&hit.part){bodyHit=hit;break}
     }
-    const head=drawPlayer(g,p,s.teams[p.team],s.tick,s.ball,bodyHit)
+    const head=drawPlayer(g,p,s.teams[p.team],s.tick,s.ball,bodyHit,s.ready&&s.target===p.id)
     if(options.showMarkers)chevron(g,s,p,head)
   }
   if(!crossed)drawBall(g,s)

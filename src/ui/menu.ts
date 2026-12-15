@@ -1,4 +1,7 @@
 import { teams } from '../fixture.ts'
+import { projectWorld, renderScene } from '../art/scene.ts'
+import { featured, nearest } from '../game/replay.ts'
+import { closeCall } from '../game/closecall.ts'
 import { matchup, bios } from '../game/roster.ts'
 import { HZ } from '../preset.ts'
 import type { Team } from '../shared.ts'
@@ -90,7 +93,7 @@ function matchupScreen(v:View) {
   row(v,3,'CPU',p.config.difficulty==='allstar'?'ALL-STAR':p.config.difficulty,329,342,292,32)
   row(v,4,'PLAYERS',sides[v.humans===0?2:v.humans-1],19,381,292,39)
   button(v,5,'START GAME',329,381,292,39)
-  const note=v.layer.row<=1?'E TO RENAME THE TEAM   •   RESERVE LISTED LAST':
+  const note=v.layer.row<=1?(v.input.device==='pad'?'X':'E')+' TO RENAME THE TEAM   •   RESERVE LISTED LAST':
     v.humans===2?(v.input.pads.length===0?'P1 WASD   •   P2 ARROWS + NUMPAD':v.input.pads.length===1?'P1 KEYBOARD    P2 GAMEPAD':'P1 GAMEPAD 1    P2 GAMEPAD 2'):
     p.config.mode==='classic'?'FIRST TO 7   •   WIN BY 2':'4 X '+clockText(p.config.quarter*HZ)+'    •    '+clockText(p.config.overtime*HZ)+' OVERTIME'
   print(c,note,320,429,1.35,P.silver,'center',560)
@@ -155,11 +158,53 @@ export function tabs(v:View,labels:string[]) {
     area(v,-10-i,x,85,span-2,33,'next')
   })
 }
+const previews:HTMLCanvasElement[]=[]
+function thumbnail(index:number) {
+  if(previews[index])return previews[index]
+  const {game,frames}=index===2?closeCall():featured(index===1)
+  const t=index===2?game.ref.review!.tick:index===1?
+    frames.find(s=>s.contacts.some(f=>f.surface==='bar'))!.tick+4:
+    frames.find(s=>s.contacts.some(f=>f.action==='header'))!.tick+1
+  const s=frames[nearest(frames,t)]
+  const scene=document.createElement('canvas')
+  scene.width=640;scene.height=480
+  renderScene(scene.getContext('2d')!,s,{training:index===2,debug:false,replay:true,showMarkers:false})
+  const thumb=document.createElement('canvas')
+  thumb.width=162;thumb.height=88
+  const p=projectWorld(index===2?s.players[0].p:s.ball.p)
+  const c=thumb.getContext('2d')!
+  c.imageSmoothingEnabled=false
+  const y=[33,45,97][index]
+  c.drawImage(scene,Math.round(p.x-122),Math.round(p.y-y),243,132,0,0,162,88)
+  return previews[index]=thumb
+}
+function booth(v:View) {
+  const c=v.ctx
+  mast(c,'REPLAY BOOTH')
+  const clips=[
+    ['CLEAN HEADER','A pass to Boone. No hands, three points.','P1   /   PASS + REDIRECT'],
+    ['BAR REBOUND','Same pass. A little left aim finds the bar.','P1   /   AIM LEFT ON CONTACT'],
+    ['CHALLENGE THE CALL','Did Ellis take off ahead of his line?','INTERACTIVE   /   YOU MAKE THE CALL'],
+  ]
+  clips.forEach(([name,caption,info],i)=>{
+    const y=87+i*108,sel=v.layer.row===i,ink=sel?P.night:P.white
+    if(sel)bevel(c,20,y,600,102,true)
+    else panel(c,20,y,600,102)
+    box(c,26,y+5,166,92,P.black)
+    c.drawImage(thumbnail(i),28,y+7)
+    print(c,name,210,y+15,2.4,ink,'left',363,true,true)
+    print(c,caption,211,y+46,1.5,ink,'left',387)
+    print(c,info,211,y+75,1.37,sel?P.steel:P.ice,'left',375)
+    chevron(c,591,y+23,1,sel?P.night:P.edge)
+    area(v,i,20,y,600,102)
+  })
+  print(c,v.input.device==='pad'?'← →  STEP   ↑ ↓  SPEED   A  PAUSE   X  ZOOM':'← →  STEP   ↑ ↓  SPEED   SPACE  PAUSE   Z  ZOOM',
+    320,419,1.45,P.ice,'center',580)
+  footer(v,'↑ ↓  CHOOSE     ENTER  PLAY')
+}
 function listScreen(v:View) {
-  const c=v.ctx, play=v.layer.page==='lessons'
-  const labels=play?v.lessonNames:['CLEAN HEADER','BAR REBOUND']
-  mast(c,play?'PRACTICE':'REPLAY BOOTH')
-  if(play) {
+    const c=v.ctx,labels=v.lessonNames
+    mast(c,'PRACTICE')
     panel(c,54,87,532,293)
     labels.forEach((text,i)=>{
       const y=95+i*40,sel=v.layer.row===i
@@ -173,20 +218,15 @@ function listScreen(v:View) {
     })
     print(c,v.lessonGoals[v.layer.row],320,391,1.7,P.white,'center',570)
     print(c,'THE DRILL STARTS ON YOUR FIRST INPUT',320,419,1.4,P.ice,'center',572)
-  } else {
-    panel(c,64,122,512,253)
-    print(c,'THE SAME PASS. TWO FINISHES.',320,147,2,P.ice,'center',450,true,true)
-    labels.forEach((text,i)=>button(v,i,'0'+(i+1)+'   '+text,99,190+i*59,442,46))
-    print(c,'← →  STEP    ↑ ↓  SPEED    SPACE  PAUSE',320,327,1.5,P.white,'center',456)
-  }
-  footer(v,'↑ ↓  CHOOSE     ENTER  START')
+    footer(v,'↑ ↓  CHOOSE     ENTER  START')
 }
 export function drawMenu(v:View,page=v.layer.page){
   if(page==='home')titleScreen(v)
   if(page==='matchup')matchupScreen(v)
   if(page==='options')optionsScreen(v)
   if(page==='remap')remap(v)
-  if(page==='lessons'||page==='chooser')listScreen(v)
+  if(page==='lessons')listScreen(v)
+  if(page==='chooser')booth(v)
 }
 export const selectedTeam=(v:View,id:number)=>id===1?v.prefs.away:v.prefs.home
 export const teamName=(v:View,id:number)=>v.prefs.labels[id]||teams[id].name

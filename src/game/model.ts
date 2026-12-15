@@ -72,7 +72,13 @@ export function frame(g:Game):Snapshot {
   let first=r.events.length
   while(first>0 && r.events[first-1].tick>g.tick-240) first--
   const target=g.pass?.to??(g.ball.holder!=null && human(g,g.players[g.ball.holder]) ? mate(g,g.players[g.ball.holder]).id : null)
-  return { tick:g.tick,players:g.players,teams:g.teams,ball:g.ball,controlled:g.controlled,target,
+  const receiver=target==null?null:g.players[target]
+  // Signal an available three. A clean path and the actual contact still
+  // decide the result, including whether a defender can intercept the pass.
+  const ready=r.phase==='play' && r.status==='live' && !!receiver &&
+    !r.hands[receiver.id] && (receiver.grounded?receiver.feet:receiver.launch)
+      .every(f=>f.surface==='mat' || f.surface==='springs')
+  return { tick:g.tick,players:g.players,teams:g.teams,ball:g.ball,controlled:g.controlled,target,ready,
     phase:r.phase,status:r.status,possession:r.possession,score:r.score,clock:r.clock,period:r.period,
     lines:r.lines,events:r.events.slice(first),contacts:g.recent }
 }

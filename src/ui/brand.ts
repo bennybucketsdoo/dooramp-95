@@ -7,8 +7,8 @@ import type { View } from './view.ts'
 const face:Record<string,number[]>={
   D:[252,254,255,231,231,231,231,231,255,254,252],
   O:[126,255,255,231,231,231,231,231,255,255,126],
-  R:[252,254,255,231,231,254,252,238,231,231,231],
-  A:[60,126,255,231,231,231,255,255,231,231,231],
+  R:[252,254,255,231,231,254,252,238,239,231,231],
+  A:[60,126,126,231,231,231,255,255,231,231,231],
   M:[195,231,255,255,255,219,219,195,195,195,195],
   P:[254,255,255,231,231,255,254,224,224,224,224],
   "'":[224,224,224,96,192,0,0,0,0,0,0],
@@ -47,17 +47,16 @@ function surface(w:number,h:number){
 let logo:HTMLCanvasElement|undefined
 export function wordmark(c:Ctx,x:number,y:number,w=268){
   if(!logo){
-    logo=surface(276,121)
+    logo=surface(276,130)
     const g=logo.getContext('2d')!
     for(let i=0;i<3;i++){
-      stripe(g,3+i*26,66+i*10,244-i*32,6,['#f03936','#c02738','#852039'][i])
+      stripe(g,3+i*24,74+i*11,222-i*31,7,['#f03936','#c02738','#852039'][i])
     }
     logoPart(g,'DOORAMP',5,7,4,5,false)
-    logoPart(g,"'95",126,48,6,5,true)
-    print(g,'N D L',59,99,1.55,P.ice,'center',84,true,true,2)
+    logoPart(g,"'95",126,63,6,5,true)
   }
   c.imageSmoothingEnabled=false
-  c.drawImage(logo,Math.round(x),Math.round(y),w,Math.round(w*121/276))
+  c.drawImage(logo,Math.round(x),Math.round(y),w,Math.round(w*130/276))
 }
 let background:HTMLCanvasElement|undefined
 function backplate() {
@@ -92,7 +91,7 @@ export function mast(c:Ctx,title:string){
   stripe(c,169,0,6,70,P.red,.65)
   stripe(c,179,0,2,70,'#853341',.65)
   box(c,0,67,640,3,P.edge);box(c,0,70,640,3,P.black)
-  wordmark(c,21,2,150)
+  wordmark(c,22,0,142)
   shadow(c,title,607,23,3.7,P.white,'right',364,true,true)
   stripe(c,615,18,7,35,P.red)
 }
@@ -117,7 +116,7 @@ export function titleScreen(v:View) {
   const delay=Math.max(0,1-v.intro)
   const x=23-Math.floor(280*delay**3)
   stripe(c,x+11,30,52,18,P.red)
-  print(c,'NDL',x+22,34,1.45,P.white,'left',36,true,true)
+  print(c,'NDL',x+20,33,1.85,P.white,'left',36,true,true)
   print(c,'NATIONAL DOORAMP LEAGUE',x+74,35,1.4,P.ice,'left',185,false,true)
   wordmark(c,x-4,55)
   for(let i=0;i<homes.length;i++){
@@ -143,7 +142,7 @@ export function titleScreen(v:View) {
   box(c,0,449,640,31,P.black);box(c,0,449,640,1,P.edge)
   if(v.input.device==='pad')print(c,'D-PAD  MOVE      A  SELECT',22,461,1.4,P.ice)
   else print(c,'↑ ↓  MOVE     ENTER  SELECT',22,461,1.4,P.ice)
-  print(c,'2 ON 2',529,460,1.5,P.yellow,'right',90,true,true)
-  stripe(c,540,457,3,17,P.red)
-  print(c,'BACKYARD',616,461,1.4,P.white,'right',64,true,true)
+  print(c,'2 ON 2',506,460,1.5,P.yellow,'right',90,true,true)
+  stripe(c,519,457,3,17,P.red)
+  print(c,'BACKYARD',616,460,1.5,P.white,'right',80,true,true)
 }

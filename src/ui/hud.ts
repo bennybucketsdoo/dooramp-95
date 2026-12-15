@@ -1,6 +1,6 @@
 import { P, box, clockText, panel, periodText, print, shadow, stripe } from './pixel.ts'
 import type { Ctx } from './pixel.ts'
-import type { Snapshot } from '../shared.ts'
+import type { Snapshot, TeamId } from '../shared.ts'
 import type { Game } from '../game/model.ts'
 import { ballPrompt } from '../rules/index.ts'
 import { nextHint } from '../game/controls.ts'
@@ -37,10 +37,29 @@ export function lower(c:Ctx,lead:string,text:string,ink=P.yellow) {
   print(c,lead,x+first/2+4,443,2,P.night,'center',first-15,true,true)
   print(c,text,x+first+13,443,2,P.white,'left',w-first-21)
 }
-export function playHud(c:Ctx,s:Snapshot,g:Game,training:boolean,button:(k:string)=>string=(k)=>k) {
+function releaseMeter(c:Ctx,x:number,y:number,velocity:number){
+  box(c,x-2,y-2,168,9,P.black)
+  box(c,x,y,164,5,P.steel);box(c,x+67,y,30,5,P.mint)
+  const cursor=Math.max(0,Math.min(160,80-velocity*6))
+  box(c,x+cursor,y-3,4,11,P.white)
+}
+function seatHint(g:Game,t:TeamId,button:(k:string,t:TeamId)=>string):[string,string]{
+  const player=g.players[g.controlled[t]!],r=g.ref,a=g.agents[player.id]
+  if(attempt(g) && r.shooter!==player.id) return [g.teams[t].short,'WAIT FOR SHOT']
+  if(r.attempt?.released && attempt(g))return ['NDL',r.phase==='opening'?'SHOT FOR POSSESSION':'FREE THROW']
+  if(r.openingRebound && player.id!==r.shooter)return ['NDL','PROTECTED REBOUND']
+  if(g.ball.holder==null && a.want && a.want!=='hands' && a.want!=='steal')return ['QUEUED',a.want.toUpperCase()]
+  const [key,note]=nextHint(g,player)
+  return [button(key,t),note.replace(/\b(K|I|L|J|SPACE)\b/g,m=>button(m,t))]
+}
+export function playHud(c:Ctx,s:Snapshot,g:Game,training:boolean,button:(k:string,t:TeamId)=>string=(k)=>k) {
   const r=g.ref
   scoreboard(c,s,ballPrompt(r),r.config.mode==='classic')
   const id=g.controlled[0]
+  if(g.practice!=null){
+    if(id!=null && s.ball.holder===id && !g.players[id].grounded)releaseMeter(c,238,390,g.players[id].v.z)
+    return
+  }
   if(g.stopped || r.phase==='final' || r.phase==='period' || r.phase==='stoppage') {
     const event=r.events.slice().reverse().find(e=>!['status','stat','timeout','sub'].includes(e.kind))
     const scored=event?.kind==='score'
@@ -55,20 +74,21 @@ export function playHud(c:Ctx,s:Snapshot,g:Game,training:boolean,button:(k:strin
     return
   }
   if(id==null) {lower(c,'CPU','EXHIBITION    ESC PAUSE');return}
-  const player=g.players[id]
-  const [key,note]=nextHint(g,player)
-  const agent=g.agents[id]
-  if(s.phase==='opening' && r.attempt?.released) lower(c,'NDL','SHOT FOR POSSESSION')
-  else if(attempt(g) && r.shooter!==player.id) lower(c,'AWAY','SHOOTING FOR POSSESSION',P.cyan)
-  else if(agent.want && agent.want!=='hands' && agent.want!=='steal' && s.ball.holder==null) {
-    lower(c,'QUEUED',agent.want.toUpperCase(),P.mint)
-  } else if(g.noteUntil>g.tick && g.note!=='LIVE') lower(c,player.name,g.note)
-  else lower(c,button(key),note.replace(/\b(K|I|L|J|SPACE)\b/g,m=>button(m)))
-  if(player.active && !player.grounded && training && (s.ball.holder===id || agent.charge>=0)) {
-    const x=238, y=420
-    box(c,x-2,y-2,168,9,P.black)
-    box(c,x,y,164,5,P.steel);box(c,x+67,y,30,5,P.mint)
-    const cursor=Math.max(0,Math.min(160,80-player.v.z*6))
-    box(c,x+cursor,y-3,4,11,P.white)
+  const duo=g.setup.humans===2
+  for(const t of [0,1] as const) {
+    const playerId=g.controlled[t]
+    if(playerId==null)continue
+    const player=g.players[playerId],x=11+t*312
+    const [key,note]=seatHint(g,t,button)
+    if(duo){
+      panel(c,x,433,306,36,P.night)
+      stripe(c,x+5,438,40,24,t?P.cyan:P.yellow)
+      print(c,'P'+(t+1),x+29,443,1.8,P.night,'center',32,true,true)
+      print(c,key+' '+note,x+58,444,1.55,P.white,'left',238)
+    }else if(g.noteUntil>g.tick && g.note!=='LIVE' && key!=='QUEUED') lower(c,player.name,g.note)
+    else lower(c,key,note,key==='QUEUED'?P.mint:P.yellow)
+    if(player.active && !player.grounded && training && (s.ball.holder===playerId || g.agents[playerId].charge>=0)) {
+      releaseMeter(c,duo?x+70:238,420,player.v.z)
+    }
   }
 }

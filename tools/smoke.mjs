@@ -1,0 +1,338 @@
+/** Offline integration tests for the actual standalone file. Uses stock browser
+ * events and the displayed state. No direct access to the engine or referee.
+ * node tools/smoke.mjs [--browser=msedge] [--evidence] [--full] */
+import assert from 'node:assert/strict'
+import {chromium} from 'playwright-core'
+import {resolve} from 'node:path'
+import {pathToFileURL} from 'node:url'
+import {parseArgs} from 'node:util'
+import {mkdir,writeFile} from 'node:fs/promises'
+
+const {values}=parseArgs({options:{
+  browser:{type:'string',default:'chrome'},evidence:{type:'boolean'},full:{type:'boolean'},
+  file:{type:'string',default:'Release/Dooramp 95.html'},
+}})
+const url=pathToFileURL(resolve(values.file)).href
+const directory=values.evidence?'docs/evidence':'test-results/smoke'
+await mkdir(directory,{recursive:true})
+const browser=await chromium.launch({channel:values.browser,headless:true})
+const errors=[],requests=[]
+const page=await browser.newPage({viewport:{width:640,height:480},offline:true})
+page.on('pageerror',e=>errors.push(e.stack??e.message))
+page.on('request',r=>{if(r.url()!==url && !r.url().startsWith('data:'))requests.push(r.url().slice(0,160))})
+page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,240))})
+
+// Replace only the rendering scheduler and the physical Gamepad service.
+// The app consumes ordinary elapsed milliseconds and unchanged fixed steps.
+await page.addInitScript(()=>{
+  let nextId=0,now=1000
+  const pending=new Map()
+  window.requestAnimationFrame=fn=>{pending.set(++nextId,fn);return nextId}
+  window.cancelAnimationFrame=id=>pending.delete(id)
+  window.simulatedPads=[]
+  Object.defineProperty(navigator,'getGamepads',{value:()=>window.simulatedPads})
+  window.advance=ms=>{
+    do{
+      const dt=Math.min(100,ms)
+      now+=dt;ms-=dt
+      const list=Array.from(pending.values())
+      if(!list.length)throw Error('The browser stopped scheduling frames')
+      pending.clear()
+      for(const fn of list)fn(now)
+      if(document.querySelector('canvas').dataset.screen==='result')break
+    }while(ms>1e-6)
+    return {...document.querySelector('canvas').dataset}
+  }
+})
+const clock=(ticks=0,practice=false)=>page.evaluate(n=>window.advance(n),ticks*1000/120/(practice?.7:1))
+const key=async(...keys)=>{for(const k of keys)await page.keyboard.press(k);return clock()}
+const down=async(...keys)=>{for(const k of keys)await page.keyboard.down(k)}
+const up=async(...keys)=>{for(const k of keys)await page.keyboard.up(k)}
+const pads=async(...sets)=>page.evaluate(sets=>{
+  window.simulatedPads=sets.map((pressed,index)=>({
+    index,connected:true,id:'Test pad '+index,axes:[0,0,0,0],
+    buttons:Array.from({length:17},(_,i)=>({pressed:pressed.includes(i),value:Number(pressed.includes(i))})),
+  }))
+  return window.advance(0)
+},sets)
+const prefs=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('dooramp95.settings.v1')))
+const expect=async fields=>{
+  const state=await clock()
+  assert.deepEqual(errors,[])
+  for(const [k,v] of Object.entries(fields))assert.equal(state[k],String(v),k+' in '+JSON.stringify(state))
+  return state
+}
+const shot=async name=>{
+  // Capture the native display. Do not redraw or composite the scene.
+  const base64=await page.evaluate(()=>document.querySelector('canvas').toDataURL('image/png').split(',')[1])
+  await writeFile(directory+'/'+name+'.png',Buffer.from(base64,'base64'))
+}
+const home=async(clear=true)=>{
+  if(page.url()===url){
+    if(clear)await page.evaluate(()=>localStorage.clear())
+    await page.reload()
+  }else await page.goto(url)
+  await clock()
+  await clock(120)
+  await expect({screen:'home',focus:0})
+}
+const quit=async()=>{
+  await key('Escape','ArrowUp','Enter')
+  await expect({screen:'quit'})
+  await key('ArrowDown','Enter')
+  await expect({screen:'home'})
+}
+const left='ArrowLeft',right='ArrowRight',next='ArrowDown',prev='ArrowUp',ok='Enter',back='Escape'
+
+async function settings(){
+  await home()
+  await shot('title')
+  await key(ok)
+  await expect({screen:'matchup',focus:5})
+  await shot('teams')
+  await key(next,'e')
+  await expect({screen:'rename'})
+  await key(...'yard',ok,back,prev,ok)
+  await expect({screen:'options',focus:0})
+  await key(left,next,left,next,right,next,left,next,right,next,right,next,right,next,left,next,left,next,right)
+  await key(next,ok)
+  await expect({screen:'remap',focus:0})
+  await key(ok,'u')
+  await key('Tab','Tab')
+  await expect({tab:2})
+  await key(ok)
+  await pads([4]);await pads([])
+  await key(back,back)
+  const data=await prefs()
+  assert.equal(data.labels[0],'yard')
+  assert.deepEqual([data.config.quarter,data.config.overtime,data.config.buffer,data.config.ben],[90,45,12,0])
+  assert.ok(!data.config.assisted && !data.training && data.config.bricks && data.mute)
+  assert.deepEqual([data.music,data.effects],[.3,.7])
+  assert.equal(data.bindings.keys[0][0],'KeyU')
+  assert.equal(data.bindings.pad[0],4)
+  await home(false)
+  await key(ok,ok)
+  await expect({screen:'game',clock:90*120})
+  assert.deepEqual(await prefs(),data)
+  await key('F1',right,right)
+  await expect({screen:'controls',tab:2})
+  await key(ok,prev,ok)
+  assert.equal((await prefs()).bindings.keys[0][0],'KeyW')
+  assert.equal((await prefs()).bindings.pad[0],12)
+  await key(back,back,'m')
+  assert.equal((await prefs()).mute,false)
+  console.log('Settings, team name, both device mappings, guide and reload passed.')
+}
+async function replays(){
+  await home()
+  await key(next,next,next,ok)
+  await expect({screen:'chooser',focus:0})
+  await shot('booth')
+  await key(ok)
+  await expect({screen:'replay'})
+  await clock(652)
+  await expect({frame:326})
+  await shot('header')
+  await key('Space',right)
+  const paused=await clock(22)
+  assert.ok(Number(paused.frame)>326 && Number(paused.frame)<=328)
+  await key(left,'z')
+  await expect({zoom:'on',frame:326})
+  await shot('zoom')
+  await key('z','Space')
+  await clock(120)
+  await shot('three')
+  await key('r',next,ok)
+  await clock(780)
+  await expect({screen:'replay',frame:390})
+  await shot('rebound')
+  await page.mouse.click(319,454)
+  const scrub=await clock(12)
+  assert.ok(Number(scrub.frame)>180 && Number(scrub.frame)<300)
+  await key(back,next,ok)
+  await clock(570)
+  await expect({screen:'review',score:'1-0',tab:1,review:'pending',focus:0})
+  await shot('challenge')
+  await key(ok)
+  await expect({screen:'review',score:'0-0',possession:1,review:'overturned'})
+  await shot('overturn')
+  await key(ok)
+  await expect({screen:'chooser'})
+  console.log('Replay, step, scrub, zoom, header, bar and interactive 1–0 to 0–0 reversal passed.')
+}
+async function practice(){
+  await home()
+  await page.mouse.click(110,291)
+  await expect({screen:'lessons'})
+  await key(ok)
+  const start=await expect({screen:'game',lesson:'playing'})
+  assert.equal((await clock(120)).tick,start.tick,'drill must wait for input')
+  await key('k')
+  await clock(24,true)
+  await expect({lesson:'miss'})
+  await shot('retry')
+  await key(ok)
+  await expect({lesson:'playing',tick:start.tick})
+  for(let i=0;i<7;i++){
+    if(i===0){
+      await down('i');await clock(210,true);await up('i')
+    }
+    if(i===1 || i===4){
+      await down('j');await clock(325,true);await up('j')
+    }
+    if(i===2){
+      await down('w','d','l');await clock(54,true);await up('w','d','l')
+    }
+    if(i===3){
+      await down('k','i');await clock(150,true);await up('k','i')
+    }
+    if(i===5){
+      await down('i');await clock(146,true);await up('i')
+    }
+    if(i===6){
+      await down('l');await clock(66,true);await up('l')
+    }
+    await clock(300,true)
+    await expect({lesson:'success'})
+    if(i===3)await shot('practice')
+    await key(ok)
+  }
+  await expect({screen:'lessons'})
+  console.log('All seven interactive practice checkpoints, miss feedback and retry passed.')
+}
+async function solo(){
+  await home()
+  await key(ok,ok)
+  await expect({screen:'game',phase:'opening',players:1,mode:'league'})
+  await shot('opening')
+  await down('l');await clock(66);await up('l')
+  await clock(120)
+  await expect({phase:'stoppage',possession:0})
+  await key('c')
+  await expect({screen:'review',review:'pending',focus:2})
+  await key(left,left,ok)
+  await expect({review:'upheld'})
+  await key(back,'t')
+  const before=await expect({screen:'sub',tab:0})
+  await key(next,ok)
+  const changed=await expect({screen:'sub'})
+  assert.notEqual(changed.lineup,before.lineup)
+  assert.ok(changed.lineup.includes('4'))
+  await key(ok,ok)
+  await expect({screen:'game',phase:'inbound'})
+  await key('c')
+  await expect({screen:'game'})
+  await key('Space')
+  await clock(40)
+  await down('j');await clock(52);await up('j')
+  await clock(12)
+  await down('i');await clock(128);await up('i')
+  const live=await expect({screen:'game',phase:'play'})
+  await shot('rally')
+  await key('r')
+  await expect({screen:'replay'})
+  await clock(90)
+  await key(back)
+  await expect({screen:'game',tick:live.tick})
+  await key('b',right)
+  await expect({screen:'stats',tab:1})
+  await key(back,back)
+  const paused=await expect({screen:'pause'})
+  assert.equal((await clock(400)).tick,paused.tick)
+  await key(back)
+  await expect({screen:'game',tick:live.tick})
+  await page.evaluate(()=>window.dispatchEvent(new Event('blur')))
+  await expect({screen:'pause'})
+  await key(back)
+  await quit()
+  console.log('Solo opening, review, timeout, substitution, self-entry, replay, focus loss and pause passed.')
+}
+async function local(){
+  await home()
+  await key(next,ok,ok)
+  await expect({players:2,screen:'game',phase:'opening'})
+  await pads([],[])
+  await pads([3],[])
+  await clock(66)
+  await pads([],[])
+  await clock(120)
+  await expect({phase:'stoppage'})
+  await pads([1],[])
+  await clock(2)
+  await pads([],[])
+  const entered=await expect({phase:'inbound',controlled:'0,2'})
+  await pads([],[1]);await clock(2);await pads([],[])
+  await expect({controlled:'0,3'})
+  await pads([])
+  const disconnect=await expect({screen:'pause'})
+  assert.equal((await clock(120)).tick,disconnect.tick)
+  await pads([9]);await pads([])
+  await expect({screen:'game'})
+  await clock(2) // Sample the neutral pad between the last two B presses.
+  await pads([1]);await clock(2);await pads([])
+  await expect({controlled:entered.controlled})
+  await key('Space')
+  await clock(30)
+  await shot('local')
+  await pads([])
+  await pads([8])
+  await expect({screen:'replay'})
+  await pads([]);await pads([1]);await pads([])
+  await expect({screen:'game'})
+  await pads()
+  await expect({screen:'pause'})
+  await key(back)
+  await quit()
+  console.log('Local versus, two simulated pads, disconnect pause and keyboard plus one pad passed.')
+}
+async function fullMatch(classic){
+  await home()
+  if(!classic && !values.full){
+    await key(prev,ok,left,left,left,left,back,next)
+  }
+  await key(ok,prev,left)
+  if(classic)await key(prev,prev,right,next,next)
+  await key(next,ok)
+  await expect({players:0,screen:'game',phase:'opening',mode:classic?'classic':'league'})
+  let state
+  for(let part=0;part<14;part++){
+    state=await clock(120*90)
+    if(state.screen==='result')break
+    assert.equal(state.screen,'game')
+  }
+  await expect({screen:'result',phase:'final'})
+  const [a,b]=state.score.split('-').map(Number)
+  assert.ok(a!==b)
+  if(classic)assert.ok(Math.max(a,b)>=7 && Math.abs(a-b)>=2)
+  else assert.ok(Number(state.period)>=4 && Number(state.clock)===0)
+  const label=classic?'classic':'league'
+  await shot(label+'-final')
+  await key(ok)
+  await expect({screen:'stats',tab:0})
+  await shot(label+'-stats')
+  await key(right,back,prev,prev,ok)
+  await expect({screen:'game',phase:'opening',score:'0-0',period:1,tick:0})
+  await clock(120)
+  await expect({screen:'game',tick:120})
+  await quit()
+  console.log(label+' exhibition finished '+state.score+' in '+state.tick+' ticks. Stats and a clean rematch passed.')
+}
+try{
+  console.log('Offline '+values.browser+' '+browser.version())
+  await settings()
+  await replays()
+  await practice()
+  await solo()
+  await local()
+  await fullMatch(false)
+  await fullMatch(true)
+  assert.deepEqual(requests,[])
+  assert.deepEqual(errors,[])
+  console.log('No external requests or browser errors. Captures in '+directory+'.')
+}catch(error){
+  console.error('Current display',await page.evaluate(()=>({...document.querySelector('canvas').dataset})).catch(()=>null))
+  await shot('failure').catch(()=>{})
+  throw error
+}finally{
+  await browser.close()
+}

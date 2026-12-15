@@ -26,7 +26,7 @@ const plays=[
     ['K','Passing also clears that one-bobble rule.'],
   ],
   [
-    ['J','Manual explosion: toss and regrab on descent.'],
+    ['J','Tap on descent for a manual explosion.'],
     ['S+I','Send a held ball back down to the mat.'],
     ['SHIFT+I','Clamp with legs, release airborne for Spens 2.'],
     ['SHIFT+I','Face away to redirect a loose ball from behind.'],
@@ -48,7 +48,7 @@ const rules=[
 ]
 const system=[
   ['ESC','Pause, resume or go back. Gamepad uses Start.'],
-  ['R','Instant replay. Space pauses, arrows step or set speed.'],
+  ['R','Replay. Space pauses, arrows step or set speed, Z zooms.'],
   ['C','Review a call before the next play begins.'],
   ['T','Team timeout with possession between plays.'],
   ['B','Box score and individual shooting stats.'],

@@ -1,6 +1,6 @@
 import { COURT, PRESET } from '../preset.ts'
 import { goalBars, matHeight } from '../physics/index.ts'
-import type { Player, SceneOptions, Snapshot } from '../shared.ts'
+import type { Feet, Player, SceneOptions, Snapshot } from '../shared.ts'
 import { vec } from '../shared.ts'
 import { Pixels, c, colors, point, clamp, lerp, tint, tau } from './pixels.ts'
 import type { Color, Pt } from './pixels.ts'
@@ -50,7 +50,7 @@ function shadowAt(g:Pixels,p:Pt,r:number,h:number,t:number) {
   g.filterOval(p.x,p.y,r,h,v=>tint(v,shadow,t))
 }
 
-function marker(g:Pixels,p:Pt,col:Color,active:boolean) {
+function marker(g:Pixels,p:Pt,col:Color,active:boolean,ready=false) {
   if(active) {
     g.arc(p.x,p.y,21,8,dark,4)
     g.arc(p.x,p.y,21,8,col,2)
@@ -60,8 +60,46 @@ function marker(g:Pixels,p:Pt,col:Color,active:boolean) {
     g.poly([point(p.x-5,p.y+18),point(p.x+5,p.y+18),point(p.x,p.y+12)],col)
   }else{
     for(const t of [-.61,Math.PI-.61]){
-      g.arc(p.x,p.y,22,9,dark,3,t,t+1.22)
-      g.arc(p.x,p.y,22,9,col,1,t,t+1.22)
+      g.arc(p.x,p.y,22,9,dark,ready?4:3,t,t+1.22)
+      g.arc(p.x,p.y,22,9,col,ready?2:1,t,t+1.22)
+    }
+  }
+}
+
+/** Keep the two recorded soles at the takeoff location even after a
+ * player lands. The heel and toe are separate to keep the tread legible
+ * against both the bright springs and the black mat. */
+function prints(g:Pixels,feet:Feet,age:number) {
+  const [l,r]=feet
+  const v=world(l.y-r.y,r.x-l.x)
+  const size=Math.hypot(v.x-CX,v.y-CY)||1
+  const x=(v.x-CX)/size,y=(v.y-CY)/size
+  const fade=clamp((age-53)/32)
+  for(const foot of feet){
+    if(foot.surface==='air')continue
+    const at=projectWorld(foot)
+    const q=(u:number,w=0)=>point(at.x+x*u-y*w,at.y+y*u+x*w)
+    const color=foot.surface==='mat'?mint:foot.surface==='springs'?blue:amber
+    const ink=tint(color,dark,fade*.85)
+    g.line(q(-6),q(5),dark,7)
+    g.line(q(-5),q(-3),ink,4)
+    g.line(q(0),q(4),ink,5)
+    g.line(q(5,-1),q(5,1),ink)
+    if(color===amber)g.line(q(2,-2),q(2,2),dark)
+  }
+}
+
+function edgeRecovery(g:Pixels,s:Snapshot){
+  for(let i=s.contacts.length-1;i>=0;i--){
+    const hit=s.contacts[i],age=s.tick-hit.tick
+    if(age>85)break
+    if(age<0||hit.player==null)continue
+    const feet=hit.feet?.some(f=>f.surface!=='air')?hit.feet:hit.launch
+    if(!feet)continue
+    const recovery=hit.kind==='catch'||hit.action==='bobble'||hit.action==='explosion'
+    if(hit.action==='save'||(recovery&&feet.every(f=>f.surface==='ground'))){
+      prints(g,feet,age)
+      break
     }
   }
 }
@@ -84,13 +122,17 @@ export function drawSurfaceCues(g:Pixels,s:Snapshot,options:SceneOptions,players
     }
     if(options.showMarkers){
       if(control)marker(g,ground,color,true)
-      else if(s.target===p.id&&s.phase!=='opening'&&s.phase!=='freeThrow')marker(g,ground,cream,false)
+      else if(s.target===p.id&&s.phase!=='opening'&&s.phase!=='freeThrow'){
+        const ink=s.ready?tint(mint,cream,.22+.21*Math.sin(s.tick*.11)):cream
+        marker(g,ground,ink,false,s.ready)
+      }
     }
   }
   const b=s.ball
   const ground=world(b.p.x,b.p.y,matHeight(s.players,b.p.x,b.p.y))
   const r=clamp(1-b.p.z*.047,.57,1)
   shadowAt(g,ground,8*r,4*r,.86*r)
+  if(options.training||options.replay)edgeRecovery(g,s)
 }
 
 // Centers of the twelve black panels on a size-3 leather ball. The same
@@ -227,6 +269,8 @@ export function drawImpacts(g:Pixels,s:Snapshot) {
         goalFlash(g,age/36)
         burst(g,p,age/36,6,17,mint)
       }else burst(g,p,age/22,5,11,white)
+    }else if(hit.action==='save'){
+      burst(g,p,age/14,5,8,mint)
     }else if(hit.action==='header'||hit.action==='pop'||hit.action==='block'||hit.action==='kick'
       ||hit.action==='dropkick'||hit.action==='spens'||hit.action==='rear'){
       burst(g,p,age/16,6,10,hit.action==='block'?blue:amber)

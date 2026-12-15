@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { crc32 } from 'node:zlib'
 import { COURT } from '../src/preset.ts'
 import { openingFixture, playerAt, ballAt } from '../src/fixture.ts'
+import { snapshot } from '../src/game/model.ts'
 import { featured } from '../src/game/replay.ts'
 import { stepGame } from '../src/game/step.ts'
 import { createLesson } from '../src/practice/index.ts'
@@ -11,7 +12,7 @@ import { drawPlayer } from '../src/art/players.ts'
 import { rig } from '../src/art/rig.ts'
 import { projectWorld, renderPixels, renderScene } from '../src/art/scene.ts'
 import { fromScreen } from '../src/art/projection.ts'
-import { goalBars, domeBars, PHYSICS } from '../src/physics/index.ts'
+import { bodyPoint, goalBars, domeBars, PHYSICS } from '../src/physics/index.ts'
 import { neutral } from '../src/shared.ts'
 import type { Pose, Vec } from '../src/shared.ts'
 
@@ -69,6 +70,47 @@ test('eight facings and contact silhouettes have distinct painted pixels',()=>{
   p.face={x:0,y:1}
   const actions=poses.map(pose=>{p.pose=pose;return paint()})
   assert.equal(new Set(actions).size,poses.length)
+})
+
+test('the clean receiver signals with one arm and withdraws it before a header',()=>{
+  const s=featured().frames.find(f=>f.ready)!
+  const p=s.players[s.target!],a=projectWorld(p.p)
+  const r=rig(p,s.tick,s.ball,undefined,true)
+  assert.equal(r.arms.filter(arm=>arm.palm.z>r.head.z).length,1)
+  const close={...s.ball,p:bodyPoint(p,'head')}
+  assert.deepEqual(rig(p,s.tick,close,undefined,true).arms,rig(p,s.tick,close).arms)
+  const g=new Pixels(),clean={...options,training:false,showMarkers:false}
+  renderPixels(g,s,clean)
+  const before=g.a.slice()
+  renderPixels(g,{...s,ready:false},clean)
+  let changed=0
+  for(let i=0;i<before.length;i++)if(g.a[i]!==before[i]){
+    assert.ok(Math.abs(i%g.w-a.x)<55&&Math.abs(Math.floor(i/g.w)-a.y)<130)
+    changed++
+  }
+  assert.ok(changed>40)
+})
+
+test('edge recovery shows recorded mat or yard soles only in training and replay',()=>{
+  const game=createLesson(5)
+  for(let i=0;i<120&&!game.contacts.some(c=>c.action==='save');i++)
+    stepGame(game,[{...neutral(),redirect:true},neutral()])
+  const s=structuredClone(snapshot(game))
+  const save=s.contacts.find(c=>c.action==='save')
+  assert.ok(save?.launch&&save.launch.every(f=>f.surface==='mat'))
+  const g=new Pixels()
+  const paint=(training:boolean,replay:boolean)=>{
+    renderPixels(g,s,{...options,training,replay})
+    return hash(g)
+  }
+  const match=paint(false,false),mat=paint(false,true)
+  assert.notEqual(mat,match)
+  assert.equal(paint(true,false),mat)
+  for(const foot of save.launch)foot.surface='ground'
+  assert.notEqual(paint(false,true),mat)
+  assert.equal(paint(false,false),match)
+  s.tick+=90
+  assert.equal(paint(false,true),paint(false,false))
 })
 
 test('the free-throw flick stays on the shoe from compression to release',()=>{

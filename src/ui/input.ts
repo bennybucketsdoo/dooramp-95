@@ -21,7 +21,7 @@ export function keyName(code:string) {
   return name[code]??code.replace(/^Key|^Digit/g,'').replace('Numpad','NUM ').toUpperCase()
 }
 export const reserved=['Escape','Enter','Backspace','Tab','F1','F2','F3','F4','F5','F6','F7','F8','F9','F10','F11','F12',
-  'KeyC','KeyT','KeyH','KeyG','KeyM','KeyP','KeyR','KeyB','KeyF','MetaLeft','MetaRight','ContextMenu']
+  'KeyC','KeyT','KeyH','KeyG','KeyM','KeyP','KeyR','KeyB','KeyF','KeyZ','MetaLeft','MetaRight','ContextMenu']
 
 export type Nav='up'|'down'|'left'|'right'|'ok'|'back'|'start'|'extra'|'prev'|'next'|'view'
 export type Device='keyboard'|'pad'

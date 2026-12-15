@@ -318,8 +318,8 @@ function head(s:Rig,kit:Kit,p:Player) {
   }
 }
 
-export function drawPlayer(g:Pixels,p:Player,team:Team,tick:number,ball:Ball,hit?:Contact) {
-  const s=rig(p,tick,ball,hit)
+export function drawPlayer(g:Pixels,p:Player,team:Team,tick:number,ball:Ball,hit?:Contact,ready=false) {
+  const s=rig(p,tick,ball,hit,ready)
   const kit=wardrobe(p,team)
   sprite.begin(s)
   for(const l of s.legs)leg(s,kit,l)

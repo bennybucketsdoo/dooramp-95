@@ -55,6 +55,8 @@ export function print(c:Ctx,str:string|number,x:number,y:number,size=2,color=P.w
   const text=String(str).toUpperCase().replace(/[’‘]/g,"'").replace(/[–—]/g,'-').replace(/·/g,'•')
   if(!text) return
   const sx=Math.min(size,(max-tracking*(text.length-1))/(text.length*6-1))
+  // Preserve a full pixel between adjacent letters, even on a narrow label.
+  const weight=bold && sx>=1.95?1:0
   const w=width(text,sx,tracking)
   let origin=Math.round(x-(align==='left'?0:align==='right'?w:w/2))
   y=Math.round(y)
@@ -66,7 +68,7 @@ export function print(c:Ctx,str:string|number,x:number,y:number,size=2,color=P.w
     for(const [u,v,n] of glyph) {
       const xx=start+(italic?(6-v)*size*.26:0)
       const left=Math.round(xx+u*sx)
-      c.fillRect(left,y+Math.round(v*size),Math.max(1,Math.round(xx+(u+n)*sx)-left+(bold?1:0)),
+      c.fillRect(left,y+Math.round(v*size),Math.max(1,Math.round(xx+(u+n)*sx)-left+weight),
         Math.max(1,Math.round((v+1)*size)-Math.round(v*size)))
     }
   }
