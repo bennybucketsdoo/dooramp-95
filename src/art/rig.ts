@@ -3,6 +3,7 @@ import { vec } from '../shared.ts'
 import type { Player, Pair, Ball, Contact, Vec } from '../shared.ts'
 import { clamp, mix } from './pixels.ts'
 import { depth, projectWorld, SZ } from './projection.ts'
+import { signature } from './signature.ts'
 
 // Each pose is built about the center between the soles, in local feet.
 // x = the athlete's right, y = forward, z = height. A slightly steeper
@@ -60,10 +61,14 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false) {
   const stride=Math.sin((tick+p.id*9)*.143)
   const run=speed*(1-air)
   const breath=Math.sin(tick*.047+p.id*2)
-  const compress=clamp(-p.p.z/.38)
+  const compress=clamp(-p.p.z/.54)
   const bracing=air*clamp(-p.v.z/9)*.14
   const landing=pose==='land'||pose==='pump'
-  const press=Math.max(compress,landing?.55*action:0)
+  const load=clamp(p.compress/COURT.compressionTicks)
+  const impactLoad=clamp((p.impactSpeed??0)/COURT.launch)
+  const press=p.compress?clamp(.73*compress+.28*Math.sin(load*Math.PI)+.21*impactLoad*load**3)
+    :Math.max(compress,landing?.55*action:0)
+  const swingUp=clamp(p.v.z/COURT.launch)*(p.grounded?1:clamp(1-(tick-p.launchTick)/18))
   const jumping=clamp(p.v.z/9)*air
   let hipZ=2.62-press*.56-bracing+breath*.04-run*(.06+.15*Math.abs(stride))
   let hipY=-.06-.26*press,lean=.19+.24*press+.16*speed
@@ -100,6 +105,11 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false) {
     case 'block': case 'shoot': lean=.14;tilt=.09*action;break
     case 'stumble': lean+=.62*action;tilt=.32*action;hipZ-=1.04*action;break
   }
+  const style=setup||dropping?undefined:signature(p,pose,tick,Math.min(p.poseAge,hitAge),holding)
+  if(style){
+    lean=clamp(lean+style.lean,-1.29,1.38)
+    tilt+=style.tilt;twist+=style.twist;hipY+=style.shift;hipZ-=style.drop
+  }
   const hip=vec(0,hipY,hipZ)
   const shoulders=vec(.35*tilt,hipY+lean,hipZ+Math.sqrt(Math.max(.15,1.63**2-lean**2)))
   const neck=plus(shoulders,vec(.1*tilt,.04,.19))
@@ -124,6 +134,10 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false) {
     const ready=(1-run)*(.5+.36*Math.sin(p.id*4+tick*.017))
     const natural=plus(shoulder,vec(s*(.21+lifted+.1*ready),.28-.54*s*run*stride+.49*ready,
       -1.58+lifted*.85+.46*run+.04*breath*s+.39*ready))
+    if((landing||pose==='rise')&&(p.compress||swingUp)){
+      natural.y+=.62*swingUp-1.1*press
+      natural.z+=.92*swingUp-.26*press
+    }
     let palm=natural
     const place=(x:number,y:number,z:number,t=action)=>{palm=between(natural,vec(x,y,z),t)}
     if(holding&&!setup&&pose!=='clamp'&&pose!=='spens'){
@@ -158,6 +172,7 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false) {
         case 'stumble': place(s*.77,1.2,.52);break
         case 'celebrate': place(s*1.03,.07,5.85+s*.24*breath,1);break
       }
+      if(style)palm=between(palm,plus(shoulder,style.arms[s===1?1:0]),style.armWeight)
       if(!holding&&hit?.part==='hands'&&impact&&hit.kind==='release'){
         const at=plus(contact,vec(s*.32,-.05,-.04))
         palm=between(palm,at,impact)
@@ -168,7 +183,7 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false) {
     }
     const pole=vec(s*.27,-.65,-1)
     const elbow=joint(shoulder,palm,pole,.94)
-    return {shoulder,elbow,palm,side:s}
+    return {shoulder,elbow,palm,side:s,curl:s===1&&style?style.wrist:0}
   })
 
   const legs=sides(s=>{
@@ -202,6 +217,10 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false) {
       if(dropping)ankle=between(between(ankle,flex,wind),at,swing*action)
       else ankle=between(ankle,between(at,follow,extension),action)
       toePitch=mix(toePitch,-.08+.32*wind-.27*extension,action)
+    }
+    if(style&&air&&pose!=='spens'&&(pose!=='kick'||s===-1)){
+      const target=style.legs[s===1?1:0]
+      ankle=between(ankle,target,style.legWeight*air)
     }
     if(pose==='stumble') ankle=between(ankle,vec(s*.43,-1,.24),action)
     let knee=joint(upper,ankle,vec(.19*s,1,0),1.24)

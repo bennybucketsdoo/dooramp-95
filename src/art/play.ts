@@ -114,12 +114,6 @@ export function drawSurfaceCues(g:Pixels,s:Snapshot,options:SceneOptions,players
     const r=clamp(1-z*.08,.6,1)
     shadowAt(g,point(ground.x+9+z*2,ground.y+4+z),22,7,.33*r)
     shadowAt(g,ground,16*r,6*r,.76*r)
-    const age=s.tick-p.landTick
-    if(p.landTick>0&&age>=0&&age<23&&Math.hypot(p.p.x,p.p.y)<COURT.black-.41){
-      const rad=12+age*1.1
-      const col=tint(c('77859b'),c('283646'),age/23)
-      for(const t of [.1,2.4,3.3,5.4])g.arc(ground.x,ground.y,rad,rad*.56,col,1,t,t+.6)
-    }
     if(options.showMarkers){
       if(control)marker(g,ground,color,true)
       else if(s.target===p.id&&s.phase!=='opening'&&s.phase!=='freeThrow'){

@@ -11,6 +11,7 @@ import type { Player, TeamId } from '../shared.ts'
 import { flash, newAgent, pose, select } from './model.ts'
 import type { Command, Game, Setup } from './model.ts'
 import { matchup, roster } from './roster.ts'
+import { rest, rotateBench } from './conditioning.ts'
 
 export const defaultSetup: Setup = {
   config:defaultConfig,home:0,away:1,labels:[],humans:1,seed:1995,
@@ -21,6 +22,7 @@ export function createGame(options:Partial<Setup>={}):Game {
   const players=roster(teams,setup.benny??(setup.config.ben!==null),setup.lineups)
   setup.config.ben=players.find(p=>p.ben)?.id??null
   const g:Game={
+    tactics:setup.tactics?[...setup.tactics]:['balanced','balanced'],
     setup,ref:createRef(setup.config,0,players.map(p=>p.team)),teams,players,tick:0,ball:ballAt(0,0,4),
     controlled:[null,null],inputs:[neutral(),neutral()],agents:players.map(newAgent),
     start:0,stopped:0,attempting:false,pass:null,rng:setup.seed>>>0,releaseAt:-1,
@@ -32,7 +34,7 @@ export function createGame(options:Partial<Setup>={}):Game {
 export function place(p:Player,x:number,y:number) {
   const feet=stillFeet(x,y)
   Object.assign(p,{p:vec(x,y),v:vec(),face:{x:0,y:1},feet,launch:structuredClone(feet),
-    grounded:true,compress:0,pump:0,stolen:false,launchTick:-120,landTick:0,poseAge:0})
+    grounded:true,compress:0,impactSpeed:0,pump:0,stolen:false,launchTick:-120,landTick:0,poseAge:0})
   pose(p,'idle')
 }
 /** Physical layout follows the referee's possession and active lineup. */
@@ -81,9 +83,13 @@ export function command(g:Game, cmd:Command):boolean {
         if(r.winner!==null) return true
         if(r.freeThrow && r.freeThrow.team<g.setup.humans){g.stopped=0;return true}
       }
-      if(r.phase==='period') nextPeriod(r)
+      if(r.phase==='period'){
+        rest(g,r.period===2?30:12)
+        nextPeriod(r)
+      }
       else if(r.freeThrow) beginFreeThrow(r)
       else beginInbound(r)
+      rotateBench(g)
       lineUp(g)
       return true
     case 'decline':
@@ -97,6 +103,7 @@ export function command(g:Game, cmd:Command):boolean {
       officialStop(r,cmd.kind);return true
     case 'resume':
       if(r.timeout===null) return false
+      if(typeof r.timeout==='number')rest(g,5)
       closeTimeout(r);return true
     case 'challenge': case 'computer': {
       const computer=cmd.kind==='computer'
@@ -108,6 +115,7 @@ export function command(g:Game, cmd:Command):boolean {
     }
     case 'shooter':
       if(!r.freeThrow || !beginFreeThrow(r,cmd.player,g.tick)) return false
+      rotateBench(g)
       lineUp(g);return true
     case 'sub': {
       if(!substitute(r,cmd.out,cmd.into)) return false
@@ -115,9 +123,9 @@ export function command(g:Game, cmd:Command):boolean {
       a.active=false;b.active=true
       // An injury stop may freeze the match in mid-air. Keep the same point
       // in flight and any control obligations while swapping roster identity.
-      const {p,v,face,feet,launch,grounded,compress,pump,stolen,launchTick,landTick,
+      const {p,v,face,feet,launch,grounded,compress,impactSpeed,pump,stolen,launchTick,landTick,
         pose:state,poseAge,poseTicks}=a
-      Object.assign(b,structuredClone({p,v,face,feet,launch,grounded,compress,pump,stolen,launchTick,landTick,
+      Object.assign(b,structuredClone({p,v,face,feet,launch,grounded,compress,impactSpeed,pump,stolen,launchTick,landTick,
         pose:state,poseAge,poseTicks}))
       g.agents[b.id]={...g.agents[a.id],mind:undefined}
       g.agents[a.id]=newAgent()

@@ -4,12 +4,13 @@ import { featured, nearest } from '../game/replay.ts'
 import { closeCall } from '../game/closecall.ts'
 import { matchup, bios } from '../game/roster.ts'
 import { HZ } from '../preset.ts'
-import { bennyTeam, starters } from './settings.ts'
+import { bennyTeam, plans, starters } from './settings.ts'
 import type { Team, TeamId } from '../shared.ts'
 import { badge } from './badges.ts'
 import { footer, mast, titleScreen } from './brand.ts'
 import { buttonName, keyName } from './input.ts'
 import { P, bevel, box, chevron, clockText, dim, panel, print, stripe } from './pixel.ts'
+import type { Ctx } from './pixel.ts'
 import { area } from './view.ts'
 import type { View } from './view.ts'
 
@@ -72,15 +73,15 @@ function teamPanel(v:View,team:Team,idx:TeamId) {
   area(v,idx,x+5,y+89,w-11,26,'extra')
   print(c,'• STARTERS',x+10,y+121,1.33,P.yellow,'left',91)
   print(c,'LINEUP',x+115,y+121,1.33,P.ice,'left',66)
-  for(const [i,k] of ['SPD','JMP','SKL'].entries())print(c,k,x+196+i*36,y+121,1.33,P.ice,'center')
+  for(const [i,k] of ['SPD','JMP','SHT'].entries())print(c,k,x+196+i*36,y+121,1.33,P.ice,'center')
   const members=bios(team)
-  for(const [j,[name,no,spd,jmp,skl]] of members.entries()){
+  for(const [j,[name,no,spd,jmp,sht]] of members.entries()){
     const yy=y+139+j*(members.length===5?20:25), active=pair.includes(j)
     const ink=active?P.white:P.ice
     if(active)print(c,'•',x+9,yy-1,1.7,P.yellow)
     print(c,String(no).padStart(2,'0'),x+21,yy,1.45,active?P.yellow:P.muted)
     print(c,name,x+44,yy,1.5,ink,'left',136)
-    for(const [i,rating] of [spd,jmp,skl].entries()) {
+    for(const [i,rating] of [spd,jmp,sht].entries()) {
       const xx=x+196+i*36
       print(c,rating,xx,yy,1.45,ink,'center')
       box(c,xx-14,yy+12,28,2,P.night);box(c,xx-14,yy+12,2.8*rating,2,team.color)
@@ -99,33 +100,95 @@ function lineupScreen(v:View) {
   print(c,(side?'AWAY':'HOME')+'  /  '+team.style,594,108,1.54,team.ink,'right',154,true)
   print(c,'#',53,149,1.52,P.ice,'center')
   print(c,'PLAYER',84,149,1.52,P.ice)
-  for(const [i,title] of ['LINEUP','SPEED','JUMP','SKILL'].entries()){
-    print(c,title,[343,430,501,572][i],149,1.5,P.ice,'center')
+  for(const [i,title] of ['SPD','JMP','SHT','PAS','DEF','CTL','STA'].entries()){
+    print(c,title,312+i*46,149,1.5,P.ice,'center')
   }
   const spacing=members.length===5?39:49
-  members.forEach(([name,no,spd,jmp,skl],j)=>{
+  members.forEach((bio,j)=>{
+    const [name,no]=bio
     const y=167+j*spacing, mid=y+Math.floor(spacing/2)-1, sel=l.row===j, active=pair.indexOf(j)
     if(sel)bevel(c,28,y,585,spacing-2,true)
     else box(c,28,y,583,spacing-3,picked===j?P.steel:j%2?'#102956':P.navy)
     const ink=sel?P.night:P.white, shade=sel?P.navy:P.ice
     if(active!==-1)box(c,31,y+3,4,spacing-9,sel?P.night:P.yellow)
     print(c,String(no).padStart(2,'0'),54,mid-7,1.9,sel?P.night:active===-1?P.ice:P.yellow,'center')
-    print(c,name,84,mid-7,2,ink,'left',202,true)
+    print(c,name,84,mid-13,1.95,ink,'left',198,true)
     const role=picked===j?'SELECTED':active===-1?'BENCH':'START '+(active+1)
-    print(c,role,343,mid-5,1.6,sel?P.night:picked===j?P.mint:active===-1?P.muted:P.yellow,'center',84)
-    for(const [i,n] of [spd,jmp,skl].entries()){
-      const xx=430+i*71
-      print(c,n,xx,mid-11,2,ink,'center',42,true)
-      for(let k=0;k<10;k++) box(c,xx-24+5*k,mid+7,4,4,k<n?(sel?P.night:shade):sel?'#d48829':P.steel)
+    print(c,role+'   /   '+bio[9],84,mid+4,1.32,sel?P.navy:picked===j?P.mint:active===-1?P.muted:P.yellow,'left',192)
+    for(let i=0;i<7;i++){
+      const xx=312+i*46, n=bio[2+i] as number
+      print(c,n,xx,mid-11,2,ink,'center',34,true)
+      for(let k=0;k<10;k++) box(c,xx-19+4*k,mid+7,3,4,k<n?(sel?P.night:n>=9?P.mint:shade):sel?'#d48829':P.steel)
     }
     area(v,j,28,y,585,spacing-2)
   })
-  const instruction=picked===null?(bennyTeam(p)===side?'BEN MARTINSEN STARTS   •   BENNY BUCKETS ON':'SWAP A STARTER WITH ANY TEAMMATE'):
+  const instruction=picked===null?(bennyTeam(p)===side?'BEN MARTINSEN STARTS   •   BENNY BUCKETS ON':'SPEED   JUMP   SHOT   PASS   DEFENSE   CONTROL   STAMINA'):
     'SWAP '+members[picked][0]+' WITH ANOTHER PLAYER'
-  print(c,instruction,320,382,1.58,picked===null?P.white:P.mint,'center',591)
-  button(v,members.length,'RESET LINEUP',24,402,280,35)
-  button(v,members.length+1,'DONE',312,402,305,35)
-  footer(v,picked===null?'↑ ↓  CHOOSE    ENTER  SELECT    AUTO-SAVE ON':'↑ ↓  CHOOSE    ENTER  SWAP    ESC  CANCEL',picked===null)
+  print(c,instruction,320,382,1.52,picked===null?P.white:P.mint,'center',591)
+  button(v,members.length,'RESET',24,402,146,35)
+  button(v,members.length+1,'GAME PLAN',176,402,244,35)
+  button(v,members.length+2,'DONE',426,402,190,35)
+  footer(v,picked===null?'ENTER  PICK TWO TO SWAP     LINEUPS AUTO-SAVE':'↑ ↓  CHOOSE    ENTER  SWAP    ESC  CANCEL',picked===null)
+}
+
+const orders={
+  balanced:['Balanced','Adjust to the score, open space and tired teammates.'],
+  pressure:['Pressure','Close down the ball and cut off passing lanes.'],
+  passing:['Pass first','Spread wide and look for an open header or tip.'],
+  attack:['Shoot first','Drive to goal and chase the rebound.'],
+} as const
+
+/** Each play diagram has two teammates, two defenders and the shared goal. */
+function diagram(c:Ctx,x:number,y:number,id:number){
+  box(c,x,y,95,55,P.night)
+  for(let a=0;a<100;a++)box(c,x+47+Math.cos(a*.063)*35,y+29+Math.sin(a*.063)*22,2,1,P.steel)
+  box(c,x+35,y+3,25,2,P.white)
+  box(c,x+35,y+5,2,4,P.white);box(c,x+58,y+5,2,4,P.white)
+  const player=(a:number,b:number,ours:boolean)=>{
+    const col=ours?P.yellow:P.cyan
+    if(ours){box(c,x+a-4,y+b-2,9,5,col);box(c,x+a-2,y+b-4,5,9,col);box(c,x+a-1,y+b-1,3,3,P.night)}
+    else for(let i=-3;i<=3;i++)for(const k of [-1,1])box(c,x+a+i,y+b+i*k,2,2,col)
+  }
+  const path=(ax:number,ay:number,bx:number,by:number,bright=false)=>{
+    const theta=Math.atan2(by-ay,bx-ax), col=bright?P.mint:P.white
+    const dot=(i:number,j:number)=>box(c,x+bx-i*Math.cos(theta)+j*Math.sin(theta),y+by-i*Math.sin(theta)-j*Math.cos(theta),2,2,col)
+    for(let i=0;i<Math.hypot(bx-ax,by-ay)-4;i++)if(i%6<3)dot(i,0)
+    for(let i=0;i<=5;i++){dot(i,i*.8);dot(i,-i*.8)}
+  }
+  if(id===0){
+    player(29,37,true);player(66,25,true);player(32,17,false);player(52,34,false)
+    path(34,34,57,24);path(27,34,19,20)
+  }else if(id===1){
+    player(24,33,true);player(64,40,true);player(37,15,false);player(54,21,false)
+    path(26,30,35,21);path(62,36,55,27)
+  }else if(id===2){
+    player(16,35,true);player(76,27,true);player(45,18,false);player(54,40,false)
+    path(21,34,68,27,true);path(73,24,53,9)
+  }else{
+    player(41,40,true);player(71,33,true);player(21,25,false);player(56,18,false)
+    path(42,37,46,10,true);path(70,29,64,15)
+  }
+}
+function plansScreen(v:View){
+  const {layer:l,ctx:c,prefs:p}=v, side=l.tab as TeamId
+  mast(c,'GAME PLAN')
+  tabs(v,matchup(p.home,p.away,p.labels).map((team,i)=>(i?'AWAY  ':'HOME  ')+team.name))
+  const current=p.tactics[side][selectedTeam(v,side)]
+  for(const [i,id] of plans.entries()){
+    const y=127+70*i,sel=l.row===i,[title,copy]=orders[id]
+    if(sel)bevel(c,25,y,590,67,true)
+    else panel(c,25,y,590,67)
+    diagram(c,34,y+5,i)
+    print(c,title,146,y+11,2.4,sel?P.night:P.white,'left',310,true,true)
+    if(id===current){
+      stripe(c,514,y+9,78,20,sel?P.night:P.mint)
+      print(c,'ACTIVE',557,y+14,1.45,sel?P.mint:P.night,'center',73,true)
+    }
+    print(c,copy,146,y+40,1.54,sel?P.navy:P.ice,'left',451)
+    area(v,i,25,y,590,67)
+  }
+  print(c,'APPLIES TO THE COMPUTER PLAYERS ON THE SELECTED TEAM',320,419,1.43,P.silver,'center',595)
+  footer(v,'← →  TEAM    ↑ ↓  PLAN    ENTER  APPLY')
 }
 function matchupScreen(v:View) {
   const c=v.ctx, p=v.prefs
@@ -142,7 +205,7 @@ function matchupScreen(v:View) {
     v.humans===2?(v.input.pads.length===0?'P1 WASD   •   P2 ARROWS + NUMPAD':v.input.pads.length===1?'P1 KEYBOARD    P2 GAMEPAD':'P1 GAMEPAD 1    P2 GAMEPAD 2'):
     (p.config.mode==='classic'?'FIRST TO 7   •   WIN BY 2':'4 X '+clockText(p.config.quarter*HZ)+'   •   '+clockText(p.config.overtime*HZ)+' OT')+'     /     SELECT A TEAM TO SET STARTERS'
   print(c,note,320,429,1.35,P.silver,'center',560)
-  footer(v,'UP/DOWN  FOCUS     ← →  CHANGE     ENTER  SELECT')
+  footer(v,'↑ ↓ FOCUS   ← → CHANGE   ENTER SELECT   '+(v.input.device==='pad'?'Y':'F4')+' PLAN')
 }
 export function nameScreen(v:View){
   const c=v.ctx
@@ -165,20 +228,22 @@ export function options(v:View){
     ['Overtime',clockText(c.overtime*HZ),timing],
     ['Assistance',c.assisted?'ASSISTED':'MANUAL','Assisted timing helps toss and catch. All rules stay active.'],
     ['Input buffer',Math.round(c.buffer*1000/HZ)+' MS','How long a button press waits for a legal contact.'],
-    ['Training cues',toggle(p.training),'Show the forwarding line, release meter and next move.'],
+    ['Training cues',toggle(p.training),'Show the forwarding line and hints for your next move.'],
     ['Benny Buckets',toggle(p.benny),future?timing:'Ben Martinsen inbounds every regulation quarter for the Mice.'],
     ['Left wall',c.bricks?'BRICK':'FENCE',future?timing:'The brick wall at the BDT court returns a live ball.'],
     ['Music',Math.round(p.music*100)+'%','Title sting and menu groove.'],
     ['Effects',Math.round(p.effects*100)+'%','Mat, shoes, ball, crowd, towels and whistle.'],
     ['Mute',toggle(p.mute),'M toggles all sound. Music and effect levels are saved.'],
     ['Control mapping','CONFIGURE','Customize both keyboards and gamepad buttons.'],
+    ['Shot timing',toggle(p.meter),'Show the jump apex and feedback on hand shots.'],
+    ['Player names',toggle(p.nameplates),'Show names and remaining energy below controlled players.'],
   ]
 }
 function optionsScreen(v:View){
   const rows=options(v)
   mast(v.ctx,'OPTIONS')
   panel(v.ctx,48,86,544,334)
-  rows.forEach(([k,val],i)=>row(v,i,k,val,55,93+i*29,530,29,i!==10))
+  rows.forEach(([k,val],i)=>row(v,i,k,val,55,91+i*25,530,25,i!==10))
   print(v.ctx,rows[v.layer.row][2],320,427,1.45,P.white,'center',600)
   footer(v,'↑ ↓  CHOOSE     ← →  CHANGE     ENTER  SELECT')
 }
@@ -270,6 +335,7 @@ export function drawMenu(v:View,page=v.layer.page){
   if(page==='home')titleScreen(v)
   if(page==='matchup')matchupScreen(v)
   if(page==='lineup')lineupScreen(v)
+  if(page==='plans')plansScreen(v)
   if(page==='options')optionsScreen(v)
   if(page==='remap')remap(v)
   if(page==='lessons')listScreen(v)

@@ -1,7 +1,8 @@
 import { COURT as C, HZ, PRESET, STYLES as styles, DIFFICULTY as difficulty } from '../preset.ts'
 import { insidePlane, PHYSICS, projectBall, surfaceAt, timeToLand } from '../physics/index.ts'
 import { neutral, vec } from '../shared.ts'
-import type { Ball, Input, Player, V2, Vec } from '../shared.ts'
+import type { Ball, Input, Player, Tactic, V2, Vec } from '../shared.ts'
+import { fatigue } from './conditioning.ts'
 import { attempt, distance, limit, mate, random, toScreen } from './model.ts'
 import type { Game } from './model.ts'
 
@@ -19,12 +20,39 @@ export interface Mind {
   entry: V2
   timing: number
   aim: V2
+  order: Tactic
+  tactic: Tactic
 }
 
 type Tune = typeof difficulty.pro
 const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(high, n))
 const signed = (g: Game) => random(g) * 2 - 1
 const legal = (p: Player) => p.launch.every(f => f.surface === 'mat' || f.surface === 'springs')
+
+// A player with more stamina can keep pressing on a smaller reserve.
+const effortCost = (p: Player) => Math.min(1, fatigue(p) * (1.3 - p.stamina*.05))
+
+/** Both teammates read the same scoreboard and the same visible ball carrier.
+ * Keep the selected order intact when the automatic plan changes. */
+function strategy(g: Game, p: Player, friend: Player): Tactic {
+  const order = g.tactics[p.team]
+  if (order !== 'balanced') return order
+  const r = g.ref, ours = r.possession === p.team
+  const deficit = r.score[1 - p.team] - r.score[p.team]
+  const late = r.config.mode === 'classic' ? r.score[1 - p.team] >= PRESET.classicTarget - 2 :
+    r.period >= 4 && r.clock < 30 * HZ
+  if (late && deficit > 0) return ours ? 'attack' : 'pressure'
+  if (ours) {
+    const carrier = g.players[g.ball.holder ?? r.lastTouch ?? -1]
+    if (carrier?.team === p.team) {
+      const outlet = carrier.id === p.id ? friend : p
+      if (effortCost(carrier) > .25 && outlet.energy > carrier.energy + 15) return 'passing'
+      if (outlet.shooting > carrier.shooting + 2 && carrier.passing >= 7 &&
+          g.players.some(o => o.active && o.team !== p.team && distance(o.p,carrier.p) < 2.35)) return 'passing'
+    }
+  }
+  return 'balanced'
+}
 
 function prepare(g: Game, p: Player, tune: Tune): Mind {
   const drive = signed(g)
@@ -33,7 +61,7 @@ function prepare(g: Game, p: Player, tune: Tune): Mind {
     next: g.tick + Math.floor(tune.delay * random(g)), goal: { x: p.p.x, y: p.p.y },
     press: random(g), side: random(g) < .5 ? -1 : 1,
     entry: { x: drive * .5, y: .54 + random(g) * .32 },
-    timing: 0, aim: { x: 0, y: 0 },
+    timing: 0, aim: { x: 0, y: 0 }, order: g.tactics[p.team], tactic: g.tactics[p.team],
   }
 }
 
@@ -51,6 +79,40 @@ function run(p: Player, dest: V2, drive = 1): V2 {
 function inside(target: V2, radius = C.black - .57): V2 {
   const f = Math.min(1, radius / (Math.hypot(target.x, target.y) || 1))
   return { x: target.x*f, y: target.y*f }
+}
+
+/** Estimate the narrowest gap between a passing lane and either defender.
+ * Project only their current movement, stopping at the next landing. */
+function laneSpace(g: Game, from: Player, to: V2, horizon: number) {
+  const dx = to.x - from.p.x, dy = to.y - from.p.y
+  const length2 = dx*dx + dy*dy
+  if (length2 < 1) return 0
+  let gap = 4
+  for (const d of g.players) {
+    if (!d.active || d.team === from.team) continue
+    const u = clamp(((d.p.x-from.p.x)*dx + (d.p.y-from.p.y)*dy)/length2, .18, 1)
+    const t = Math.min(timeToLand(d), horizon * u)
+    const x = d.p.x + d.v.x*t, y = d.p.y + d.v.y*t
+    gap = Math.min(gap, Math.hypot(x-from.p.x-u*dx, y-from.p.y-u*dy))
+  }
+  return gap
+}
+
+/** Choose a wide outlet, a shorter cut or a switch when the preferred side
+ * is crowded. All destinations stay on the mat. */
+function outletGoal(g: Game, p: Player, friend: Player, wing: V2, tune: Tune): V2 {
+  const side = Math.sign(wing.x)
+  const options = [wing, inside({x:side*4.6,y:wing.y-2.3}),
+    inside({x:side*3.65,y:wing.y+2.65}), {x:-wing.x,y:wing.y}]
+  let best = wing, high = -Infinity
+  for (const spot of options) {
+    const separation = distance(spot,friend.p)
+    const travel = distance(spot,p.p)
+    const score = laneSpace(g,friend,spot,tune.look) + Math.min(6,separation)*.34 -
+      travel*(.16 + effortCost(p)*.18) - (separation < 3 ? 3 : 0)
+    if (score > high) { high = score; best = spot }
+  }
+  return best
 }
 
 /** Approximate one floor bounce from visible velocity. The live simulation
@@ -86,12 +148,15 @@ function intercept(p: Player, b: Ball, horizon: number) {
 function plan(g: Game, p: Player, m: Mind, tune: Tune) {
   const r = g.ref, friend = mate(g,p), a = g.agents[p.id]
   const style = styles[g.teams[p.team].style]
+  m.tactic = strategy(g,p,friend)
+  const passing = m.tactic === 'passing', attack = m.tactic === 'attack'
+  const tired = effortCost(p)
   const lead = r.score[p.team] - r.score[1 - p.team]
   const protect = lead > 0 && (r.config.mode === 'classic' ? r.score[p.team] >= PRESET.classicTarget - 1 : r.clock < 22*HZ)
   const hurry = r.config.mode === 'league' && r.clock < HZ*1.3
   const needThree = lead <= -2 && (r.config.mode === 'classic' || r.clock < 25*HZ)
   const pressure = g.players.some(o => o.active && o.team !== p.team && distance(o.p,p.p) < 2.35)
-  const scale = tune.error * (1 + (8 - p.skill)*.045) * (pressure ? 1.24 : 1)
+  const scale = tune.error * (1 + (8 - p.shooting)*.045) * (pressure ? 1.24 : 1)
   m.got = a.got
   m.role = 'handler'
   m.start = g.tick + Math.max(2, tune.delay + Math.round(signed(g)*4))
@@ -105,24 +170,38 @@ function plan(g: Game, p: Player, m: Mind, tune: Tune) {
     return
   }
   if (r.phase === 'inbound') {
-    m.action = roll < style.entryPass ? 'pass' : 'inbound'
+    const entry = style.entryPass + (passing ? .24 : attack ? -.12 : 0) + (p.passing-7)*.018
+    m.action = roll < entry && laneSpace(g,p,friend.p,tune.look) > .85 ? 'pass' : 'inbound'
     m.start += 22 + Math.floor(random(g)*28)
     return
   }
-  const lane = insidePlane(friend.p) && distance(friend.p,p.p) > 2.9
+  const room = laneSpace(g,p,friend.p,tune.look)
+  const lane = insidePlane(friend.p) && distance(friend.p,p.p) > 2.9 &&
+    room > 1.38 - p.passing*.06 + effortCost(friend)*.38
+  const clean = lane && !r.hands[friend.id] && legal(friend)
   const forcedPass = r.mustBobble === p.id && (pressure || timeToLand(p) < .28)
-  const passChance = needThree ? .75 : style.pass + (pressure ? .22 : 0)
+  const advantage = (p.passing-7)*.032 + (friend.shooting-p.shooting)*.025 +
+    (tired - effortCost(friend))*.2
+  const passChance = clamp(style.pass + advantage + (pressure ? .22 : 0) +
+    (passing ? .33 : attack ? -.21 : 0), .04, .92)
+  const kick = clamp(style.kick + (attack ? .24 : 0) + (p.control-7)*.035 - tired*.22, .08, .88)
+  const clock = r.config.mode === 'classic' ? Infinity : r.clock/HZ
   if (r.mustBobble === p.id) {
     m.action = lane && (forcedPass || roll < passChance) ? 'pass' : 'bobble'
     m.start = g.tick + 4
+  } else if (needThree && clean && clock > .8 && r.passer === null) {
+    // A hand-free receiver can erase a two- or three-point deficit in one trip.
+    m.action = 'lob'
+  } else if (needThree && clock > .38 && legal(p)) {
+    m.action = 'two'
   } else if (hurry || protect || g.tick - g.start > HZ*8) {
-    m.action = needThree && lane && !hurry ? 'lob' : 'one'
+    m.action = 'one'
   } else if (lane && r.passer === null && roll < passChance) {
-    const clear = !r.hands[friend.id] && legal(friend)
-    m.action = clear && (needThree || random(g) < tune.heading) ? 'lob' :
-      pressure && timeToLand(p) > .36 ? 'fake' : 'pass'
-  } else if (roll < Math.min(.94, style.pass + style.kick) && legal(p)) {
-    m.action = roll < .075 ? 'clamp' : 'two'
+    const lob = tune.heading + (passing ? .17 : 0) + (friend.control-7)*.025
+    m.action = clean && random(g) < lob ? 'lob' :
+      pressure && p.control >= 5 && timeToLand(p) > .36 ? 'fake' : 'pass'
+  } else if (roll < Math.min(.94, (lane && r.passer === null ? passChance : 0) + kick) && legal(p)) {
+    m.action = roll < .075 && p.control >= 6 && tired < .5 ? 'clamp' : 'two'
   } else m.action = 'one'
 }
 
@@ -174,6 +253,7 @@ function carrier(g: Game, p: Player, m: Mind, tune: Tune): Input {
     return input
   }
   const over = line != null && p.launch.some(f => f.y > line + PRESET.liveLineTolerance)
+  const finalChance = r.config.mode === 'league' && r.clock < HZ*.38
   const ready = t >= m.start || left < .14
   if (!ready) return input
   if (over || !legal(p) || (r.mustBobble === p.id && left < .14)) {
@@ -194,7 +274,7 @@ function carrier(g: Game, p: Player, m: Mind, tune: Tune): Input {
     input.redirect = m.action === 'lob'
     return input
   }
-  if (left < .22 && a.charge < 0 && g.tick - g.start < HZ*8) {
+  if (left < .22 && a.charge < 0 && g.tick - g.start < HZ*8 && !finalChance) {
     input.toss = input.mod = true
     return input
   }
@@ -205,7 +285,7 @@ function carrier(g: Game, p: Player, m: Mind, tune: Tune): Input {
     }
     return input
   }
-  input.shoot = a.charge < 0 || p.v.z > m.timing
+  input.shoot = a.charge < 0 || (!finalChance && p.v.z > m.timing)
   if (!input.shoot) Object.assign(input, toScreen(m.aim))
   return input
 }
@@ -218,6 +298,9 @@ function position(g: Game, p: Player, m: Mind, tune: Tune) {
   const loose = ball.holder === null && !g.pass && !r.shot &&
     (r.lastRelease == null || t - r.lastRelease.tick > HZ * 1.25)
   const bound = r.shot && ball.v.y > 0 && ball.p.y < C.goalY
+  m.tactic = strategy(g,p,friend)
+  const press = m.tactic === 'pressure', attack = m.tactic === 'attack'
+  const tired = effortCost(p)
   m.next = t + tune.delay + Math.floor(random(g)*5)
   if (!insidePlane(p.p) && r.entitled !== p.team) {
     m.role = 'home'
@@ -226,41 +309,59 @@ function position(g: Game, p: Player, m: Mind, tune: Tune) {
   }
   if (r.shot || r.entitled != null || loose || r.openingRebound) {
     const me = intercept(p, ball, tune.look), partner = intercept(friend, ball, tune.look)
-    const lead = me.cost < partner.cost || (me.cost === partner.cost && p.id < friend.id)
+    // Both players make the same comparison. Send the fresher, surer pair
+    // of hands when the two routes are nearly equal.
+    const cost = me.cost + tired*.55 - p.control*.026
+    const other = partner.cost + effortCost(friend)*.55 - friend.control*.026
+    const lead = cost < other || (cost === other && p.id < friend.id)
     const target = me.at
     if (!bound && (lead || r.openingRebound)) {
       m.role = 'chase'
       m.goal = inside(target, r.entitled === p.team ? PHYSICS.awayLimit - .35 : C.black - .5)
     } else {
       m.role = 'rebound'
-      m.goal = inside({ x: lead ? target.x : -Math.sign(target.x || m.side) * 2.6,
-        y: lead ? Math.min(4.3, target.y + .7) : 2.65 })
+      const side = Math.sign((lead ? target : partner.at).x || m.side)
+      m.goal = inside({ x: lead ? target.x : -side * (attack ? 2.1 : 2.6),
+        y: lead ? Math.min(attack ? 5.1 : 4.3, target.y + .7) : attack ? 3.65 : 2.65 })
     }
     return
   }
   if (opp) {
     const off = mate(g, owner)
-    const primary = distance(p.p, owner.p) + distance(friend.p, off.p) <
-      distance(p.p, off.p) + distance(friend.p, owner.p)
+    const near = distance(p.p, owner.p) + distance(friend.p, off.p)
+    const far = distance(p.p, off.p) + distance(friend.p, owner.p)
+    const advantage = press ? (p.defense-friend.defense)*.14 + (effortCost(friend)-tired)*.65 : 0
+    const primary = near < far + advantage || (near === far + advantage && p.id < friend.id)
     const mark = primary ? owner : off
     // Sometimes commit to contesting the pop. Closing this far gives up
     // the lane when the first pass goes wide.
     const gamble = primary && r.status !== 'live' && m.press < tune.gamble
-    const cushion = gamble ? 2.24 : r.status === 'live' ? 3.05 : 4.35
-    const y = clamp(mark.p.y + (primary ? cushion : 3.05), gamble ? -2.55 : primary ? .8 : 1.9, 4.75)
+    const cushion = press ? 1.45 + tired : gamble ? 2.24 : r.status === 'live' ? 3.05 : 4.35
+    const y = clamp(mark.p.y + (primary ? cushion : press ? 1.2 : 3.05),
+      primary && (press || gamble) ? -2.55 : primary ? .8 : press ? .65 : 1.9, 4.75)
     const along = clamp((y - mark.p.y) / Math.max(1, C.goalY - mark.p.y), .08, .83)
     const lane = mark.p.x * (1 - along)
-    const shade = gamble ? .55 : (m.press - .5)*1.2 + style.shade + tune.shade
+    const shade = press ? (.18 + tune.shade*.44 + tired*.45) * (1.2-p.defense*.055) :
+      gamble ? .55 : (m.press - .5)*1.2 + style.shade + tune.shade
     m.role = primary ? 'guard' : 'help'
     m.goal = inside({ x: lane + m.side * shade, y })
+    if (press && !primary) {
+      // Take away the pass but leave the carrier to the primary defender.
+      const x = mark.p.x + (owner.p.x-mark.p.x)*.23
+      const side = Math.sign(mark.p.x-owner.p.x || m.side)
+      m.goal = inside({x:Math.abs(x-owner.p.x)<1.8 ? owner.p.x + side*1.8 : x,y})
+    }
     return
   }
   // A weak-side run opens a cross-court passing lane. Teams differ in how
   // far and how early they break, with room left behind the shot for rebounds.
   const side = Math.abs(friend.p.x) > 1 ? -Math.sign(friend.p.x) : Math.sign(p.p.x || m.side)
   m.role = 'wing'
-  m.goal = inside({ x: side * (style.spread + .22*m.side),
-    y: clamp(friend.p.y + style.lead, -.9, 2.4) })
+  const passing = m.tactic === 'passing'
+  const width = style.spread + .22*m.side + (passing ? .85 : attack ? -.75 : 0)
+  const y = clamp(friend.p.y + style.lead + (attack ? 1.65 : 0), attack ? .75 : -.9, attack ? 3.65 : 2.4)
+  const wing = inside({ x: side*width, y })
+  m.goal = passing || distance(wing,friend.p)<2.8 ? outletGoal(g,p,friend,wing,tune) : wing
 }
 
 function offBall(g: Game, p: Player, m: Mind, tune: Tune): Input {
@@ -296,7 +397,8 @@ function offBall(g: Game, p: Player, m: Mind, tune: Tune): Input {
   if (!ours && safe && (incoming || visible?.pose === 'shoot' && r.status === 'live')) {
     const charge = visible && visible.poseAge >= tune.delay && d < 3.75
     const responding = shot && t - shot.tick >= Math.round(tune.delay * .65)
-    if ((charge || responding) && m.press < tune.contest) {
+    const close = m.tactic === 'pressure' ? .12 + p.defense*.014 : 0
+    if ((charge || responding) && m.press < tune.contest + close - effortCost(p)*.16) {
       const low = shot && shot.value === 2 && high < 4.55 && timeToLand(p) > .12
       if (low) input.toss = true
       else input.shoot = true
@@ -332,7 +434,8 @@ function offBall(g: Game, p: Player, m: Mind, tune: Tune): Input {
   // visible pop, not the preceding release toward the bed.
   const recentPop = r.lastTouch == null ? -Infinity : g.agents[r.lastTouch].popAt
   const react = Math.max(g.releaseAt + tune.delay, recentPop + tune.delay)
-  const pressure = g.teams[p.team].style === 'pressure' ? .025 : 0
+  const pressure = (g.teams[p.team].style === 'pressure' ? .025 : 0) +
+    (m.tactic === 'pressure' ? .14 + p.defense*.016 : 0) - effortCost(p)*.16
   const loose = m.role === 'chase' || !!r.shot
   if (t >= react && (loose || m.press < tune.pick + pressure) && d < 2.35) {
     if (d < 1.15 && high > 4 && high < 5.7 && !r.shot && legal(p) && m.press < tune.pick * .18) {
@@ -346,5 +449,12 @@ function offBall(g: Game, p: Player, m: Mind, tune: Tune): Input {
 export function cpuInput(g: Game, p: Player): Input {
   const a = g.agents[p.id], tune = difficulty[g.ref.config.difficulty]
   const m = a.mind ??= prepare(g,p,tune)
+  if (m.order !== g.tactics[p.team]) {
+    m.order = g.tactics[p.team]
+    m.next = g.tick
+    // Replan an uncommitted possession. A charged shot or a pass in flight
+    // must still finish through the ordinary button and contact path.
+    if (a.charge < 0 && !attempt(g) && !a.drop && g.ref.clamp !== p.id) m.got = -2
+  }
   return g.ball.holder === p.id ? carrier(g,p,m,tune) : offBall(g,p,m,tune)
 }

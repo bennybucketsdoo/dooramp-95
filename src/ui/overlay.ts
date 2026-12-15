@@ -65,7 +65,7 @@ export function choices(v:View):Item[]{
   }
   if(replay) rows.push(['replay','INSTANT REPLAY'])
   if(review) rows.push(['review','REVIEW CALL'])
-  rows.push(['stats','BOX SCORE'])
+  rows.push(['stats','BOX SCORE'],['plans','GAME PLAN'])
   if(r.penalty && restartTeam(g)<g.setup.humans) rows.push(['accept','ACCEPT CALL'],['decline','PLAY ON'])
   else if(r.freeThrow && r.freeThrow.team<g.setup.humans)rows.push(['throws','FREE THROW'])
   else if(r.phase==='freeThrow' && !g.attempting) rows.push(['subs','SUBSTITUTIONS'])
@@ -88,14 +88,15 @@ function substitutionMenu(v:View,items:Item[]){
   print(c,out?'IN FOR   #'+out.number+'  '+out.name:injury?'INJURY STOP   /   WHO COMES OUT?':'WHO COMES OUT?',
     320,y+65,1.95,P.yellow,'center',460,true)
   print(c,out?'BENCH':'ON COURT',102,y+95,1.45,P.ice)
-  for(const [i,k] of ['SPD','JMP','SKL'].entries())print(c,k,395+i*61,y+95,1.45,P.ice,'center')
+  for(const [i,k] of ['SHT','PAS','DEF','ENERGY'].entries())print(c,k,[361,407,453,513][i],y+95,1.4,P.ice,'center')
   items.forEach(([action,label],i)=>{
     const yy=y+114+i*39
     if(!action.startsWith('slot')){button(v,i,label,87,yy,467,36);return}
     const p=g.players[Number(action.slice(4))], selected=l.row===i
     bevel(c,87,yy,467,36,selected)
-    print(c,label,104,yy+10,2,selected?P.night:P.white,'left',256,true)
-    for(const [j,n] of [p.speed,p.jump,p.skill].entries())print(c,n,395+j*61,yy+10,2,selected?P.night:P.ice,'center',32,true)
+    print(c,label,102,yy+10,2,selected?P.night:P.white,'left',234,true)
+    for(const [j,n] of [p.shooting,p.passing,p.defense].entries())print(c,n,361+j*46,yy+10,1.8,selected?P.night:P.ice,'center',32,true)
+    print(c,Math.round(p.energy)+'%',513,yy+10,1.8,selected?P.night:p.energy<45?P.yellow:P.mint,'center',51)
     area(v,i,87,yy,467,36)
   })
   const hint=(g.setup.humans===1?'':'← → TEAM    ')+(v.input.device==='pad'?'A SELECT   B BACK':'ENTER SELECT   ESC BACK')+(injury?'    F2 FALSE INJURY':'')
@@ -106,7 +107,7 @@ export function pauseMenu(v:View) {
   if(l.page==='sub')return substitutionMenu(v,items)
   const ft=l.page==='throws',quit=l.page==='quit'
   const band=ft?95:75
-  const spacing=items.length>=10?31:35
+  const spacing=Math.min(35,Math.floor((455-band-26)/items.length))
   const h=items.length*spacing+band+26
   const y=Math.round((480-h)/2)
   dim(c,.63)
@@ -157,7 +158,7 @@ export function stats(v:View) {
   box(c,21,137,597,32,team.color)
   const labels=['PTS','1PT','2PT','3PT','AST','REB','BLK','STL','TO','PF','SW']
   const columns=[208,250,297,344,385,422,458,494,529,563,598]
-  print(c,'PLAYER',30,148,1.55,team.ink,'left',150,true)
+  print(c,'PLAYER / ENERGY',30,148,1.5,team.ink,'left',151,true)
   labels.forEach((word,i)=>print(c,word,columns[i],148,1.4,team.ink,'center',29,true))
   const group=g.players.filter(p=>p.team===t)
   const rows=group.map(p=>r.stats[p.id])
@@ -167,12 +168,14 @@ export function stats(v:View) {
     if(!p || i%2)box(c,21,y-1,596,step-1,p?P.navy:P.steel)
     const col=p?P.white:P.yellow
     if(p){
-      print(c,String(p.number).padStart(2,'0'),29,top,1.48,p.active?P.yellow:P.ice)
-      print(c,p.name,52,top,1.5,col,'left',135)
+      print(c,String(p.number).padStart(2,'0'),29,top-2,1.48,p.active?P.yellow:P.ice)
+      print(c,p.name,52,top-2,1.5,col,'left',135)
+      box(c,52,top+11,131,2,P.steel)
+      box(c,52,top+11,131*p.energy/100,2,p.energy<22?P.red:p.energy<45?P.orange:P.mint)
     }else print(c,'TOTALS',29,top,1.56,col,'left',152,true)
     const shots=row.made.map((n,i)=>n+'/'+row.attempts[i])
     const data=[row.points,...shots,row.assists,row.rebounds,row.blocks,row.steals,row.turnovers,row.fouls,row.specials]
-    data.forEach((val,i)=>print(c,val,columns[i],top,1.53,i===0?P.yellow:col,'center',i>=1&&i<=3?43:31,i===0))
+    data.forEach((val,i)=>print(c,val,columns[i],top,1.53,i===0?P.yellow:col,'center',i>=1&&i<=3?39:31,i===0))
   })
   print(c,'GOLD #   ON COURT',34,344,1.35,P.yellow)
   print(c,'1 / 2 / 3 PT   MADE / ATTEMPTED     SW   SPECIAL WINS',606,344,1.35,P.ice,'right',420)

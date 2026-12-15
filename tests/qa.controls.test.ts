@@ -61,7 +61,7 @@ test('A landing-frame recovery requires a genuine shot release', () => {
 })
 
 test('Intercepting a cross-court pass wide of the dome permits an immediate counter', () => {
-  const g=featuredGame(459), r=g.ref
+  const g=featuredGame(568), r=g.ref
   for (let t=1;t<=360 && !stopped(g) && r.holder!==2;t++) {
     const stick=t<=315 ? {x:1,y:-1} : {}
     const attack=t<273 ? featuredKeys(t,false)[0] : t===273 ? {...neutral(),pass:true,x:-1,y:1} : neutral()

@@ -1,4 +1,4 @@
-import type {Team} from './shared.ts'
+import type {Signature,Team} from './shared.ts'
 
 /** League and Classic share one court. World measurements in feet, velocities in ft/s. */
 export const HZ = 120
@@ -22,12 +22,18 @@ export const PRESET = {
 export const PHYSICS = {
   matSpeed: 6.9, yardSpeed: 7.8, speedRating: .03, jumpRating: .018,
   yardAcceleration: 42, airAcceleration: 5.25, airDrag: .12,
+  fatigueThreshold: 45, fatigueLoss: .10,
   yardLeap: 8.7, awayLimit: 9.7, approach: 10.2,
   pumpWindow: 35, springScale: .84, carry: .17,
   safeMargin: .37, shoulderWidth: 1.24,
+  shoulderRestitution: .05, shoulderFriction: .12, shoulderPasses: 5,
   stealRadius: 3.65, stealWindow: 11, stealScale: .62, boostScale: 1.075,
   matRestitution: .76, springRestitution: .61, groundRestitution: .48,
   ringRestitution: .69, barRestitution: .78, wallRestitution: .72, bodyRestitution: .48,
+  // Tangential grip at impact, Coulomb friction limit, and rolling resistance.
+  fabricGrip: .075, grassGrip: .275, hardGrip: .05, contactFriction: .24,
+  grassRoll: .12, fabricRoll: .055, releaseRoll: .2, redirectTorque: .12,
+  matRecoil: .33, maxRecoil: 3, minBounce: .55, maxLiftRatio: 1.1,
   wallX: -9.2, wallStartY: -1, wallEndY: 9, wallHeight: 3.6,
   reachRadii: { hands: .98, head: .54, knee: .63, foot: .66, torso: .55, rear: .64, legs: .55 },
   nominalShotSpeed: 25, momentumXY: .17, momentumZ: .15, timingError: 2.5, assistLimit: 5,
@@ -58,38 +64,39 @@ export const DIFFICULTY = {
 }
 
 /** Names in roster order. Jerseys, 1–10 game ratings and sprite palettes are game design choices. */
-export type Bio = [name:string, number:number, speed:number, jump:number, skill:number, skin:string, hair:string]
+export type Bio = [name:string, number:number, speed:number, jump:number, shooting:number,
+  passing:number, defense:number, control:number, stamina:number, signature:Signature, skin:string, hair:string]
 const black='#241923', brown='#663a28', light='#a56232'
 export const ROSTER: Record<Team['logo'], Bio[]> = {
   mice: [
-    ['Adam Swartzfager',5,10,7,10,'#a76340',black],
-    ['Ben Martinsen',95,9,8,7,'#edb780',brown],
-    ['Clark Sheffield',7,7,5,5,'#cc7951',black],
-    ['Jaxon Gladhart',24,8,7,8,'#f2be86',light],
-    ['Frank Patrone',31,7,9,7,'#96583a',brown],
+    ['Adam Swartzfager',5,10,7,10,9,7,10,10,'snap','#a76340',black],
+    ['Ben Martinsen',95,9,8,7,8,7,9,8,'glide','#edb780',brown],
+    ['Clark Sheffield',7,7,5,5,5,7,5,6,'scissor','#cc7951',black],
+    ['Jaxon Gladhart',24,8,7,8,9,6,8,8,'arch','#f2be86',light],
+    ['Frank Patrone',31,7,9,7,6,9,7,8,'windmill','#96583a',brown],
   ],
   titans: [
-    ['Finn Anderegg',12,7,10,10,'#ba7144',black],
-    ['Eros Mejia',33,6,8,4,'#714336',black],
-    ['Ben Hoag',14,8,8,8,'#da9861',brown],
-    ['Jameson Bench',23,7,9,8,'#f2bc84',light],
+    ['Finn Anderegg',12,7,10,10,8,10,9,9,'windmill','#ba7144',black],
+    ['Eros Mejia',33,6,8,4,5,6,5,6,'arch','#714336',black],
+    ['Ben Hoag',14,8,8,8,7,8,8,9,'scissor','#da9861',brown],
+    ['Jameson Bench',23,7,9,8,6,9,8,7,'snap','#f2bc84',light],
   ],
   kings: [
-    ['Ashton Anderegg',20,9,8,10,'#814831',black],
-    ['Eli Huntsman',8,8,7,8,'#f1b07f',light],
-    ['Jack Baker',4,7,8,8,'#b5734f',black],
-    ['Daniel Hassan',21,6,5,6,'#d28b55',brown],
+    ['Ashton Anderegg',20,9,8,10,10,8,10,8,'glide','#814831',black],
+    ['Eli Huntsman',8,8,7,8,10,6,8,8,'snap','#f1b07f',light],
+    ['Jack Baker',4,7,8,8,8,9,7,7,'arch','#b5734f',black],
+    ['Daniel Hassan',21,6,5,6,7,4,6,6,'windmill','#d28b55',brown],
   ],
   bdt: [
-    ['David Anderegg',9,9,9,9,'#e1a677',brown],
-    ['Devin Murray',42,6,7,5,'#935433',black],
-    ['Zachary Armijo',16,9,7,8,'#6f422b',black],
-    ['Aiden Shipp',11,8,8,7,'#efb47f',light],
+    ['David Anderegg',9,9,9,9,8,10,8,10,'scissor','#e1a677',brown],
+    ['Devin Murray',42,6,7,5,5,8,4,6,'snap','#935433',black],
+    ['Zachary Armijo',16,9,7,8,7,9,8,7,'glide','#6f422b',black],
+    ['Aiden Shipp',11,8,8,7,7,8,7,10,'windmill','#efb47f',light],
   ],
   fredholers: [
-    ['Grant Bowers',1,8,10,9,'#c98252',brown],
-    ['Isaac Cameron',13,8,9,7,'#efb47f',light],
-    ['Archer Rugh',3,7,6,5,'#915338',black],
-    ['Isaac Solomon',30,5,7,6,'#e8a46a',brown],
+    ['Grant Bowers',1,8,10,9,9,8,9,10,'arch','#c98252',brown],
+    ['Isaac Cameron',13,8,9,7,9,7,8,7,'windmill','#efb47f',light],
+    ['Archer Rugh',3,7,6,5,5,5,7,6,'glide','#915338',black],
+    ['Isaac Solomon',30,5,7,6,6,5,6,7,'scissor','#e8a46a',brown],
   ],
 }

@@ -26,15 +26,16 @@ test('all 21 supplied names appear in order, with distinct jerseys per club and 
     assert.equal(new Set(rows.map(row=>row[1])).size,rows.length)
     assert.ok(sheet.includes('## '+team.name))
     for(const [j,bio] of rows.entries()){
-      const [,number,speed,jump,skill]=bio
+      const [,number,speed,jump,shooting,passing,defense,control,stamina]=bio
       assert.ok(Number.isInteger(number) && number>=1 && number<=99)
-      assert.ok([speed,jump,skill].every(n=>Number.isInteger(n) && n>=1 && n<=10))
-      const total=speed+jump+skill
+      const abilities=[speed,jump,shooting,passing,defense,control,stamina]
+      assert.ok(abilities.every(n=>Number.isInteger(n) && n>=1 && n<=10))
+      const total=abilities.reduce((a,b)=>a+b)
       const developing=[[2],[1],[3],[1],[2,3]][i].includes(j)
-      if(j===0)assert.equal(total,27)
-      else if(developing)assert.ok(total<=18 && skill<=6)
-      else assert.ok(total>=21 && total<=24 && skill>=7 && skill<=8)
-      assert.ok(sheet.includes('| '+bio.slice(0,5).join(' | ')+' |'))
+      if(j===0)assert.equal(total,63)
+      else if(developing)assert.ok(total<=43 && shooting<=6)
+      else assert.ok(total>=52 && total<=57 && shooting>=7 && shooting<=8)
+      assert.ok(sheet.includes('| '+bio.slice(0,10).join(' | ')+' |'))
     }
   }
 })
@@ -54,7 +55,8 @@ test('every ordered pair can start for either seat without duplicates or missing
         for(const p of group){
           assert.equal(g.players[p.id],p)
           assert.equal(g.ref.sides[p.id],p.team)
-          assert.deepEqual([p.name,p.number,p.speed,p.jump,p.skill,p.skin,p.hair],list.find(row=>row[0]===p.name))
+          assert.deepEqual([p.name,p.number,p.speed,p.jump,p.shooting,p.passing,p.defense,p.control,p.stamina,
+            p.signature,p.skin,p.hair],list.find(row=>row[0]===p.name))
         }
       }
     }

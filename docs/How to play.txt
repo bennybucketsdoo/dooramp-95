@@ -2,19 +2,42 @@ DOORAMP '95
 Two on two in the backyard
 
 START
-Open Dooramp 95.html in Chrome or Edge. The whole game is in that file.
-If you downloaded a ZIP, extract it first. No server or account is needed.
+Right-click the ZIP and choose Extract All. Open the extracted folder.
+For Dooramp95-play.zip, double-click Dooramp 95.html.
+For a GitHub download, double-click index.html or open Play > Dooramp 95.html.
+Use Chrome or Edge. No installation, server or account is needed.
 
 Press Enter twice for Quick Game. The first shot decides possession and
-doesn't count for points. Hold L to jump. Release it near the top.
+doesn't count for points. Hold L to jump. Let go when the meter says RELEASE.
+The meter shows EARLY, ON TIME or LATE when the ball leaves your hand.
+In Options, switch Shot timing and Player names on or off separately.
+H toggles the training prompts.
 
 CHOOSE YOUR TEAM
 On Team Select, press Down from Start Game to highlight the home team.
 Use Left and Right to change teams. Press Down again for the away team.
 Press Enter on either team to choose starters. Select a starter and the
 player you want to swap in, then choose Done. The order is saved separately
-for home and away. Gold dots mark starters. Speed, jump and skill are /10.
+for home and away. Gold dots mark starters. Each player has a signature
+style and seven ratings out of 10 for speed, jump, shooting, passing,
+defense, ball control and stamina.
 E edits the club name. The Players setting also lets you watch the CPU play.
+
+GAME PLAN
+Press F4 on Team Select or during a match, or choose Game Plan from the
+lineup or pause menu. On Team Select, a gamepad's Y button also works.
+Left and Right change teams. Up and Down pick a plan. Enter applies it.
+The game saves a plan for each club on each side. It guides CPU players.
+
+    Balanced       Adapt to the score, space and energy
+    Pressure       Crowd the ball and cut off passes
+    Pass First     Spread out for headers and tips
+    Shoot First    Attack the goal and chase rebounds
+
+ENERGY AND SUBS
+Watch the bar under your player's name. Below 45% energy, movement slows
+and shots and passes are less forgiving. Reserves recover during play.
+CPU teams can make their own changes at timeouts and free throws.
 
 Between plays with possession, press T to take a timeout. Select the player
 coming out, pick a reserve, then choose End Timeout. Press B for player stats.
@@ -73,6 +96,7 @@ B        Box score                 C        Review the last whistle
 T        Team timeout              Esc      Pause or go back
 M        Mute                      F        Fullscreen
 F3       Contact and court view    G        Retry a practice drill
+F4       Game Plan
 
 After a whistle, press C before the next play to review. The offended side
 can accept with its pass button or play on with its toss button.

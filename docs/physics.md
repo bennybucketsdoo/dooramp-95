@@ -22,9 +22,15 @@ The planner supplies the 14 ft diameter, gap, crossbar height and ball size. The
 
 ## Bounce, bodies and timing
 
-The black bed stores a half-sine compression for 16 ticks, and a press within 35 ticks of launch can add lift. At a jump rating of 7, initial upward speed is 10.4 ft/s or 13.5 ft/s pumped. The respective heights above the bed are about 1.68 and 2.83 ft. A second player landing nearby during compression can take some of the first player's lift. The collision log preserves the two slot identifiers and the affected player's next landing records the stolen state.
+The mat compresses over 16 ticks. A half-sine curve connects the downward impact speed to the next launch speed. A pump within 35 ticks of launch can add lift. If a late pump or a competing landing changes the launch, a cubic correction keeps the position and speed continuous. The visible recoil stays at the takeoff point as the player moves away. At a jump rating of 7, initial upward speed is 10.4 ft/s or 13.5 ft/s pumped. The respective heights above the bed are about 1.68 and 2.83 ft. A second player landing nearby during compression can take some of the first player's lift. The collision log preserves the two slot identifiers and the affected player's next landing records the stolen state.
 
 Players choose most of their horizontal movement at takeoff. Air steering is limited. A normal launch checks its predicted landing against the rim. Pumping with outward movement allows a committed edge leap. Independent left and right sole samples record surface types at takeoff, in the air and on landing. The paired soles usually land on the same tick. The referee has separate fixtures for single-foot and staggered rulings.
+
+Shoulder contacts exchange momentum along the line between players. A limited friction impulse reduces sideways slip. A player braced on the mat can hold their ground. Up to five separation passes resolve a crowd without repeating the impact impulse.
+
+Energy falls during play and recovers on the bench and at breaks. Stamina changes the drain rate. Below 45% energy, horizontal mobility decreases linearly to 90% at zero. Vertical lift still follows jump rating, timing and nearby landings. The fatigue factor increases from zero to one over this same range.
+
+The shooting rating scales the effect of releasing above or below the ideal vertical speed. The optional meter marks speeds within 1.6 ft/s of the jump apex as on time. It reads the hand’s release event, so a buffered input can produce a different time from the original keypress. A pass inherits a fraction of the passer’s horizontal velocity equal to `0.08 + 0.024 × (9 − passing) + 0.065 × fatigue`. Control affects tracking and the regrab window. Defense affects tracking, block duration and the recovery between steal attempts.
 
 Held balls follow the active hand or leg anchor. A release creates a loose ball with a short per-player cooldown. Other players can still intercept it. Active regions are swept along their motion. The caller decides whether to take a catch, redirect, block, ignore the encounter or accept a passive deflection. A player’s collider approximates their reachable pose with spheres. Contact testing uses interpolated world positions even when a sprite turns or a touch occurs partway through a tick.
 
@@ -32,10 +38,12 @@ Held balls follow the active hand or leg anchor. A release creates a loose ball 
 
 Free flight uses gravity of 32.174 ft/s². Aim assistance rotates the initial velocity by a bounded angle and preserves its magnitude. During flight the ball has no target and no random success check. The first impact splits a tick, so a deflection and a second collision can occur in order.
 
+The ball carries angular velocity. On impact, friction couples spin to tangential motion. The impulse is capped by the normal impact, allowing a glancing hit to keep moving. Roll resistance slows both translation and spin. Grass slows a rolling ball more quickly than the mat.
+
 Each rod is a closed capsule. The sweep solves the ball's parabolic approach to that finite segment, including its end caps. A center crossing in the triangular aperture starts a pending goal. If the center retreats in front of the plane, the pending crossing clears. The goal event arrives when the sphere's rear edge clears the plane at center Y = 11.31. A graze can still fall through or bounce back according to the resulting velocity.
 
 The optional debug view displays mat boundaries, the goal plane and clearance plane, current and launch feet, reach anchors, contact marks, approximate landing positions and the ball's unobstructed flight. The dotted forecast ends at floor height and omits future deflections.
 
 ## Verification
 
-Run `node --test tests/physics*.test.ts` in Node 24. Tests include two players carrying out a mat rebound, descending knee pop, catch, hand pass and header with center and off-center launches. Those independent physics fixtures enable contact requests directly. They exercise a lower layer than a keyboard or controller replay. Additional tests cover a complete opening throw, high-speed crossings, reversed and partial goals, motion between frames, staggered bounce energy, two overlapping blockers, rim exits and yard returns.
+Run `node --test tests/physics*.test.ts tests/gameplay.physics.test.ts tests/conditioning.test.ts` in Node 24. Tests include two players carrying out a mat rebound, descending knee pop, catch, hand pass and header with center and off-center launches. Those independent physics fixtures enable contact requests directly. They exercise a lower layer than a keyboard or controller replay. Additional tests cover a complete opening throw, high-speed crossings, reversed and partial goals, motion between frames, staggered bounce energy, two overlapping blockers, rim exits and yard returns.

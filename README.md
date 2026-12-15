@@ -6,7 +6,9 @@ Two teams of two, one backyard and a single towel-marked goal. Play solo against
 
 ## Start playing
 
-**Downloading from GitHub?** Choose **Code → Download ZIP**, then **Extract All**. Inside the extracted folder, open **Play → Dooramp 95.html** in Chrome or Edge. Press **Enter twice** to start a quick game. The game runs offline and needs no installation.
+**Downloading from GitHub?** Choose **Code → Download ZIP**, then right-click the ZIP and choose **Extract All**. Open the extracted project folder and double-click **index.html**. You can also open **Play → Dooramp 95.html** directly in Chrome or Edge. Press **Enter twice** for Quick Game.
+
+**Sharing the game?** Send just **Dooramp 95.html** from the **Play** folder, or zip it with the [control guide](docs/How%20to%20play.txt). Anyone with that file can play offline without installing anything or logging into GitHub.
 
 **Building from source?** Use Node.js 22.18 or later with npm. Run the following commands from the project folder.
 
@@ -36,7 +38,7 @@ League starts with four two-minute quarters and repeat one-minute overtimes. Cha
 
 ## Teams and starters
 
-Choose from the Freaky Fredholers, Trampoline Titans, River Kings, Murray Mice and BDT's. All [21 players](docs/rosters.md) have speed, jump and skill ratings out of 10. The first two players on each roster start by default.
+Choose from the Freaky Fredholers, Trampoline Titans, River Kings, Murray Mice and BDT's. Each of the [21 players](docs/rosters.md) has a signature animation and seven ratings out of 10 for speed, jump, shooting, passing, defense, ball control and stamina. The first two players on each roster start by default.
 
 1. On **Team Select**, press **Down** from **Start Game** to highlight the home team. Use **Left** and **Right** to change teams, **E** to edit the name and **Enter** to open the lineup. Press **Down** again from the home team to select the visitors.
 2. Select a starter and a teammate to swap their spots. **Done** returns to **Start Game**. The game remembers separate home and away lineups for each club. The seven individual practice drills use these starters. The guided rally uses the fixed replay lineup.
@@ -47,6 +49,23 @@ Choose from the Freaky Fredholers, Trampoline Titans, River Kings, Murray Mice a
 | ![Fredholers and Mice](docs/evidence/fredholers.png) | ![Changing the second starter](docs/evidence/lineup.png) |
 
 **Options → Benny Buckets** is off by default. Turning it on starts Ben Martinsen (#95) for the Murray Mice and gives him the inbound each regulation quarter. If the Mice play themselves, it applies to the home side. The setting has no effect in overtime or games without the Mice.
+
+## Game plans and shot timing
+
+Press **F4** on Team Select or during a match. **Game Plan** is also available from the lineup and pause menus. Choose home or away with **Left/Right**, pick a plan with **Up/Down**, then press **Enter**. The plan guides that club’s computer players, including your teammate. The game remembers each club’s home and away choices separately.
+
+- **Balanced** adapts to the score, available space and energy.
+- **Pressure** closes down the ball and cuts off passing lanes.
+- **Pass First** spreads players out for headers and tips.
+- **Shoot First** drives toward goal and chases rebounds.
+
+Watch the energy bar under your name or check everyone’s energy with **B**. Below 45%, a player slows down and loses accuracy on moving passes and mistimed shots. Reserves recover during play. Computer teams can use timeouts and free throws to bring on fresh legs. You manage the bench for your team.
+
+Hold **L** to jump and release when the meter reads **RELEASE**. It grades the actual hand shot as **Early**, **On Time** or **Late**. Toggle **Shot timing** and **Player names** separately in **Options**. **H** toggles training prompts.
+
+| Game Plan | On-time release |
+| --- | --- |
+| ![The four available plans](docs/evidence/game-plan.png) | ![Adam releases the ball near the top of his jump](docs/evidence/release.png) |
 
 ## Controls
 
@@ -81,6 +100,8 @@ npm run build
 npm run smoke -- --full
 npm run benchmark -- --seconds=30
 ```
+
+The build writes to `Release`. To update the playable GitHub download, copy the tested `Release/Dooramp 95.html` to `Play/Dooramp 95.html`, then run `node tools/verify-download.mjs` to check the files match and both launch paths work offline.
 
 The browser checks use an installed Chrome. For Edge use `npm run smoke -- --browser=msedge --full`. See [playtest results and test commands](docs/verification.md), [rule coverage](docs/rules.md), [physics and dimensions](docs/physics.md) and the [editable game preset](src/preset.ts).
 

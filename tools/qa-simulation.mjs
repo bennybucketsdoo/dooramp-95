@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { teams } from '../src/fixture.ts'
 import { bios } from '../src/game/roster.ts'
-import { defaults, matchSettings } from '../src/ui/settings.ts'
+import { defaults, matchSettings, plans } from '../src/ui/settings.ts'
 import { command, createGame, restartTeam, stopped } from '../src/game/flow.ts'
 import { stepGame } from '../src/game/step.ts'
 import { reconcile } from '../src/rules/index.ts'
@@ -25,6 +25,7 @@ function run(seed) {
   const humans=seed%2+1, home=seed%teams.length, away=Math.floor(seed/teams.length)%teams.length
   const prefs={...defaults(),home,away,benny:!!(seed&1)}
   for(const [side,team] of [home,away].entries()){
+    prefs.tactics[side][team]=plans[Math.floor(seed/(side?4:1))%plans.length]
     const n=bios(teams[team]).length, first=Math.floor(chance()*n)
     prefs.lineups[side][team]=[first,(first+1+Math.floor(chance()*(n-1)))%n]
   }
@@ -88,6 +89,8 @@ function run(seed) {
       assert.equal(r.active.length,4)
       assert.ok(r.active.every(id=>g.players[id].active))
       assert.equal(g.players.filter(p=>p.active).length,4)
+      assert.ok(g.players.every(p=>p.energy>=0 && p.energy<=100),'invalid energy level')
+      if(g.ball.omega)assert.ok(Number.isFinite(g.ball.omega.x+g.ball.omega.y+g.ball.omega.z),'invalid spin')
       for (const [team,id] of g.controlled.entries()) {
         if (team>=humans) assert.equal(id,null)
         else assert.ok(r.active.includes(id) && g.players[id].team===team,'inactive or wrong-side control')

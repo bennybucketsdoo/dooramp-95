@@ -6,6 +6,7 @@ import type { Input, Pair } from '../shared.ts'
 import { buildReaches, decideHit, handleFact } from './contacts.ts'
 import { animate, motion, releaseIntent, route } from './controls.ts'
 import { cpuInput } from './cpu.ts'
+import { exertion } from './conditioning.ts'
 import { command, restartTeam, stationaryTick, stopped } from './flow.ts'
 import type { Game } from './model.ts'
 import { flash, human, pose } from './model.ts'
@@ -54,6 +55,7 @@ export function stepGame(g:Game, inputs:Pair<Input>=[neutral(),neutral()]) {
     return
   }
   route(g,inputs,p=>cpuInput(g,p))
+  exertion(g)
   const moves=g.players.map(p=>p.active?motion(g,p):{x:0,y:0,hold:true})
   const previous=g.players.filter(p=>p.active).map(p=>({...p,p:{...p.p},v:{...p.v}}))
   const actorFacts=stepPlayers(g.players,moves,t)

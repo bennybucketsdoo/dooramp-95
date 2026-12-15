@@ -1,4 +1,4 @@
-import { COURT } from '../preset.ts'
+import { COURT, HZ } from '../preset.ts'
 import { domeBars, goalBars, PHYSICS } from '../physics/index.ts'
 import type { Player, Vec } from '../shared.ts'
 import { CX, CY, SX, SY, SZ, depth, world, projectWorld } from './projection.ts'
@@ -222,17 +222,52 @@ export function paintEquipment(g:Pixels,withBricks=false) {
   gym(g);trampoline(g)
 }
 
-/** Pull the woven pixels into the impact, keeping the anchors at the rim fixed. */
-export function compressMat(g:Pixels,base:Pixels,player:Player) {
-  if(player.p.z>=-.015||!player.grounded)return
-  const p=world(player.p.x,player.p.y),dip=clamp(-player.p.z*SZ,0,12)
-  const width=45+dip*1.7,h=width*SY/SX
+const folds=[.33,.86,1.83,2.56,3.38,4.03,4.91,5.81]
+  .map(angle=>point(Math.cos(angle),Math.sin(angle)*SY/SX))
+const clothLight=c('71859e'),clothShadow=c('020b19')
+const springRadius=COURT.springs**2,attachment=springRadius-COURT.black**2
+
+/** Pull the weave down under the soles, then let a short damped wave travel
+ * out from the recorded launch. Only the inner ends of the springs move. */
+export function compressMat(g:Pixels,base:Pixels,player:Player,tick:number) {
+  const loaded=player.grounded,age=tick-player.launchTick
+  if(loaded&&!player.compress||!loaded&&(age<0||age>=28))return
+  const [left,right]=player.launch
+  const x0=loaded?player.p.x:(left.x+right.x)*.5
+  const y0=loaded?player.p.y:(left.y+right.y)*.5
+  if(x0*x0+y0*y0>springRadius)return
+  const p=world(x0,y0)
+  const phase=loaded?clamp(player.compress/COURT.compressionTicks):0
+  const pressure=loaded?Math.sin(phase*Math.PI):0
+  const launchSpeed=player.v.z+age*COURT.gravity/HZ
+  const recoil=loaded?0:clamp(launchSpeed/COURT.launch,.45,1.3)*(1-age/28)**2
+  const dip=loaded?clamp(-player.p.z*SZ,0,12):-4.2*Math.sin(age*.37)*recoil
+  const width=loaded?57+pressure*12:66,h=width*SY/SX
+  const front=.34+age*.022
   g.filterOval(p.x,p.y,width,h,(col,x,y)=>{
-    const r=((x-CX)/rx)**2+((y-CY)/ry)**2
-    if(r>=1)return col
-    const a=(1-((x-p.x)/width)**2-((y-p.y)/h)**2)**2*clamp((1-r)*4)
-    const sy=Math.round(y-a*dip),sx=Math.round(x+(x-p.x)*a*.12)
-    const color=base.a[sy*g.w+sx]
-    return tint(color,y<p.y?ink:c('67758a'),Math.min(1,a*dip*.08)*(y<p.y?.62:.33))
+    const r=((x-CX)/SX)**2+((y-CY)/SY)**2
+    if(r>=springRadius)return col
+    const flex=clamp((springRadius-r)/attachment)
+    const u=(x-p.x)/width,v=(y-p.y)/h,q=u*u+v*v
+    const bowl=(1-q)*(1-q)
+    const wave=loaded?0:recoil*clamp(1-((Math.sqrt(q)-front)*8)**2)
+    const warp=(bowl*dip-2.7*wave)*flex
+    const sx=Math.round(x+u*warp*.7),sy=Math.round(y-warp)
+    const source=sx===x&&sy===y?col:base.a[sy*g.w+sx]
+    const light=flex*(v*(1-q)*dip*.115+wave*.37)
+    return tint(source,light<0?clothShadow:clothLight,Math.abs(light))
   })
+  // Narrow, paired folds catch the low sun as the cloth pulls taut.
+  const tension=loaded?clamp(pressure*.42+dip*.054):recoil*.52
+  if(tension<.09)return
+  const bright=tint(fabric[3],clothLight,tension*.8)
+  const dark=tint(fabric[3],clothShadow,tension)
+  for(let i=0;i<folds.length;i++){
+    const d=folds[i]
+    const at=(t:number)=>point(p.x+width*d.x*t,p.y+width*d.y*t+dip*(1-t*t)**2)
+    const a=at(loaded?.34:front),b=at((loaded?.38:front)+(.31+.04*(i%3))*tension)
+    if(((a.x-CX)/rx)**2+((a.y-CY)/ry)**2>=1||((b.x-CX)/rx)**2+((b.y-CY)/ry)**2>=1)continue
+    g.line(a,b,dark)
+    g.line(point(a.x-Math.sign(d.y),a.y-1),lerp(a,b,.83),bright)
+  }
 }

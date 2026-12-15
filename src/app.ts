@@ -6,7 +6,7 @@ import { HZ, TIMING } from './preset.ts'
 import type { Snapshot } from './shared.ts'
 import { Controls } from './ui/input.ts'
 import type { Nav } from './ui/input.ts'
-import { loadPrefs, matchSettings, savePrefs } from './ui/settings.ts'
+import { loadPrefs, matchSettings, plans, savePrefs } from './ui/settings.ts'
 import type { Layer, Page, View } from './ui/view.ts'
 import { drawReplay, gameView, positions, tip } from './ui/display.ts'
 import type { Positions } from './ui/display.ts'
@@ -99,6 +99,10 @@ export class App {
     const g=this.v.game
     this.go('controls',0,g.ref.possession===0?0:1)
   }
+  openPlans(side=0){
+    const p=this.v.prefs
+    this.go('plans',plans.indexOf(p.tactics[side][side?p.away:p.home]),side)
+  }
   openReview(booth=false){
     const v=this.v
     if(v.game.ref.review) {
@@ -181,6 +185,10 @@ export class App {
       command(v.game,{kind:'false injury'});this.back();this.notify('FALSE INJURY   SCORES STAND');return
     }
     if(code==='F2' && v.layer.page==='matchup'){this.nav('extra');return}
+    if(code==='F4' && !v.lesson && ['lineup','matchup','game','pause'].includes(v.layer.page)){
+      this.openPlans(v.layer.page==='lineup'?v.layer.tab:v.layer.page==='matchup' && v.layer.row===1?1:0)
+      return
+    }
     if(v.layer.page==='replay') {
       if(code==='KeyZ'){this.nav('extra');return}
       if(code==='KeyR'){this.back();return}

@@ -1,17 +1,20 @@
 import { defaultConfig, teams } from '../fixture.ts'
 import { bennySide, startingPair, validLineup } from '../game/roster.ts'
-import type { MatchConfig, Pair, TeamId } from '../shared.ts'
+import type { MatchConfig, Pair, Tactic, TeamId } from '../shared.ts'
 import { defaultKeys } from './input.ts'
 import type { Bindings } from './input.ts'
 
 export interface Preferences {
   config:MatchConfig; labels:string[]; home:number; away:number
   lineups:Pair<Pair<number>[]>; benny:boolean
+  tactics:Pair<Tactic[]>; meter:boolean; nameplates:boolean
   training:boolean; music:number; effects:number; mute:boolean; bindings:Bindings
 }
 export const storageKey='dooramp95.settings.v1'
+export const plans:Tactic[]=['balanced','pressure','passing','attack']
 export function defaults():Preferences{
   return {config:{...defaultConfig},home:0,away:1,labels:[],training:true,music:.4,effects:.8,mute:false,
+    tactics:[teams.map(()=>'balanced'),teams.map(()=>'balanced')],meter:true,nameplates:true,
     lineups:[teams.map(()=>[0,1]),teams.map(()=>[0,1])],benny:false,bindings:structuredClone(defaultKeys)}
 }
 export const bennyTeam=(p:Preferences)=>bennySide([teams[p.home],teams[p.away]],p.benny)
@@ -22,7 +25,8 @@ export function starters(p:Preferences,side:TeamId):Pair<number> {
 export function matchSettings(p:Preferences){
   const {home,away,labels,config,benny}=p
   const lineups:Pair<Pair<number>>=[starters(p,0),starters(p,1)]
-  return {home,away,labels,lineups,config,benny}
+  const tactics:Pair<Tactic>=[p.tactics[0][home],p.tactics[1][away]]
+  return {home,away,labels,lineups,config,benny,tactics}
 }
 export function loadPrefs():Preferences {
   try{
@@ -32,12 +36,14 @@ export function loadPrefs():Preferences {
     for(const key of ['music','effects'] as const){
       if(Number.isFinite(data[key])) opt[key]=Math.min(1,Math.max(0,data[key]))
     }
-    for(const key of ['training','mute'] as const) if(typeof data[key]==='boolean')opt[key]=data[key]
+    for(const key of ['training','mute','meter','nameplates'] as const) if(typeof data[key]==='boolean')opt[key]=data[key]
     for(const key of ['home','away'] as const) if(Number.isInteger(data[key]) && teams[data[key]])opt[key]=data[key]
     if(Array.isArray(data.labels))opt.labels=data.labels.slice(0,teams.length).map((s:unknown)=>typeof s==='string'?s.slice(0,18):'')
     for(const side of [0,1] as const)teams.forEach((team,i)=>{
       const pair=data.lineups?.[side]?.[i]
       if(validLineup(team,pair))opt.lineups[side][i]=pair
+      const plan=data.tactics?.[side]?.[i]
+      if(plans.includes(plan))opt.tactics[side][i]=plan
     })
     const conf=data.config
     opt.benny=typeof data.benny==='boolean'?data.benny:conf?.ben===0 || conf?.ben===2

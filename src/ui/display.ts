@@ -8,6 +8,7 @@ import { rallyCue, rallyIndex } from '../practice/rally.ts'
 import type { Game } from '../game/model.ts'
 import type { Snapshot, Vec } from '../shared.ts'
 import { playHud, scoreboard } from './hud.ts'
+import { playerCues } from './onCourt.ts'
 import { P, box, panel, print, shadow, stripe } from './pixel.ts'
 import type { Ctx } from './pixel.ts'
 import type { View } from './view.ts'
@@ -116,6 +117,7 @@ export function gameView(v:View,from?:Positions,fraction=1){
   const g=v.game,s=between(g,from,fraction)
   const training=v.prefs.training || g.practice!=null
   renderScene(v.ctx,s,{training,replay:false,debug:v.debug,showMarkers:true,bricks:g.ref.config.bricks})
+  if(!v.lesson || v.lesson.result==='playing')playerCues(v.ctx,s,g,v.prefs.nameplates,v.prefs.meter)
   playHud(v.ctx,s,g,training,(k,t=0)=>v.input.label(k,t,usesPad(v,t)))
   if(v.lesson) lessonBanner(v)
   else if(g.ref.phase==='stoppage'||g.ref.phase==='period') stoppageLine(v)

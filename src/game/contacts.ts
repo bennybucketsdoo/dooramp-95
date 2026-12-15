@@ -4,6 +4,7 @@ import type { Hit, Move, Reach, Response } from '../physics/index.ts'
 import { vec } from '../shared.ts'
 import type { Action, Body, Contact } from '../shared.ts'
 import { assisted, contactPose, shotVelocity } from './controls.ts'
+import { fatigue } from './conditioning.ts'
 import type { Game } from './model.ts'
 import { attempt, distance, flash, human, pose, select, toward } from './model.ts'
 import { officiate } from '../rules/index.ts'
@@ -87,7 +88,11 @@ export function buildReaches(g:Game):Reach[] {
     if((recover || recentPop) && p.grounded && p.compress>5) continue
     a.want=foe?'steal':'hands'
     const what=foe?'steal':r.shot?'rebound':'catch'
-    add('hands',what,pass?1.16:.99)
+    // A clean self-toss has a predictable path. In traffic the defender's
+    // anticipation and receiver's control affect how far they track the ball.
+    const tracking=(foe?p.defense-7:p.control-8)*.023-fatigue(p)*.08
+    const radius=pass?1.16+tracking:(recover||recentPop ? .99 : .99+tracking)
+    add('hands',what,radius)
     if(pass || active || recentPop) out.push({
       action:what,player:id,part:'hands',offset:vec(p.face.x*.5,p.face.y*.5,5.05),radius:.85,
     })

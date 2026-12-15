@@ -59,7 +59,7 @@ const system=[
   ['R','Replay. Space pauses, arrows step or set speed, Z zooms.'],
   ['C','Review a call before the next play begins.'],
   ['T','Team timeout with possession between plays.'],
-  ['B','Box score and individual shooting stats.'],
+  ['B / F4','Box score or game plan for CPU teammates.'],
   ['G','Reset the current practice drill.'],
   ['H / F3','Toggle training cues or the physics view.'],
   ['M / F','Toggle mute or fullscreen.'],

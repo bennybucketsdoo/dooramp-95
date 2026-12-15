@@ -14,6 +14,8 @@ const add = (a: Vec, b: Vec) => vec(a.x + b.x, a.y + b.y, a.z + b.z)
 const sub = (a: Vec, b: Vec) => vec(a.x - b.x, a.y - b.y, a.z - b.z)
 const mul = (a: Vec, n: number) => vec(a.x*n, a.y*n, a.z*n)
 const dot = (a: Vec, b: Vec) => a.x*b.x + a.y*b.y + a.z*b.z
+const cross = (a: Vec, b: Vec) => vec(a.y*b.z - a.z*b.y, a.z*b.x - a.x*b.z, a.x*b.y - a.y*b.x)
+const length = (a: Vec) => Math.hypot(a.x, a.y, a.z)
 const copyFeet = (feet: Feet): Feet => [{ ...feet[0] }, { ...feet[1] }]
 
 interface Region {
@@ -35,9 +37,16 @@ interface Impact {
 
 /** Depression of the black fabric relative to the ring. Nearby stationary
  * feet don't displace the surface until compression begins. */
-export function matHeight(players: Player[], x: number, y: number, subTick = 1): number {
+export function matHeight(players: readonly Player[], x: number, y: number, subTick = 1,
+  previous?: readonly Player[]): number {
   const d2 = x*x + y*y
   if (d2 > C.black*C.black) return 0
+  // Use actual stroke endpoints when available, including the final tick
+  // when the jumper has already left the bed and compress is zero.
+  if (previous && subTick < 1) {
+    const from = matHeight(previous,x,y)
+    return subTick === 0 ? from : from + (matHeight(players,x,y)-from)*subTick
+  }
   let z = 0
   for (const p of players) {
     if (!p.active || !p.compress) continue
@@ -86,14 +95,14 @@ function point(a: Vec, b: Vec, t: number, lift: number): Vec {
 }
 
 function earliest(ball: Ball, players: Player[], tick: number, regions: Region[], bricks: boolean,
-  start: number, end: Vec, lift: number, resting: boolean): Impact | null {
+  start: number, end: Vec, lift: number, resting: boolean, previous?: readonly Player[]): Impact | null {
   const p = ball.p
   let hit: Impact | null = null
   const take = (next: Impact) => {
     if (next.fraction >= 0 && next.fraction <= 1 && (!hit || next.fraction < hit.fraction)) hit = next
   }
   if (!resting && Math.min(p.z, end.z) <= C.ball + 1e-8) {
-    const old = matHeight(players, p.x, p.y, start), next = matHeight(players, end.x, end.y)
+    const old = matHeight(players, p.x, p.y, start, previous), next = matHeight(players, end.x, end.y)
     const floorV = (next - old) / (DT * (1 - start))
     // Relative height is a parabola over the locally moving surface.
     const gap = Math.max(0, p.z - C.ball - old)
@@ -169,27 +178,63 @@ function crossings(ball: Ball, end: Vec, endV: Vec, tick: number, start: number,
   }
 }
 
-function reflect(incoming: Vec, normal: Vec, restitution: number, surface = origin): Vec {
-  const relative = sub(incoming, surface)
-  const approach = Math.min(0, dot(relative, normal))
-  const bounce = sub(mul(relative, .96), mul(normal, (.96 + restitution) * approach))
-  return add(bounce, surface)
+// Thin hollow sphere, I = 2/3 mR². All impulses below are per unit mass.
+const inertia = 2/3
+const noSlip = inertia / (1 + inertia)
+function torque(ball: Ball, normal: Vec, impulse: Vec, fraction = 1) {
+  // The lever arm points from the center to the surface, opposite the normal.
+  ball.omega = sub(ball.omega ?? origin, mul(cross(normal,impulse), fraction/(inertia*C.ball)))
 }
 
-function bounce(ball: Ball, impact: Impact, players: Player[], time: number) {
+/** Exchange translational and angular momentum at the actual point of
+ * contact. Bound friction by normal impulse so a graze cannot stop the ball. */
+function friction(ball: Ball, normal: Vec, relative: Vec, load: number, grip: number): Vec {
+  const tangent = sub(relative,mul(normal,dot(relative,normal)))
+  const slip = add(tangent,mul(cross(normal,ball.omega ?? origin),C.ball))
+  const speed = length(slip)
+  if (!speed || load <= 0) return origin
+  const impulse = mul(slip,-Math.min(grip,noSlip,T.contactFriction*load/speed))
+  torque(ball,normal,impulse)
+  return impulse
+}
+
+function reflect(ball: Ball, normal: Vec, restitution: number, grip: number, surface = origin) {
+  const relative = sub(ball.v,surface)
+  const load = Math.max(0,-dot(relative,normal)) * (1 + restitution)
+  ball.v = add(ball.v, add(mul(normal,load),friction(ball,normal,relative,load,grip)))
+}
+
+function roll(ball: Ball, velocity: Vec, seconds: number, grass: boolean): Vec {
+  const load = C.gravity * seconds
+  const v = add(velocity,friction(ball,up,velocity,load,noSlip))
+  const omega = ball.omega ?? origin
+  // Once rolling, both speeds decay together so friction cannot reverse
+  // the direction of a slow ball or leave the panels spinning in place.
+  const speed = Math.max(length(v),C.ball*length(omega))
+  const drag = load * (grass ? T.grassRoll : T.fabricRoll)
+  const scale = speed > drag ? 1 - drag/speed : 0
+  ball.omega = mul(omega,scale)
+  return mul(v,scale)
+}
+
+function bounce(ball: Ball, impact: Impact, players: Player[], time: number, previous?: readonly Player[]) {
   const tag = impact.tag
   if (tag === 'bar' || tag === 'dome' || tag === 'bricks') {
-    ball.v = reflect(ball.v, impact.normal, tag === 'bricks' ? T.wallRestitution : T.barRestitution)
+    reflect(ball, impact.normal, tag === 'bricks' ? T.wallRestitution : T.barRestitution, T.hardGrip)
     ball.p = add(ball.p, mul(impact.normal, 1e-6))
     return
   }
-  const surface = Math.max(-3, Math.min(3, (impact.surfaceV ?? 0) * .33))
+  const rise = impact.surfaceV ?? 0
+  const surface = Math.max(-T.maxRecoil, Math.min(T.maxRecoil, rise * T.matRecoil))
   const gain = tag === 'mat' ? T.matRestitution : tag === 'springs' ? T.springRestitution :
     tag === 'ring' ? T.ringRestitution : T.groundRestitution
-  const after = surface - (ball.v.z - surface) * gain
-  const drag = tag === 'ground' ? .78 : .94
-  ball.v = vec(ball.v.x * drag, ball.v.y * drag, after < .55 ? 0 : after)
-  ball.p.z = C.ball + matHeight(players, ball.p.x, ball.p.y, time)
+  const grip = tag === 'ground' ? T.grassGrip : tag === 'ring' ? T.hardGrip : T.fabricGrip
+  reflect(ball, up, gain, grip, vec(0,0,surface))
+  // Allow enough separation to clear the rising fabric for this substep.
+  // Otherwise the same impact could be counted repeatedly at fraction zero.
+  if (rise > T.minBounce) ball.v.z = Math.max(ball.v.z,rise + C.gravity*DT*(1-time))
+  else if (ball.v.z < T.minBounce) ball.v.z = 0
+  ball.p.z = C.ball + matHeight(players, ball.p.x, ball.p.y, time, previous)
 }
 
 function footEvidence(player: Player, previous: Player | undefined, time: number) {
@@ -221,12 +266,15 @@ function resolveBody(ball: Ball, region: Region, impact: Impact, options: BallOp
   if (!answer) return
   if (answer.grab) {
     ball.holder = player.id
+    ball.omega = undefined
     ball.crossing = false
     ball.v = { ...player.v }
     ball.p = bodyPoint(player, answer.action === 'clamp' ? 'legs' : 'hands')
-  } else if (answer.v) ball.v = { ...answer.v }
-  else {
-    ball.v = reflect(ball.v, impact.normal, T.bodyRestitution, player.v)
+  } else if (answer.v) {
+    torque(ball,impact.normal,sub(answer.v,ball.v),T.redirectTorque)
+    ball.v = { ...answer.v }
+  } else {
+    reflect(ball, impact.normal, T.bodyRestitution, T.hardGrip, player.v)
     ball.p = add(ball.p, mul(impact.normal, 1e-6))
   }
   const locks = ball.locks ??= []
@@ -251,36 +299,43 @@ export function stepBall(ball: Ball, players: Player[], tick: number, options: B
       crossings(ball, hand, player.v, tick, 0, 1, 0, out)
       ball.p = hand
       ball.v = { ...player.v }
+      ball.omega = undefined
       return out
     }
     ball.holder = null
   }
+  // A new release gets modest forward rotation. Explicit backspin, sidespin
+  // and angular momentum from prior contacts persist through free flight.
+  ball.omega ??= mul(cross(up,ball.v),T.releaseRoll/C.ball)
   const regions = bodyRegions(players, options)
   let start = 0
   // A finite allowance for every declined contact plus multiple elastic impacts
   // avoids runaway loops if two bodies press a ball into a bar.
   for (let i = 0; i < 12 + regions.length && start < 1 - 1e-10 && ball.holder === null; i++) {
     const seconds = DT * (1 - start)
-    const floor = C.ball + matHeight(players, ball.p.x, ball.p.y, start)
-    const resting = ball.p.z <= floor + 1e-7 && ball.v.z === 0
+    const floor = C.ball + matHeight(players, ball.p.x, ball.p.y, start, options.previous)
+    let resting = ball.p.z <= floor + 1e-7 && ball.v.z === 0
+    if (resting) {
+      // A descending bed cannot pull a loose ball down faster than gravity.
+      const rise = C.ball + matHeight(players,ball.p.x,ball.p.y) - floor
+      resting = rise >= -.5*C.gravity*seconds**2 && rise <= T.minBounce*seconds
+    }
     if (ball.p.z < floor) ball.p.z = floor
     const gravity = resting ? 0 : C.gravity
     const end = add(ball.p, mul(ball.v, seconds))
     const lift = .5 * gravity * seconds * seconds
     end.z -= lift
-    const hit = earliest(ball, players, tick, regions, options.bricks ?? false, start, end, lift, resting)
+    const hit = earliest(ball, players, tick, regions, options.bricks ?? false, start, end, lift, resting, options.previous)
     const t = hit?.fraction ?? 1
     const stop = start + t * (1 - start)
     const at = point(ball.p, end, t, lift)
-    const nextV = vec(ball.v.x, ball.v.y, ball.v.z - gravity * seconds * t)
+    let nextV = vec(ball.v.x, ball.v.y, ball.v.z - gravity * seconds * t)
+    ball.spin = (ball.spin + length(ball.omega)*seconds*t) % (2*Math.PI)
     if (resting) {
-      at.z = C.ball + matHeight(players, at.x, at.y, stop)
-      const drag = Math.exp(-2.2 * seconds * t)
-      nextV.x *= drag
-      nextV.y *= drag
+      at.z = C.ball + matHeight(players, at.x, at.y, stop, options.previous)
+      nextV = roll(ball,nextV,seconds*t,surfaceAt(at.x,at.y) === 'ground')
     }
     crossings(ball, at, nextV, tick, start, stop, lift*t*t, out)
-    ball.spin = (ball.spin + Math.hypot(ball.v.x, ball.v.y) * seconds * t / C.ball) % (2*Math.PI)
     ball.p = at
     ball.v = nextV
     if (!hit) break
@@ -288,7 +343,7 @@ export function stepBall(ball: Ball, players: Player[], tick: number, options: B
     if (hit.region) resolveBody(ball, hit.region, hit, options, tick, start, out)
     else {
       const p = { ...at }, before = { ...nextV }
-      bounce(ball, hit, players, start)
+      bounce(ball, hit, players, start, options.previous)
       out.push({ tick, sub: start, kind: 'bounce', surface: hit.tag, p, before, after: { ...ball.v } })
     }
   }

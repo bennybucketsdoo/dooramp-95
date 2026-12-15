@@ -9,7 +9,10 @@ const rest: Move = { x: 0, y: 0 }
 const onTramp = (p: V2) => p.x*p.x + p.y*p.y <= C.springs**2
 const copyFeet = (feet: Feet): Feet => [{ ...feet[0] }, { ...feet[1] }]
 const rating = (value: number, weight: number) => 1 + (Math.max(1, Math.min(10, value)) - 7) * weight
-const swing = Math.PI / C.compressionTicks
+const bedTime = C.compressionTicks * DT
+const maxLift = C.pump * T.maxLiftRatio
+const mobility = (p: Player) =>
+  1 - T.fatigueLoss * Math.max(0, 1 - Math.max(0, p.energy) / T.fatigueThreshold)
 
 export function timeToLand(player: Pick<Player, 'p' | 'v' | 'grounded'>): number {
   if (player.grounded) return 0
@@ -63,11 +66,13 @@ function limitYard({ p, v }: Player) {
 function land(player: Player, tick: number, sub: number, out?: Contact[]) {
   const { p, v } = player
   const before = { ...v }
-  p.z = v.z = 0
+  p.z = 0
   player.grounded = true
   player.landTick = tick
   player.feet = feetAt(player)
   player.compress = onTramp(p) ? C.compressionTicks : 0
+  player.impactSpeed = player.compress ? Math.min(maxLift, Math.max(0,-v.z)) : 0
+  v.z = -player.impactSpeed
   // Keep the stolen-bounce fact available to the referee on this landing.
   // It expires on the first recovery tick, before the next launch is charged.
   out?.push({ kind: 'land', player: player.id, tick, sub, p: { ...p },
@@ -79,7 +84,7 @@ function launch(player: Player, move: Move, tick: number, takeoff: number, out?:
   const { p, v, feet } = player
   const before = { ...v }, yard = !onTramp(p)
   p.z = 0
-  const speed = (yard ? T.yardSpeed : T.matSpeed) * rating(player.speed, T.speedRating)
+  const speed = (yard ? T.yardSpeed : T.matSpeed) * rating(player.speed, T.speedRating) * mobility(player)
   const amount = Math.hypot(move.x, move.y)
   const scale = (1 - T.carry * Math.min(1, Math.hypot(v.x, v.y) / speed)) * speed / Math.max(1, amount)
   v.x = v.x * T.carry + move.x * scale
@@ -94,6 +99,26 @@ function launch(player: Player, move: Move, tick: number, takeoff: number, out?:
     action: player.pump ? 'pump' : 'move', before, after: { ...v }, surface: surfaceAt(p.x, p.y),
     feet: copyFeet(player.launch), launch: copyFeet(player.launch) })
   player.pump = player.compress = 0
+  player.impactSpeed = 0
+}
+
+/** Match downward impact and upward push-off with a half-sine stroke. A late
+ * pump or a stolen bounce can change the target after compression begins.
+ * Fade the existing position and velocity error to zero with a cubic curve,
+ * keeping the feet continuous through that change and the release on time. */
+function compress(player: Player, takeoff: number) {
+  const delta = takeoff - (player.impactSpeed ?? 0)
+  const stroke = (remaining: number) => {
+    const phase = 1 - remaining / C.compressionTicks
+    const sin = Math.sin(Math.PI*phase), cos = Math.cos(Math.PI*phase)
+    const speed = takeoff - delta*(1-phase)
+    return { z:-bedTime*speed*sin/Math.PI, vz:-speed*cos - delta*sin/Math.PI }
+  }
+  const n = player.compress + 1, duration = n*DT, t = 1/n
+  const from = stroke(n), to = stroke(n-1)
+  const dz = player.p.z - from.z, dv = player.v.z - from.vz
+  player.p.z = to.z + (1-t)**2 * ((1+2*t)*dz + t*duration*dv)
+  player.v.z = to.vz + (1-t) * ((1-3*t)*dv - 6*t*dz/duration)
 }
 
 function advance(player: Player, move: Move, tick: number, out?: Contact[], others?: Player[]) {
@@ -102,14 +127,15 @@ function advance(player: Player, move: Move, tick: number, out?: Contact[], othe
   const strength = Math.hypot(look.x, look.y)
   if (strength > .0001) player.face = { x: look.x / strength, y: look.y / strength }
   player.pump = move.pump ? T.pumpWindow : Math.max(0, player.pump - 1)
-  const stride = rating(player.speed, T.speedRating) / Math.max(1, Math.hypot(move.x, move.y))
+  const pace = mobility(player)
+  const stride = rating(player.speed, T.speedRating) * pace / Math.max(1, Math.hypot(move.x, move.y))
   if (!player.grounded) {
     const remaining = timeToLand(player)
     const wasSafe = Math.hypot(p.x + remaining*v.x, p.y + remaining*v.y) <= C.black - T.safeMargin + .0001
     v.x *= 1 - T.airDrag * DT
     v.y *= 1 - T.airDrag * DT
     if (move.x || move.y) {
-      accelerate(v, move.x * stride * T.matSpeed, move.y * stride * T.matSpeed, T.airAcceleration)
+      accelerate(v, move.x * stride * T.matSpeed, move.y * stride * T.matSpeed, T.airAcceleration * pace)
       if (wasSafe && !move.edge && !player.pump) guardEdge(p, v, remaining)
     }
     const t = Math.min(remaining, DT)
@@ -127,14 +153,16 @@ function advance(player: Player, move: Move, tick: number, out?: Contact[], othe
     p.z = 0
     player.v = vec()
     player.compress = player.pump = 0
+    player.impactSpeed = 0
     player.stolen = false
     player.feet = feetAt(player)
     return
   }
   if (!onTramp(p)) {
     player.compress = 0
+    player.impactSpeed = 0
     p.z = v.z = 0
-    accelerate(v, move.x * stride * T.yardSpeed, move.y * stride * T.yardSpeed, T.yardAcceleration)
+    accelerate(v, move.x * stride * T.yardSpeed, move.y * stride * T.yardSpeed, T.yardAcceleration * pace)
     p.x += v.x * DT
     p.y += v.y * DT
     limitYard(player)
@@ -146,6 +174,7 @@ function advance(player: Player, move: Move, tick: number, out?: Contact[], othe
 
   if (!player.compress) {
     player.compress = C.compressionTicks
+    player.impactSpeed = 0
     player.landTick = tick
     player.feet = feetAt(player)
   }
@@ -158,21 +187,18 @@ function advance(player: Player, move: Move, tick: number, out?: Contact[], othe
   else if (others?.some(mate => mate.active && mate.stolen && mate.id !== player.id &&
     mate.landTick < player.landTick && player.landTick - mate.landTick <= T.stealWindow &&
     Math.hypot(mate.p.x - p.x, mate.p.y - p.y) < T.stealRadius)) takeoff *= T.boostScale
-  takeoff = Math.min(takeoff, C.pump * 1.1)
+  takeoff = Math.min(takeoff, maxLift)
   if (!player.compress) {
     launch(player, move, tick, takeoff, out)
     return
   }
-  // Half-sine compression joins the incoming and outgoing flight smoothly.
-  const phase = (C.compressionTicks - player.compress) * swing
-  p.z = -Math.sin(phase) * takeoff * DT / swing
-  v.z = -Math.cos(phase) * takeoff
+  compress(player, takeoff)
   player.feet = [{ ...player.feet[0], z: p.z }, { ...player.feet[1], z: p.z }]
 }
 
-function pairContact(a: Player, b: Player, moves: (Move | undefined)[], tick: number, out: Contact[]) {
+function pairContact(a: Player, b: Player, moves: (Move | undefined)[], tick: number, out: Contact[], correctOnly: boolean) {
   const dx = b.p.x - a.p.x, dy = b.p.y - a.p.y, d = Math.hypot(dx, dy)
-  if (d < T.stealRadius && a.compress && b.compress) {
+  if (!correctOnly && d < T.stealRadius && a.compress && b.compress) {
     const gap = Math.abs(a.landTick - b.landTick)
     const first = a.landTick < b.landTick ? a : b
     const second = first === a ? b : a
@@ -182,39 +208,52 @@ function pairContact(a: Player, b: Player, moves: (Move | undefined)[], tick: nu
         intentional: false, p: { ...first.p }, before: { ...first.v }, after: { ...first.v }, surface: 'mat' })
     }
   }
-  if (d >= T.shoulderWidth || Math.abs(a.p.z - b.p.z) > 4.5) return
-  const nx = d > 1e-9 ? dx / d : 1, ny = d > 1e-9 ? dy / d : 0
-  const ia = a.compress || moves[a.id]?.hold ? 0 : 1
-  const ib = b.compress || moves[b.id]?.hold ? 0 : 1
-  if (!ia && !ib) return
+  if (d >= T.shoulderWidth - 1e-9 || Math.abs(a.p.z - b.p.z) > 4.5) return false
+  const ia = a.compress || (a.grounded && moves[a.id]?.hold) ? 0 : 1
+  const ib = b.compress || (b.grounded && moves[b.id]?.hold) ? 0 : 1
+  if (!ia && !ib) return false
+  const rx = ia*a.v.x - ib*b.v.x, ry = ia*a.v.y - ib*b.v.y
+  // If two centers coincide, use the incoming line of motion to separate them.
+  const speed = d > 1e-9 ? 0 : Math.hypot(rx,ry)
+  const nx = d > 1e-9 ? dx/d : speed ? rx/speed : a.id < b.id ? 1 : -1
+  const ny = d > 1e-9 ? dy/d : speed ? ry/speed : 0
   const u = (a.v.x * nx + a.v.y * ny) * ia, v = (b.v.x * nx + b.v.y * ny) * ib
   const source = u >= -v ? a : b
   const before = { ...source.v }
   const push = (T.shoulderWidth - d) / (ia + ib)
-  const impulse = Math.max(0, u - v) * 1.05 / (ia + ib)
+  const impulse = correctOnly ? 0 : Math.max(0, u - v) * (1 + T.shoulderRestitution) / (ia + ib)
+  const friction = impulse * T.shoulderFriction
+  const shear = Math.max(-friction, Math.min(friction, (nx*ry - ny*rx) / (ia + ib)))
   const displace = (p: Player, factor: number) => {
     if (!factor) return
     p.p.x += factor * nx * push
     p.p.y += factor * ny * push
-    p.v.x += factor * nx * impulse
-    p.v.y += factor * ny * impulse
+    p.v.x += factor * (nx * impulse - ny * shear)
+    p.v.y += factor * (ny * impulse + nx * shear)
     limitYard(p)
     p.feet = feetAt(p)
   }
   displace(a, -ia)
   displace(b, ib)
-  if (u - v > 1.1) out.push({ kind: 'collision', player: source.id, other: source === a ? b.id : a.id,
+  if (!correctOnly && u - v > 1.1) out.push({ kind: 'collision', player: source.id, other: source === a ? b.id : a.id,
     tick, sub: 1, part: 'torso', intentional: false, p: { ...source.p }, before, after: { ...source.v },
     feet: copyFeet(source.feet), launch: copyFeet(source.launch) })
+  return true
 }
 
 export function stepPlayers(players: Player[], moves: (Move | undefined)[], tick: number): Contact[] {
   const out: Contact[] = []
   for (const p of players) if (p.active) advance(p, moves[p.id] ?? rest, tick, out, players)
-  for (let i = 0; i < players.length; i++) if (players[i].active) {
-    for (let j = i + 1; j < players.length; j++) if (players[j].active) {
-      pairContact(players[i], players[j], moves, tick, out)
+  // A third player can be pushed into the pair that just separated. Resolve
+  // the remaining overlap without emitting a second impulse or referee fact.
+  for (let pass = 0; pass < T.shoulderPasses; pass++) {
+    let corrected = false
+    for (let i = 0; i < players.length; i++) if (players[i].active) {
+      for (let j = i + 1; j < players.length; j++) if (players[j].active) {
+        if (pairContact(players[i], players[j], moves, tick, out, pass > 0)) corrected = true
+      }
     }
+    if (!corrected) break
   }
   return out.sort((a, b) => (a.sub ?? 0) - (b.sub ?? 0))
 }

@@ -1,11 +1,12 @@
 import { COURT as C } from '../preset.ts'
 import { neutral } from '../shared.ts'
-import type { Ball, Contact, Input, MatchConfig, Pair, Player, Pose, Snapshot, Team, TeamId, V2 } from '../shared.ts'
+import type { Ball, Contact, Input, MatchConfig, Pair, Player, Pose, Snapshot, Tactic, Team, TeamId, V2 } from '../shared.ts'
 import type { RefState } from '../rules/state.ts'
 
 export interface Setup {
   config: MatchConfig; home:number; away:number; labels:string[]
   humans:0|1|2; seed:number; lineups?:Pair<Pair<number>>; benny?:boolean
+  tactics?:Pair<Tactic>
 }
 export interface Agent {
   mind?:import('./cpu.ts').Mind
@@ -24,6 +25,7 @@ export interface Pass {
   from:number; to:number; tick:number; arrive:number; redirect:boolean; tip?:boolean; aim:V2
 }
 export interface Game {
+  tactics:Pair<Tactic>
   setup: Setup; ref:RefState; tick:number; players:Player[]; teams:Pair<Team>; ball:Ball
   agents:Agent[]; controlled:Pair<number|null>; inputs:Pair<Input>; rng:number
   start:number; stopped:number; releaseAt:number; pass:Pass|null
@@ -87,6 +89,6 @@ export function snapshot(g:Game):Snapshot {
   const s=frame(g)
   return {...s,players:s.players.map(p=>({...p,p:{...p.p},face:{...p.face},v:{...p.v},
       feet:[{...p.feet[0]},{...p.feet[1]}],launch:[{...p.launch[0]},{...p.launch[1]}]})),
-    ball:{...s.ball,p:{...s.ball.p},v:{...s.ball.v},locks:s.ball.locks?.slice()},controlled:[...s.controlled],score:[...s.score],
+    ball:{...s.ball,p:{...s.ball.p},v:{...s.ball.v},...(s.ball.omega?{omega:{...s.ball.omega}}:{}),locks:s.ball.locks?.slice()},controlled:[...s.controlled],score:[...s.score],
     lines:s.lines.slice(),contacts:s.contacts.slice()}
 }

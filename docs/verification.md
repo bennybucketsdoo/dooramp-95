@@ -1,8 +1,8 @@
 # Playtest record
 
-These are automated checks of the offline Windows build, version 1.1.0. The match tests use the game simulation. The end-to-end tests open the production HTML over `file://` with browser networking disabled and drive it with keyboard, pointer and simulated gamepad inputs. No human usability session or physical gamepad test is included.
+These are automated checks of the offline Windows build, version 1.2.0. The match tests use the game simulation. The end-to-end tests open the production HTML over `file://` with browser networking disabled and drive it with keyboard, pointer and simulated gamepad inputs. No human usability session or physical gamepad test is included.
 
-The full browser suite passed in Chrome 159.0.8154.59 and Edge 159.0.4402.55. Edge ran the extracted portable ZIP. Neither run made an external request or produced a browser error. The SHA-256 of the tested standalone HTML was `e4ef6ee80e390ce99dfa19fe7c93b7e1a73444323b8e3be274e0ff784b904040`.
+The full browser suite passed in Chrome 159.0.8154.59 and Edge 159.0.4402.55. Edge ran the extracted portable ZIP. Neither run made an external request or produced a browser error. The SHA-256 of the tested standalone HTML was `ec0954db333d2a8c0283f62deb1e3d88b55b38959abc9955b41f22812aec0af5`.
 
 ## Try the evidence
 
@@ -15,9 +15,12 @@ The full browser suite passed in Chrome 159.0.8154.59 and Edge 159.0.4402.55. Ed
 | [Team Select](evidence/teams.png) and [two players](evidence/local.png) | Player ratings and controls for each local seat. |
 | [Fredholers and Mice](evidence/fredholers.png) and [River Kings vs. BDT's](evidence/river-bdt.png) | All five clubs and 21 players appear across these screens and Team Select. |
 | [Saved starters](evidence/lineup.png) and [visitors’ box score](evidence/away-lineup.png) | Frank Patrone moves into the second starting spot and keeps his jersey after reload. |
+| [Game Plan](evidence/game-plan.png) | Switch between four plans for the home or away computer players. |
+| [Meter](evidence/shot-meter.png) → [release](evidence/release.png) | The moving marker becomes an on-time grade when the shot leaves Adam’s hand. |
+| [Options](evidence/options.png) → [clear view](evidence/clean-court.png) | Hide shot timing and player names independently of the training prompts. |
 | [Bench](evidence/bench.png) | The Mice can choose from three substitutes. All other clubs have two. |
-| [League final](evidence/league-final.png) and [box score](evidence/league-stats.png) | 99–100 after four two-minute quarters. |
-| [Classic final](evidence/classic-final.png) and [box score](evidence/classic-stats.png) | 7–3, first to seven with a four-point lead. |
+| [League final](evidence/league-final.png) and [box score](evidence/league-stats.png) | 106–108 after four two-minute quarters. |
+| [Classic final](evidence/classic-final.png) and [box score](evidence/classic-stats.png) | 7–5, first to seven with a two-point lead. |
 
 **Replay Booth** plays both input recordings through the normal fixed-step simulation. Left and right step through contact frames. **Challenge the Call** opens an actual review after the play. The controller can choose a normal or computer challenge. The original input recordings live in [replay.ts](../src/game/replay.ts) and [closecall.ts](../src/game/closecall.ts).
 
@@ -49,18 +52,20 @@ npm run smoke -- --full --evidence
 npm run smoke -- --browser=msedge --full
 npm run benchmark -- --seconds=30
 npm run capture
+node tools/verify-download.mjs
 node tools/cpu-sim.mjs --mode=league --seed=1995 --verify
 node tools/cpu-sim.mjs --mode=classic --seed=1995 --verify
 node tools/cpu-sim.mjs --mode=league --seed=2026 --quarter=15 --overtime=10 --runs=20 --rotate --verify --benny
 node tools/qa-simulation.mjs 1 1000 500000
 ```
 
-- The suite includes 184 tests for court geometry, fixed-step physics, referee decisions, keyboard actions, CPU play, drill outcomes, audio and art. The same recorded possession resolves identically with simulated 30, 60 and 144 Hz render schedules.
+- The suite includes 213 tests for court geometry, fixed-step physics, referee decisions, keyboard actions, CPU play, drill outcomes, audio and art. The same recorded possession resolves identically with simulated 30, 60 and 144 Hz render schedules.
 - Roster checks compare all 21 names and rating ranges, all possible starting pairs on either side, last-reserve substitutions in all 25 matchups and the regulation-only Ben Martinsen rule. The seven individual drills run in 1,050 combinations of team selections, timing buffers and assistance settings, plus 147 runs with each player leading every drill.
-- The browser checks include starter selection with a mouse and simulated pad, automatic lineup recall, Ben Martinsen as both a home and visiting inbounder, the original two-on-two rally, all eight drills and five guided outcomes, team renaming, rebinding, settings reload, a failed drill, two simulated pads, one pad plus keyboard, disconnect pause, focus loss, replay scrubbing, zoom, challenges, substitutions, free throw selection and clean rematches. The suite uses an accelerated rendering clock. The separate performance run uses the browser’s real clock.
-- A 30-second real-time exhibition in headless Chrome 159 at a 1280 × 960 viewport recorded 4,925 animation frames and 3,600 simulation steps. That is 164.17 frames per second and 120 steps per second. The 95th-percentile frame interval was 6.2 ms. Two intervals exceeded 25 ms. These readings describe this machine and browser. Other displays, system loads and browsers can differ.
-- The seeded League exhibition finished 99–100 in 86,359 steps. Classic finished 7–3 in 4,296. The repeated runs matched their complete state digests and event-derived box scores. All 20 distinct home and away matchups also produced identical repeat digests with 15-second quarters and Benny Buckets enabled. Four required overtime.
-- The randomized one- and two-seat test finished 1,000 games over 12,082,096 steps with 2,569 substitutions and no reported mismatches in ownership, clocks, scoring or stat reconciliation. Its shortened clocks and random decisions sometimes caused many scoreless overtimes. The longest test took 95,611 steps. The per-game cap was 500,000.
+- The browser checks cover game plans from the lineup and pause menu, F4, plan persistence, the release meter and independent name and timing preferences. They also include starter selection with a mouse and simulated pad, automatic lineup recall, Ben Martinsen as both a home and visiting inbounder, the original two-on-two rally, all eight drills and five guided outcomes, team renaming, rebinding, settings reload, a failed drill, two simulated pads, one pad plus keyboard, disconnect pause, focus loss, replay scrubbing, zoom, challenges, substitutions, free throw selection and clean rematches. The suite uses an accelerated rendering clock. The separate performance run uses the browser’s real clock.
+- A 30-second real-time exhibition in headless Chrome 159 at a 1280 × 960 viewport recorded 4,918 animation frames and 3,601 simulation steps. That is 163.9 frames per second and 120.01 steps per second. The 95th-percentile frame interval was 6.2 ms. One interval exceeded 25 ms. These readings describe this machine and browser. Other displays, system loads and browsers can differ.
+- The seeded League exhibition finished 106–108 in 88,146 steps. Classic finished 7–5 in 9,235. The repeated runs matched their complete state digests and event-derived box scores. All 20 distinct home and away matchups also produced identical repeat digests with 15-second quarters and Benny Buckets enabled. Three required overtime.
+- The randomized one- and two-seat test finished 1,000 games across all 16 plan pairings over 11,923,312 steps with 2,537 substitutions and no reported mismatches in ownership, clocks, scoring or stat reconciliation. Its shortened clocks and random decisions sometimes caused many scoreless overtimes. The longest test took 102,365 steps. The per-game cap was 500,000.
+- `node tools/verify-download.mjs` checks that the tracked game matches the production HTML byte for byte. It starts the game in an offline Chrome profile from both `index.html` and `Play/Dooramp 95.html`, enters Quick Game and opens Game Plan. Supply the path of an extracted GitHub download as the first argument to verify that copy.
 - The original title illustration is embedded. The game has no network dependency and the supplied DOS files remain outside both the build and Git history. The local reference archive yielded 1,701 files. Static menu and court images served as visual references. No DOS executable was launched.
 - `npm run capture` records the game canvas and its synthesized sound. The sample clip runs about 27 seconds at 640 × 480. It shows both finishes followed by the interactive review. It uses neither the system desktop nor the microphone.
 

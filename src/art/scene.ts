@@ -29,7 +29,7 @@ export function renderPixels(g:Pixels,s:Snapshot,options:SceneOptions) {
   drawCrowd(g,s,!!options.bricks)
   const players=s.players.filter(p=>p.active)
   players.sort((a,b)=>depth(a.p.x,a.p.y)-depth(b.p.x,b.p.y)||a.id-b.id)
-  for(const p of players)compressMat(g,base,p)
+  for(const p of players)compressMat(g,base,p,s.tick)
   drawSurfaceCues(g,s,options,players)
   const crossed=s.ball.p.y>COURT.goalY
   if(crossed)drawBall(g,s)

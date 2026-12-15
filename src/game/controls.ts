@@ -5,6 +5,7 @@ import { neutral, vec } from '../shared.ts'
 import type { Action, Body, Contact, Input, Player, V2, Vec } from '../shared.ts'
 import type { Fact } from '../rules/state.ts'
 import type { Game } from './model.ts'
+import { fatigue } from './conditioning.ts'
 import { attempt, distance, flash, human, mate, pose, select, toWorld, toward } from './model.ts'
 
 export const assisted = (g:Game,p:Player) => g.ref.config.assisted && human(g,p)
@@ -67,8 +68,8 @@ export function route(g:Game, inputs:[Input,Input], cpu:(p:Player)=>Input) {
       if(attempt(g) && (input.shoot || input.pump || input.redirect || a.fire>=0)) g.attempting=true
       if(open(g,p) && (input.pump || input.toss || input.redirect || input.shoot)) g.attempting=true
     } else {
-      if(fired(input,old,'shoot')) a.blockUntil=g.tick+30
-      if(fired(input,old,'toss') && g.ref.possession!==p.team && g.tick-a.stealAt>44) {
+      if(fired(input,old,'shoot')) a.blockUntil=g.tick+16+2*p.defense
+      if(fired(input,old,'toss') && g.ref.possession!==p.team && g.tick-a.stealAt>58-2*p.defense) {
         a.stealAt=g.tick
         pose(p,'steal',28)
       }
@@ -127,7 +128,7 @@ export function shotVelocity(g:Game,p:Player,from:Vec,style:Action):Vec {
   const inAir=!p.grounded, adjusted=assisted(g,p)
   const timing=inAir ? -p.v.z/11 : 0
   const aimFactor=style==='shot' ? 1 : .85
-  const accuracy=.7+.045*(10-p.skill)
+  const accuracy=.7+.045*(10-p.shooting)+.22*fatigue(p)
   return aimShot(from,{
     speed:style==='shot'?TIMING.shootSpeed:style==='header'?TIMING.headerSpeed:TIMING.redirectSpeed,
     velocity:p.v, timing:timing*accuracy,
@@ -159,7 +160,9 @@ function passBall(g:Game,p:Player):Fact {
   const height=live?5.12:3.82
   const location=vec(land.x+dir.x*.35+aim.x*.8,land.y+dir.y*.35+aim.y*.8,land.z+height)
   const v=solveArc(from,location,t)
-  v.x+=p.v.x*.08;v.y+=p.v.y*.08
+  // A good passer compensates for more of their own sideways momentum.
+  const drift=.08+.024*(9-p.passing)+.065*fatigue(p)
+  v.x+=p.v.x*drift;v.y+=p.v.y*drift
   const tip=live && input.shoot && !redirect && human(g,p)
   g.pass={from:p.id,to:target.id,tick:g.tick,arrive:g.tick+Math.round(HZ*t),redirect,tip,aim}
   a.redirectUntil=-1
@@ -189,7 +192,7 @@ function tossBall(g:Game,p:Player,move:Move,explosion:boolean):Fact {
   if(explosion) {
     v.z=Math.max(p.v.z+4.6,v.z);a.explosionAt=g.tick
     // Regrabbing is the second half of the move, even on short buffers.
-    a.tossUntil=Math.max(a.tossUntil,g.tick+TIMING.explosionCatch)
+    a.tossUntil=Math.max(a.tossUntil,g.tick+TIMING.explosionCatch+Math.max(0,p.control-7))
   }
   a.lastBobble=g.tick
   pose(p,'bobble',26)

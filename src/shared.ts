@@ -1,5 +1,7 @@
 /** Shared serializable data. No DOM, event emitters or random sources in the simulation. */
 export type TeamId = 0 | 1
+export type Tactic = 'balanced' | 'pressure' | 'passing' | 'attack'
+export type Signature = 'windmill' | 'scissor' | 'arch' | 'snap' | 'glide'
 export type PlayerId = number // Index in this game's roster. Stable through substitutions.
 export type Pair<T> = [T, T]
 export type V2 = { x: number; y: number }
@@ -18,14 +20,17 @@ export interface Team {
 }
 export interface Player {
   id: PlayerId; team: TeamId; name: string; number: number; active: boolean; ben: boolean
-  skin: string; hair: string; speed: number; jump: number; skill: number // ratings 1–10
+  skin: string; hair: string; signature: Signature
+  speed: number; jump: number; shooting: number; passing: number; defense: number; control: number; stamina: number
+  energy: number // current reserve 0–100, independent of the seven 1–10 ratings
+  impactSpeed?: number
   p: Vec; v: Vec; face: V2; grounded: boolean; feet: Feet; launch: Feet
   compress: number; pump: number; stolen: boolean; launchTick: number; landTick: number
   pose: Pose; poseAge: number; poseTicks: number; // soles center anchor; timings in 120 Hz ticks
 }
 export interface Ball {
   p: Vec; v: Vec; holder: PlayerId | null; ignore: PlayerId | null; ignoreUntil: number
-  crossing: boolean; spin: number; locks?: number[]; setupFoot?:boolean
+  crossing: boolean; spin: number; omega?:Vec; locks?: number[]; setupFoot?:boolean
 }
 /** Screen-positive right and up, transformed to a world vector by controller code. */
 export interface Input {

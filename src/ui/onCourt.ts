@@ -1,0 +1,102 @@
+import { projectWorld } from '../art/scene.ts'
+import { HZ } from '../preset.ts'
+import type { Snapshot, TeamId } from '../shared.ts'
+import type { Game } from '../game/model.ts'
+import { P, box, print, width } from './pixel.ts'
+import type { Ctx } from './pixel.ts'
+
+type Rect={x:number;y:number;w:number;h:number}
+const overlap=(a:Rect,b:Rect)=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*
+  Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y))
+
+/** Prefer the player's ground marker. Slide the label to either side in traffic. */
+export function namePositions(s:Snapshot,bottom:number){
+  const occupied:Rect[]=s.players.filter(p=>p.active).map(p=>{
+    const {x,y}=projectWorld(p.p)
+    return {x:x-20,y:y-95,w:40,h:101}
+  })
+  const ball=projectWorld(s.ball.p)
+  occupied.push({x:ball.x-13,y:ball.y-13,w:26,h:26})
+  const output=[]
+  for(const id of s.controlled){
+    if(id==null)continue
+    const p=s.players[id]
+    if(!p.active)continue
+    const base=projectWorld({...p.p,z:Math.min(0,p.p.z)})
+    const [first,...rest]=p.name.split(' ')
+    const name=rest.length?first[0]+'. '+rest.join(' '):first
+    const w=width(name,1.28)+13,h=18
+    let best:Rect|null=null, cost=Infinity
+    for(const [dx,dy] of [[0,21],[-w*.53,20],[w*.53,20],[0,41],[-w*.5-24,-3],[w*.5+24,-3]]){
+      const rect={x:Math.round(Math.max(5,Math.min(635-w,base.x+dx-w/2))),
+        y:Math.round(Math.max(52,Math.min(bottom-h,base.y+dy))),w,h}
+      const penalty=occupied.reduce((a,b)=>a+overlap(rect,b),0)
+      if(penalty<cost){best=rect;cost=penalty}
+      if(!cost)break
+    }
+    if(best){
+      output.push({...best,name,team:p.team,energy:p.energy})
+      occupied.push(best)
+    }
+  }
+  return output
+}
+
+export function nameplates(c:Ctx,s:Snapshot,bottom:number){
+  for(const {x,y,w,h,name,team,energy} of namePositions(s,bottom)){
+    const ink=team===0?P.yellow:P.cyan
+    box(c,x,y,w,h,P.black)
+    box(c,x+1,y+1,w-2,h-2,P.night)
+    box(c,x+1,y+1,3,h-2,ink)
+    print(c,name,x+8,y+3,1.28,P.white)
+    box(c,x+5,y+14,w-6,3,P.steel)
+    box(c,x+5,y+14,(w-6)*energy/100,3,energy<22?P.red:energy<45?P.orange:ink)
+  }
+}
+
+export const timingWindow=1.6
+export function releaseLabel(vz:number){
+  return Math.abs(vz)<=timingWindow?'ON TIME':vz>0?'EARLY':'LATE'
+}
+/** The marker follows the vertical velocity of the shooter. Freeze on the real
+ * release contact, including cases when assisted shooting holds an early input. */
+function meter(c:Ctx,s:Snapshot,g:Game,t:TeamId,y:number){
+  const id=s.controlled[t]
+  if(id==null || !s.players[id].active)return
+  const player=s.players[id]
+  const held=s.ball.holder===id
+  const release=!held && s.contacts.slice().reverse().find(hit=>hit.player===id && hit.kind==='release' &&
+    hit.action==='shot' && s.tick-hit.tick<.62*HZ)
+  if(!release && (!held || player.grounded || g.ref.clamp===id || g.ball.setupFoot))return
+  const velocity=release?release.before.z:player.v.z
+  const x=g.setup.humans===2 && g.practice==null?45+t*312:199, slider=x+80
+  const green=Math.abs(velocity)<=timingWindow
+  const text=release?releaseLabel(velocity):g.agents[id].charge<0?'APEX':green?'RELEASE':velocity>0?'HOLD':'LATE'
+  const tint=green?P.mint:release?P.orange:P.white
+  box(c,x,y,242,22,P.black)
+  box(c,x+1,y+1,240,20,P.night)
+  print(c,text,x+40,y+6,1.4,tint,'center',68)
+  box(c,slider,y+8,152,6,P.steel)
+  for(let i=1;i<8;i++)box(c,slider+i*19,y+8,1,6,P.navy)
+  box(c,slider+76-timingWindow*6,y+7,timingWindow*12,8,P.mint)
+  const cursor=slider+Math.round(Math.max(2,Math.min(150,76-velocity*6)))
+  box(c,cursor-3,y+3,7,16,P.black);box(c,cursor-1,y+4,3,14,tint)
+}
+export function playerCues(c:Ctx,s:Snapshot,g:Game,names:boolean,timing:boolean){
+  // The guided example uses an idle second seat to keep the lesson repeatable.
+  if(g.practice!=null && s.controlled[1]!=null)s={...s,controlled:[s.controlled[0],null]}
+  const stopped=['stoppage','period','final'].includes(s.phase)
+  const top=g.practice!=null?379:stopped?371:407
+  if(names)nameplates(c,s,top-2)
+  if(timing)for(const t of [0,1] as const)meter(c,s,g,t,top)
+  if(g.practice!=null || stopped)return
+  const incoming=s.events.filter(e=>e.kind==='sub' && e.player!=null && e.team!=null &&
+    e.team>=g.setup.humans && s.tick-e.tick<HZ*1.65)
+  if(incoming.length){
+    const text=incoming.map(e=>s.teams[e.team!].short+'  '+s.players[e.player!].name.split(' ').at(-1)).join('   /   ')
+    const w=Math.min(566,width(text,1.42)+68)
+    box(c,320-w/2,51,w,22,P.night)
+    print(c,'IN',333-w/2,57,1.5,P.mint)
+    print(c,text,369-w/2,57,1.42,P.white,'left',w-56)
+  }
+}

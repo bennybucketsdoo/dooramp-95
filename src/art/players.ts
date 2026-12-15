@@ -248,7 +248,8 @@ function arm(s:Rig,kit:Kit,a:Rig['arms'][number],band:boolean) {
     sprite.tube(between(elbow,palm,.62),between(elbow,palm,.66),3,3,kit.trim)
   }
   sprite.tube(wrist,palm,2.02,2.65,kit.skin,near)
-  const finger=plus(palm,times(norm(minus(palm,wrist)),.129))
+  const tip=between(norm(minus(palm,wrist)),vec(0,.32,-1),a.curl)
+  const finger=plus(palm,times(tip,.129+.13*a.curl))
   sprite.tube(palm,finger,2.7,1.83,kit.skin,near)
   sprite.tube(palm,plus(palm,vec(-side*.12,.04,.012)),1.58,1.17,kit.skin,near)
 }

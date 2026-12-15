@@ -6,7 +6,7 @@ import { teams } from '../fixture.ts'
 import { rallyIndex } from '../practice/rally.ts'
 import { actions, defaultKeys, reserved } from './input.ts'
 import type { Nav } from './input.ts'
-import { bennyTeam, cycle, starters } from './settings.ts'
+import { bennyTeam, cycle, plans, starters } from './settings.ts'
 import { homes } from './brand.ts'
 import { options, selectedTeam, teamName } from './menu.ts'
 import { choices, reviewTeam } from './overlay.ts'
@@ -53,6 +53,8 @@ function adjust(app:App,d:number) {
       case 8: p.effects=Math.max(0,Math.min(1,Math.round((p.effects+d*.1)*10)/10));break
       case 9: p.mute=!p.mute;break
       case 10: app.go('remap');return
+      case 11: p.meter=!p.meter;break
+      case 12: p.nameplates=!p.nameplates;break
     }
     if(v.game.practice!==rallyIndex)Object.assign(v.game.ref.config,{assisted:c.assisted,buffer:c.buffer})
     app.sound.set(p.music,p.effects,p.mute)
@@ -62,7 +64,8 @@ function adjust(app:App,d:number) {
 function chooseStarter(app:App) {
   const v=app.v, l=v.layer, p=v.prefs, side=l.tab as TeamId
   const index=selectedTeam(v,side), count=bios(teams[index]).length
-  if(l.row===count+1){
+  if(l.row===count+1){app.openPlans(side);return}
+  if(l.row===count+2){
     app.back()
     v.layer.row=5
     return
@@ -96,6 +99,7 @@ function dialogAction(app:App,name:string){
     case 'replay':app.clip(v.tape.available(),'INSTANT REPLAY');break
     case 'guide':app.openGuide();break
     case 'stats':app.go('stats');break
+    case 'plans':app.openPlans();break
     case 'options':app.go('options');break
     case 'quit':app.go('quit');break
     case 'review':app.openReview();break
@@ -177,6 +181,18 @@ export function navigate(app:App,key:Nav){
     else if(side||tab) l.tab=1-l.tab
     return
   }
+  if(page==='plans'){
+    if(ok){
+      const t=l.tab as TeamId, choice=plans[l.row]
+      v.prefs.tactics[t][selectedTeam(v,t)]=choice
+      if(v.stack.some(item=>item.page==='game'))g.tactics[t]=choice
+      app.back();app.persist()
+    }else if(side||tab){
+      l.tab=1-l.tab
+      l.row=plans.indexOf(v.prefs.tactics[l.tab][selectedTeam(v,l.tab)])
+    }else if(key==='up'||key==='down')l.row=(l.row+delta+plans.length)%plans.length
+    return
+  }
   if(page==='review' && tab && g.setup.humans===2 && l.note!=='done') {
     l.tab=1-l.tab;l.row=choices(v).length-1
     return
@@ -194,12 +210,13 @@ export function navigate(app:App,key:Nav){
     return
   }
   if(page==='lineup'){
-    const count=bios(teams[selectedTeam(v,l.tab)]).length+2
+    const count=bios(teams[selectedTeam(v,l.tab)]).length+3
     if(ok)chooseStarter(app)
     else if(key==='up'||key==='down'||tab||side)l.row=(l.row+delta+count)%count
     return
   }
   if(page==='matchup'){
+    if(key==='view'){app.openPlans(l.row===1?1:0);return}
     if((key==='extra') && l.row<2){
       const index=selectedTeam(v,l.row)
       v.editing=teamName(v,index);app.go('rename',0,index,'replace')
