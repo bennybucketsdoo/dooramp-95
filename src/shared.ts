@@ -15,8 +15,9 @@ export type Pose = 'idle' | 'run' | 'rise' | 'fall' | 'land' | 'pump' | 'hold' |
   | 'shoot' | 'pass' | 'knee' | 'kick' | 'header' | 'clamp' | 'spens' | 'rear'
   | 'block' | 'steal' | 'catch' | 'miss' | 'stumble' | 'celebrate' | 'cheer' | 'dive' | 'whiff' | 'bump'
 export interface Team {
-  name: string; short: string; year: 2025 | 2026
+  name: string; short: string; year?: 2025 | 2026
   logo: 'mice' | 'titans' | 'kings' | 'bdt' | 'fredholers' | 'mice25' | 'reapers' | 'jackracker' | 'bobblers'
+    | 'vatos' | 'sharks' | 'berries' | 'hoppers' | 'kruck' | 'scooters'
   color: string; trim: string; ink: string; style: 'pace' | 'power' | 'passing' | 'pressure' | 'aerial'
 }
 export interface Player {

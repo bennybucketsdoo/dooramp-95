@@ -2,6 +2,7 @@ import { COURT as C, HZ, PRESET, TIMING, STYLES as styles, DIFFICULTY as difficu
 import { insidePlane, PHYSICS, projectBall, surfaceAt, timeToLand } from '../physics/index.ts'
 import { neutral, vec } from '../shared.ts'
 import type { Ball, Input, Player, Tactic, V2, Vec } from '../shared.ts'
+import { front } from '../rules/state.ts'
 import { fatigue } from './conditioning.ts'
 import { specialty } from './specialties.ts'
 import { attempt, distance, limit, mate, random, toScreen } from './model.ts'
@@ -29,6 +30,13 @@ type Tune = typeof difficulty.pro
 const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(high, n))
 const signed = (g: Game) => random(g) * 2 - 1
 const legal = (p: Player) => p.launch.every(f => f.surface === 'mat' || f.surface === 'springs')
+
+// Use the same leading foot as a review. The live official's tolerance
+// isn't extra room for the CPU, and drifting after a legal launch is fine.
+export function overLine(g:Game,p:Player) {
+  const line=g.ref.lines[p.id]
+  return line!=null && g.ref.possession===p.team && front(p.grounded?p.feet:p.launch)>line
+}
 
 // A player with more stamina can keep pressing on a smaller reserve.
 const effortCost = (p: Player) => Math.min(1, fatigue(p) * (1.3 - p.stamina*.05))
@@ -179,7 +187,7 @@ function plan(g: Game, p: Player, m: Mind, tune: Tune) {
   const room = laneSpace(g,p,friend.p,tune.look)
   const lane = insidePlane(friend.p) && distance(friend.p,p.p) > 2.9 &&
     room > 1.38 - p.passing*.06 + effortCost(friend)*.38
-  const clean = lane && !r.hands[friend.id] && legal(friend)
+  const clean = lane && !r.hands[friend.id] && legal(friend) && !overLine(g,friend)
   const forcedPass = r.mustBobble === p.id && (pressure || timeToLand(p) < .28)
   const advantage = (p.passing-7)*.032 + (friend.shooting-p.shooting)*.025 +
     (tired - effortCost(friend))*.2
@@ -239,10 +247,15 @@ function carrier(g: Game, p: Player, m: Mind, tune: Tune): Input {
   if (p.grounded) {
     if (!insidePlane(p.p)) Object.assign(input, run(p, vec()))
     else if (r.firstJump) Object.assign(input, toScreen(m.entry))
-    else if (line != null && p.p.y > line - .2) {
+    else if (line != null && front(p.feet) > line - .2) {
       // Recover the individual line before the next launch.
       Object.assign(input, run(p, { x: p.p.x, y: line - .55 }))
     }
+    return input
+  }
+  // Decide before a buffered action or a late release can turn into a shot.
+  if (r.status==='live' && overLine(g,p)) {
+    input.pass=true
     return input
   }
   // A scoop caught just before touchdown still uses button edges. Release
@@ -255,11 +268,10 @@ function carrier(g: Game, p: Player, m: Mind, tune: Tune): Input {
     if (p.v.z < 3.7 + m.timing*.2 || left < .09) input.redirect = true
     return input
   }
-  const over = line != null && p.launch.some(f => f.y > line + PRESET.liveLineTolerance)
   const finalChance = r.config.mode === 'league' && r.clock < HZ*.38
   const ready = t >= m.start || left < .14
   if (!ready) return input
-  if (over || !legal(p) || (r.mustBobble === p.id && left < .14)) {
+  if (!legal(p) || (r.mustBobble === p.id && left < .14)) {
     input.pass = true
     return input
   }
@@ -435,6 +447,11 @@ function offBall(g: Game, p: Player, m: Mind, tune: Tune): Input {
   if (ours && !r.shot && b.holder == null) {
     const own = r.lastRelease?.player === p.id && t - r.lastRelease.tick < HZ*1.8
     if (t - a.matAt < HZ*2.1 || own || t - a.popAt < HZ*.85) {
+      // Follow a self-bobble back toward the original line during compression.
+      // The plant is fixed now, so this steers the *next* landing.
+      const line=r.lines[p.id]
+      if(own && r.lastRelease?.action==='bobble' && p.grounded && line!=null)
+        Object.assign(input,run(p,{x:p.p.x,y:line-.55}))
       if (r.status !== 'live' && r.mat && b.v.z < 0) input.redirect = true
       else if (r.status === 'live' || own && r.lastRelease?.action !== 'mat') input.toss = true
       return input

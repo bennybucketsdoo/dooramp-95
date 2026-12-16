@@ -10,7 +10,7 @@
     style="display:block;width:100%;height:auto;aspect-ratio:4 / 3;border:0;background:#03060e">
   </iframe>
   <p style="margin:0.65rem 0;line-height:1.5">
-    Click inside the game to play. Use a keyboard or gamepad.
+    Click inside the game to play. Use a keyboard with optional mouse buttons, or a gamepad.
     <a href="/dooramp-95.html" target="_blank" rel="noopener">Open Dooramp '95 in a new tab</a>
   </p>
 </div>

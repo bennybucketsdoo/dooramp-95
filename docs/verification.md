@@ -1,8 +1,8 @@
 # Playtest record
 
-These are automated checks of the offline Windows build, version 1.5.1. The match tests use the game simulation. The end-to-end tests open the production HTML over `file://` with browser networking disabled and drive it with keyboard, pointer and simulated gamepad inputs. No human usability session or physical gamepad test is included.
+These are automated checks of the offline Windows build, version 1.5.5. The match tests use the game simulation. The end-to-end tests open the production HTML over `file://` with browser networking disabled and drive it with keyboard, pointer and simulated gamepad inputs. No human usability session or physical gamepad test is included.
 
-The full browser suite passed in Chrome 159.0.8154.59 and Edge 159.0.4402.55. Edge ran the game extracted from the website ZIP. Neither run made an external request or produced a browser error. The SHA-256 of the tested standalone HTML was `5e3b688d78e88611c8112cc0eca12cebb7df0c883f5047bf35dd7ef7a3f87c13`.
+The full browser suite passed in Chrome 159.0.8154.59 and Edge 159.0.4402.55. Edge ran the game extracted from the website ZIP. Neither run made an external request or produced a browser error. The SHA-256 of the tested standalone HTML was `2832064d3ecdcf2e2af270703dc4823d64a820cba3a2bd819597edace167e25b`.
 
 ## Website package
 
@@ -12,6 +12,10 @@ The [website ZIP](../Website/Dooramp95-website.zip) contains the same game as th
 
 | Play | What to look for |
 | --- | --- |
+| [Live one-pointer](evidence/one-point-arc.png) | Mouse release sends the ball above the lane. A separate test puts a blocker near the release, then farther into the lane, and checks a block and a made shot. |
+| [Mouse controls](evidence/mouse-controls.png) | Right click moves to Shoot while L stays bound. A reload, a shot, a P2 reassignment and Delete to clear all passed. |
+| [Cutters and Kruckbuckles](evidence/cutters-kruckbuckles.png), [Grasshoppers and Berry Pickers](evidence/grasshoppers-berries.png), [Sharks and Vatos](evidence/sharks-vatos.png) | All six undated teams show club codes, individual badges and numeric OVR. |
+| [Starters](evidence/cutters-starters.png), [bench](evidence/cutters-bench.png) and [stats](evidence/cutters-stats.png) | Jordan Nelson starts from the eighth roster spot. The six reserves can all enter a match. |
 | [Opening view](evidence/opening.png) | The dome sits 10 pixels higher. The opening instructions and status panel leave the frame and towels visible. |
 | [Header contact](evidence/quick-header.png) → [three points](evidence/quick-goal.png) | The receiver meets the pass with his head and the whole opening flashes. |
 | [Automatic highlight](evidence/highlight.png) | Half-speed replay of Ben Martinsen’s header with the assist credited to Adam Swartzfager. |
@@ -32,9 +36,9 @@ The [website ZIP](../Website/Dooramp95-website.zip) contains the same game as th
 | [Low pass](evidence/kick-timing.png) → [kick](evidence/kick-three.png) | The foot meets the low pass without a hand catch. |
 | [Ground catch](evidence/leg-catch.png) → [Spens](evidence/spens.png) | The ball remains half-live through the pickup and leg shot. |
 | [Drop-kick](evidence/drop-kick.png) | The meter signals when to tap again. Holding the first press misses the kick. |
-| [Bench](evidence/bench.png) | Both Mice rosters and the Bowling Bobblers have three reserves. The other six rosters have two. |
-| [League final](evidence/league-final.png) and [box score](evidence/league-stats.png) | 73–57 after four two-minute quarters. |
-| [Classic final](evidence/classic-final.png) and [box score](evidence/classic-stats.png) | 7–0, first to seven with a seven-point lead. |
+| [Bench](evidence/bench.png) | Both Mice rosters and the Bowling Bobblers have three reserves. The Scooter Cutters have six reserves. |
+| [League final](evidence/league-final.png) and [box score](evidence/league-stats.png) | 64–42 after four two-minute quarters. |
+| [Classic final](evidence/classic-final.png) and [box score](evidence/classic-stats.png) | 8–6, first to seven with a two-point lead. |
 
 **Replay Booth** plays both input recordings through the normal fixed-step simulation. Left and right step through contact frames. **Challenge the Call** opens an actual review after the play. The controller can choose a normal or computer challenge. The original input recordings live in [replay.ts](../src/game/replay.ts) and [closecall.ts](../src/game/closecall.ts).
 
@@ -90,8 +94,9 @@ node tools/cpu-sim.mjs --mode=league --seed=2026 --quarter=15 --overtime=10 --ru
 node tools/qa-simulation.mjs 1 1000 500000
 ```
 
-- The suite includes 235 tests for court geometry, fixed-step physics, referee decisions, keyboard actions, CPU play, drill outcomes, audio and art. The same recorded possession resolves identically with simulated 30, 60 and 144 Hz render schedules.
-- Roster checks compare all 39 entries and rating ranges for 27 distinct players, all possible starting pairs on either side, last-reserve substitutions in all 81 matchups and the regulation-only Ben Martinsen rule. The ten individual drills run in 4,860 combinations of team selections, timing buffers and assistance settings, plus 390 runs with each roster entry leading every drill.
+- The suite includes 238 tests for court geometry, fixed-step physics, referee decisions, keyboard actions, CPU play, drill outcomes, audio and art. The same recorded possession resolves identically with simulated 30, 60 and 144 Hz render schedules.
+- Roster checks compare all 71 entries and rating ranges for 58 distinct players, all possible starting pairs on either side, last-reserve substitutions in all 225 matchups and the regulation-only Ben Martinsen rule. The ten individual drills run in 13,500 combinations of team selections, timing buffers and assistance settings, plus 710 runs with each roster entry leading every drill.
+- The CPU tests compare both takeoff feet to the original forwarding line, check legal aerial drift and test a queued redirect converted into a catch. In six additional exhibitions with 30-second quarters involving all six new clubs, 104 non-exempt shots had a recorded line and launch. None crossed the line at takeoff. The tests also check that the scores and statistics reconcile with the referee logs.
 - The browser checks verify automatic replay, keyboard and pad skips, the frozen match clock, focus loss during playback, automatic return and disabling highlights. They cover custom assists via mouse, keyboard and simulated pad, settings saved across reload, game plans from the lineup and pause menu, F4, plan persistence, the release meter and independent name and timing preferences. They also include starter selection with a mouse and simulated pad, automatic lineup recall, Ben Martinsen as both a home and visiting inbounder, the original two-on-two rally, all eleven drills and five guided outcomes, team renaming, rebinding, settings reload, a failed drill, two simulated pads, one pad plus keyboard, disconnect pause, focus loss, replay scrubbing, zoom, challenges, substitutions, free throw selection and clean rematches. The suite uses an accelerated rendering clock. The separate performance run uses the browser’s real clock.
 - On v1.4.0, a 30-second real-time exhibition in headless Chrome 159.0.8154.59 at 1280 × 960 recorded 4,836 animation frames and 3,601 simulation steps. That is 161.17 frames per second and 120.01 steps per second. The 95th-percentile frame interval was 6.2 ms, with 1 interval over 25 ms. Automatic highlights were off because they intentionally freeze the live clock. These measurements apply to this machine and browser.
 - The seeded League exhibition finished 73–57 in 84,236 steps. Classic finished 7–0 in 4,148. The repeated runs matched their complete state digests and event-derived box scores. All 72 ordered pairings of different rosters also produced identical repeat digests with 15-second quarters and Benny Buckets enabled. Seven needed a single overtime and another needed two.

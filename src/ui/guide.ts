@@ -17,7 +17,7 @@ const plays=[
     ['SPACE','Pump the bounce or enter from the yard.'],
     ['J','Toss before landing. Hold for assisted bobbles.'],
     ['I','Before LIVE, bounce to the mat and pop up.'],
-    ['L','Hold, then release in the air for one point.'],
+    ['L','Release near the peak to arc over a defender.'],
     ['I','Tap to drop. Tap again on green for two.'],
     ['K','Pass or inbound to the marked teammate.'],
     ['K+I','Pass and hold redirect for a clean header.'],

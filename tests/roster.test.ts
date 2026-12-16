@@ -21,19 +21,26 @@ const expected = [
   ['Reno Reapers','Ashton Anderegg','Eli Huntsman','Jaxon Gladhart','Zachary Armijo'],
   ['Jolly Jackracker','Jack Baker','Finn Anderegg','Copper Armijo','Archer Rugh'],
   ['Bowling Bobblers','Owen Buckwalter','Grant Bowers','Owen Simmons','Liam Cook','Max Goodman'],
+  ['Vatos','Marcus Lopez','Bernardo Lopez','Pedro Martinez','Dan Johnson','Denize Rodrigez'],
+  ['Centerville Sharks','Henry Richeston','Tony Johnston','Joseph Garig','Nate Clackston','Mack Diaz','Richard Long'],
+  ['Midwood Berry Pickers','Alwick Inglewood','Marcus Eubanc','Wyatt Thorn','Finn Patch','Cole Mullberry'],
+  ['Green Hollow Grasshoppers','Dakary Simmons','Chase Clover','Jett Clover','Blake Reed'],
+  ['Kruckbuckles','Doofus Kruckbuckle','Casey Watson','Milo Ryder','Axel Buckett'],
+  ['Scooter Cutters','David Anderegg','Creighton Strong','Tim Spens','Tim Daley','John Spens','Brett Gold','Joey Anderson','Jordan Nelson'],
 ]
-test('all 39 roster entries appear in order, with distinct jerseys per club and numeric abilities',()=>{
+test('all 71 roster entries appear in order, with distinct jerseys per club and numeric abilities',()=>{
   const sheet=readFileSync(new URL('../docs/rosters.md',import.meta.url),'utf8')
   assert.deepEqual(teams.map(t=>[t.name,...bios(t).map(row=>row[0])]),expected)
-  assert.deepEqual(teams.map(t=>t.year),[2026,2026,2026,2026,2026,2025,2025,2025,2025])
-  assert.equal(new Set(teams.map(teamLabel)).size,9)
-  assert.equal(new Set(teams.map(t=>t.short)).size,9)
-  assert.equal(new Set(teams.flatMap(team=>bios(team).map(row=>row[0]))).size,27)
-  const tiers=['32122','3122','3221','3122','3211','31111','3112','1211','32111']
+  assert.deepEqual(teams.map(t=>t.year),[2026,2026,2026,2026,2026,2025,2025,2025,2025,...Array(6).fill(undefined)])
+  for(const team of teams.slice(9))assert.equal(teamLabel(team),team.name)
+  assert.equal(new Set(teams.map(teamLabel)).size,15)
+  assert.equal(new Set(teams.map(t=>t.short)).size,15)
+  assert.equal(new Set(teams.flatMap(team=>bios(team).map(row=>row[0]))).size,58)
+  const tiers=['32122','3122','3221','3122','3211','31111','3112','1211','32111','22111','332211','23111','3211','2111','33322221']
   for(const [i,team] of teams.entries()){
     const rows=bios(team)
     assert.equal(new Set(rows.map(row=>row[1])).size,rows.length)
-    const section=sheet.split('## '+team.name+' ('+team.year+')')[1]?.split('\n## ')[0]
+    const section=sheet.split('## '+team.name+(team.year?' ('+team.year+')':''))[1]?.split('\n## ')[0]
     assert.ok(section)
     assert.equal(rows.length,tiers[i].length)
     for(const [j,bio] of rows.entries()){
@@ -76,7 +83,7 @@ test('every ordered pair can start for either seat without duplicates or missing
   }
 })
 
-test('all 81 matchups can substitute the last listed player on each side and retain the replay',()=>{
+test('all 225 matchups can substitute the last listed player on each side and retain the replay',()=>{
   for(const home of teams.keys())for(const away of teams.keys()){
     const g=createGame({home,away,humans:2}), r=g.ref
     const size=bios(teams[home]).length+bios(teams[away]).length
@@ -112,7 +119,7 @@ test('cross-year matchups keep ratings separate, including fatigue, reordering a
   bens[0].energy=12
   assert.deepEqual(bens.map(p=>p.ovr),[60,80])
   assert.equal(bens[1].energy,100)
-  const prior=teams.slice(5).flatMap(bios)
+  const prior=teams.filter(t=>t.year===2025).flatMap(bios)
   for(const row of teams.slice(0,5).flatMap(bios)){
     const old=prior.find(b=>b[0]===row[0])
     if(!old)continue

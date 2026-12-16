@@ -24,6 +24,13 @@ export function bind(app:App,key:string|number) {
   if(tab===2){
     if(typeof key!=='number' || key<0 || key===8 || key===16){app.notify('PRESS A GAMEPAD BUTTON');return}
     swap(b.pad,key)
+  } else if(typeof key==='string' && (key==='Delete' || /^Mouse[0-4]$/.test(key))){
+    const button=key==='Delete'?-1:Number(key.slice(5))
+    if(button>=0)for(const buttons of b.mouse){
+      const previous=buttons.indexOf(button)
+      if(previous>=0)buttons[previous]=-1
+    }
+    b.mouse[tab][row]=button
   } else {
     if(typeof key!=='string' || reserved.includes(key)){app.notify('RESERVED    CHOOSE ANOTHER KEY');return}
     if(b.keys[tab===0?1:0].includes(key)){app.notify('IN USE BY THE OTHER PLAYER');return}

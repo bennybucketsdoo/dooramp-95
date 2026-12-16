@@ -196,7 +196,7 @@ async function gameplay(){
 }
 async function rosters(){
   await home()
-  await key(ok,next,right,right,right,right,next,left)
+  await key(ok,next,...Array(4).fill(right),next,left)
   await expect({screen:'matchup',focus:1})
   await shot('fredholers')
   await page.mouse.click(441,251)
@@ -241,8 +241,8 @@ async function rosters(){
 
 async function throwbacks(){
   await home()
-  // Cycle backwards from the current Mice to the two newest clubs.
-  await key(ok,next,left,left,next,left,left)
+  const seven=Array(7).fill(right)
+  await key(ok,next,...seven,next,...seven)
   await expect({screen:'matchup',focus:1})
   const first=await prefs()
   assert.deepEqual([first.home,first.away],[7,8])
@@ -259,7 +259,7 @@ async function throwbacks(){
   assert.deepEqual(swapped.lineups[0][5],[0,2])
   assert.deepEqual(swapped.lineups[0][0],[0,1])
   await home(false)
-  await key(ok,next,right,right,right,right,next,left)
+  await key(ok,next,...Array(5).fill(left),next,left)
   const both=await prefs()
   assert.deepEqual([both.home,both.away],[0,5])
   await shot('mice-years')
@@ -270,6 +270,64 @@ async function throwbacks(){
   await expect({screen:'stats',tab:1})
   await shot('mice25-box')
   console.log('All four 2025 rosters, independent saved starters, both Mice seasons and box score passed.')
+}
+async function expansion(){
+  await home()
+  await key(ok,next,left,next,left,left,left)
+  for(const [home,away,name] of [[14,13,'cutters-kruckbuckles'],[12,11,'grasshoppers-berries'],[10,9,'sharks-vatos']]){
+    if(home!==14)await key(prev,left,left,next,left,left)
+    const p=await prefs()
+    assert.deepEqual([p.home,p.away],[home,away])
+    await shot(name)
+  }
+  await key(prev,right,right,right,right,ok)
+  await expect({screen:'lineup'})
+  await key(next,ok,...Array(6).fill(next),ok)
+  assert.deepEqual((await prefs()).lineups[0][14],[0,7])
+  await shot('cutters-starters')
+  await key(back,prev,ok,'b')
+  await expect({screen:'stats',tab:0})
+  await shot('cutters-stats')
+  await key(back)
+  await page.mouse.move(342,271)
+  await page.mouse.down()
+  await clock(66)
+  await page.mouse.up()
+  await clock(120)
+  await expect({phase:'stoppage',possession:0})
+  await key('t',ok)
+  await expect({screen:'sub'})
+  await shot('cutters-bench')
+  await key(...Array(5).fill(next),ok)
+  assert.ok(!(await expect({screen:'sub'})).lineup.startsWith('0,'))
+  console.log('Six undated rosters, eighth starter, mouse shot, stats and last reserve passed.')
+}
+async function mouseControls(){
+  await home()
+  await key(prev,ok,...Array(10).fill(next),ok)
+  await expect({screen:'remap',tab:0})
+  await page.mouse.click(345,329)
+  await page.mouse.click(200,151,{button:'right'})
+  await clock()
+  const b=(await prefs()).bindings
+  assert.equal(b.mouse[0][7],2)
+  assert.equal(b.mouse[0][8],-1)
+  assert.equal(b.keys[0][7],'KeyL')
+  await shot('mouse-controls')
+  await home(false)
+  await key(ok,ok)
+  await page.mouse.down({button:'right'})
+  await clock(66)
+  await page.mouse.up({button:'right'})
+  await clock(120)
+  await expect({phase:'stoppage',possession:0})
+  await key('F1',ok,right,ok)
+  await page.mouse.click(200,151,{button:'middle'})
+  assert.equal((await prefs()).bindings.mouse[1][0],1)
+  assert.equal((await prefs()).bindings.mouse[0][5],-1)
+  await key(ok,'Delete')
+  assert.equal((await prefs()).bindings.mouse[1][0],-1)
+  console.log('Mouse rebinding, capture focus, reload, second seat and unbind passed.')
 }
 async function replays(){
   await home()
@@ -298,7 +356,7 @@ async function replays(){
   const scrub=await clock(12)
   assert.ok(Number(scrub.frame)>180 && Number(scrub.frame)<300)
   await key(back,next,ok)
-  await clock(570)
+  await clock(700)
   await expect({screen:'review',score:'1-0',tab:1,review:'pending',focus:0})
   await shot('challenge')
   await key(ok)
@@ -377,7 +435,11 @@ async function practice(){
       await expect({tick,lesson:'playing'})
     }
     if(finish==='header')await shot('guided')
-    if(finish==='shot')await key('l')
+    if(finish==='shot'){
+      await page.mouse.click(264,246)
+      await clock(62,true)
+      await shot('one-point-arc')
+    }
     else if(finish==='drop'){
       await key('i');await clock(80,true)
       await expect({tick:297})
@@ -626,6 +688,8 @@ try{
   await gameplay()
   await rosters()
   await throwbacks()
+  await expansion()
+  await mouseControls()
   await replays()
   await practice()
   await signature()

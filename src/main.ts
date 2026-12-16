@@ -1,3 +1,4 @@
+import { mouseCode } from './ui/input.ts'
 import { App } from './app.ts'
 import type { HitArea } from './ui/view.ts'
 const canvas=document.querySelector<HTMLCanvasElement>('#game')!
@@ -27,7 +28,7 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>v.input.release(e.code))
 window.addEventListener('blur',()=>app.pauseOnLoss('GAME PAUSED'))
 document.addEventListener('visibilitychange',()=>{if(document.hidden) app.pauseOnLoss('GAME PAUSED')})
-function point(e:PointerEvent) {
+function point(e:MouseEvent) {
   const r=canvas.getBoundingClientRect()
   const x=(e.clientX-r.left)*640/r.width,y=(e.clientY-r.top)*480/r.height
   const hit=(a:HitArea)=>x>=a.x&&x<a.x+a.w&&y>=a.y&&y<a.y+a.h
@@ -36,9 +37,39 @@ function point(e:PointerEvent) {
 canvas.addEventListener('pointermove',e=>{
   const {target}=point(e)
   canvas.style.cursor=target?'pointer':'default'
-  if(target && target.row>=0) v.layer.row=target.row
+  if(!v.binding && target && target.row>=0) v.layer.row=target.row
+})
+// Mouse events report each button separately, including pass + redirect chords.
+canvas.addEventListener('contextmenu',e=>e.preventDefault())
+canvas.addEventListener('auxclick',e=>e.preventDefault())
+window.addEventListener('mouseup',e=>{
+  if(e.target===canvas)e.preventDefault()
+  v.input.release(mouseCode(e.button))
+})
+canvas.addEventListener('mousedown',e=>{
+  e.preventDefault()
+  canvas.focus()
+  app.unlock()
+  if(e.button<0 || e.button>4)return
+  if(v.binding){
+    app.key(mouseCode(e.button),undefined,'')
+    return
+  }
+  if(v.layer.page==='game' && (!v.lesson || v.lesson.result==='playing')){
+    v.input.press(mouseCode(e.button))
+    return
+  }
+  if(e.button===0)activate(e)
 })
 canvas.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse'){
+    if(v.layer.page==='game')canvas.setPointerCapture(e.pointerId)
+    return
+  }
+  e.preventDefault()
+  if(!v.binding)activate(e)
+})
+function activate(e:MouseEvent){
   canvas.focus()
   app.unlock()
   v.input.device='keyboard'
@@ -56,7 +87,7 @@ canvas.addEventListener('pointerdown',e=>{
   }
   if(target.row>=0) v.layer.row=target.row
   app.nav(target.action??'ok')
-})
+}
 function loop(t:number){
   app.update(t)
   requestAnimationFrame(loop)

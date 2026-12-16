@@ -6,7 +6,9 @@ The editable [game preset](../src/preset.ts) contains the dimensions, clock, mov
 
 The optional landing cue solves the current free flight down to the ball radius above the local surface. It estimates the mat depression from the current players and updates with each change of velocity. It skips held balls, short hops, projected landings beyond the goal plane and distant flights. The amber mark is directly under the ball. Neither marker affects catches or collisions.
 
-The 640 × 480 court view gives the grass between the trampoline and the goal ten extra pixels of vertical space. The dome, towels, ball, impact flashes and shadows share the same projection. The physical gap, 34-inch crossbar and shot trajectories are unchanged.
+The 640 × 480 court view gives the grass between the trampoline and the goal ten extra pixels of vertical space. The dome, towels, ball, impact flashes and shadows share the same projection. The physical gap and 34-inch crossbar are unchanged.
+
+Live hand shots and tips use a higher arc. The launch calculation applies aim, player motion, pressure and timing, then solves a longer ballistic flight with a lower center target for the steeper entry angle. The flight is shorter near the goal and capped at 1.22 seconds. A mid-lane defender can miss overhead while a close block still reaches the ball on its way up. Opening shots, free throws and body redirects keep their original trajectories.
 
 ## Layout choices
 

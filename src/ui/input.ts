@@ -3,14 +3,18 @@ import type { Input, Pair } from '../shared.ts'
 
 export const actions=['up','down','left','right','pump','toss','pass','shoot','redirect','mod'] as const
 export type Key=typeof actions[number]
-export type Bindings={ keys:Pair<string[]>; pad:number[] }
+export type Bindings={ keys:Pair<string[]>; mouse:Pair<number[]>; pad:number[] }
 export const defaultKeys:Bindings={
   keys:[
     ['KeyW','KeyS','KeyA','KeyD','Space','KeyJ','KeyK','KeyL','KeyI','ShiftLeft'],
     ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Numpad0','Numpad1','Numpad2','Numpad3','Numpad5','ShiftRight'],
   ],
+  // Each mouse button belongs to one action across the two local seats.
+  mouse:[[-1,-1,-1,-1,4,1,3,0,2,-1],Array(10).fill(-1)],
   pad:[12,13,14,15,0,2,1,3,5,6],
 }
+export const mouseName=(button:number)=>['LEFT','MIDDLE','RIGHT','SIDE 1','SIDE 2'][button]??'-'
+export const mouseCode=(button:number)=>'Mouse'+button
 const xbox=['A','B','X','Y','LB','RB','LT','RT','VIEW','START','LS','RS','↑','↓','←','→','HOME']
 export const buttonName=(idx:number)=>xbox[idx]??('B'+idx)
 export function keyName(code:string) {
@@ -37,7 +41,7 @@ type Pad={id:string; axes:number[]; buttons:boolean[]}
 export function readInput(keys:Set<string>,pad:Pad|undefined,b:Bindings,seat:0|1):Input {
   const down=(key:Key)=>{
     const idx=actions.indexOf(key)
-    return keys.has(b.keys[seat][idx]) || !!pad?.buttons[b.pad[idx]]
+    return keys.has(b.keys[seat][idx]) || keys.has(mouseCode(b.mouse[seat][idx])) || !!pad?.buttons[b.pad[idx]]
   }
   const stick=(v:number=0)=>Math.abs(v)<.2 ? 0 : Math.sign(v)*Math.min(1,(Math.abs(v)-.2)/.8)
   const x=Number(down('right'))-Number(down('left')) || stick(pad?.axes[0])

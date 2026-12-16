@@ -12,7 +12,7 @@ import { bennyTeam, plans, starters } from './settings.ts'
 import type { Team, TeamId } from '../shared.ts'
 import { badge } from './badges.ts'
 import { footer, mast, titleScreen } from './brand.ts'
-import { buttonName, keyName } from './input.ts'
+import { buttonName, keyName, mouseName } from './input.ts'
 import { P, bevel, box, chevron, clockText, dim, panel, print, stripe } from './pixel.ts'
 import type { Ctx } from './pixel.ts'
 import { area } from './view.ts'
@@ -71,7 +71,7 @@ function teamPanel(v:View,team:Team,idx:TeamId) {
   chevron(c,x+w-30,y+58,1,focus,9)
   box(c,x+5,y+89,w-11,26,team.color)
   box(c,x+9,y+93,51,18,P.night)
-  print(c,team.year,x+34,y+97,1.48,team.year===2025?P.yellow:P.ice,'center',44,true)
+  print(c,team.year??team.short,x+34,y+97,1.48,team.year===2025?P.yellow:P.ice,'center',44,true)
   print(c,team.name,x+172,y+95,2,team.ink,'center',214,true,true)
   area(v,idx,x+5,y+4,w-10,236)
   area(v,idx,x+5,y+29,66,60,'left')
@@ -81,17 +81,19 @@ function teamPanel(v:View,team:Team,idx:TeamId) {
   print(c,'OVR',x+178,y+121,1.38,P.mint,'center')
   for(const [i,k] of ['SPD','JMP','SHT'].entries())print(c,k,x+209+i*30,y+121,1.33,P.ice,'center')
   const members=bios(team)
+  const compact=members.length>5, step=compact?Math.floor(105/members.length):Math.floor(100/members.length)
   for(const [j,[name,no,spd,jmp,sht]] of members.entries()){
-    const yy=y+139+j*(members.length===5?20:25), active=pair.includes(j)
+    const yy=y+(compact?137:139)+j*step, active=pair.includes(j)
     const ink=active?P.white:P.ice
     if(active)print(c,'•',x+7,yy-1,1.7,P.yellow)
     print(c,String(no).padStart(2,'0'),x+18,yy,1.45,active?P.yellow:P.muted)
-    print(c,name,x+41,yy,1.5,ink,'left',120)
-    box(c,x+164,yy-2,28,15,P.night)
-    print(c,overall(members[j]),x+178,yy-1,1.65,P.mint,'center',26,true)
+    print(c,name,x+41,yy,compact?1.39:1.5,ink,'left',120)
+    box(c,x+164,yy-2,28,Math.min(15,step),P.night)
+    print(c,overall(members[j]),x+178,yy-1,compact?1.45:1.65,P.mint,'center',26,true)
     for(const [i,rating] of [spd,jmp,sht].entries()) {
       const xx=x+209+i*30
       print(c,rating,xx,yy,1.45,ink,'center')
+      if(compact)continue
       box(c,xx-12,yy+12,24,2,P.night);box(c,xx-12,yy+12,2.4*rating,2,team.color)
     }
   }
@@ -112,7 +114,7 @@ function lineupScreen(v:View) {
   for(const [i,title] of ['SPD','JMP','SHT','PAS','DEF','CTL','STA'].entries()){
     print(c,title,329+i*43,149,1.5,P.ice,'center')
   }
-  const spacing=members.length===5?39:49
+  const spacing=Math.floor(196/members.length), compact=spacing<33
   members.forEach((bio,j)=>{
     const [name,no]=bio
     const y=167+j*spacing, mid=y+Math.floor(spacing/2)-1, sel=l.row===j, active=pair.indexOf(j)
@@ -121,20 +123,23 @@ function lineupScreen(v:View) {
     const ink=sel?P.night:P.white, shade=sel?P.navy:P.ice
     if(active!==-1)box(c,31,y+3,4,spacing-9,sel?P.night:P.yellow)
     print(c,String(no).padStart(2,'0'),54,mid-7,1.9,sel?P.night:active===-1?P.ice:P.yellow,'center')
-    print(c,name,84,mid-13,1.95,ink,'left',173,true)
-    box(c,263,mid-13,40,25,P.night)
-    print(c,overall(bio),283,mid-9,2.4,P.mint,'center',36,true)
+    print(c,name,84,mid-(compact?6:13),compact?1.65:1.95,ink,'left',compact?133:173,true)
+    box(c,263,mid-(compact?9:13),40,compact?19:25,P.night)
+    print(c,overall(bio),283,mid-(compact?7:9),compact?1.9:2.4,P.mint,'center',36,true)
     const role=picked===j?'SELECTED':active===-1?'BENCH':'START '+(active+1)
-    print(c,role+'   /   '+specialties[assignments[name]][0],84,mid+4,1.32,sel?P.navy:picked===j?P.mint:active===-1?P.muted:P.yellow,'left',173)
+    if(compact){
+      const mark=picked===j?'PICK':active===-1?'':'S'+(active+1)
+      print(c,mark,251,mid-5,1.3,sel?P.navy:P.yellow,'right',28,true)
+    }else print(c,role+'   /   '+specialties[assignments[name]][0],84,mid+4,1.32,sel?P.navy:picked===j?P.mint:active===-1?P.muted:P.yellow,'left',173)
     for(let i=0;i<7;i++){
       const xx=329+i*43, n=bio[2+i] as number
-      print(c,n,xx,mid-11,2,ink,'center',34,true)
-      for(let k=0;k<10;k++) box(c,xx-19+4*k,mid+7,3,4,k<n?(sel?P.night:n>=9?P.mint:shade):sel?'#d48829':P.steel)
+      print(c,n,xx,mid-(compact?7:11),compact?1.65:2,ink,'center',34,true)
+      if(!compact)for(let k=0;k<10;k++) box(c,xx-19+4*k,mid+7,3,4,k<n?(sel?P.night:n>=9?P.mint:shade):sel?'#d48829':P.steel)
     }
     area(v,j,28,y,585,spacing-2)
   })
   const focus=members[l.row]
-  const summary=focus?specialties[assignments[focus[0]]][1]:'SPEED   JUMP   SHOT   PASS   DEFENSE   CONTROL   STAMINA'
+  const summary=focus?specialties[assignments[focus[0]]].slice(compact?0:1).join('  /  '):'SPEED   JUMP   SHOT   PASS   DEFENSE   CONTROL   STAMINA'
   const instruction=picked===null?(bennyTeam(p)===side && l.row===benIndex(team)?'BEN MARTINSEN STARTS   •   BENNY BUCKETS ON':summary):
     'SWAP '+members[picked][0]+' WITH ANOTHER PLAYER'
   print(c,instruction,320,382,1.52,picked===null?P.white:P.mint,'center',591)
@@ -247,7 +252,7 @@ export function options(v:View){
     ['Music',Math.round(p.music*100)+'%','Title sting and menu groove.'],
     ['Effects',Math.round(p.effects*100)+'%','Mat, shoes, ball, crowd, towels and whistle.'],
     ['Mute',toggle(p.mute),'M toggles all sound. Music and effect levels are saved.'],
-    ['Control mapping','CONFIGURE','Customize both keyboards and gamepad buttons.'],
+    ['Control mapping','CONFIGURE','Bind keys, mouse buttons and gamepad controls.'],
     ['Auto highlights',toggle(p.highlights),'Show slow-motion threes and clutch plays. Skip at any time.'],
     ['Landing marker',toggle(p.landing),'Estimate the first bounce of a loose ball.'],
     ['Shot timing',toggle(p.meter),'Show release timing for shots, low passes and Spens.'],
@@ -287,14 +292,24 @@ function assistance(v:View){
 function remap(v:View){
   const tab=v.layer.tab,c=v.ctx,b=v.prefs.bindings
   mast(c,'CONTROLS')
-  tabs(v,['KEYBOARD 1','KEYBOARD 2','GAMEPAD'])
+  tabs(v,['P1 KEYS + MOUSE','P2 KEYS + MOUSE','GAMEPAD'])
   panel(c,58,131,524,301)
   for(let i=0;i<10;i++){
     const capturing=v.binding && v.layer.row===i
-    row(v,i,actionNames[i],capturing?'PRESS NOW':tab===2?buttonName(b.pad[i]):keyName(b.keys[tab][i]),65,138+i*26,510,26,false)
+    const y=138+i*26
+    if(capturing || tab===2){
+      row(v,i,actionNames[i],capturing?'PRESS NOW':buttonName(b.pad[i]),65,y,510,26,false)
+    }else{
+      row(v,i,actionNames[i],'',65,y,510,26,false)
+      const selected=v.layer.row===i
+      print(c,keyName(b.keys[tab][i]),366,y+7,1.65,selected?P.night:P.white,'center',108,true)
+      const button=b.mouse[tab][i]
+      print(c,button<0?'-':'MOUSE '+mouseName(button),497,y+7,1.55,selected?P.navy:button<0?P.muted:P.mint,'center',137,true)
+    }
   }
   button(v,10,'RESTORE DEFAULTS',65,399,510,26)
-  footer(v,v.binding?'PRESS A NEW KEY OR BUTTON':'TAB  DEVICE     ENTER  REBIND')
+  footer(v,v.binding?(tab===2?'PRESS A GAMEPAD BUTTON':'KEY OR MOUSE BUTTON    DEL  CLEAR MOUSE    ESC  CANCEL'):
+    'TAB  DEVICE     CLICK OR ENTER  REBIND')
 }
 export function tabs(v:View,labels:string[]) {
   const c=v.ctx, span=Math.floor(588/labels.length)

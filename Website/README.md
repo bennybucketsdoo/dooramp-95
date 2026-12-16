@@ -19,6 +19,6 @@ Give Claude **Dooramp95-website.zip** and the message below. The ZIP includes th
 2. Add the snippet from `embed.txt` where you want the game. Both the iframe and link should point to the hosted HTML file. For a site under `/league/`, use `/league/dooramp-95.html` in both places.
 3. In preview, open the direct link and try the embedded game. Click inside it, then press Enter twice for Quick Game. Press Esc to pause, F for fullscreen and Shift + Tab to leave the frame.
 
-The game needs JavaScript and a keyboard or supported gamepad for matches. Menus accept pointer input. The display scales to phone widths. If the site blocks controller access, keyboard play still works. Settings save locally when browser storage is available.
+The game needs JavaScript and a keyboard or supported gamepad for matches. Player one can use left click to shoot, right click to redirect and middle click to bobble. Both players can assign mouse buttons in Options → Control mapping. The display scales to phone widths. If the site blocks controller access, keyboard play still works. Settings save locally when browser storage is available.
 
 The game requires no server code, external libraries, original DOS files or GitHub login. If the site blocks inline scripts, use a separate static game page allowed by the site's policy. Keep the game in its own document so its styles and keyboard shortcuts stay inside the player.

@@ -14,6 +14,12 @@ export const teams: Team[] = [
   { year:2025, name:'Reno Reapers', short:'RNO', logo:'reapers', color:'#acdf40', trim:'#283256', ink:'#101a32', style:'pressure' },
   { year:2025, name:'Jolly Jackracker', short:'JJR', logo:'jackracker', color:'#3ed4e4', trim:'#373989', ink:'#111d47', style:'aerial' },
   { year:2025, name:'Bowling Bobblers', short:'BOW', logo:'bobblers', color:'#fa753b', trim:'#552659', ink:'#22132e', style:'passing' },
+  { name:'Vatos', short:'VAT', logo:'vatos', color:'#fe6245', trim:'#4f1732', ink:'#180f26', style:'pace' },
+  { name:'Centerville Sharks', short:'CSH', logo:'sharks', color:'#075d88', trim:'#58ecf5', ink:'#fff9df', style:'pressure' },
+  { name:'Midwood Berry Pickers', short:'MBP', logo:'berries', color:'#a42b70', trim:'#f5a3d8', ink:'#fff6dd', style:'passing' },
+  { name:'Green Hollow Grasshoppers', short:'GHG', logo:'hoppers', color:'#91db39', trim:'#124835', ink:'#0d2133', style:'aerial' },
+  { name:'Kruckbuckles', short:'KRU', logo:'kruck', color:'#523ca4', trim:'#ffb32e', ink:'#fff6df', style:'power' },
+  { name:'Scooter Cutters', short:'SCO', logo:'scooters', color:'#ffcf36', trim:'#0c3245', ink:'#111c30', style:'pace' },
 ]
 export const defaultConfig: MatchConfig = {
   mode:'league', quarter:PRESET.quarter, overtime:PRESET.overtime, ben:null,

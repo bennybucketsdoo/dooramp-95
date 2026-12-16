@@ -22,6 +22,19 @@ export const assignments:Record<string,Specialty>={
   'Grant Bowers':'aerial','Isaac Cameron':'playmaker','Archer Rugh':'spens','Isaac Solomon':'shooter',
   'Orion Anderegg':'aerial','Copper Armijo':'kicker','Owen Buckwalter':'shooter',
   'Owen Simmons':'playmaker','Liam Cook':'anchor','Max Goodman':'spens',
+  'Marcus Lopez':'shooter','Bernardo Lopez':'playmaker','Pedro Martinez':'aerial',
+  'Dan Johnson':'anchor','Denize Rodrigez':'spens',
+  'Henry Richeston':'anchor','Tony Johnston':'shooter','Joseph Garig':'playmaker',
+  'Nate Clackston':'kicker','Mack Diaz':'anchor','Richard Long':'aerial',
+  'Alwick Inglewood':'playmaker','Marcus Eubanc':'aerial','Wyatt Thorn':'anchor',
+  'Finn Patch':'kicker','Cole Mullberry':'shooter',
+  'Dakary Simmons':'aerial','Chase Clover':'kicker','Jett Clover':'spens',
+  'Blake Reed':'anchor',
+  'Doofus Kruckbuckle':'anchor','Casey Watson':'playmaker','Milo Ryder':'shooter',
+  'Axel Buckett':'aerial',
+  'Creighton Strong':'aerial','Tim Spens':'spens','Tim Daley':'playmaker',
+  'John Spens':'spens','Brett Gold':'anchor','Joey Anderson':'shooter',
+  'Jordan Nelson':'playmaker',
 }
 export const specialty=(p:Pick<Player,'name'>)=>assignments[p.name]
 

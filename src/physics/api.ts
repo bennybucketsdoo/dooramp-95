@@ -50,6 +50,7 @@ export interface Aim {
   aim?: V2             // normalized x = left/right aim, y = lower/higher aim
   velocity?: Vec       // momentum at release, ft/s
   timing?: number      // -1 early, 0 near apex, +1 late
+  arc?: boolean        // high release for a live one-point shot
   speed?: number       // nominal horizontal speed, ft/s
   assist?: number      // maximum angular correction in degrees, default zero
 }

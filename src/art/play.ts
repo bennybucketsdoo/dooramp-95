@@ -140,7 +140,7 @@ export function drawSurfaceCues(g:Pixels,s:Snapshot,options:SceneOptions,players
   for(const p of players){
     const control=s.controlled[p.team]===p.id,color=p.team===0?amber:blue
     const line=s.lines[p.id]
-    if(options.training&&control&&line!=null)forwardLine(g,line,color)
+    if(options.training && (control || s.ball.holder===p.id) && line!=null)forwardLine(g,line,color)
     const ground=world(p.p.x,p.p.y,Math.min(0,p.p.z)),z=Math.max(0,p.p.z)
     const r=clamp(1-z*.08,.6,1)
     shadowAt(g,point(ground.x+9+z*2,ground.y+4+z),22,7,.33*r)

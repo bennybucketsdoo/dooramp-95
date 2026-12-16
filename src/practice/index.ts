@@ -52,7 +52,9 @@ function leadIn(g: Game, side: TeamId, lesson: number) {
     place(g.players[2], -4, 2)
     place(g.players[3], -2.75, 4.8)
   } else {
-    place(g.players[0], -.30, 3.2)
+    // Contest the release before the arc gets above a defender's hands.
+    if(lesson===4)place(g.players[0],-.64,-1.15)
+    else place(g.players[0], -.30, 3.2)
     place(g.players[1], -4, -1)
   }
 

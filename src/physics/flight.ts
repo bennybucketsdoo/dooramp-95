@@ -50,5 +50,15 @@ export function aimShot(from: Vec, options: Aim = {}): Vec {
   const ideal = solveArc(from, target, flight)
   const raw = vec(ideal.x + (velocity?.x ?? 0) * T.momentumXY, ideal.y + (velocity?.y ?? 0) * T.momentumXY,
     ideal.z + (velocity?.z ?? 0) * T.momentumZ - clamp(timing) * T.timingError)
-  return turnToward(raw, ideal, Math.min(assist, T.assistLimit))
+  const release=turnToward(raw, ideal, Math.min(assist, T.assistLimit))
+  if(!options.arc || release.y<=0)return release
+  // Carry the original release error into the lofted path. A steep angle
+  // narrows the usable opening, so lower the center and scale vertical
+  // deviations. The ball receives no correction after it leaves the hand.
+  const crossing=(C.goalY-from.y)/release.y
+  const high=Math.min(1.22,.68+.04*distance,.112*(C.goalY-from.y))
+  if(crossing<=0 || crossing>=high)return release
+  const end=projectBall({p:from,v:release},crossing)
+  end.z=1.57+(end.z-incenterZ)*.41+.46*clamp(aim?.y??0)
+  return solveArc(from,end,high)
 }

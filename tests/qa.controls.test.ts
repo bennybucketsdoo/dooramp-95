@@ -19,6 +19,21 @@ function manualPossession() {
   return createLesson(3,{...defaultSetup,config:{...defaultSetup.config,assisted:false,buffer:20}})
 }
 
+test('a live one-pointer clears a mid-lane block but can still be stopped at release',()=>{
+  for(const close of [true,false]){
+    const g=createLesson(4)
+    if(!close)g.players[0].p.y=3.2
+    let height=0
+    for(let tick=0;tick<200 && !stopped(g);tick++){
+      play(g,{shoot:true})
+      if(Math.abs(g.ball.p.y-3.2)<.15)height=Math.max(height,g.ball.p.z)
+    }
+    assert.equal(g.ref.stats[0].blocks,close?1:0)
+    assert.equal(g.ref.score[1],close?0:1)
+    if(!close)assert.ok(height>9)
+  }
+})
+
 test('A buffered explosion exposes a loose ball, then protects only one landing', () => {
   const g=manualPossession(), p=g.players[0], r=g.ref
   for (let t=0;t<HZ && p.v.z>=-1;t++) play(g)

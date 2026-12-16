@@ -64,7 +64,16 @@ export function loadPrefs():Preferences {
     const b=data.bindings
     if(Array.isArray(b?.keys) && b.keys.length===2 && b.keys.every((keys:unknown)=>Array.isArray(keys) &&
         keys.length===10 && keys.every(k=>typeof k==='string')) &&
-        Array.isArray(b.pad) && b.pad.length===10 && b.pad.every(Number.isInteger)) opt.bindings=b
+        Array.isArray(b.pad) && b.pad.length===10 && b.pad.every(Number.isInteger)){
+      opt.bindings.keys=b.keys
+      opt.bindings.pad=b.pad
+      const mouse=b.mouse
+      if(Array.isArray(mouse) && mouse.length===2 && mouse.every(row=>Array.isArray(row) &&
+        row.length===10 && row.every(n=>Number.isInteger(n)&&n>=-1&&n<=4))){
+        const used=mouse.flat().filter(n=>n>=0)
+        if(new Set(used).size===used.length)opt.bindings.mouse=[mouse[0],mouse[1]]
+      }
+    }
     return opt
   }catch{return defaults()}
 }

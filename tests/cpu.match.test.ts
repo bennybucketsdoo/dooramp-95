@@ -5,6 +5,7 @@ import { HZ, PRESET } from '../src/preset.ts'
 import { createGame } from '../src/game/flow.ts'
 import { stepGame } from '../src/game/step.ts'
 import { reconcile } from '../src/rules/index.ts'
+import { front } from '../src/rules/state.ts'
 import type { MatchConfig } from '../src/shared.ts'
 
 /** Full-speed, unattended match on the production fixed-tick path. */
@@ -19,6 +20,9 @@ function play(seed: number, home: number, away: number, options: Partial<MatchCo
   const fail = (label: string) => { throw Error(label + ' on seed ' + seed + ' at tick ' + g.tick) }
   for (let step = 1; step <= cap && r.phase !== 'final'; step++) {
     stepGame(g)
+    const shot=r.shot
+    if(shot?.tick===g.tick && shot.action!=='spens' && shot.line!=null && shot.launch)
+      assert.ok(front(shot.launch)<=shot.line,'CPU released beyond the review line')
     if (g.tick !== step || r.clock < 0) fail('frozen tick or negative clock')
     if (step - last > HZ*15) fail('no observable action')
     if (!Number.isFinite(g.ball.p.x + g.ball.p.y + g.ball.p.z)) fail('ball lost')

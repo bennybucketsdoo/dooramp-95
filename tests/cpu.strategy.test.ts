@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { defaultConfig } from '../src/fixture.ts'
-import { cpuInput } from '../src/game/cpu.ts'
+import { cpuInput, overLine } from '../src/game/cpu.ts'
+import { buildReaches } from '../src/game/contacts.ts'
 import { createGame, lineUp, place } from '../src/game/flow.ts'
 import { toWorld } from '../src/game/model.ts'
 import { beginInbound } from '../src/rules/index.ts'
@@ -80,6 +81,36 @@ test('a grounded carrier retreats behind the line and passes if the last takeoff
   g.tick += 35
   const input = cpuInput(g,p)
   assert(input.pass && !input.shoot)
+})
+
+test('CPU checks both takeoff feet at review precision and allows legal forward drift',()=>{
+  const g=start(), p=g.players[0]
+  place(p,0,0)
+  Object.assign(g.ref,{phase:'play',status:'live',firstJump:false,inbound:false})
+  g.ref.lines[0]=0
+  p.grounded=false
+  p.p=vec(0,2,1.4)
+  assert.equal(overLine(g,p),false)
+  p.launch[1].y=.01
+  assert.equal(overLine(g,p),true)
+  assert.equal(cpuInput(g,p).pass,true)
+})
+
+test('a queued CPU lob becomes a catch when the receiver launches beyond the line',()=>{
+  const g=start(), p=g.players[1]
+  place(p,0,0)
+  Object.assign(g.ref,{phase:'play',status:'live',holder:null,inbound:false})
+  g.ball.holder=null
+  g.ball.p=vec(0,0,5)
+  p.grounded=false
+  p.p.z=1
+  p.v.z=2
+  g.ref.lines[p.id]=-.2
+  g.pass={from:0,to:1,tick:0,arrive:30,redirect:true,aim:{x:0,y:0}}
+  g.agents[p.id].current.redirect=true
+  const reaches=buildReaches(g).filter(q=>q.player===p.id)
+  assert.equal(g.pass.redirect,false)
+  assert.ok(reaches.length>0 && reaches.every(q=>q.action==='catch'))
 })
 
 test('a lead near the horn favors the safe hand finish unless a transition bobble is due', () => {

@@ -3,7 +3,7 @@ import { ROSTER as book } from '../preset.ts'
 import type { Pair, Player, Team, TeamId } from '../shared.ts'
 
 export const bios = (team:Team) => book[team.logo]
-export const teamLabel=(team:Team)=>team.name+" '"+String(team.year).slice(2)
+export const teamLabel=(team:Team)=>team.year==null?team.name:team.name+" '"+String(team.year).slice(2)
 export const benIndex=(team:Team)=>bios(team).findIndex(([name])=>name==='Ben Martinsen')
 /** Both years qualify, even after a rename. In a Mice matchup favor the home side. */
 export function bennySide(match:Pair<Team>,enabled:boolean):TeamId|null {

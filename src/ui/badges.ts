@@ -96,6 +96,57 @@ function patch(team:Team) {
     }
     stroke(white,1,34,9,34,17);stroke(white,1,30,13,38,13)
     stroke(gold,2,2,27,12,30);stroke(primary,2,6,33,18,35)
+  } else if(team.logo==='vatos'){
+    // Double chevron and wings
+    for(const side of [-1,1]){
+      const wing=(ink:number,...xy:number[])=>poly(ink,...xy.map((n,i)=>i%2?n:24+side*n))
+      wing(navy,0,39,23,6,15,2,0,20)
+      wing(primary,0,35,20,6,15,5,0,24)
+      for(let i=0;i<3;i++)wing(i===0?gold:white,8+i*4,17-i*5,23,12+i*5,20-i,16+i*5,5+i*3,22-i*3)
+    }
+    poly(accent,24,30,10,9,18,10,24,19,30,10,38,9)
+    poly(gold,24,16,19,9,24,3,29,9)
+  } else if(team.logo==='sharks'){
+    poly(navy,1,8,13,15,20,12,15,2,26,4,33,11,46,19,42,23,34,24,39,31,27,33,15,25,3,30,7,20)
+    poly(primary,4,12,13,18,23,13,19,5,25,7,32,13,44,19,31,21,35,29,18,23,7,26,10,20)
+    poly(white,14,21,29,18,43,20,31,22,37,30,26,29)
+    poly(navy,25,22,42,21,31,28)
+    for(const x of [30,34,38])poly(white,x-2,22,x+1,22,x,25)
+    stroke(accent,2,18,17,23,15,30,14)
+    stroke(navy,3,30,15,36,17);g.put(33,16,white)
+    stroke(accent,3,4,34,15,31,25,36,43,33)
+  } else if(team.logo==='berries'){
+    poly(color('5bca4d'),22,14,6,9,5,3,16,4,23,9,31,1,42,2,36,10)
+    stroke(white,1,24,12,34,5)
+    for(const [x,y] of [[17,17],[31,17],[24,29]]){
+      g.oval(x,y,10,10,navy);g.oval(x,y,8,8,primary)
+      g.arc(x,y,6,6,accent,2,3.3,5.1);g.rect(x-4,y-4,3,3,white)
+      stroke(navy,2,x+2,y+2,x+5,y+3)
+    }
+  } else if(team.logo==='hoppers'){
+    stroke(primary,2,32,14,44,3,46,5);stroke(white,1,32,13,35,3,39,1)
+    poly(accent,2,16,29,13,38,25,22,28)
+    poly(primary,2,15,27,16,31,22,19,22)
+    g.oval(34,17,9,10,accent);g.oval(35,17,7,8,primary)
+    g.oval(37,15,4,4,white);g.oval(39,15,2,2,navy)
+    stroke(primary,3,30,24,38,34,45,34)
+    stroke(accent,6,24,26,12,8,5,33,16,33)
+    stroke(primary,3,24,26,12,8,5,33,16,33)
+    stroke(white,1,23,23,13,9)
+  } else if(team.logo==='kruck'){
+    poly(primary,4,3,44,3,41,26,24,39,7,26)
+    g.rect(2,12,44,15,navy);g.rect(7,8,34,23,accent);g.rect(10,11,28,17,navy)
+    for(const x of [5,43])g.oval(x,19,2,2,white)
+    stroke(white,4,18,13,18,26);stroke(white,4,29,13,19,20,29,26)
+    stroke(gold,2,35,19,42,19)
+  } else if(team.logo==='scooters'){
+    for(const x of [10,38]){
+      g.oval(x,30,9,9,navy);g.oval(x,30,7,7,primary);g.oval(x,30,4,4,accent);g.rect(x-1,29,3,3,white)
+    }
+    stroke(primary,4,9,29,26,29,34,21)
+    stroke(white,3,38,29,31,5,21,5)
+    poly(primary,5,9,25,9,15,16,24,16,10,26,13,19,1,19,15,13)
+    stroke(ice,1,3,6,16,6)
   } else if(team.logo==='titans'){
     poly(navy,4,27,5,15,12,5,23,1,37,2,46,11,33,16,24,12,14,27,11,38)
     poly(primary,6,26,8,15,14,6,24,3,36,4,43,10,32,14,24,10,13,24,11,33)

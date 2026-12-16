@@ -1,5 +1,5 @@
 DOORAMP '95
-Two on two in the backyard    v1.5.1
+Two on two in the backyard    v1.5.5
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.
@@ -16,9 +16,21 @@ The meter shows EARLY, ON TIME or LATE when the ball leaves your hand.
 In Options, switch Shot timing and Player names on or off separately.
 H toggles the training prompts.
 
+MOUSE
+P1 can hold and release left click to shoot, or hold it to block.
+Right click redirects or kicks. Middle click bobbles, catches or steals.
+Side 1 passes or switches. Side 2 pumps. Move and aim with WASD.
+Options > Control mapping lets you bind a mouse button to any action.
+Choose P1 or P2, select an action, then click the desired mouse button.
+The keyboard stays active. Each mouse button can have one action at a time.
+While waiting for input, Delete clears a mouse binding and Esc cancels.
+
 READ THE PLAY
 One defender can cut off a pass while the other guards the lane. If they
-close in, try a hand shot for 1. Make space before dropping the ball for 2.
+stand in the lane, release a hand shot near the peak to arc over them.
+A defender close to you can still block the release. Create space for a 2.
+Training cues show the ball handler's forwarding line. Launch with both
+feet on or behind it. Drifting forward in the air is legal.
 The amber mark is under the ball. The mint ring predicts its first bounce.
 A touch changes the prediction. Options > Landing marker hides these cues.
 
@@ -50,15 +62,16 @@ On a gamepad, use LT for Shift, B for K and RB for I. Try neutral aim first.
 Press G to retry a drill.
 
 CHOOSE YOUR TEAM
-The year beside each team name identifies the roster. Both Murray Mice
+The nine original rosters have years beside their names. Both Murray Mice
 teams can play each other. Each year has its own lineup and game plan.
 OVR shows a player's overall rating out of 100. All seven skills count.
 Shooting and ball control count twice. The energy bar tracks fatigue.
 
 On Team Select, press Down from Start Game to highlight the home team.
 Use Left and Right to change teams. Press Down again for the away team.
-From the default home team, press Left to find Bowling Bobblers, Jolly
-Jackracker, Reno Reapers and the 2025 Murray Mice.
+From the default home team, press Left to browse the six undated clubs.
+Scooter Cutters, Kruckbuckles, Green Hollow Grasshoppers, Midwood Berry
+Pickers, Centerville Sharks and Vatos come before the 2025 rosters.
 Press Enter on either team to choose starters. Select a starter and the
 player you want to swap in, then choose Done. The order is saved separately
 for home and away. Gold dots mark starters. Each player has a signature

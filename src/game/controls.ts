@@ -166,6 +166,7 @@ export function shotVelocity(g:Game,p:Player,from:Vec,style:Action):Vec {
   const carry=setPlay?1:hand?(shooter?.58:.84):drop?(specialist?1.04:1.32):1
   const cone=adjusted ? (drop?2.2:TIMING.assistedCone) : TIMING.baseCone
   return aimShot(from,{
+    arc:!setPlay && (hand || style==='tip'),
     speed:style==='shot'?TIMING.shootSpeed:style==='header'?TIMING.headerSpeed:TIMING.redirectSpeed,
     velocity:vec(p.v.x*carry,p.v.y*carry,p.v.z*carry),
     timing:timing*accuracy*touch*(1+crowd*.45),

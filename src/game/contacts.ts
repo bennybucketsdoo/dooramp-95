@@ -3,6 +3,7 @@ import { bodyPoint, insidePlane, predictPlayer, solveArc, timeToLand } from '../
 import type { Hit, Move, Reach, Response } from '../physics/index.ts'
 import { vec } from '../shared.ts'
 import type { Action, Body, Contact } from '../shared.ts'
+import { overLine } from './cpu.ts'
 import { contactPose, shotVelocity } from './controls.ts'
 import { assisted, enabled } from './assists.ts'
 import { swinging } from './kicking.ts'
@@ -30,6 +31,17 @@ export function buildReaches(g:Game):Reach[] {
     if(r.openingRebound && p.id!==r.shooter) continue
     const add=(part:Body,action:Action,radius?:number) => out.push({player:id,part,action,radius})
     const pass=g.pass?.to===id, ownToss=r.lastRelease?.player===p.id
+    // Check again after movement. A queued lob or kick can span a landing.
+    // Human-directed redirects (including a controlled pass) still face review.
+    const queuedShot=input.redirect || a.redirectUntil>=t || (pass && g.pass?.redirect) || a.drop==='dropkick'
+    if(queuedShot && a.drop!=='clamp' && !human(g,p) && !attempt(g) &&
+        r.status==='live' && overLine(g,p) && !(pass && p.team<g.setup.humans)){
+      if(g.pass?.to===id)g.pass.redirect=false
+      if(a.drop==='dropkick'){a.drop=null;delete a.kick}
+      a.redirectUntil=-1
+      input.redirect=false
+      input.toss=true
+    }
     const direct=human(g,p) && input.redirect && input.mod && !a.waitRedirectUp
     if(a.drop==='ground' && !direct){a.drop=null;a.redirectUntil=-1}
     if(direct && r.status!=='live' && !r.shot && (r.entitled==null || r.entitled===p.team)){
