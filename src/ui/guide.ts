@@ -17,7 +17,7 @@ const plays=[
     ['SPACE','Pump the bounce or enter from the yard.'],
     ['J','Toss before landing. Hold for assisted bobbles.'],
     ['I','Before LIVE, bounce to the mat and pop up.'],
-    ['L','Release near the peak to arc over a defender.'],
+    ['L','Green gives the most arc. Early or late flies lower.'],
     ['I','Tap to drop. Tap again on green for two.'],
     ['K','Pass or inbound to the marked teammate.'],
     ['K+I','Pass and hold redirect for a clean header.'],
@@ -25,7 +25,7 @@ const plays=[
   ],
   [
     ['MOVE','Move toward the flight path or cover a pass.'],
-    ['SPACE','Time a leap. Take off and land on black.'],
+    ['SPACE','Block with both feet on black at launch and landing.'],
     ['K','Switch to your teammate without control.'],
     ['J','Reach to catch a live ball or steal a bobble.'],
     ['L','Reach up to block. Stay out of the goal area.'],
@@ -52,7 +52,7 @@ const rules=[
   ['SPENS','Leg catch to leg shot scores two without a pop.'],
   ['LINE','A made shot launched beyond your line is erased.'],
   ['BOUNDS','Leaving the mat plane still allows an airborne save.'],
-  ['DEFENSE','No goaltending call on a three. Play the rebound.'],
+  ['DEFENSE','No goaltending on threes or rear shots.'],
   ['SPECIAL','A clean three from a rear redirect ends the match.'],
 ]
 const system=[

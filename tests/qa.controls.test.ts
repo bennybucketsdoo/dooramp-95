@@ -6,31 +6,71 @@ import { featuredGame, featuredKeys } from '../src/game/replay.ts'
 import { stepGame } from '../src/game/step.ts'
 import { bodyPoint, stepPlayers, timeToLand } from '../src/physics/index.ts'
 import { createLesson } from '../src/practice/index.ts'
-import { HZ, PRESET } from '../src/preset.ts'
+import { COURT, HZ, PRESET } from '../src/preset.ts'
 import { reconcile, towardDome } from '../src/rules/index.ts'
-import { neutral } from '../src/shared.ts'
+import { neutral, vec } from '../src/shared.ts'
+import { stillFeet } from '../src/fixture.ts'
+import { handleFact } from '../src/game/contacts.ts'
+import { toScreen } from '../src/game/model.ts'
 import type { Input } from '../src/shared.ts'
 
 function play(g:Game, keys:Partial<Input> = {}) {
   stepGame(g, [{...neutral(),...keys},neutral()])
 }
 
+test('an opponent pushing a defender off only excuses immediate attempts to clear the lane',()=>{
+  for(const [delay,clear,points] of [[8,true,0],[8,false,1],[48,true,1]] as const){
+    const g=createLesson(4)
+    g.players[0].p.y=6.8
+    handleFact(g,{kind:'collision',tick:++g.tick,player:2,other:0,part:'torso',
+      p:vec(0,5.8),before:vec(0,4),after:vec(0,1)})
+    g.tick+=delay
+    g.players[0].p.y=7.5
+    Object.assign(g.agents[0].current,toScreen({x:0,y:clear?-1:0}))
+    handleFact(g,{kind:'touch',action:'deflect',part:'torso',player:0,intentional:false,
+      tick:g.tick,p:vec(0,7.5,4),before:vec(0,15,0),after:vec(0,-2,1),feet:stillFeet(0,7.5)})
+    assert.equal(g.ref.score[1],points)
+  }
+})
+
 function manualPossession() {
   return createLesson(3,{...defaultSetup,config:{...defaultSetup.config,assisted:false,buffer:20}})
 }
 
-test('a live one-pointer clears a mid-lane block but can still be stopped at release',()=>{
-  for(const close of [true,false]){
+test('the same green one-pointer can be blocked at release or in the lane, but clears a late contest',()=>{
+  for(const [y,delay,blocked] of [[-1.15,0,true],[3.2,29,true],[3.2,55,false]] as const){
     const g=createLesson(4)
-    if(!close)g.players[0].p.y=3.2
+    g.players[0].p.y=y
     let height=0
-    for(let tick=0;tick<200 && !stopped(g);tick++){
-      play(g,{shoot:true})
-      if(Math.abs(g.ball.p.y-3.2)<.15)height=Math.max(height,g.ball.p.z)
+    for(let tick=0;tick<145 && !stopped(g);tick++){
+      play(g,{shoot:tick>=delay})
+      height=Math.max(height,g.ball.p.z)
     }
-    assert.equal(g.ref.stats[0].blocks,close?1:0)
-    assert.equal(g.ref.score[1],close?0:1)
-    if(!close)assert.ok(height>9)
+    assert.equal(g.ref.stats[0].blocks,blocked?1:0)
+    assert.equal(g.ref.score[1],blocked?0:1)
+    if(!blocked)assert.ok(height>8 && height<9)
+  }
+})
+
+test('the shoot button sets arc on both sides of the meter even when assistance buffers an early tap',()=>{
+  for(const assisted of [true,false]){
+    const shoot=(hold:number)=>{
+      const g=createLesson(2,{...defaultSetup,config:{...defaultSetup.config,assisted}})
+      for(let t=0;t<95;t++){
+        const speed=g.players[0].v.z
+        play(g,{shoot:t<hold})
+        if(t===hold)assert.equal(g.agents[0].meterVz??g.contacts.find(c=>c.action==='shot')?.meterVz,speed)
+        const shot=g.contacts.find(c=>c.action==='shot')
+        if(shot){
+          assert.equal(g.agents[0].meterVz,undefined)
+          return {tick:t,peak:shot.p.z+Math.max(0,shot.after.z)**2/(2*COURT.gravity)}
+        }
+      }
+      throw Error('No release')
+    }
+    const [early,rising,green,late]=[22,40,54,80].map(shoot)
+    assert.ok(early.peak<rising.peak && rising.peak<green.peak && late.peak<green.peak-1)
+    if(assisted)assert.equal(early.tick,rising.tick)
   }
 })
 

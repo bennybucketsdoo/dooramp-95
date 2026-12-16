@@ -8,7 +8,7 @@ The optional landing cue solves the current free flight down to the ball radius 
 
 The 640 × 480 court view gives the grass between the trampoline and the goal ten extra pixels of vertical space. The dome, towels, ball, impact flashes and shadows share the same projection. The physical gap and 34-inch crossbar are unchanged.
 
-Live hand shots and tips use a higher arc. The launch calculation applies aim, player motion, pressure and timing, then solves a longer ballistic flight with a lower center target for the steeper entry angle. The flight is shorter near the goal and capped at 1.22 seconds. A mid-lane defender can miss overhead while a close block still reaches the ball on its way up. Opening shots, free throws and body redirects keep their original trajectories.
+During live play, releasing Shoot locks the arc to the height of the bar at that instant. The green band covers vertical speeds within 1.6 ft/s of the apex. Lift tapers linearly to zero at 9.6 ft/s in either direction. Assistance can delay the throw while preserving that input. Tips get 55% lift. The launch calculation includes aim, motion, pressure and timing, with up to 0.43 seconds of extra flight for lift. Flight is capped at 1.12 seconds and shortened close to goal. A defender can time a block in the lane even on green. Opening shots, free throws and body redirects keep their original trajectories.
 
 ## Layout choices
 

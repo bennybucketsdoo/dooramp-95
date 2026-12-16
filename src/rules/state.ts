@@ -10,6 +10,7 @@ export interface Evidence {
   shooting?: boolean; rising?: boolean; descending?: boolean; jumpAttempt?: boolean
   down?: boolean; contested?: boolean; stolen?: boolean; deliberateStep?: boolean
   outsidePass?: boolean; pushed?: boolean; clearing?: boolean; parallel?: boolean
+  outsideAtJump?:number[]
   attackerOff?: boolean; deliberateOwnGoal?: boolean; zone?: boolean
   interference?: boolean; delay?: boolean; official?: boolean; moved?: boolean; forced?: boolean
   crowded?: boolean; technical?: boolean; fan?: boolean; affected?: TeamId
@@ -22,6 +23,7 @@ export interface Shot {
   player: PlayerId; team: TeamId; value: Value; tick: number; clock: number
   action: Action; part: Body; instant: boolean; toward: boolean; forwarded: boolean
   fromTramp: boolean; line: number | null; launch: Feet | null; launchTick: number
+  shooterPosition?:V2; outsideAtJump?:number[]; deliberateBy?:PlayerId
   origin: Vec; velocity: Vec; assist: PlayerId | null; redirected: boolean
   free: boolean; opening: boolean
 }

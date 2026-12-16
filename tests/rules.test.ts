@@ -672,6 +672,46 @@ function block(r: RefState, more: Partial<Fact> = {}) {
     before:goalward, after:vec(0,-6,-5), feet:mat(4), ...more})
 }
 describe('§9 blocks, legal follows, and transitions', () => {
+  test('judge the body and feet, not a reaching hand over the ring',()=>{
+    const reach=withShot()
+    block(reach,{feet:mat(5.9),surface:'zone',zone:true,p:vec(0,7.3,5)})
+    assert.equal(reach.score[0],0)
+    assert.equal(reach.stats[2].blocks,1)
+    for(const [y,x,points] of [[8,0,2],[7,2.6,2],[4,0,0]]){
+      const r=withShot(2)
+      block(r,{feet:mat(y,x),p:vec(x,6.95,5),part:'torso',action:'deflect',intentional:false})
+      assert.equal(r.score[0],points)
+      checkBook(r)
+    }
+    const save=withShot()
+    block(save,{feet:mat(8),action:'save',part:'foot'})
+    assert.equal(save.score[0],1)
+  })
+  test('butt ins are exempt even after the shooter has handled the ball',()=>{
+    const r=live()
+    grab(r); toss(r); head(r,0,{action:'rear',part:'rear'})
+    assert.equal(r.shot?.value,2)
+    block(r,{feet:mat(8)})
+    assert.equal(r.score[0],0)
+    goal(r)
+    assert.equal(r.score[0],2)
+  })
+  test('follow from the front edge if already outside, using body paths even after landing',()=>{
+    for(const [attackerY,x,points] of [[7.5,0,0],[7.5,1.5,1],[6,0,1]]){
+      const r=live()
+      grab(r)
+      shoot(r,0,{feet:air(attackerY),p:vec(0,8,4),outsideAtJump:[2]})
+      block(r,{feet:mat(8,x),launch:mat(4,2),p:vec(.5,8,6)})
+      assert.equal(r.score[0],points)
+    }
+    const r=live()
+    launch(r,2,mat(4,1))
+    grab(r)
+    shoot(r,0,{feet:air(7.5),p:vec(0,8,4)})
+    land(r,2,mat(8,1))
+    block(r,{feet:mat(8,1),p:vec(1,8,5)})
+    assert.equal(r.score[0],0)
+  })
   test('a grounded block requires two feet on black, value is awarded once', () => {
     for (const value of [1,2] as const) {
       for (const black of [true,false]) {
@@ -765,6 +805,7 @@ describe('§9 blocks, legal follows, and transitions', () => {
     assert.equal(r.score[0], 3)
     const q = withShot(3)
     block(q, {feet:yard(),surface:'red',deliberateOwnGoal:true})
+    assert.equal(q.phase,'play')
     goal(q)
     assert.equal(q.score[0], 0)
     assert.equal(q.penalty?.rule, '9.1')

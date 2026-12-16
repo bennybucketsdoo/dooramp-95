@@ -1,4 +1,5 @@
 import { COURT, PRESET } from '../preset.ts'
+import { zoneAt } from '../physics/geometry.ts'
 import { other } from '../shared.ts'
 import type { Action, Body, Feet, V2 } from '../shared.ts'
 import { award, callPenalty, endPlay, finishAttempt, openingResult } from './book.ts'
@@ -70,6 +71,7 @@ export function releaseShot(r: RefState, c: Fact, id: number) {
     toward: towardDome(c.p, c.after), forwarded, fromTramp, line,
     launch: launch ? footCopy(launch) : null,
     launchTick: !onGround && r.launchTick[id] >= 0 ? r.launchTick[id] : c.tick,
+    shooterPosition:c.feet?midpoint(c.feet):undefined, outsideAtJump:c.outsideAtJump,
     origin: {...c.p}, velocity: {...c.after}, assist, redirected, free,
     opening: r.phase === 'opening',
   }
@@ -106,22 +108,31 @@ export function miss(r: RefState) {
 function midpoint(feet: Feet): V2 {
   return {x: (feet[0].x + feet[1].x) / 2, y: (feet[0].y + feet[1].y) / 2}
 }
+// A reach can put the ball beyond the ring with the defender still on
+// the black. The zone belongs to the defender, never the reaching hand.
+export function inGoalArea(c:Fact){
+  return c.feet ? zoneAt(midpoint(c.feet))!=null :
+    !!c.zone || c.surface==='zone' || c.surface==='red'
+}
 /** §9.2. Evidence can mark a prior offence jump. Otherwise use the stored
  * shooter's launch and release point to test for a follow outside the plane. */
 function following(s: Shot, c: Fact) {
   if (c.pushed && c.clearing) return true
-  if (!(c.attackerOff ?? (Math.hypot(s.origin.x, s.origin.y) > COURT.ring))) return false
+  const attacker=s.shooterPosition??s.origin
+  if (!(c.attackerOff ?? (Math.hypot(attacker.x,attacker.y)>COURT.ring))) return false
   if (c.parallel || c.towardAttacker) return true
-  if (!c.launch || !s.launch) return false
-  const from = midpoint(s.launch)
-  const start = c.launch.every(black) ? midpoint(c.launch) : {x: 0, y: COURT.black}
-  const dx = c.p.x - start.x, dy = c.p.y - start.y
+  if (!s.launch || !c.feet) return false
+  const from = midpoint(s.launch), defender=midpoint(c.feet)
+  const outside=c.player!=null && s.outsideAtJump?.includes(c.player)
+  if(!outside && !c.launch)return false
+  const start = outside || !c.launch?.some(tramp) ? {x:0,y:COURT.black} : midpoint(c.launch)
+  const dx = defender.x - start.x, dy = defender.y - start.y
   const along = (x: number, y: number) => {
     const dot = dx * x + dy * y
     return dot > 0 && Math.abs(dx * y - dy * x) <= dot * PRESET.reviewTolerance
   }
-  return along(s.origin.x - from.x, s.origin.y - from.y) ||
-    along(s.origin.x - start.x, s.origin.y - start.y)
+  return along(attacker.x-from.x,attacker.y-from.y) ||
+    along(attacker.x-start.x,attacker.y-start.y)
 }
 
 /** Returns true if the defensive touch has been consumed by the ruling. */
@@ -129,10 +140,10 @@ export function defendShot(r: RefState, c: Fact, id: number): boolean {
   const shot = r.shot
   if (!shot || shot.team === sideOf(r, id)) return false
   const catchBall = c.kind === 'catch' || c.controlled
-  if (shot.value === 3) {
-    if (c.deliberateOwnGoal) {
-      r.shot = null
-      callPenalty(r, {kind: 'grounding', player: id, rule: '9.1', text: 'DELIBERATE REDIRECT'})
+  if (shot.value === 3 || shot.part==='rear') {
+    if (shot.value===3 && c.deliberateOwnGoal) {
+      // A deliberate return that misses is still a loose ball.
+      shot.deliberateBy = id
       return true
     }
     // Incidental deflections stay attached to the original value until clear control.
@@ -141,9 +152,11 @@ export function defendShot(r: RefState, c: Fact, id: number): boolean {
   if (!shot.toward || !towardDome(c.p, c.before)) return !catchBall
   const grounded = c.feet?.some(planted)
   const launch = c.launch ?? r.launch[id]
-  const validFollow = following(shot, c)
+  const validFollow = following(shot, c.launch || !launch ? c : {...c,launch})
   const legalFeet = grounded ? c.feet?.every(black) : launch?.every(black)
-  const zone = c.zone || c.surface === 'zone' || c.surface === 'red'
+  const zone=inGoalArea(c)
+  // Incidental body contact away from the goal area is a live ricochet.
+  if(c.action==='deflect' && !zone && !catchBall)return true
   if (!validFollow && (!legalFeet || zone)) {
     award(r, shot, 'GOALTENDING')
     return true

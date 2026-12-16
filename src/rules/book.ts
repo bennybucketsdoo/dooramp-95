@@ -221,6 +221,11 @@ function settleCrossing(r: RefState) {
  * crossing later in the same step as a foul is preserved for play-on. */
 export function through(r: RefState, c: Fact) {
   if (!r.shot || c.halfCrossing || c.backward || c.before.y < 0 || c.after.y < 0) return
+  if (r.shot.deliberateBy != null) {
+    const player = r.shot.deliberateBy
+    r.shot = null
+    return callPenalty(r, {kind:'grounding', player, rule:'9.1', text:'DELIBERATE REDIRECT'})
+  }
   if (!r.penalty) return settleCrossing(r)
   if (!r.review || c.tick !== r.review.callTick) return
   r.penaltyGoal = true

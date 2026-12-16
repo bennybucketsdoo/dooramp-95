@@ -1,3 +1,4 @@
+import { inGoalArea } from '../rules/shots.ts'
 import { canChallenge } from '../rules/index.ts'
 import { restartTeam, stopped } from '../game/flow.ts'
 import { nearest } from '../game/replay.ts'
@@ -199,9 +200,10 @@ function evidence(v:View,a:Review) {
   const who=player==null?'':v.game.players[player].name+'   /   '
   if(a.result==='overturned' && a.penalty) return 'PENALTY ERASED   •   INBOUND '+v.game.teams[v.game.ref.possession].short
   if(a.rule==='8.6')return 'SPECTATOR CONTACT AFFECTED THE PLAY.'
+  if(a.rule==='9.1' && a.penalty?.kind==='grounding')return who+'DELIBERATE REDIRECT INTO THE GOAL.'
   if(a.rule==='9.1' && s) {
     const f=a.fact
-    if(f?.zone || f?.surface==='zone'||f?.surface==='red')return 'THE DEFENDER INTERFERED IN THE GOAL AREA.'
+    if(f && f.kind!=='land' && inGoalArea(f))return 'THE DEFENDER INTERFERED IN THE GOAL AREA.'
     const air=f?.feet?.every(foot=>foot.surface==='air')
     const feet=air?f?.launch:f?.feet
     const type=f?.kind==='land'?'LANDING':air?'TAKEOFF':'BLOCK'

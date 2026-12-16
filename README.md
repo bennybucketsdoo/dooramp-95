@@ -21,7 +21,13 @@ npm run build
 
 Open **Release/Dooramp 95.html**. Keep this one file to play anywhere. The build also places a [short control guide](docs/How%20to%20play.txt) alongside it. For live development, use `npm run dev` and open the local URL it prints.
 
-## What's new in v1.5.5
+## What's new in v1.5.6
+
+- **One-point shot meter** — Hold L or left click. The [short bars](docs/evidence/arc-rising.png) give a flatter shot. Release in [green](docs/evidence/arc-green.png) for the highest arc. A defender can still time a block in the lane.
+- **CPU headers** — Teams throw fewer lobs to covered players and save their most aggressive three-point plays for late comebacks.
+- **Goaltending** — The referee checks the defender’s feet, follows the landing on an aerial block and allows legal follows off the tramp. Threes and butt ins are exempt. See the [rulings](docs/rules.md) for deflections and possession.
+
+## Previous update · v1.5.5
 
 - **One-point shots** arc over defenders in the lane. A defender who closes the gap can still block the release. Opening shots and free throws keep their previous flight.
 - **CPU forwarding** checks the forwardmost takeoff foot even on a queued redirect. Training cues show the ball handler's line.

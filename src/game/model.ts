@@ -13,6 +13,10 @@ export interface Agent {
   previous:Input; current:Input
   // Ticks are absolute. Negative numbers mean that the request is inactive.
   tossUntil:number; passUntil:number; redirectUntil:number; blockUntil:number
+  // Defender positions at this player's last takeoff and a recent outward bump.
+  outsideAtJump?:number[]
+  pushTick?:number
+  meterVz?:number
   charge:number; fire:number; got:number; lastBobble:number; stealAt:number
   drop:'dropkick'|'clamp'|'ground'|null; matAt:number; explosionAt:number; popAt:number
   kick?:KickTarget

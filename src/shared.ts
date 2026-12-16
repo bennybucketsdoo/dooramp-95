@@ -48,6 +48,7 @@ export interface Contact {
   tick: number; sub?: number; kind: 'land' | 'launch' | 'bounce' | 'catch' | 'touch'
     | 'release' | 'goal' | 'outside' | 'return' | 'collision'
   player?: PlayerId; other?: PlayerId; part?: Body; surface?: SurfaceTag
+  meterVz?: number // release input before any wait for shooting assistance
   action?: Action; intentional?: boolean; p: Vec; before: Vec; after: Vec
   feet?: Feet; launch?: Feet; // foot facts at contact, and at most recent launch
 }

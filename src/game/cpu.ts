@@ -163,7 +163,10 @@ function plan(g: Game, p: Player, m: Mind, tune: Tune) {
   const lead = r.score[p.team] - r.score[1 - p.team]
   const protect = lead > 0 && (r.config.mode === 'classic' ? r.score[p.team] >= PRESET.classicTarget - 1 : r.clock < 22*HZ)
   const hurry = r.config.mode === 'league' && r.clock < HZ*1.3
-  const needThree = lead <= -2 && (r.config.mode === 'classic' || r.clock < 25*HZ)
+  // A deficit early in a match doesn't warrant forcing a three on each trip.
+  const crunch = r.config.mode==='classic' ? r.score[1-p.team]>=PRESET.classicTarget-2 :
+    r.period>=4 && r.clock<25*HZ
+  const needThree = lead<=-2 && crunch
   const pressure = g.players.some(o => o.active && o.team !== p.team && distance(o.p,p.p) < 2.35)
   const scale = tune.error * (1 + (8 - p.shooting)*.045) * (pressure ? 1.24 : 1)
   m.got = a.got
@@ -209,7 +212,10 @@ function plan(g: Game, p: Player, m: Mind, tune: Tune) {
     m.action = 'one'
   } else if (lane && r.passer === null && roll < passChance) {
     const lob = tune.heading + (passing ? .17 : 0) + (friend.control-7)*.025 + (specialty(friend)==='aerial'?.1:0)
-    m.action = clean && random(g) < lob ? 'lob' :
+    // Prefer a regular pass if a defender is waiting in the receiver's lane.
+    // Desperation lobs above keep their own late-game priority.
+    const marked = g.players.some(o=>o.active && o.team!==p.team && distance(o.p,friend.p)<2.7)
+    m.action = clean && random(g) < lob*(marked?.76:1) ? 'lob' :
       pressure && p.control >= 5 && timeToLand(p) > .36 ? 'fake' : 'pass'
   } else if (roll < Math.min(.94, (lane && r.passer === null ? passChance : 0) + kick) && legal(p)) {
     m.action = roll < (role==='spens'?.24:.075) && p.control >= 6 && tired < .5 ? 'clamp' : 'two'
@@ -287,6 +293,12 @@ function carrier(g: Game, p: Player, m: Mind, tune: Tune): Input {
     }
     input.pass = true
     input.redirect = m.action === 'lob'
+    // Carry the passer's sampled aim through a CPU feed instead of always
+    // feeding the center. The pass and header share the usual control axes.
+    if(input.redirect && p.team>=g.setup.humans){
+      const spread=specialty(mate(g,p))==='aerial'?.6:.9
+      Object.assign(input,toScreen({x:m.aim.x*spread,y:m.aim.y*spread}))
+    }
     return input
   }
   if (left < .22 && a.charge < 0 && g.tick - g.start < HZ*8 && !finalChance) {

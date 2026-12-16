@@ -387,7 +387,11 @@ async function practice(){
       await down('j');await clock(325,true);await up('j')
     }
     if(i===2){
-      await down('w','d','l');await clock(54,true);await up('w','d','l')
+      await down('w','d','l');await clock(26,true)
+      await shot('arc-rising')
+      await clock(28,true)
+      await shot('arc-green')
+      await up('w','d','l')
     }
     if(i===3){
       await down('k','i');await clock(150,true);await up('k','i')

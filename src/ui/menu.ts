@@ -255,7 +255,7 @@ export function options(v:View){
     ['Control mapping','CONFIGURE','Bind keys, mouse buttons and gamepad controls.'],
     ['Auto highlights',toggle(p.highlights),'Show slow-motion threes and clutch plays. Skip at any time.'],
     ['Landing marker',toggle(p.landing),'Estimate the first bounce of a loose ball.'],
-    ['Shot timing',toggle(p.meter),'Show release timing for shots, low passes and Spens.'],
+    ['Shot timing',toggle(p.meter),'Show the arc meter and timing for kicks and Spens.'],
     ['Player names',toggle(p.nameplates),'Show names and remaining energy below controlled players.'],
   ]
 }

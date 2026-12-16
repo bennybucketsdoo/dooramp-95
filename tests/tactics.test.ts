@@ -115,6 +115,22 @@ test('A new order changes the next cut and preserves a shot already being charge
   assert.equal(g.ref.shot?.player,0)
 })
 
+test('the CPU saves a forced three for a late deficit, not an early quarter break',()=>{
+  const plansAt=(period:number)=>{
+    const actions=[]
+    for(let seed=1;seed<=24;seed++){
+      const g=court()
+      g.rng=seed*17
+      Object.assign(g.ref,{period,clock:20*HZ,score:[0,3]})
+      cpuInput(g,g.players[0])
+      actions.push(g.agents[0].mind!.action)
+    }
+    return actions
+  }
+  assert.ok(plansAt(1).some(action=>action!=='lob'))
+  assert.ok(plansAt(4).every(action=>action==='lob'))
+})
+
 test('Matching catches produce more passes on Passing and more kicks on Attack', () => {
   const checkpoint=liveCatch()
   function contacts(order:Tactic) {

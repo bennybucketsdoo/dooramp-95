@@ -10,8 +10,9 @@ import { swinging } from './kicking.ts'
 import { scoopTicks } from './specialties.ts'
 import { fatigue } from './conditioning.ts'
 import type { Game } from './model.ts'
-import { attempt, distance, flash, human, pose, select, toward } from './model.ts'
-import { officiate } from '../rules/index.ts'
+import { attempt, distance, flash, human, pose, select, toward, toWorld } from './model.ts'
+import { inGoalArea } from '../rules/shots.ts'
+import { officiate, towardDome } from '../rules/index.ts'
 import type { Fact } from '../rules/index.ts'
 
 /** Intersect the actual moving limb, including the small range of motion
@@ -201,22 +202,40 @@ export function decideHit(g:Game,hit:Hit,move:Move):Response|null {
   return null
 }
 
-function evidence(g:Game,c:Contact):Fact {
+function evidence(g:Game,c:Fact):Fact {
   if(c.player==null) return c
   const p=g.players[c.player], a=g.agents[p.id]
+  if(c.kind==='launch'){
+    a.outsideAtJump=g.players.filter(o=>o.active && o.team!==p.team && !insidePlane(o.p)).map(o=>o.id)
+  }
+  if(c.kind==='release' || c.kind==='touch')c={...c,outsideAtJump:a.outsideAtJump}
+  const shot=g.ref.shot
+  if(shot && shot.team!==p.team && (c.kind==='catch'||c.kind==='touch') && inGoalArea(c)){
+    // A forced exit only excuses an immediate effort to get back or clear
+    // the flight path. Waiting in the lane or reaching to block is different.
+    if(a.pushTick!=null && g.tick-a.pushTick<=HZ*.3 && c.action==='deflect'){
+      const move=toWorld(a.current)
+      const clearing=move.y<-.15 || (Math.abs(move.x)>.25 && move.x*p.p.x>=0)
+      if(clearing)return {...c,pushed:true,clearing:true}
+    }
+    if(shot.value===3 && c.intentional && c.kind==='touch' &&
+        (c.action==='header' || c.action==='kick' || c.action==='rear' || c.action==='tip') &&
+        towardDome(c.p,c.after))return {...c,deliberateOwnGoal:true}
+  }
   if(c.kind==='touch' && c.action==='tip')return {...c,shot:true}
   if(c.kind==='land' || c.kind==='catch'){
     return {...c,rising:c.kind==='catch' && p.v.z>0,stolen:p.stolen,
       // Only a real release edge on the contact frame can carry a shot
       // through compression. Holding the button grants no protection.
-      jumpAttempt:a.current.pump || p.compress>0,shooting:c.kind==='land' && a.charge>=0 && a.fire===g.tick,
-      zone:c.kind==='catch' && c.p.y>C.ring && Math.abs(c.p.x)<C.halfWidth}
-  }
-  if(c.kind==='touch' && (c.action==='block' || c.action==='deflect')){
-    return {...c,zone:c.p.y>C.ring && Math.abs(c.p.x)<C.halfWidth}
+      jumpAttempt:a.current.pump || p.compress>0,shooting:c.kind==='land' && a.charge>=0 && a.fire===g.tick}
   }
   if(c.kind==='collision' && c.other!=null && c.part==='torso' && g.players[c.other].team!==p.team){
     const d=distance(c.before,c.after)
+    const victim=g.players[c.other]
+    // A shoulder collision transfers the lost component of velocity to the
+    // other player. Only a push toward the yard near the rim can qualify.
+    if(d>1 && c.before.y-c.after.y>.75 && victim.p.y>C.black-1 && victim.p.y<C.ring+.4)
+      g.agents[c.other].pushTick=g.tick
     const pushing=a.current.mod && a.current.pump && d>3.8
     if(pushing) return {...c,intentional:true,interference:true}
     if(d>5 && g.ball.holder!==p.id && g.ref.possession===p.team && a.current.mod) {
@@ -246,6 +265,7 @@ export function handleFact(g:Game,c:Contact) {
     a.drop=null; a.tossUntil=-1
     a.redirectUntil=(c.action!=='clamp' && r.status!=='live' && a.current.redirect && assisted(g,p,'pop')) ? g.tick+g.ref.config.buffer : -1
     a.charge=a.fire=-1
+    delete a.meterVz
     a.want=null
     if(g.ball.scoop && c.action==='clamp')g.ball.scoop.duration=scoopTicks(p)
     pose(p,c.action==='clamp'?'clamp':'catch',13)

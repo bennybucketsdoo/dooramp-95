@@ -7,6 +7,7 @@ import type { Fact } from '../rules/state.ts'
 import type { Game } from './model.ts'
 import { fatigue } from './conditioning.ts'
 import { assisted, enabled } from './assists.ts'
+import { arcStrength } from './shooting.ts'
 import { kickTiming } from './kicking.ts'
 import { pressure, scoopTicks, specialty } from './specialties.ts'
 import { attempt, distance, flash, human, mate, pose, select, toWorld, toward } from './model.ts'
@@ -82,7 +83,11 @@ export function route(g:Game, inputs:[Input,Input], cpu:(p:Player)=>Input) {
         if(g.ball.setupFoot) g.ball.p=bodyPoint(p,'foot')
       }
       if(fired(input,old,'shoot') || (input.shoot && a.charge<0 && a.fire<0)) a.charge=g.tick
-      if(!input.shoot && old.shoot && a.charge>=0) a.fire=g.tick
+      if(!input.shoot && old.shoot && a.charge>=0 && a.fire<0){
+        // Lock in the player's choice even when assistance delays release.
+        a.fire=g.tick
+        a.meterVz=p.grounded?COURT.launch:p.v.z
+      }
       if(attempt(g) && (input.shoot || input.pump || input.redirect || a.fire>=0)) g.attempting=true
       if(open(g,p) && (input.pump || input.toss || input.redirect || input.shoot)) g.attempting=true
     } else {
@@ -137,6 +142,7 @@ function release(g:Game,p:Player,action:Action,part:Body,v:Vec,lock:number,origi
   delete ball.scoop
   g.releaseAt=g.lastAction=g.tick
   a.charge=a.fire=a.passUntil=-1
+  delete a.meterVz
   // One timed tap must request both halves of an explosion. Keep the
   // remaining catch window while the loose ball can still be stolen.
   if(action!=='explosion') a.tossUntil=-1
@@ -166,7 +172,7 @@ export function shotVelocity(g:Game,p:Player,from:Vec,style:Action):Vec {
   const carry=setPlay?1:hand?(shooter?.58:.84):drop?(specialist?1.04:1.32):1
   const cone=adjusted ? (drop?2.2:TIMING.assistedCone) : TIMING.baseCone
   return aimShot(from,{
-    arc:!setPlay && (hand || style==='tip'),
+    arc:setPlay?undefined:hand?arcStrength(a.meterVz??p.v.z):style==='tip'?.55:undefined,
     speed:style==='shot'?TIMING.shootSpeed:style==='header'?TIMING.headerSpeed:TIMING.redirectSpeed,
     velocity:vec(p.v.x*carry,p.v.y*carry,p.v.z*carry),
     timing:timing*accuracy*touch*(1+crowd*.45),
@@ -178,7 +184,10 @@ function handShot(g:Game,p:Player):Fact {
   const from=bodyPoint(p,'hands')
   const v=shotVelocity(g,p,from,'shot')
   pose(p,'shoot',34)
-  return release(g,p,'shot','hands',v,26,from)
+  const meterVz=g.agents[p.id].meterVz??p.v.z
+  const fact=release(g,p,'shot','hands',v,26,from)
+  if(!attempt(g))fact.meterVz=meterVz
+  return fact
 }
 function passBall(g:Game,p:Player):Fact {
   const target=mate(g,p), a=g.agents[p.id], input=a.current
@@ -379,7 +388,7 @@ export function nextHint(g:Game,p:Player):[string,string] {
   }
   if(g.ball.holder===p.id) {
     if(r.clamp===p.id) return ['I','RELEASE AT PEAK   SPENS 2']
-    if(a.charge>=0) return ['L','RELEASE AT APEX']
+    if(a.charge>=0) return ['L','GREEN FOR HIGH ARC']
     if(r.mustBobble===p.id) return ['J','BOBBLE OR K PASS']
     if(r.status!=='live') return ['I','SEND TO MAT  SHIFT+I SPENS']
     return ['L','SHOOT   I DROP   K PASS   SHIFT+K LOW']

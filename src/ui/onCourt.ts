@@ -2,6 +2,8 @@ import { projectWorld } from '../art/scene.ts'
 import { HZ } from '../preset.ts'
 import type { Snapshot, TeamId } from '../shared.ts'
 import type { Game } from '../game/model.ts'
+import { arcStrength, releaseLabel, timingWindow } from '../game/shooting.ts'
+import { attempt } from '../game/model.ts'
 import { kickTiming } from '../game/kicking.ts'
 import { P, box, print, width } from './pixel.ts'
 import type { Ctx } from './pixel.ts'
@@ -55,12 +57,9 @@ export function nameplates(c:Ctx,s:Snapshot,bottom:number){
   }
 }
 
-export const timingWindow=1.6
-export function releaseLabel(vz:number){
-  return Math.abs(vz)<=timingWindow?'ON TIME':vz>0?'EARLY':'LATE'
-}
-/** The kick gauge follows time to foot contact. Hand and leg releases use
- * vertical speed at release, including assisted shots held for the apex. */
+export { releaseLabel, timingWindow }
+/** Live hand shots lock the meter when Shoot is released. Kicks and
+ * set plays keep their separate timing and feedback. */
 function meter(c:Ctx,s:Snapshot,g:Game,t:TeamId,y:number){
   const id=s.controlled[t]
   if(id==null || !s.players[id].active)return
@@ -80,11 +79,36 @@ function meter(c:Ctx,s:Snapshot,g:Game,t:TeamId,y:number){
   const release=!held && s.contacts.slice().reverse().find(hit=>hit.player===id && hit.kind==='release' &&
     (hit.action==='shot'||hit.action==='spens'||hit.action==='kick') && s.tick-hit.tick<.62*HZ)
   if(!release && (!held || player.grounded))return
-  const velocity=release?release.before.z:player.v.z
+  const agent=g.agents[id]
+  const arc=release?release.meterVz!=null:!attempt(g) && s.status==='live' && g.ref.clamp!==id
+  const velocity=release?(release.meterVz??release.before.z):(arc?agent.meterVz??player.v.z:player.v.z)
+  if(arc){
+    const lift=arcStrength(velocity)
+    const label=release || agent.fire>=0 ? releaseLabel(velocity) :
+      lift===1 ? (agent.charge>=0?'RELEASE':'HIGH ARC') : lift>.5 ? 'MID ARC' : 'LOW ARC'
+    arcMeter(c,x,y,label,velocity)
+    return
+  }
   const green=Math.abs(velocity)<=timingWindow
   const text=release?releaseLabel(velocity):g.agents[id].charge<0 && g.ref.clamp!==id && !g.ball.setupFoot?'APEX':green?'RELEASE':velocity>0?'HOLD':'LATE'
   const tint=green?P.mint:release?P.orange:P.white
   gauge(c,x,y,text,tint,76-velocity*6,76-timingWindow*6,timingWindow*12)
+}
+function arcMeter(c:Ctx,x:number,y:number,label:string,vz:number){
+  const left=x+80, center=left+76
+  const color=Math.abs(vz)<=timingWindow?P.mint:P.white
+  box(c,x,y,242,22,P.black)
+  box(c,x+1,y+1,240,20,P.night)
+  print(c,label,x+40,y+6,1.4,color,'center',68,true)
+  // Column height and the release use the same lift function.
+  for(let i=-12;i<=12;i++){
+    const lift=arcStrength(i), h=3+Math.round(10*lift)
+    const ink=lift===1?P.mint:lift>.5?P.cyan:lift>0?P.bright:P.steel
+    box(c,center+i*6-2,y+18-h,5,h,ink)
+  }
+  const cursor=center-Math.round(Math.max(-72,Math.min(72,vz*6)))
+  box(c,cursor-2,y+2,5,18,P.black)
+  box(c,cursor-1,y+3,3,16,P.yellow)
 }
 function gauge(c:Ctx,x:number,y:number,text:string,tint:string,position:number,left:number,width:number){
   const slider=x+80

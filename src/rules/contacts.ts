@@ -2,7 +2,7 @@ import { COURT, PRESET } from '../preset.ts'
 import { other } from '../shared.ts'
 import type { Feet } from '../shared.ts'
 import { award, callPenalty, endPlay, openingResult, resolvePenalty, through } from './book.ts'
-import { attemptLanding, blockLanding, defendShot, miss, releaseShot } from './shots.ts'
+import { attemptLanding, blockLanding, defendShot, inGoalArea, miss, releaseShot } from './shots.ts'
 import { black, footCopy, front, log, planted, sideOf, stat, towardDome, tramp } from './state.ts'
 import type { Fact, RefState } from './state.ts'
 
@@ -349,6 +349,12 @@ function applyFact(r: RefState, c: Fact): void {
       r.shot = null
     }
     return
+  }
+  // In the goal area a kick, tip or save can interfere just like a swat.
+  if (r.shot && r.shot.team !== sideOf(r,id) && c.kind === 'touch' && inGoalArea(c) &&
+      (r.shot.value===3 || (r.shot.toward && towardDome(c.p,c.before)))) {
+    r.lastTouch = id
+    if (defendShot(r,c,id)) return
   }
   if (contactOffCourt(r, c, id)) return
   if (c.delay && c.intentional) return callPenalty(r, {kind:'np', player:id})

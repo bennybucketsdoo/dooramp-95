@@ -1,8 +1,8 @@
 # Playtest record
 
-These are automated checks of the offline Windows build, version 1.5.5. The match tests use the game simulation. The end-to-end tests open the production HTML over `file://` with browser networking disabled and drive it with keyboard, pointer and simulated gamepad inputs. No human usability session or physical gamepad test is included.
+These are automated checks of the offline Windows build, version 1.5.6. The match tests use the game simulation. The end-to-end tests open the production HTML over `file://` with browser networking disabled and drive it with keyboard, pointer and simulated gamepad inputs. No human usability session or physical gamepad test is included.
 
-The full browser suite passed in Chrome 159.0.8154.59 and Edge 159.0.4402.55. Edge ran the game extracted from the website ZIP. Neither run made an external request or produced a browser error. The SHA-256 of the tested standalone HTML was `2832064d3ecdcf2e2af270703dc4823d64a820cba3a2bd819597edace167e25b`.
+The full browser suite passed in Chrome 159.0.8154.59 and Edge 159.0.4402.55. Edge ran the game extracted from the website ZIP. Neither run made an external request or produced a browser error. The SHA-256 of the tested standalone HTML was `d7ed3367cb00515a5f5ca1093d1eb1ef60e18dd553f675465953d27a7adc01f7`.
 
 ## Website package
 
@@ -12,7 +12,8 @@ The [website ZIP](../Website/Dooramp95-website.zip) contains the same game as th
 
 | Play | What to look for |
 | --- | --- |
-| [Live one-pointer](evidence/one-point-arc.png) | Mouse release sends the ball above the lane. A separate test puts a blocker near the release, then farther into the lane, and checks a block and a made shot. |
+| [Rising](evidence/arc-rising.png) → [green](evidence/arc-green.png) | Holding Shoot as the player rises takes the cursor from low lift to maximum lift. Timing is preserved when assistance buffers a tap. |
+| [Late one-pointer](evidence/one-point-arc.png) | The cursor holds on the chosen arc. A separate test puts a blocker at 3.2 ft along the court. Jumping at tick 29 blocks a green release. Waiting until tick 55 lets the same shot score. |
 | [Mouse controls](evidence/mouse-controls.png) | Right click moves to Shoot while L stays bound. A reload, a shot, a P2 reassignment and Delete to clear all passed. |
 | [Cutters and Kruckbuckles](evidence/cutters-kruckbuckles.png), [Grasshoppers and Berry Pickers](evidence/grasshoppers-berries.png), [Sharks and Vatos](evidence/sharks-vatos.png) | All six undated teams show club codes, individual badges and numeric OVR. |
 | [Starters](evidence/cutters-starters.png), [bench](evidence/cutters-bench.png) and [stats](evidence/cutters-stats.png) | Jordan Nelson starts from the eighth roster spot. The six reserves can all enter a match. |
@@ -37,8 +38,8 @@ The [website ZIP](../Website/Dooramp95-website.zip) contains the same game as th
 | [Ground catch](evidence/leg-catch.png) → [Spens](evidence/spens.png) | The ball remains half-live through the pickup and leg shot. |
 | [Drop-kick](evidence/drop-kick.png) | The meter signals when to tap again. Holding the first press misses the kick. |
 | [Bench](evidence/bench.png) | Both Mice rosters and the Bowling Bobblers have three reserves. The Scooter Cutters have six reserves. |
-| [League final](evidence/league-final.png) and [box score](evidence/league-stats.png) | 64–42 after four two-minute quarters. |
-| [Classic final](evidence/classic-final.png) and [box score](evidence/classic-stats.png) | 8–6, first to seven with a two-point lead. |
+| [League final](evidence/league-final.png) and [box score](evidence/league-stats.png) | 60–62 after four two-minute quarters. |
+| [Classic final](evidence/classic-final.png) and [box score](evidence/classic-stats.png) | 8–2, first to seven with a two-point lead. |
 
 **Replay Booth** plays both input recordings through the normal fixed-step simulation. Left and right step through contact frames. **Challenge the Call** opens an actual review after the play. The controller can choose a normal or computer challenge. The original input recordings live in [replay.ts](../src/game/replay.ts) and [closecall.ts](../src/game/closecall.ts).
 
@@ -59,6 +60,16 @@ The browser test also plays the rally outside practice, against both default com
 In this run the toss occurs at tick 74, the mat release at 148, the pop at 255, the catch at 272 and the header at 329. The centered ball clears at 389. The left-aimed shot hits a bar at 388. Changing the entry timing can give a defender time to intercept it.
 
 ## Shot balance
+
+The same 15 seeded League matchups ran on v1.5.5 and v1.5.6 with two-minute quarters and default difficulty. Each club played once at home and once away. Run the v1.5.6 copy of `tools/arc-balance.mjs` from either project root. Every game finished and the score and player statistics matched the event log.
+
+| Live shots across both teams | v1.5.5 | v1.5.6 |
+| --- | ---: | ---: |
+| Three-point headers made / attempted | 153 / 561 | 107 / 477 |
+| Hand shots made / attempted | 815 / 1,286 | 830 / 1,429 |
+| Hand shots touched by a block | 410 (31.9%) | 495 (34.6%) |
+
+CPU teams made 30% fewer three-point headers in this sample. A block touch can still lead to a score. These are simulated exhibitions, and results will vary with timing and opponents.
 
 The following historical results come from the v1.3.0 and v1.4.0 simulations. Each version played the same 20 full League exhibitions, one per ordered pairing, with default starters and Normal difficulty. The starting seed is 1400 plus five times the home club index plus the visiting club index. Each game reached the final whistle and reconciled its box score against the event log. These are CPU results. Human timing and assist settings can change the balance.
 
@@ -87,6 +98,7 @@ npm run smoke -- --browser=msedge --full
 npm run benchmark -- --seconds=30
 npm run capture
 node tools/verify-download.mjs
+node tools/arc-balance.mjs
 node tools/shot-balance.mjs
 node tools/cpu-sim.mjs --mode=league --seed=1995 --verify
 node tools/cpu-sim.mjs --mode=classic --seed=1995 --verify
@@ -94,12 +106,12 @@ node tools/cpu-sim.mjs --mode=league --seed=2026 --quarter=15 --overtime=10 --ru
 node tools/qa-simulation.mjs 1 1000 500000
 ```
 
-- The suite includes 238 tests for court geometry, fixed-step physics, referee decisions, keyboard actions, CPU play, drill outcomes, audio and art. The same recorded possession resolves identically with simulated 30, 60 and 144 Hz render schedules.
+- The suite includes 244 tests for court geometry, fixed-step physics, referee decisions, keyboard actions, CPU play, drill outcomes, audio and art. The same recorded possession resolves identically with simulated 30, 60 and 144 Hz render schedules.
 - Roster checks compare all 71 entries and rating ranges for 58 distinct players, all possible starting pairs on either side, last-reserve substitutions in all 225 matchups and the regulation-only Ben Martinsen rule. The ten individual drills run in 13,500 combinations of team selections, timing buffers and assistance settings, plus 710 runs with each roster entry leading every drill.
-- The CPU tests compare both takeoff feet to the original forwarding line, check legal aerial drift and test a queued redirect converted into a catch. In six additional exhibitions with 30-second quarters involving all six new clubs, 104 non-exempt shots had a recorded line and launch. None crossed the line at takeoff. The tests also check that the scores and statistics reconcile with the referee logs.
+- The CPU tests compare both takeoff feet to the original forwarding line, check legal aerial drift and test a queued redirect converted into a catch. In six v1.5.5 exhibitions with 30-second quarters involving all six new clubs, 104 non-exempt shots had a recorded line and launch. None crossed the line at takeoff. The tests also check that the scores and statistics reconcile with the referee logs.
 - The browser checks verify automatic replay, keyboard and pad skips, the frozen match clock, focus loss during playback, automatic return and disabling highlights. They cover custom assists via mouse, keyboard and simulated pad, settings saved across reload, game plans from the lineup and pause menu, F4, plan persistence, the release meter and independent name and timing preferences. They also include starter selection with a mouse and simulated pad, automatic lineup recall, Ben Martinsen as both a home and visiting inbounder, the original two-on-two rally, all eleven drills and five guided outcomes, team renaming, rebinding, settings reload, a failed drill, two simulated pads, one pad plus keyboard, disconnect pause, focus loss, replay scrubbing, zoom, challenges, substitutions, free throw selection and clean rematches. The suite uses an accelerated rendering clock. The separate performance run uses the browser’s real clock.
 - On v1.4.0, a 30-second real-time exhibition in headless Chrome 159.0.8154.59 at 1280 × 960 recorded 4,836 animation frames and 3,601 simulation steps. That is 161.17 frames per second and 120.01 steps per second. The 95th-percentile frame interval was 6.2 ms, with 1 interval over 25 ms. Automatic highlights were off because they intentionally freeze the live clock. These measurements apply to this machine and browser.
-- The seeded League exhibition finished 73–57 in 84,236 steps. Classic finished 7–0 in 4,148. The repeated runs matched their complete state digests and event-derived box scores. All 72 ordered pairings of different rosters also produced identical repeat digests with 15-second quarters and Benny Buckets enabled. Seven needed a single overtime and another needed two.
+- The seeded League exhibition finished 60–62 in 83,273 steps. Classic finished 8–2 in 2,195. The repeated runs matched their complete state digests and event-derived box scores. The earlier nine-team test of all 72 ordered pairings of different rosters produced identical repeat digests with 15-second quarters and Benny Buckets enabled. Seven needed a single overtime and another needed two.
 - The v1.4.0 randomized one- and two-seat test finished 1,000 games across all 16 plan pairings and 64 assist combinations over 12,876,219 steps with 2,628 substitutions and no reported mismatches in ownership, clocks, scoring or stat reconciliation. Its shortened clocks and random decisions sometimes caused many scoreless overtimes. The longest test took 104,660 steps. The per-game cap was 500,000.
 - `node tools/verify-download.mjs` checks that the tracked game matches the production HTML byte for byte. It starts the game in an offline Chrome profile from both `index.html` and `Play/Dooramp 95.html`, enters Quick Game and opens Game Plan. Supply the path of an extracted GitHub download as the first argument to verify that copy.
 - The original title illustration is embedded. The game has no network dependency and the supplied DOS files remain outside both the build and Git history. The local reference archive yielded 1,701 files. Static menu and court images served as visual references. No DOS executable was launched.
