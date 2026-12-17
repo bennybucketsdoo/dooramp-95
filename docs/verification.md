@@ -2,7 +2,7 @@
 
 These are automated checks of the offline Windows build, version 1.6 Alpha 3. The match tests use the game simulation. The end-to-end tests open the production HTML over `file://` with browser networking disabled and drive it with keyboard, pointer and simulated gamepad inputs. No human usability session or physical gamepad test is included.
 
-The full browser suite passed in Chrome 159.0.8154.59 and Edge 159.0.4402.55. Edge ran the game extracted from the website ZIP. Neither run made an external request or produced a browser error. The SHA-256 of the tested standalone HTML was `d6a1017dcbc65b39e0c94d914d0a6d9cf4b4398873fa391d074b70145fb201eb`.
+The full browser suite passed in Chrome 159.0.8154.59 and Edge 159.0.4402.55. Edge ran the game extracted from the website ZIP. Neither run made an external request or produced a browser error. The SHA-256 of the tested standalone HTML was `490b055de264a648f447b2f72f8c64bec9dcb62e4db70a3dae72a7ea952c5ff8`.
 
 ## Court tests
 
@@ -10,14 +10,14 @@ The full browser suite passed in Chrome 159.0.8154.59 and Edge 159.0.4402.55. Ed
 
 | Alpha 3 court | What changes on a goal |
 | --- | --- |
-| [The Summit](evidence/tour-titans.png) | Above the cliffs, the campfire by the Fred Hole flares and throws sparks. |
+| [The Summit](evidence/tour-titans.png) | Above the cliffs, the campfire by Freddie J’s flares and throws sparks. |
 | [The Graveyard](evidence/tour-graveyard.png) | The bats scatter and the lanterns light up. |
 | [The Bowling Alley](evidence/tour-alley.png) | Three racks of pins fall. |
 | [The Shark Tank](evidence/tour-sharks.png) | Bubble jets rise past the sharks. |
 | [The Berry Farm](evidence/tour-farm.png) | The tractor’s headlight flashes and a taller puff rises from its exhaust. |
 | [The Junkyard](evidence/tour-junkyard.png) | The magnetic crane lifts the car. |
 
-The six new courts leave open ground around the goal. Each animation is sampled at 60 different ticks, alternating between idle, partial and full celebrations. The tests compare the region from x = 380 through 639 and y = 0 through 188 against the same scene before animating. This checks for moving objects crossing the goal. The [opening view at The Summit](evidence/opening-titans.png) shows where the dome sits during play.
+The six new courts leave open ground around the goal. Each animation is sampled at 60 different ticks, alternating between idle, partial and full celebrations. The tests compare the region from x = 380 through 639 and y = 0 through 188 against the same scene before animating. This checks for moving objects crossing the goal. The [opening view at The Summit](evidence/opening-titans.png) shows the two flight paths, cabin sign, loose shoe and sideline spectator. Additional tests check bird movement and clearance, the height of the can during a sip, and the spectator’s pose after a rewind.
 
 Alpha 2 added [King’s Landing](evidence/tour-river.png), [El Patio](evidence/tour-vatos.png), [the Lumber Mill](evidence/tour-mill.png) and [Christmas Court](evidence/tour-christmas.png). The rendering tests isolate reactions in the inner tubes, the chain-link fence, the mill chains and the holiday lights. They also check the alligators in the Sewer. The lights and alligators react only to three-pointers.
 
@@ -130,7 +130,7 @@ node tools/cpu-sim.mjs --mode=league --seed=2026 --quarter=15 --overtime=10 --ru
 node tools/qa-simulation.mjs 1 1000 500000
 ```
 
-- The suite includes 263 tests for court geometry, fixed-step physics, referee decisions, keyboard actions, CPU play, drill outcomes, audio and art. The same recorded possession resolves identically with simulated 30, 60 and 144 Hz render schedules.
+- The suite includes 265 tests for court geometry, fixed-step physics, referee decisions, keyboard actions, CPU play, drill outcomes, audio and art. The same recorded possession resolves identically with simulated 30, 60 and 144 Hz render schedules.
 - Roster checks compare all 71 entries and rating ranges for 58 distinct players, all possible starting pairs on either side, last-reserve substitutions in all 225 matchups and the regulation-only Ben Martinsen rule. The ten individual drills run in 13,500 combinations of team selections, timing buffers and assistance settings, plus 710 runs with each roster entry leading every drill.
 - The CPU tests compare both takeoff feet to the original forwarding line, check legal aerial drift and test a queued redirect converted into a catch. In six v1.5.5 exhibitions with 30-second quarters involving all six new clubs, 104 non-exempt shots had a recorded line and launch. None crossed the line at takeoff. The tests also check that the scores and statistics reconcile with the referee logs.
 - The browser checks verify automatic replay, keyboard and pad skips, the frozen match clock, focus loss during playback, automatic return and disabling highlights. They cover custom assists via mouse, keyboard and simulated pad, settings saved across reload, game plans from the lineup and pause menu, F4, plan persistence, the release meter and independent name and timing preferences. They also include starter selection with a mouse and simulated pad, automatic lineup recall, Ben Martinsen as both a home and visiting inbounder, the original two-on-two rally, all eleven drills and five guided outcomes, team renaming, rebinding, settings reload, a failed drill, two simulated pads, one pad plus keyboard, disconnect pause, focus loss, replay scrubbing, zoom, challenges, substitutions, free throw selection and clean rematches. The suite uses an accelerated rendering clock. The separate performance run uses the browser’s real clock.

@@ -8,11 +8,11 @@ Two teams of two, 15 courts and a single towel-marked goal. Play solo against th
 
 Press **Enter → C → R** from the title screen to tour all 15 courts. Browse with **← →**, press **Enter** to choose one, then **Enter** to start. You can also click the court name and the preview, or use **X** from Start Game and **Y** from Select Court on a gamepad.
 
-The Titans play outdoors at **The Summit**. Look for Freddie Johnson’s cabin, the Fred Hole, to the left of the dark green mat. A goal sends sparks up from the campfire. All six new venues leave open ground around the goal so you can see the bars and towels.
+The Titans play outdoors at **The Summit**. Look for **Freddie J’s** and the lone red sneaker near the campfire. Five birds fly above the cabin while a bald eagle swoops low over the snow. A fan takes a sip beside his cooler. Each goal sends sparks up from the fire. All six new venues leave open ground around the goal so you can see the bars and towels.
 
 | The Summit · Trampoline Titans | The Graveyard · Reno Reapers |
 | --- | --- |
-| ![The Fred Hole, campfire and snowy mountain ridge](docs/evidence/tour-titans.png) | ![Bats above a moonlit field](docs/evidence/tour-graveyard.png) |
+| ![Freddie J’s, a bald eagle and the snowy mountain ridge](docs/evidence/tour-titans.png) | ![Bats above a moonlit field](docs/evidence/tour-graveyard.png) |
 | **The Bowling Alley · Bowling Bobblers** | **The Shark Tank · Centerville Sharks** |
 | ![Neon lanes and three racks of pins](docs/evidence/tour-alley.png) | ![Sharks swim above the coral reef](docs/evidence/tour-sharks.png) |
 | **The Berry Farm · Midwood Berry Pickers** | **The Junkyard · Kruckbuckles** |

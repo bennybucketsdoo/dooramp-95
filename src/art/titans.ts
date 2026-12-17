@@ -1,6 +1,8 @@
 import { Pixels, c, colors, clamp, point as p, random, tint } from './pixels.ts'
 import type { Color } from './pixels.ts'
 import { field } from './yard.ts'
+import { summitBirds } from './summitBirds.ts'
+import { sideline, summitFan } from './summitFan.ts'
 
 // Open snowfield high above the clouds. Confine the treeline and the
 // cabin to the left so the complete goal frame stands in untouched snow.
@@ -147,8 +149,8 @@ function pine(g:Pixels,x:number,y:number,h:number,far:boolean){
 // Freddie Johnson's cabin. Its name is part of the timber sign.
 const letters:Record<string,number[]> = {
   F:[31,16,16,30,16,16,16],R:[30,17,17,30,20,18,17],E:[31,16,16,30,16,16,31],
-  D:[30,17,17,17,17,17,30],H:[17,17,17,31,17,17,17],O:[14,17,17,17,17,17,14],
-  L:[16,16,16,16,16,16,31],
+  D:[30,17,17,17,17,17,30],I:[31,4,4,4,4,4,31],J:[31,2,2,2,2,18,12],
+  "'":[24,24,8,16,0,0,0],S:[15,16,16,14,1,1,30],
 }
 function cabin(g:Pixels){
   const rand=random(701)
@@ -177,10 +179,12 @@ function cabin(g:Pixels){
   g.rect(249,101,12,20,oak[1]);g.rect(250,102,10,18,oak[3])
   g.rect(252,104,6,6,brass[4]);g.rect(257,113,2,2,brass[5])
   g.rect(219,90,70,12,oak[1]);g.rect(220,91,68,10,oak[2]);g.rect(221,91,66,1,brass[3])
-  for(const [k,ch] of [...'FRED HOLE'].entries()){
+  let pen=224
+  for(const ch of "FREDDIE J'S"){
     letters[ch]?.forEach((row,y)=>{
-      for(let j=0;j<5;j++)if(row&(16>>j))g.put(228+k*6+j,93+y,brass[6])
+      for(let j=0;j<5;j++)if(row&(16>>j))g.put(pen+j,93+y,brass[6])
     })
+    pen+=ch===' '||ch==="'"?3:6
   }
   for(let i=0;i<12;i++)g.oval(222+rand()*80,121,3+rand()*5,1+rand()*2,ice[5])
   for(let i=0;i<7;i++)g.oval(255+i*3,121+i*2,2+i,1,ice[4])
@@ -247,11 +251,32 @@ function campfire(g:Pixels){
   }
 }
 
+// One loose high-top, partly sunk into the snow at the end of the tracks.
+function lostShoe(g:Pixels){
+  const at=(x:number,y:number)=>p(51+x,313+y)
+  const red=colors('551633 9d2538 e84038 ff8161')
+  g.oval(53,318,19,4,ice[3])
+  g.oval(52,317,16,3,ice[1])
+  g.poly([at(-15,-10),at(-11,-12),at(-6,-10),at(-1,-13),at(6,-4),at(14,-2),
+    at(17,1),at(16,5),at(6,7),at(-14,4)],ink)
+  g.poly([at(-14,-9),at(-5,-8),at(-1,-11),at(6,-3),at(13,-1),at(16,2),
+    at(6,4),at(-13,1)],red[1])
+  g.poly([at(-13,-7),at(-6,-6),at(-2,-9),at(6,-2),at(12,0),at(8,2),at(-13,0)],red[2])
+  g.line(at(-14,2),at(6,5),ice[5],2);g.line(at(6,5),at(15,3),ice[5],2)
+  g.line(at(-12,-10),at(-7,-9),red[3])
+  g.oval(41,309,2,2,ice[6]);g.put(41,309,red[0])
+  for(let j=0;j<3;j++)g.line(at(-4+j*3,-5+j*2),at(j*3,-8+j*2),ice[6])
+  g.line(at(6,-2),at(11,-1),ice[6],2)
+  g.oval(44,318,10,1,ice[6]);g.oval(63,319,7,1,ice[6])
+}
+
 export function paintTitans(g:Pixels){
   skyline(g)
   snowfield(g)
   lodge(g)
   campfire(g)
+  lostShoe(g)
+  sideline(g)
 }
 
 const flakes=(()=>{
@@ -260,6 +285,7 @@ const flakes=(()=>{
 })()
 export function animateTitans(g:Pixels,tick:number,cheer:number){
   const t=tick/120
+  summitFan(g,tick)
   // Wisps of mist moving through the mountain passes behind the pines.
   for(let i=0;i<11;i++){
     const xx=93+((t*4+71*i)%208),yy=83+16*Math.cos(i*83+t*.2)
@@ -279,6 +305,7 @@ export function animateTitans(g:Pixels,tick:number,cheer:number){
     g.put(x,y,ice[6])
     if(speed>1)g.put(x,y-1,ice[5])
   }
+  summitBirds(g,tick)
   const pulse=1+.09*Math.sin(t*18)+.05*Math.sin(t*27)+.28*cheer
   g.filterOval(fireX,fireY,37,25,(col,x,y)=>{
     const u=Math.hypot((x-fireX)/39,(y-fireY)/24)

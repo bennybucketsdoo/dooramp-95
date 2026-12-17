@@ -26,7 +26,7 @@ Choose Start Game to play.
 Home Court follows the home team. Away Court follows the visitors. All
 14 clubs have a home court. Both Mice rosters share The Mouse House.
 
-Trampoline Titans           The Summit          Campfire at the Fred Hole
+Trampoline Titans           The Summit          Campfire at Freddie J's
 Reno Reapers                The Graveyard       Bats and glowing lanterns
 Bowling Bobblers            The Bowling Alley   Pins fall after a goal
 Centerville Sharks          The Shark Tank      Sharks and bubble jets

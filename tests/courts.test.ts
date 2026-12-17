@@ -7,6 +7,8 @@ import {Replay, featuredGame, featuredKeys} from '../src/game/replay.ts'
 import {stepGame} from '../src/game/step.ts'
 import {Pixels} from '../src/art/pixels.ts'
 import {previewPixels,renderPixels} from '../src/art/scene.ts'
+import {summitBirds} from '../src/art/summitBirds.ts'
+import {summitFan} from '../src/art/summitFan.ts'
 import {animateTitans} from '../src/art/titans.ts'
 import {animateGraveyard} from '../src/art/graveyard.ts'
 import {animateAlley} from '../src/art/alley.ts'
@@ -104,6 +106,44 @@ test('new scenery stays outside the goal dome, including during celebrations',()
       g.a.set(original.a)
     }
   }
+})
+
+test('Summit birds fly at two heights without crossing the cabin sign or equipment',()=>{
+  const g=new Pixels()
+  const region=(x:number,y:number,w:number,h:number)=>{
+    let pixels=0
+    for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)if(g.a[j*g.w+i])pixels++
+    return pixels
+  }
+  for(let tick=0;tick<1440;tick+=12){
+    g.a.fill(0)
+    summitBirds(g,tick)
+    if(tick===0||tick===72){
+      assert.ok(region(62,46,110,31)>30,'high flock')
+      assert.ok(region(178,108,112,62)>150,'low eagle')
+    }
+    assert.equal(region(15,114,110,20),0,'cabin sign')
+    assert.equal(region(372,0,268,190),0,'dome')
+    assert.equal(region(0,190,640,290),0,'court')
+  }
+})
+
+test('the Summit spectator raises his drink and restores his pose when rewinding',()=>{
+  const g=new Pixels()
+  const pose=(tick:number)=>{
+    g.a.fill(0)
+    summitFan(g,tick)
+    let ySum=0,count=0
+    for(let y=189;y<252;y++)for(let x=559;x<629;x++){
+      const pixel=g.a[y*g.w+x],red=pixel&255,green=pixel>>8&255,blue=pixel>>16&255
+      if(green>red+40&&green>blue+40){count++;ySum+=y}
+    }
+    assert.ok(count>12,'the green can should be visible')
+    return {y:ySum/count,hash:hash(g)}
+  }
+  const drinking=pose(45)
+  assert.ok(pose(350).y>drinking.y+14,'can returns to chest height')
+  assert.deepEqual(pose(45),drinking)
 })
 
 test('the same timed rally and recorded three play identically at every court',()=>{
