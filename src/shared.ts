@@ -71,10 +71,14 @@ export interface MatchConfig {
   mode: 'league' | 'classic'; quarter: number; overtime: number; ben: PlayerId | null
   difficulty: 'rookie' | 'pro' | 'allstar'; assisted: boolean; buffer: number
 }
+/** Visual preparation for the next touch. It never installs a reach. */
+export type Windup = {kind:'header'|'tip'|'knee'|'rear';amount:number}
+  | {kind:'kick'|'catch'|'charge';amount:number}
 /** Every rendered frame can be reproduced from this record including transient cues. */
 export interface Snapshot {
   court?: import('./courts.ts').Court
   renderFacing?: readonly V2[] // interpolated turns, independent of aim and physical feet
+  windup?: readonly (Windup|undefined)[]
   tick: number; players: Player[]; teams: Pair<Team>; ball: Ball
   controlled: Pair<PlayerId | null>; target: PlayerId | null; ready?: boolean
   phase: Phase; status: Eligibility; possession: TeamId; score: Pair<number>

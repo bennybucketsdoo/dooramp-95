@@ -1,12 +1,13 @@
 import { HZ, PRESET } from '../preset.ts'
 import { defaultConfig } from '../fixture.ts'
 import { neutral } from '../shared.ts'
-import type { Input, Pair, Snapshot, V2 } from '../shared.ts'
+import type { Input, Pair, Snapshot, V2, Windup } from '../shared.ts'
 import { beginInbound } from '../rules/index.ts'
 import { createGame, lineUp } from './flow.ts'
 import { snapshot } from './model.ts'
 import type { Game } from './model.ts'
 import { stepGame } from './step.ts'
+import { windup } from './windup.ts'
 
 // Advance once per simulation step, including ticks between recorded frames.
 // Keep cuts readable without delaying a catch, action, aim or restart.
@@ -33,10 +34,14 @@ export class Replay {
   frames:Snapshot[]=[]
   last:Snapshot[]=[]
   private facing:V2[]=[]
+  private windups:(Windup|undefined)[]=[]
   private facingTick=-1
-  reset(){ this.frames=[];this.last=[];this.facing=[];this.facingTick=-1 }
+  reset(){ this.frames=[];this.last=[];this.facing=[];this.windups=[];this.facingTick=-1 }
   present(s:Snapshot):Snapshot {
-    if(this.facingTick===s.tick)s.renderFacing=this.facing
+    if(this.facingTick===s.tick){
+      s.renderFacing=this.facing
+      s.windup=this.windups
+    }
     return s
   }
   record(g:Game) {
@@ -44,6 +49,7 @@ export class Replay {
     if(this.facingTick!==g.tick){
       const continuous=this.facingTick===g.tick-1 && g.start!==g.tick
       this.facing=turn(g,continuous?this.facing:undefined)
+      this.windups=g.players.map(p=>windup(g,p))
       this.facingTick=g.tick
     }
     const decision=g.ref.phase==='final' || g.ref.phase==='period' || g.ref.phase==='stoppage'

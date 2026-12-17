@@ -1,4 +1,4 @@
-import type { Player, Team, Vec, Ball, Contact } from '../shared.ts'
+import type { Player, Team, Vec, Ball, Contact, Windup } from '../shared.ts'
 import { vec } from '../shared.ts'
 import { Pixels, c, colors, clamp, mix, tint, tones, tau, point } from './pixels.ts'
 import type { Color, Pt } from './pixels.ts'
@@ -321,8 +321,8 @@ function head(s:Rig,kit:Kit,p:Player) {
   }
 }
 
-export function drawPlayer(g:Pixels,p:Player,team:Team,tick:number,ball:Ball,hit?:Contact,ready=false) {
-  const s=rig(p,tick,ball,hit,ready)
+export function drawPlayer(g:Pixels,p:Player,team:Team,tick:number,ball:Ball,hit?:Contact,ready=false,windup?:Windup) {
+  const s=rig(p,tick,ball,hit,ready,windup)
   const kit=wardrobe(p,team)
   sprite.begin(s)
   for(const l of s.legs)leg(s,kit,l)

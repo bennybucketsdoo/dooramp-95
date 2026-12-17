@@ -4,6 +4,14 @@ Two teams of two, 15 courts and a single towel-marked goal. Play solo against th
 
 ![Dooramp ’95 title screen](docs/evidence/title.png)
 
+## v1.6 Alpha 4.2 · Shots and ball handling
+
+Try **Practice → 11 The Full Rally**. Follow the prompts until the ball is live. Use **K then I** for a header, press **G** to retry and use **K then L** for a one-handed tip. Try **Shift + K then I** to meet a low pass with your foot. Press **R** to replay, **Space** to pause and **Z** to zoom.
+
+Watch the shooting elbow tuck and the wrist follow the height of the shot. Receivers open their hands for a catch and sweep their arms back for a header. Drop-kicks start with the ball leaving the hands. In drill 09, the legs close around the ball on the ground for Spens. Controls, timing windows, ball physics and scoring are unchanged from 4.1.1.
+
+![The same hand shot from gather to recovery in Alpha 4.1.1 and 4.2](docs/evidence/shot-motion.png)
+
 ## v1.6 Alpha 4.1.1 · Kicks, walls and training cues
 
 - Kick an incoming ball directly for **3**, even if you handled a previous pass. A drop-kick is still **2**. Try **Practice → The Full Rally** and use **Shift + K**, then **I** when prompted.

@@ -107,10 +107,11 @@ export function renderPixels(g:Pixels,s:Snapshot,options:SceneOptions) {
     for(let j=s.contacts.length-1;j>=0;j--){
       const hit=s.contacts[j]
       if(hit.tick<s.tick-48)break
-      if(hit.player===p.id&&hit.part){bodyHit=hit;break}
+      if(hit.player===p.id&&hit.part&&hit.kind!=='collision'){bodyHit=hit;break}
     }
     const face=s.renderFacing?.[p.id]
-    const head=drawPlayer(g,face?{...p,face}:p,s.teams[p.team],s.tick,s.ball,bodyHit,s.ready&&s.target===p.id)
+    const head=drawPlayer(g,face?{...p,face}:p,s.teams[p.team],s.tick,s.ball,bodyHit,
+      s.ready&&s.target===p.id,s.windup?.[p.id])
     if(options.showMarkers)chevron(g,s,p,head)
   }
   if(!crossed)drawBall(g,s)

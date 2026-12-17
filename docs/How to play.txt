@@ -1,5 +1,5 @@
 DOORAMP '95
-Two on two in the backyard    v1.6 Alpha 4.1.1
+Two on two in the backyard    v1.6 Alpha 4.2
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.
@@ -17,7 +17,14 @@ In Options, switch Shot timing and Player names on or off separately.
 Choose Options > Training cues to show or hide hints and the forwarding
 line. H is free to bind to a control. Practice always shows the prompts.
 
-TRY THE NEW MOVEMENT
+TRY THE NEW SHOT ANIMATIONS
+In Practice, press Up once for 11 The Full Rally and press Enter.
+Follow the Space, J and I prompts. Once the ball is LIVE, try K then I
+for a header. Press G to retry and use K then L for a one-handed tip.
+For a three-point kick, pass low with Shift + K and tap I at the cue.
+Try drill 09 to see the legs trap the ball for Spens.
+
+MOVEMENT AND REPLAY
 After the opening shot, move with WASD and change direction. Tap Space
 as you land on the mat for a higher bounce. Watch the knees tuck, the
 feet plant and the mat spring back. Press R for replay, Space to pause
