@@ -27,6 +27,20 @@ page.on('request',r=>{if(r.url()!==url&&!r.url().startsWith('data:'))errors.push
 await page.addInitScript(()=>{
   let now=1000,id=0
   const pending=new Map()
+  // Observe real looped Web Audio sources without replacing the sound device.
+  // A leaked menu loop can otherwise mask the venue while the art looks fine.
+  const loops=new Set()
+  const proto=AudioBufferSourceNode.prototype
+  const {start,stop}=proto
+  proto.start=function(...args){
+    start.apply(this,args)
+    if(this.loop)loops.add(this)
+  }
+  proto.stop=function(...args){
+    stop.apply(this,args)
+    loops.delete(this)
+  }
+  window.activeLoops=()=>[...loops].map(s=>s.buffer.duration)
   window.button=-1
   Object.defineProperty(navigator,'getGamepads',{value:()=>[{
     index:0,connected:true,id:'Test pad',axes:[0,0,0,0],
@@ -87,10 +101,10 @@ function fingerprint(rect=[8,110,122,78]){
   },rect)
 }
 
-const courts=['mice','bdt','cutters','sewer','original']
+const courts=['mice','bdt','cutters','sewer','river','vatos','mill','christmas','original']
 async function manual(){
   const art=new Set(),previews=new Set()
-  // Keep one browser session for all five to catch stale scene caches.
+  // Keep one browser session for every venue to catch stale scene caches.
   await home()
   for(const [index,court] of courts.entries()){
     await key(ok,'c',...Array(index===0?3:1).fill(down))
@@ -128,7 +142,7 @@ async function manual(){
   }
   assert.equal(previews.size,courts.length,'Every selectable court needs distinct preview art')
   assert.equal(art.size,courts.length,'Every selectable court needs distinct match art')
-  console.log('Five previews, openings, timed shots, pauses and replay backgrounds passed.')
+  console.log('Nine previews, openings, timed shots, pauses and replay backgrounds passed.')
 }
 
 async function tour(){
@@ -152,26 +166,56 @@ async function tour(){
   await pad(3)
   await pad(14)
   await pad(14)
-  await expect({screen:'tour',court:'sewer'})
+  await expect({screen:'tour',court:'christmas'})
   await pad(0)
-  await expect({screen:'matchup',focus:5,court:'sewer'})
+  await expect({screen:'matchup',focus:5,court:'christmas'})
   await key(ok)
-  await expect({screen:'game',court:'sewer'})
+  await expect({screen:'game',court:'christmas'})
   console.log('Full-size court tour, wraparound, cancel and selection passed.')
+}
+
+async function courtAudio(){
+  await home()
+  await key(ok,'c')
+  await clock(240)
+  await page.waitForFunction(()=>window.activeLoops().length===1,null,{polling:20,timeout:3500})
+  const active=()=>page.evaluate(()=>window.activeLoops())
+  const menu=await active()
+  await key('r')
+  assert.deepEqual(await active(),[],'Tour should stop the menu track')
+  for(const id of ['river','vatos','mill','christmas']){
+    await key(...Array(id==='river'?4:1).fill(right))
+    await expect({screen:'tour',court:id})
+    assert.deepEqual(await active(),[8],id+' tour ambience')
+  }
+  await key(ok)
+  assert.deepEqual(await active(),menu)
+  await key(ok)
+  assert.deepEqual(await active(),[8],'Only the court loop should play in a match')
+  await key('m')
+  assert.deepEqual(await active(),[])
+  await key('m')
+  assert.deepEqual(await active(),[8])
+  await key(back)
+  assert.deepEqual(await active(),[],'Pause should silence the court')
+  await key(back)
+  assert.deepEqual(await active(),[8])
+  await page.evaluate(()=>window.dispatchEvent(new Event('blur')))
+  assert.deepEqual(await active(),[],'Focus loss should stop sound before the next frame')
+  console.log('Court sound in the tour and game, menu handoff, mute, pause and focus loss passed.')
 }
 
 async function teamDefaults(){
   await home()
   await key(ok,down)
   await expect({screen:'matchup',focus:0,court:'mice'})
-  // Change the home club through both Mice rosters, all three other featured
-  // teams and the original yard fallback. Changing the visitor has no effect.
-  for(const court of ['original','original','bdt','sewer','mice']){
+  // Walk all 15 roster slots. Changing the visitor has no effect until
+  // selecting Away Court, which should then persist across a page reload.
+  for(const court of ['original','river','bdt','sewer','mice','original','christmas',
+    'original','vatos','original','original','mill','original','cutters']){
     await key(right)
     await expect({screen:'matchup',focus:0,court})
   }
-  await key(...Array(6).fill(left))
-  await expect({court:'cutters'})
   await key(down,right,right)
   await expect({court:'cutters'})
   await key('c',right)
@@ -188,12 +232,28 @@ async function teamDefaults(){
   console.log('Home and away mapping, saved choice and cancel passed.')
 }
 
+async function legacySettings(){
+  await home()
+  await page.evaluate(()=>localStorage.setItem('dooramp95.settings.v1',JSON.stringify({
+    court:'sewer',config:{quarter:60,bricks:true},
+  })))
+  await home(false)
+  await key(ok,'c',ok)
+  await expect({screen:'matchup',focus:5,court:'sewer'})
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('dooramp95.settings.v1')))
+  assert.ok(!('bricks' in saved.config))
+  assert.equal(saved.config.quarter,60)
+  await key(ok)
+  await expect({screen:'game',court:'sewer',clock:60*120})
+  console.log('Legacy wall setting removed on save while retaining venue and quarter length.')
+}
+
 async function local(){
   await home()
   await key(down,ok)
   await page.mouse.click(300,399)
   await expect({screen:'courts',focus:0})
-  await page.mouse.click(115,110+6*40)
+  await page.mouse.click(115,108+6*28)
   await expect({screen:'matchup',focus:5,court:'sewer'})
   await pad(2)
   await expect({screen:'courts',focus:6,court:'sewer'})
@@ -232,7 +292,9 @@ async function exhibition(){
 try{
   await manual()
   await tour()
+  await courtAudio()
   await teamDefaults()
+  await legacySettings()
   await local()
   await exhibition()
   assert.deepEqual(errors,[])

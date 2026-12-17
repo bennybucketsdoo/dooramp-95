@@ -30,7 +30,7 @@ function run(seed) {
     const n=bios(teams[team]).length, first=Math.floor(chance()*n)
     prefs.lineups[side][team]=[first,(first+1+Math.floor(chance()*(n-1)))%n]
   }
-  Object.assign(prefs.config,{assisted:!!((seed>>1)%2),bricks:!!(seed&1),
+  Object.assign(prefs.config,{assisted:!!((seed>>1)%2),
     assists:Object.fromEntries(assistKeys.map((key,i)=>[key,!!((seed*13) & (1<<i))])),
     quarter:7+seed%9,overtime:3+seed%17,buffer:[0,20,36][(seed>>1)%3],
     difficulty:['rookie','pro','allstar'][seed%3]})

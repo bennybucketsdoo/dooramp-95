@@ -60,7 +60,7 @@ test('isolated replay frames are pixel-identical after rendering another point, 
   renderPixels(g,s,options)
   const first=hash(g)
   assert.ok(g.a.every(v=>(v>>>24)===255))
-  renderPixels(g,openingFixture(),{...options,bricks:true})
+  renderPixels(g,{...openingFixture(),court:'sewer'},options)
   assert.notEqual(hash(g),first)
   renderPixels(g,s,{...options,replay:true})
   assert.equal(hash(g),first)

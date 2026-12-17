@@ -4,6 +4,7 @@ import { crc32 } from 'node:zlib'
 import { Sound } from '../src/audio/index.ts'
 import { renderEffect } from '../src/audio/effects.ts'
 import { renderMenu, renderSting } from '../src/audio/menu.ts'
+import { renderVenue } from '../src/audio/venues.ts'
 import { rate } from '../src/audio/wave.ts'
 import { vec } from '../src/shared.ts'
 import type { Contact } from '../src/shared.ts'
@@ -26,7 +27,26 @@ test('synth voices are distinct finite waveforms and the title resolves into ste
   for(const channel of [...menu,...title])assert.ok(channel.every(v=>Number.isFinite(v)&&Math.abs(v)<1))
 })
 
-// This checks gesture ordering and the two independent gain paths. There
+test('the four court loops and reactions have quiet seams, stereo width and distinct repeatable samples',()=>{
+  const ids=new Set<number>()
+  for(const name of ['river','mill','christmas','vatos'] as const)for(const point of [false,true]){
+    const channels=renderVenue(name,point)
+    assert.equal(channels.length,2)
+    assert.notEqual(crc32(channels[0]),crc32(channels[1]))
+    for(const channel of channels){
+      assert.equal(channel.length,rate*(point?1:8))
+      assert.ok(channel[0]===0&&channel.at(-1)===0)
+      assert.ok(channel.every(n=>Number.isFinite(n)&&Math.abs(n)<(point?.4:.15)))
+      const rms=Math.sqrt(channel.reduce((sum,n)=>sum+n*n,0)/channel.length)
+      assert.ok(point?rms>.02&&rms<.065:rms>.006&&rms<.03)
+    }
+    ids.add(crc32(channels[0]))
+    assert.equal(crc32(renderVenue(name,point)[0]),crc32(channels[0]))
+  }
+  assert.equal(ids.size,8)
+})
+
+// This checks gesture ordering and the independent gain paths. There
 // is no real audio hardware or external dependency in the Node test runner.
 class Param {
   value=0
@@ -35,12 +55,14 @@ class Param {
   cancelScheduledValues(){}
 }
 class Source {
+  buffer?:AudioBuffer
+  bus?:{gain:Param}
   stopped=false
   loop=false
   startTime=-1
   playbackRate=new Param()
   onended?:()=>void
-  connect(){}
+  connect(bus:{gain:Param}){this.bus=bus}
   start(t=0){ this.startTime=t }
   stop(){this.stopped=true;this.onended?.()}
 }
@@ -103,6 +125,68 @@ test('audio defers until a gesture, skips stale stings, respects each zero slide
     assert.equal(ctx.nodes.length,before)
     sound.destroy();sound.unlock()
     assert.equal(ctx.state,'closed');assert.equal(Output.opened.length,1)
+  }finally{
+    sound.destroy()
+    if(original)Object.defineProperty(globalThis,'AudioContext',original)
+    else Reflect.deleteProperty(globalThis,'AudioContext')
+  }
+})
+
+test('court loop and score reactions follow the ambience slider alone and stop on pauses and court changes',async()=>{
+  const original=Object.getOwnPropertyDescriptor(globalThis,'AudioContext')
+  Object.defineProperty(globalThis,'AudioContext',{value:Output,configurable:true})
+  const sound=new Sound()
+  const before=Output.opened.length
+  try{
+    sound.set(0,0,false)
+    sound.court('river')
+    assert.equal(Output.opened.length,before)
+    sound.unlock();await Promise.resolve()
+    const ctx=Output.opened[before]
+    assert.deepEqual(ctx.gains.map(g=>g.value),[0,0,.6])
+    const loop=ctx.nodes[0]
+    assert.ok(loop.loop)
+    assert.equal(loop.bus?.gain,ctx.gains[2])
+    for(let i=0;i<90;i++)sound.court('river')
+    sound.court('river',.24)
+    assert.equal(ctx.nodes.length,1)
+    assert.equal(ctx.gains[2].value,.24)
+    sound.play([],[{kind:'score',tick:5,text:'TWO',value:2}])
+    const point=ctx.nodes[1]
+    assert.equal(point.loop,false)
+    assert.equal(point.bus?.gain,ctx.gains[2])
+    assert.notEqual(point.buffer,loop.buffer)
+    sound.court(undefined)
+    assert.ok(loop.stopped&&point.stopped)
+    sound.court('river')
+    assert.equal(ctx.nodes[2].buffer,loop.buffer)
+    sound.cue('score')
+    assert.equal(ctx.nodes[3].buffer,point.buffer)
+    sound.court('mill')
+    assert.ok(ctx.nodes[2].stopped&&ctx.nodes[3].stopped)
+    assert.ok(ctx.nodes[4].loop)
+    sound.court('mill',0)
+    assert.ok(ctx.nodes[4].stopped)
+    sound.cue('score')
+    assert.equal(ctx.nodes.length,5)
+    sound.court('christmas')
+    sound.set(.8,.8,true)
+    assert.ok(ctx.nodes[5].stopped)
+    assert.equal(ctx.gains[2].value,0)
+    sound.court('vatos')
+    assert.equal(ctx.nodes.length,6)
+    sound.set(0,0,false)
+    assert.ok(ctx.nodes[6].loop)
+    sound.court('original')
+    assert.ok(ctx.nodes[6].stopped)
+    sound.court('sewer')
+    assert.equal(ctx.nodes.length,7)
+    sound.court('vatos')
+    sound.cue('score')
+    sound.destroy()
+    assert.equal(ctx.nodes.length,9)
+    assert.ok(ctx.nodes.every(n=>n.stopped))
+    assert.equal(ctx.state,'closed')
   }finally{
     sound.destroy()
     if(original)Object.defineProperty(globalThis,'AudioContext',original)

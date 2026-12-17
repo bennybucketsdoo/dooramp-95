@@ -240,7 +240,7 @@ export function review(v:View) {
   if(!a)return
   const history=v.tape.last.length?v.tape.last:v.tape.frames
   const frame=history[nearest(history,a.tick)]
-  if(frame) renderScene(c,frame,{training:true,debug:false,replay:true,showMarkers:true,bricks:r.config.bricks})
+  if(frame) renderScene(c,frame,{training:true,debug:false,replay:true,showMarkers:true})
   const t=reviewTeam(v),shot=a.shot??a.disallowed
   if(shot?.launch && shot.line!=null && shot.action!=='spens' && a.rule!=='8.6' && a.rule!=='9.1'){
     const foot=shot.launch.reduce((a,b)=>a.y>=b.y?a:b)

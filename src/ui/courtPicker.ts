@@ -29,8 +29,7 @@ export function courtButton(v:View){
   area(v,-1,225,381,204,39,'courts')
 }
 
-// One offscreen surface shared by all previews, with the exact same court
-// and bounce wall as the eventual match. Update the preview at 24 fps.
+// Share one offscreen surface across the live previews at 24 fps.
 function createPreview(){
   const surface=document.createElement('canvas')
   surface.width=640;surface.height=480
@@ -38,12 +37,12 @@ function createPreview(){
   const image=c.createImageData(640,480)
   const g=new Pixels(640,480,new Uint32Array(image.data.buffer))
   let last='',frame=-1
-  return (id:Court,bricks:boolean,now:number)=>{
-    const key=id+bricks, tick=Math.floor(now*24/1000)
-    if(last!==key || frame!==tick){
-      previewPixels(g,id,bricks,Math.round(tick*HZ/24))
+  return (id:Court,now:number)=>{
+    const tick=Math.floor(now*24/1000)
+    if(last!==id || frame!==tick){
+      previewPixels(g,id,Math.round(tick*HZ/24))
       c.putImageData(image,0,0)
-      last=key;frame=tick
+      last=id;frame=tick
     }
     return surface
   }
@@ -58,9 +57,9 @@ export function previewId(v:View):Court{
 }
 
 export function courtTour(v:View){
-  const {ctx:c,prefs:p}=v, id=previewId(v)
+  const {ctx:c}=v, id=previewId(v)
   preview??=createPreview()
-  c.drawImage(preview(id,p.config.bricks,v.now),0,0)
+  c.drawImage(preview(id,v.now),0,0)
   panel(c,12,425,616,45,P.night)
   const n=courtIds.indexOf(id)+1
   stripe(c,58,431,64,31,P.yellow)
@@ -88,27 +87,28 @@ export function courtPicker(v:View) {
   const host=choice==='home'?teams[p.home]:choice==='away'?teams[p.away]:owner
   mast(c,'SELECT COURT')
   panel(c,16,84,208,351,P.night)
+  const height=Math.floor(336/courtChoices.length)
   courtChoices.forEach((key,i)=>{
-    const y=92+i*40+(i>=3?8:0)
+    const y=89+i*height+(i>=3?6:0)
     const focus=l.row===i
     const name=key==='home'||key==='away'||key==='random'?titles[key]:courts[key].name
     if(focus){
-      bevel(c,21,y,198,38,true)
-      chevron(c,30,y+18,1,P.navy,5)
-    }else box(c,21,y,197,38,i%2?P.navy:'#102951')
-    print(c,name,44,y+12,1.72,focus?P.night:P.white,'left',146,focus,focus)
+      bevel(c,21,y,198,height-1,true)
+      chevron(c,30,y+13,1,P.navy,5)
+    }else box(c,21,y,197,height-1,i%2?P.navy:'#102951')
+    print(c,name,44,y+7,1.72,focus?P.night:P.white,'left',146,focus,focus)
     if(key===p.court){
       const color=focus?P.night:P.mint
-      for(let a=0;a<4;a++)box(c,197+a,y+18+a,2,3,color)
-      for(let a=0;a<9;a++)box(c,201+a,y+21-a,2,3,color)
+      for(let a=0;a<4;a++)box(c,197+a,y+12+a,2,3,color)
+      for(let a=0;a<9;a++)box(c,201+a,y+15-a,2,3,color)
     }
-    area(v,i,21,y,198,38)
+    area(v,i,21,y,198,height-1)
   })
-  box(c,24,214,191,2,P.steel)
+  box(c,24,90+height*3,191,2,P.steel)
   panel(c,232,84,392,351,P.night)
   preview??=createPreview()
   c.imageSmoothingEnabled=true
-  c.drawImage(preview(id,p.config.bricks,v.now),236,89,384,288)
+  c.drawImage(preview(id,v.now),236,89,384,288)
   c.imageSmoothingEnabled=false
   box(c,236,376,384,2,P.edge)
   box(c,236,378,384,51,P.navy)

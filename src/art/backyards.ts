@@ -170,7 +170,7 @@ function facade(g:Pixels,x:number,y:number,width:number,rise:number) {
 }
 
 // Only the right-hand flower bed has masonry. Leave the lawn leading
-// to the back door open. This wall is independent of the rebound option.
+// to the back door open.
 function gardenWall(g:Pixels){
   const stone=colors('433e46 655f60 867e7a 9c9085 b3a69a c5b9ad d3cbbf e9dfc9 fff4db')
   const noise=field(416),rand=random(2026)
@@ -478,7 +478,6 @@ export function animateBackyard(g:Pixels,id:Backyard,tick:number) {
   if(id==='bdt') {
     for(let x=12;x<365;x+=16){
       const v=Math.sin(x*.3+tick*.025),y=stringY(x)+5
-      // The optional rebound wall can obscure part of the string.
       if(v>0 && g.a[y*g.w+x]===bulb)g.oval(x,y,1,1,v>.8?brightBulb:warmBulb)
     }
     return

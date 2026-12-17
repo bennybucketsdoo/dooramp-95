@@ -7,21 +7,47 @@ import {Replay, featuredGame, featuredKeys} from '../src/game/replay.ts'
 import {stepGame} from '../src/game/step.ts'
 import {Pixels} from '../src/art/pixels.ts'
 import {previewPixels,renderPixels} from '../src/art/scene.ts'
-import {defaults} from '../src/ui/settings.ts'
+import {defaults,loadPrefs,savePrefs,storageKey} from '../src/ui/settings.ts'
 
 const options={training:false,replay:false,debug:false,showMarkers:true}
 const hash=(g:Pixels)=>crc32(new Uint8Array(g.a.buffer))
 
 test('home and away follow club identity across renames and both Mice rosters',()=>{
   assert.equal(defaults().court,'home')
+  const venues:Record<string,string>={
+    mice:'mice',mice25:'mice',bdt:'bdt',fredholers:'sewer',scooters:'cutters',
+    kings:'river',vatos:'vatos',hoppers:'mill',jackracker:'christmas',
+  }
   for(const team of teams){
     const home={...team,name:'Renamed club'}
-    const expected=team.logo==='mice25'||team.logo==='mice'?'mice':
-      team.logo==='bdt'?'bdt':team.logo==='fredholers'?'sewer':team.logo==='scooters'?'cutters':'original'
+    const expected=venues[team.logo]??'original'
     assert.equal(teamCourt(home),expected)
     assert.equal(previewCourt('home',home,teams[3]),expected)
     assert.equal(previewCourt('away',teams[3],home),expected)
     assert.equal(selectCourt('cutters',home,teams[3]),'cutters')
+  }
+})
+
+test('older settings retain the court and timing but discard the retired wall on load and save',()=>{
+  const original=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
+  const data=new Map([[storageKey,JSON.stringify({court:'sewer',config:{bricks:true,quarter:45}})]])
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+    getItem:(key:string)=>data.get(key)??null,
+    setItem:(key:string,value:string)=>data.set(key,value),
+  }})
+  try{
+    const settings=loadPrefs()
+    assert.equal(settings.court,'sewer')
+    assert.equal(settings.config.quarter,45)
+    assert.ok(!('bricks' in settings.config))
+    assert.ok(savePrefs(settings))
+    const saved=JSON.parse(data.get(storageKey)!)
+    assert.ok(!('bricks' in saved.config))
+    assert.equal(saved.config.quarter,45)
+    assert.equal(saved.court,'sewer')
+  }finally{
+    if(original)Object.defineProperty(globalThis,'localStorage',original)
+    else Reflect.deleteProperty(globalThis,'localStorage')
   }
 })
 
@@ -36,20 +62,20 @@ test('random waits for match start and gives every venue exactly one slot',()=>{
   assert.equal(rolls,courtIds.length)
 })
 
-test('all five animated previews redraw exactly with and without the brick rebound wall',()=>{
-  const g=new Pixels(), seen=new Set<number>()
-  for(const court of courtIds)for(const bricks of [false,true]){
-    previewPixels(g,court,bricks,17)
-    const still=hash(g)
+test('all nine previews remain distinct and redraw exactly after visiting every court',()=>{
+  const g=new Pixels()
+  const frames=courtIds.map(court=>{
+    previewPixels(g,court,17)
     assert.ok(g.a.every(n=>n>>>24===255))
-    seen.add(still)
-    previewPixels(g,court,bricks,65)
-    assert.notEqual(hash(g),still,court+' preview animation')
-    previewPixels(g,court,!bricks,22)
-    previewPixels(g,court,bricks,17)
-    assert.equal(hash(g),still)
+    return hash(g)
+  })
+  assert.equal(new Set(frames).size,9)
+  for(const [index,court] of courtIds.entries()){
+    previewPixels(g,court,65)
+    assert.notEqual(hash(g),frames[index],court+' preview animation')
+    previewPixels(g,court,17)
+    assert.equal(hash(g),frames[index],court+' preview cache')
   }
-  assert.equal(seen.size,2*courtIds.length)
 })
 
 test('the same timed rally and recorded three play identically at every court',()=>{
@@ -66,7 +92,7 @@ test('the same timed rally and recorded three play identically at every court',(
     const s=tape.last.at(-1)!
     renderPixels(g,s,options)
     const result=hash(g)
-    renderPixels(g,openingFixture(),{...options,bricks:true})
+    renderPixels(g,openingFixture(),options)
     renderPixels(g,s,{...options,replay:true})
     assert.equal(hash(g),result)
     return {ball:game.ball,events:game.ref.events,stats:game.ref.stats,rng:game.rng}
@@ -74,17 +100,29 @@ test('the same timed rally and recorded three play identically at every court',(
   for(const game of games)assert.deepEqual(game,games[0])
 })
 
-test('sewer gators react to threes only and return to their idle animation',()=>{
-  const g=new Pixels(), s=openingFixture()
-  s.court='sewer'
-  const water=(age:number,value:number)=>{
+// Read only the animated feature. General crowd reactions and player poses
+// elsewhere on the court should never count as evidence for these effects.
+for(const [court,feature,x,y,w,h,threesOnly] of [
+  ['sewer','gators',0,150,104,40,true],
+  ['christmas','festoon lights',454,414,186,40,true],
+  ['river','floating fans',0,56,310,100,false],
+  ['mill','suspension chains',0,52,38,220,false],
+  ['vatos','shaking fence',527,266,79,91,false],
+] as const){
+  test(court+' '+feature+' react to '+(threesOnly?'threes only':'all goals')+' and settle',()=>{
+    const g=new Pixels(),s=openingFixture()
+    s.court=court
     s.tick=300
-    s.events=[{kind:'score',tick:300-age,value,text:'Goal'}]
-    renderPixels(g,s,options)
-    return Array.from({length:40},(_,j)=>
-      crc32(new Uint8Array(g.a.buffer,(640*(150+j))*4,104*4)))
-  }
-  assert.deepEqual(water(36,1),water(36,2))
-  assert.notDeepEqual(water(36,2),water(36,3))
-  assert.deepEqual(water(180,3),water(180,1))
-})
+    const crop=(age:number,value:number)=>{
+      s.events=value?[{kind:'score',tick:s.tick-age,value,text:'Goal'}]:[]
+      renderPixels(g,s,options)
+      return Array.from({length:h},(_,j)=>
+        crc32(new Uint8Array(g.a.buffer,(g.w*(y+j)+x)*4,w*4)))
+    }
+    const idle=crop(0,0),cheer=crop(36,3)
+    assert.notDeepEqual(cheer,idle)
+    for(const value of [1,2])assert.deepEqual(crop(36,value),threesOnly?idle:cheer)
+    assert.deepEqual(crop(180,3),idle)
+    assert.deepEqual(crop(-1,3),idle)
+  })
+}

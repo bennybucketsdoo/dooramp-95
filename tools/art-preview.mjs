@@ -65,8 +65,8 @@ rally.ball=ballAt(3.4,2.41,7.52)
 rally.contacts=[{kind:'touch',action:'header',p:rally.ball.p,tick:177}]
 renderPixels(g,rally,options)
 save(g,'rally')
-renderPixels(g,rally,{...options,bricks:true})
-save(g,'bricks')
+renderPixels(g,{...rally,court:'river'},options)
+save(g,'river')
 rally.events=[{kind:'score',tick:120}]
 renderPixels(g,rally,options)
 save(g,'cheer')

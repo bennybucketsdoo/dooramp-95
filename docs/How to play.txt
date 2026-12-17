@@ -1,5 +1,5 @@
 DOORAMP '95
-Two on two in the backyard    v1.6 Alpha 1
+Two on two in the backyard    v1.6 Alpha 2
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.
@@ -25,7 +25,18 @@ Choose Start Game to play.
 
 Home Court follows the home team. Away Court follows the visitors. Both
 Murray Mice rosters share The Mouse House. The BDT's, Scooter Cutters and
-Freaky Fredholers have their own courts. Other teams use The Original.
+Freaky Fredholers have their own courts. Four more clubs now play at home.
+
+River Kings                 King's Landing      Fans float on inner tubes
+Vatos                       El Patio            The fence shakes after goals
+Green Hollow Grasshoppers   The Lumber Mill     Chains swing over the deck
+Jolly Jackracker            Christmas Court     Lights flash on threes
+
+Options > Court audio adjusts the sounds of these four courts in the
+full-size tour and in matches. M mutes all sound. The optional rebound
+wall has been removed from every court, including older saved settings.
+
+Other teams use The Original.
 Picking a named court keeps it selected when changing teams. Random picks
 once per new game. Rematches and replays keep the same court.
 

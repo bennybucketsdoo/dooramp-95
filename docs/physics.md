@@ -24,7 +24,7 @@ During live play, releasing Shoot locks the arc to the height of the bar at that
 | Ball | Radius 0.31 ft as a size 3 approximation |
 | Marked bars | Radius 0.075 ft including towel |
 
-The planner supplies the 14 ft diameter, gap, crossbar height and ball size. The other dimensions are game choices. For officiating, the central strip beyond Y = 7 spans the width of the goal. Adjacent red areas run from Y = 6.2 to 11 outside the boundary cylinder and within 4.7 ft of the middle. The referee still tests the shot, feet and applicable exceptions. The optional brick rebound wall occupies X = −9.2 from Y = −1 to 9, with a height of 3.6 ft.
+The planner supplies the 14 ft diameter, gap, crossbar height and ball size. The other dimensions are game choices. For officiating, the central strip beyond Y = 7 spans the width of the goal. Adjacent red areas run from Y = 6.2 to 11 outside the boundary cylinder and within 4.7 ft of the middle. The referee still tests the shot, feet and applicable exceptions.
 
 ## Bounce, bodies and timing
 

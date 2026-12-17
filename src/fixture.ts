@@ -23,7 +23,7 @@ export const teams: Team[] = [
 ]
 export const defaultConfig: MatchConfig = {
   mode:'league', quarter:PRESET.quarter, overtime:PRESET.overtime, ben:null,
-  difficulty:'pro', assisted:true, buffer:PRESET.inputBuffer, bricks:PRESET.bricks,
+  difficulty:'pro', assisted:true, buffer:PRESET.inputBuffer,
 }
 export function stillFeet(x:number,y:number): Feet {
   const foot = (x:number): Foot => {

@@ -1,12 +1,15 @@
 import type { Contact, RuleEvent } from '../shared.ts'
+import type { Court } from '../courts.ts'
 import { COURT } from '../preset.ts'
 import { renderEffect } from './effects.ts'
 import type { Effect } from './effects.ts'
 import { renderMenu, renderSting } from './menu.ts'
+import { isVenue, renderVenue } from './venues.ts'
+import type { Venue } from './venues.ts'
 import { fit, rate } from './wave.ts'
 
 type Cue='sting'|'move'|'confirm'|'back'|'buzzer'|'whistle'|'score'
-type Clip=Effect|'sting'|'menu'
+type Clip=Effect|'sting'|'menu'|Venue
 
 /** The menu loop and title music have their own bus. Nothing opens an audio
  * device until a key, pointer or controller gesture calls unlock(). */
@@ -14,8 +17,13 @@ export class Sound {
   private ctx?:AudioContext
   private musicBus?:GainNode
   private fxBus?:GainNode
+  private courtBus?:GainNode
   private music=.55
   private sfx=.8
+  private ambience=.6
+  private venue?:Venue
+  private loop?:AudioBufferSourceNode
+  private reaction?:AudioBufferSourceNode
   private muted=false
   private inMenu=false
   private pendingSting=false
@@ -23,7 +31,7 @@ export class Sound {
   private track?:AudioBufferSourceNode
   private sting?:AudioBufferSourceNode
   private effects=new Set<AudioBufferSourceNode>()
-  private buffers=new Map<Clip,AudioBuffer>()
+  private buffers=new Map<string,AudioBuffer>()
   private last=new Map<Effect,number>()
 
   unlock() {
@@ -34,10 +42,12 @@ export class Sound {
       catch{return} // a disabled output device must not prevent play
       this.ctx=ctx
       this.musicBus=ctx.createGain();this.fxBus=ctx.createGain()
+      this.courtBus=ctx.createGain()
       const master=ctx.createDynamicsCompressor()
       master.threshold.value=-6;master.knee.value=5;master.ratio.value=4
       master.attack.value=.003;master.release.value=.14
-      this.musicBus.connect(master);this.fxBus.connect(master);master.connect(ctx.destination)
+      this.musicBus.connect(master);this.fxBus.connect(master);this.courtBus.connect(master)
+      master.connect(ctx.destination)
       this.volumes()
     }
     if(this.ctx.state!=='running') {
@@ -54,7 +64,7 @@ export class Sound {
   }
 
   private volumes() {
-    if(!this.ctx||!this.musicBus||!this.fxBus)return
+    if(!this.ctx||!this.musicBus||!this.fxBus||!this.courtBus)return
     const now=this.ctx.currentTime
     const set=(gain:AudioParam,n:number)=>{
       // A browser may suspend an unconnected bus and leave its last scheduled
@@ -64,6 +74,7 @@ export class Sound {
       else gain.setTargetAtTime(n,now,.009)
     }
     set(this.musicBus.gain,this.music*.69);set(this.fxBus.gain,this.sfx*.82)
+    set(this.courtBus.gain,this.ambience)
     if(this.muted||!this.sfx)this.stopEffects()
   }
 
@@ -73,7 +84,42 @@ export class Sound {
     this.sync()
   }
 
+  // Called on every frame, including transitions. Passing undefined on a
+  // pause or a screen without a court also cancels any trailing splash.
+  court(id:Court|undefined,level=.6) {
+    if(this.ended)return
+    const next=isVenue(id)?id:undefined
+    const volume=Number.isFinite(level)?fit(level):0
+    if(next===this.venue&&volume===this.ambience)return
+    if(this.venue!==next)this.stopCourt()
+    this.venue=next
+    if(this.ambience!==volume){
+      this.ambience=volume
+      this.volumes()
+    }
+    this.syncCourt()
+  }
+
+  private stopCourt(){
+    this.loop?.stop();this.loop=undefined
+    this.reaction?.stop();this.reaction=undefined
+  }
+
+  private syncCourt(){
+    if(!this.venue||!this.ambience||this.inMenu||this.muted||this.ended||
+        this.ctx?.state!=='running'||!this.courtBus){
+      this.stopCourt()
+      return
+    }
+    if(this.loop)return
+    this.loop=this.source(this.venue)
+    this.loop.loop=true
+    this.loop.connect(this.courtBus)
+    this.loop.start()
+  }
+
   private sync() {
+    this.syncCourt()
     const silent=this.muted||!this.music||this.ended
     if(silent)this.pendingSting=false
     if(!this.inMenu||silent){this.track?.stop();this.track=undefined}
@@ -92,11 +138,13 @@ export class Sound {
     }
   }
 
-  private source(name:Clip) {
+  private source(name:Clip,point=false) {
     const ctx=this.ctx!
-    let buffer=this.buffers.get(name)
+    const key=point?'point:'+name:name
+    let buffer=this.buffers.get(key)
     if(!buffer){
-      const pcm=name==='menu'?renderMenu():name==='sting'?renderSting():renderEffect(name)
+      const pcm=isVenue(name)?renderVenue(name,point):
+        name==='menu'?renderMenu():name==='sting'?renderSting():renderEffect(name)
       buffer=ctx.createBuffer(pcm.length,pcm[0].length,rate)
       for(let ch=0;ch<pcm.length;ch++){
         const data=pcm[ch]
@@ -105,7 +153,7 @@ export class Sound {
         if(peak>1)for(let i=0;i<data.length;i++)data[i]/=peak
         buffer.getChannelData(ch).set(data)
       }
-      this.buffers.set(name,buffer)
+      this.buffers.set(key,buffer)
     }
     const node=ctx.createBufferSource()
     node.buffer=buffer
@@ -140,13 +188,21 @@ export class Sound {
       return
     }
     if(name==='score'){
+      if(this.venue&&this.loop&&this.courtBus&&this.ctx?.state==='running'){
+        this.reaction?.stop()
+        const reaction=this.source(this.venue,true)
+        this.reaction=reaction
+        reaction.connect(this.courtBus)
+        reaction.onended=()=>{if(this.reaction===reaction)this.reaction=undefined}
+        reaction.start()
+      }
       this.fx('score',.83)
       this.fx('crowd',1,1,0,.14)
     }else this.fx(name,name==='whistle'?.61:name==='buzzer'?.67:.75)
   }
 
   play(contacts:Contact[],events:RuleEvent[]) {
-    if(this.ended||this.muted||this.sfx<=0||this.ctx?.state!=='running')return
+    if(this.ended||this.muted||(!this.sfx&&!this.loop)||this.ctx?.state!=='running')return
     for(const e of contacts) {
       const pan=Math.max(-.62,Math.min(.62,(e.p.x*COURT.cos+e.p.y*COURT.sin)*.064))
       const pitch=.95+((e.tick+13*(e.player??0))%15)*.007
@@ -173,8 +229,6 @@ export class Sound {
             if(e.surface==='bar')this.fx('towel',.72,pitch,pan,.037)
           }else if(e.surface==='springs'||e.surface==='ring'){
             this.fx('spring',.72,pitch*.88,pan)
-          }else if(e.surface==='bricks'){
-            this.fx('kick',.7,pitch*1.2,pan)
           }else if(Math.abs(e.before.z)>.75){
             this.fx('bounce',force*.75,pitch*(e.surface==='mat'?1:.83),pan)
           }

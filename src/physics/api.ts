@@ -39,7 +39,6 @@ export interface Response {
 }
 
 export interface BallOptions {
-  bricks?: boolean
   passive?: boolean    // optional accidental body deflections, off by default
   reaches?: Reach[]
   previous?: readonly Player[] // optional previous poses for precise limb motion

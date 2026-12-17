@@ -12,12 +12,12 @@ export interface Preferences {
   lineups:Pair<Pair<number>[]>; benny:boolean
   tactics:Pair<Tactic[]>; meter:boolean; nameplates:boolean
   highlights:boolean; landing:boolean
-  training:boolean; music:number; effects:number; mute:boolean; bindings:Bindings
+  training:boolean; ambience:number; music:number; effects:number; mute:boolean; bindings:Bindings
 }
 export const storageKey='dooramp95.settings.v1'
 export const plans:Tactic[]=['balanced','pressure','passing','attack']
 export function defaults():Preferences{
-  return {court:'home',config:{...defaultConfig},home:0,away:1,labels:[],training:true,music:.4,effects:.8,mute:false,
+  return {court:'home',config:{...defaultConfig},home:0,away:1,labels:[],training:true,ambience:.6,music:.4,effects:.8,mute:false,
     tactics:[teams.map(()=>'balanced'),teams.map(()=>'balanced')],meter:true,nameplates:true,highlights:true,landing:true,
     lineups:[teams.map(()=>[0,1]),teams.map(()=>[0,1])],benny:false,bindings:structuredClone(defaultKeys)}
 }
@@ -38,7 +38,7 @@ export function loadPrefs():Preferences {
     const opt=defaults()
     if(!data) return opt
     if(courtChoices.includes(data.court))opt.court=data.court
-    for(const key of ['music','effects'] as const){
+    for(const key of ['ambience','music','effects'] as const){
       if(Number.isFinite(data[key])) opt[key]=Math.min(1,Math.max(0,data[key]))
     }
     for(const key of ['training','mute','meter','nameplates','highlights','landing'] as const) if(typeof data[key]==='boolean')opt[key]=data[key]
@@ -58,7 +58,7 @@ export function loadPrefs():Preferences {
       for(const key of ['quarter','overtime','buffer'] as const) {
         if(Number.isInteger(conf[key]) && conf[key]>=5 && conf[key]<=600) opt.config[key]=conf[key]
       }
-      for(const key of ['assisted','bricks'] as const) if(typeof conf[key]==='boolean')opt.config[key]=conf[key]
+      if(typeof conf.assisted==='boolean')opt.config.assisted=conf.assisted
       for(const key of assistKeys) if(typeof conf.assists?.[key]==='boolean'){
         opt.config.assists??={}
         opt.config.assists[key]=conf.assists[key]

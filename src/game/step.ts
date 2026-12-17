@@ -61,7 +61,7 @@ export function stepGame(g:Game, inputs:Pair<Input>=[neutral(),neutral()]) {
   const actorFacts=stepPlayers(g.players,moves,t)
   const holder=g.ball.holder
   const ballFacts=stepBall(g.ball,g.players,t,{
-    previous,passive:!!r.shot,bricks:r.config.bricks,reaches:holder==null?buildReaches(g):[],
+    previous,passive:!!r.shot,reaches:holder==null?buildReaches(g):[],
     respond:hit=>decideHit(g,hit,moves[hit.player.id]),
   })
   for(const fact of [...actorFacts,...ballFacts].sort((a,b)=>(a.sub??1)-(b.sub??1))) handleFact(g,fact)

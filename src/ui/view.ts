@@ -14,7 +14,7 @@ export interface HitArea {x:number;y:number;w:number;h:number;row:number;action?
 export interface Clip {
   highlight?:Highlight
   frames:Snapshot[]; tick:number; speed:number; paused:boolean; name:string
-  classic:boolean; bricks:boolean; repeat:boolean; zoom:boolean; challenge:boolean
+  classic:boolean; repeat:boolean; zoom:boolean; challenge:boolean
 }
 export interface LessonState {
   name:string; goal:string; keys:string; hint:string; message:string; result:'playing'|'success'|'miss'

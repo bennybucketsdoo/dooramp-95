@@ -126,12 +126,16 @@ describe('§1 pop and rebound eligibility', () => {
     emit(r, 'bounce', {surface:'ground'})
     assert.equal(r.status, 'dead')
   })
-  test('bricks rebound only when enabled', () => {
-    for (const bricks of [true, false]) {
-      const r = live({bricks})
-      emit(r, 'bounce', {surface:'bricks'})
-      assert.equal(r.status, bricks ? 'live' : 'dead')
-    }
+  test('a loose pass outside the trampoline stays live until ground contact', () => {
+    const r = live()
+    grab(r)
+    toss(r,0,'pass')
+    emit(r,'outside',{surface:'plane'})
+    assert.equal(r.status,'live')
+    assert.equal(r.entitled,null)
+    emit(r,'bounce',{surface:'ground'})
+    assert.equal(r.status,'dead')
+    assert.equal(r.entitled,1)
   })
 })
 
@@ -315,7 +319,7 @@ describe('§4 contact-dependent scoring', () => {
     }
   })
   test('legal bounce-ins keep value, tramp bounces retire the attempt', () => {
-    for (const surface of ['mat', 'springs', 'ground', 'dome', 'bricks'] as const) {
+    for (const surface of ['mat', 'springs', 'ground', 'dome', 'bar', 'ring'] as const) {
       const r = withShot(3)
       emit(r, 'bounce', {surface})
       goal(r)

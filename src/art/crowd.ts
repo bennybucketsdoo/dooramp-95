@@ -1,4 +1,5 @@
 import { Pixels, c, colors, point, clamp, tint, lerp, tones } from './pixels.ts'
+import { patioRail } from './patio.ts'
 import type { Color, Pt } from './pixels.ts'
 import type { Snapshot } from '../shared.ts'
 
@@ -57,7 +58,7 @@ function chair(g:Pixels,at:(x:number,y:number)=>Pt,web:Color[]) {
   pipe(g,at(-14,-26),at(-12,-20),metal,2)
 }
 
-function fan(g:Pixels,f:Fan,index:number,tick:number,score:number,clatter:number,x:number=f[0],y:number=f[1]) {
+function fan(g:Pixels,f:Fan,index:number,tick:number,score:number,clatter:number,x:number=f[0],y:number=f[1],holiday=false,rail?:number) {
   const [,,seated,,,,scale]=f
   const {skin,shirt,hair}=kits[index]
   const dir=x<320?1:-1
@@ -105,7 +106,15 @@ function fan(g:Pixels,f:Fan,index:number,tick:number,score:number,clatter:number
   g.oval(head.x-3*dir,head.y+1,2,4,hair[2])
   g.put(head.x+4*dir,head.y+1,ink);g.put(head.x+3*dir,head.y+4,skin[1])
   if(index===2||index===4||index===7)g.line(face(-1,1),face(5,1),ink,2)
-  if(index===0||index===3||index===5||index===6) {
+  if(holiday){
+    const scarlet=c('dd2635'),snow=c('fffae8')
+    const top=face(-1,-15),tip=face(-10,-9),seam=face(-7,-5)
+    g.poly([face(-6,-3),face(7,-3),face(3,-13),top,tip,seam],c('8a1d31'))
+    g.poly([face(-2,-5),face(6,-4),face(2,-13),top,tip,face(-3,-10)],scarlet)
+    g.oval(tip.x,tip.y,3,3,snow)
+    g.line(face(-6,-4),face(6,-4),shoes[3],5)
+    g.line(face(-6,-5),face(6,-5),snow,3)
+  }else if(index===0||index===3||index===5||index===6) {
     const cap=caps[(index+1)%4]
     g.oval(head.x,head.y-4,6,4,cap)
     g.line(face(-5,-2),face(9,-2),ink,2)
@@ -117,8 +126,10 @@ function fan(g:Pixels,f:Fan,index:number,tick:number,score:number,clatter:number
     const wave=Math.cos(tick*.16+index+side*2)*3
     const start=at(side*5+sit*6,waist-3-clap*13)
     const up=at(side*(11+wave),shoulderY-16+wave*.8)
-    const hand=lerp(start,up,cheer)
-    const elbow=at(side*(11+6*cheer),shoulderY+11-18*cheer-4*clap)
+    const grip=x+9*side
+    const hand=rail==null?lerp(start,up,cheer):point(grip,patioRail(grip,tick,rail)-2)
+    const elbow=rail==null?at(side*(11+6*cheer),shoulderY+11-18*cheer-4*clap):
+      point(x+13*side,Math.min(y-14,hand.y-5))
     pipe(g,shoulder,elbow,skin,4)
     pipe(g,elbow,hand,skin,4)
     if(index!==1&&index!==7)pipe(g,shoulder,lerp(shoulder,elbow,.49),shirt,6)
@@ -131,21 +142,20 @@ function fan(g:Pixels,f:Fan,index:number,tick:number,score:number,clatter:number
   }
 }
 
-export function drawCrowd(g:Pixels,s:Snapshot,bricks:boolean) {
+export function drawCrowd(g:Pixels,s:Snapshot,cheer=0) {
   let score=500,clatter=500
   for(const e of s.events)if(e.kind==='score'&&s.tick>=e.tick)score=s.tick-e.tick
   for(const e of s.contacts)if(e.surface==='bar'||e.action==='block')clatter=s.tick-e.tick-10
   const court=s.court??'original'
-  // Keep the water channel and house façades clear. With the bounce wall
-  // on, only the original yard has seats beyond it on the left.
-  if(!bricks && court!=='original' && court!=='sewer'){
+  // Keep the water channel and house façades clear.
+  if(court==='mice'||court==='bdt'||court==='cutters'){
     const mice=court==='mice'
     fan(g,fans[1],1,s.tick,score,clatter,mice?83:207,mice?218:173)
     fan(g,fans[2],2,s.tick,score,clatter,mice?52:178,mice?232:187)
   }
   for(let i=court==='original'?0:4;i<fans.length;i++){
     const f=fans[i]
-    if(bricks&&f[0]<214)continue
-    fan(g,f,i,s.tick,score,clatter)
+    const grip=court==='vatos' && (i===4 || i===7)?cheer:undefined
+    fan(g,f,i,s.tick,score,clatter,f[0],f[1],court==='christmas',grip)
   }
 }

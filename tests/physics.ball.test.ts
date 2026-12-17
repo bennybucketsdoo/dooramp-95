@@ -4,7 +4,7 @@ import { ballAt, playerAt } from '../src/fixture.ts'
 import { COURT as C, DT } from '../src/preset.ts'
 import { vec } from '../src/shared.ts'
 import type { Ball, Contact, Vec } from '../src/shared.ts'
-import { aimShot, bodyPoint, domeBars, goalBars, inOpening, PHYSICS,
+import { aimShot, bodyPoint, domeBars, goalBars, inOpening,
   projectBall, solveArc, stepBall, surfaceAt } from '../src/physics/index.ts'
 import type { BallOptions } from '../src/physics/index.ts'
 
@@ -15,9 +15,9 @@ function flight(p: Vec, v: Vec) {
   b.v = v
   return b
 }
-function run(b: Ball, ticks: number, options: BallOptions = {}): Contact[] {
+function run(b: Ball, ticks: number): Contact[] {
   const out: Contact[] = []
-  for (let tick = 1; tick <= ticks; tick++) out.push(...stepBall(b, [], tick, options))
+  for (let tick = 1; tick <= ticks; tick++) out.push(...stepBall(b, [], tick))
   return out
 }
 
@@ -122,13 +122,17 @@ test('an angled edge graze may deflect into the goal, a square strike rebounds o
   assert(direct[0].after.y < 0)
 })
 
-test('the rebound wall is a finite optional surface', () => {
-  const shot = (y = 4) => flight(vec(PHYSICS.wallX + 1, y, 1), vec(-45, 0, 0))
-  assert(!run(shot(), 4).some(e => e.surface === 'bricks'))
-  const [bounce] = run(shot(), 4, { bricks: true })
-  assert.equal(bounce.surface, 'bricks')
-  assert(bounce.after.x > 0)
-  assert(!run(shot(PHYSICS.wallEndY + 2), 4, { bricks: true }).some(e => e.surface === 'bricks'))
+test('low passes leaving either sideline fly freely until they hit the ground', () => {
+  for (const dir of [-1,1]) {
+    const b = flight(vec(0,4,1),vec(dir*45,0,0))
+    const events = run(b,26)
+    assert.deepEqual(events.map(e => e.kind), ['outside','bounce'])
+    const landing = events[1]
+    assert.equal(landing.surface,'ground')
+    close(landing.p.x,dir*45*Math.sqrt(2*(1-C.ball)/C.gravity))
+    close(landing.before.x,dir*45)
+    assert.ok(landing.after.x*dir>0)
+  }
 })
 
 test('a moving body can intercept between frames even when both endpoints are clear', () => {

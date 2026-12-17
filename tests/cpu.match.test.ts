@@ -78,7 +78,7 @@ test('default League plays through four two-minute quarters with live rallies fo
 
 for (const [home, away, difficulty, seed] of [[0,1,'rookie',111], [2,3,'pro',1995], [3,0,'allstar',7421], [4,0,'pro',1996]] as const) {
   test('Classic ' + difficulty + ' ends only after reaching seven with a two-point margin or a special win', () => {
-    const { r } = play(seed,home,away,{ mode: 'classic', difficulty, bricks: home === 3 })
+    const { r } = play(seed,home,away,{ mode: 'classic', difficulty })
     assert.equal(r.clock, 0)
     assert.equal(r.period, 1)
     if (!r.stats.some(p => p.specials)) {

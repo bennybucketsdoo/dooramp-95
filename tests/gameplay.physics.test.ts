@@ -28,15 +28,15 @@ test('spin changes tangential rebound speed and conserves angular momentum about
   assert.ok(speeds[0] < 8 && speeds.at(-1)! > 8)
 })
 
-test('a graze on brick is friction-limited and creates rotation without adding energy', () => {
-  const b = ballAt(T.wallX+C.ball+.01,2,1.5)
-  b.v = vec(-2,25,0)
+test('a graze on the ring is friction-limited and creates rotation without adding energy', () => {
+  const b = ballAt((C.springs+C.ring)/2,0,C.ball+.01)
+  b.v = vec(0,25,-2)
   b.omega = vec()
-  const [hit] = stepBall(b,[],1,{bricks:true})
+  const [hit] = stepBall(b,[],1)
   const { before, after } = hit
-  assert.equal(hit.surface,'bricks')
-  near(after.x,-T.wallRestitution*before.x)
-  near(Math.hypot(after.y-before.y,after.z-before.z),T.contactFriction*(after.x-before.x))
+  assert.equal(hit.surface,'ring')
+  near(after.z,-T.ringRestitution*before.z)
+  near(Math.hypot(after.x-before.x,after.y-before.y),T.contactFriction*(after.z-before.z))
   assert.ok(square(b.omega) > 0)
   assert.ok(energy(after,b.omega) < square(before))
 })

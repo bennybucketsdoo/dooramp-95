@@ -53,7 +53,7 @@ function drawHighlight(v:View,s:Snapshot){
   const p=s.players[play.player],team=s.teams[p.team]
   const progress=Math.min(1,(clip.tick-start)/(end-start))
   const frame=clip.tick>end?{...s,tick:Math.floor(clip.tick)}:s
-  renderScene(c,frame,{training:false,replay:true,debug:false,showMarkers:false,bricks:clip.bricks})
+  renderScene(c,frame,{training:false,replay:true,debug:false,showMarkers:false})
   // Keep the goal and shooter in the crop as the ball moves downcourt.
   const focus=projectWorld(s.ball.p)
   const x=Math.round(Math.max(0,Math.min(96,48+(focus.x-320)*.32)))
@@ -82,7 +82,7 @@ export function drawReplay(v:View) {
   const c=v.ctx,frames=clip.frames,from=frames[0].tick,end=frames[frames.length-1].tick
   const s=frames[nearest(frames,clip.tick)]
   if(clip.highlight)return drawHighlight(v,s)
-  renderScene(c,s,{training:false,replay:true,debug:v.debug,showMarkers:true,bricks:clip.bricks})
+  renderScene(c,s,{training:false,replay:true,debug:v.debug,showMarkers:true})
   if(clip.zoom){
     // Stay on the same contact frame and magnify its original pixels.
     const focus=projectWorld(s.ball.p)
@@ -148,7 +148,7 @@ function usesPad(v:View,side:0|1) {
 export function gameView(v:View,from?:Positions,fraction=1){
   const g=v.game,s=between(g,from,fraction)
   const training=v.prefs.training || g.practice!=null
-  renderScene(v.ctx,s,{training,replay:false,debug:v.debug,showMarkers:true,bricks:g.ref.config.bricks,landing:v.prefs.landing})
+  renderScene(v.ctx,s,{training,replay:false,debug:v.debug,showMarkers:true,landing:v.prefs.landing})
   if(!v.lesson || v.lesson.result==='playing')playerCues(v.ctx,s,g,v.prefs.nameplates,v.prefs.meter)
   playHud(v.ctx,s,g,training,(k,t=0)=>v.input.label(k,t,usesPad(v,t)))
   if(v.lesson) lessonBanner(v)

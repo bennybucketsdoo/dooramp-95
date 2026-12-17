@@ -14,7 +14,7 @@ Run `node --test tests/rules*.test.ts tests/qa.closecall.test.ts` from the proje
 
 | NDL section | What the fixtures check |
 | --- | --- |
-| 1 · Pops | Ring versus springs, rising and resting attempts, downward headers, dome kicks, live rebound surfaces, optional bricks |
+| 1 · Pops | Ring versus springs, rising and resting attempts, downward headers, dome kicks, live rebound surfaces |
 | 2 · Forwarding | Tip versus catch, single foot and natural stagger, alternating steps, new reception and rebound, unchanged bobble line, legal leap, waved-off make, playable miss, Spens 2 |
 | 3 · Bobbling | True release and descending regrab, grounded hold, rising acquisition, immediate recovery, shooting motion, contest, stolen bounce |
 | 4 · Scoring | Hand finish, drop-kick, caught and untouched headers, glancing contact, BDT, whole crossing, ground versus mat, both launch feet, one instant win from behind |

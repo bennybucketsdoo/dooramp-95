@@ -134,9 +134,6 @@ function bounce(r: RefState, c: Fact) {
       if (r.recovery) r.status = 'dead'
       r.recovery = false
       return
-    case 'bricks':
-      if (r.config.bricks) return
-      // fall through to normal ground on courts without a reboundable wall
     case 'ground': {
       if (r.inbound) {
         if (r.outsidePass && r.crossed)

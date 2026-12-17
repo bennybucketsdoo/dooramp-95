@@ -9,7 +9,7 @@ export type Vec = V2 & { z: number }
 export type Surface = 'mat' | 'springs' | 'ring' | 'ground' | 'air'
 export type Foot = Vec & { surface: Surface }
 export type Feet = Pair<Foot>
-export type SurfaceTag = Surface | 'bar' | 'dome' | 'bricks' | 'goal' | 'plane' | 'red' | 'zone'
+export type SurfaceTag = Surface | 'bar' | 'dome' | 'goal' | 'plane' | 'red' | 'zone'
 export type Body = 'hands' | 'head' | 'knee' | 'foot' | 'torso' | 'rear' | 'legs'
 export type Pose = 'idle' | 'run' | 'rise' | 'fall' | 'land' | 'pump' | 'hold' | 'bobble'
   | 'shoot' | 'pass' | 'knee' | 'kick' | 'header' | 'clamp' | 'spens' | 'rear'
@@ -69,7 +69,7 @@ export type Assist = 'shooting'|'bobbling'|'catching'|'pop'|'kicking'|'spens'
 export interface MatchConfig {
   assists?: Partial<Record<Assist,boolean>>
   mode: 'league' | 'classic'; quarter: number; overtime: number; ben: PlayerId | null
-  difficulty: 'rookie' | 'pro' | 'allstar'; assisted: boolean; buffer: number; bricks: boolean
+  difficulty: 'rookie' | 'pro' | 'allstar'; assisted: boolean; buffer: number
 }
 /** Every rendered frame can be reproduced from this record including transient cues. */
 export interface Snapshot {
@@ -82,7 +82,7 @@ export interface Snapshot {
 }
 export interface SceneOptions {
   landing?: boolean
-  training: boolean; debug: boolean; replay: boolean; showMarkers: boolean; bricks?: boolean
+  training: boolean; debug: boolean; replay: boolean; showMarkers: boolean
 }
 export const vec = (x=0, y=0, z=0): Vec => ({ x, y, z })
 export const neutral = (): Input => ({x:0,y:0,pump:false,toss:false,pass:false,shoot:false,redirect:false,mod:false})

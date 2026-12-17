@@ -85,16 +85,12 @@ function bodyRegions(players: Player[], options: BallOptions): Region[] {
   return list
 }
 
-function wallPoint(y: number, z: number) { return vec(T.wallX, y, z) }
-const wallCorners = [wallPoint(T.wallStartY, 0), wallPoint(T.wallEndY, 0),
-  wallPoint(T.wallEndY, T.wallHeight), wallPoint(T.wallStartY, T.wallHeight)]
-
 /** Exact airborne trajectory over a substep with endpoints a,b. */
 function point(a: Vec, b: Vec, t: number, lift: number): Vec {
   return vec(a.x + t*(b.x - a.x), a.y + t*(b.y - a.y), a.z + t*(b.z - a.z + lift*(1 - t)))
 }
 
-function earliest(ball: Ball, players: Player[], tick: number, regions: Region[], bricks: boolean,
+function earliest(ball: Ball, players: Player[], tick: number, regions: Region[],
   start: number, end: Vec, lift: number, resting: boolean, previous?: readonly Player[]): Impact | null {
   const p = ball.p
   let hit: Impact | null = null
@@ -118,20 +114,6 @@ function earliest(ball: Ball, players: Player[], tick: number, regions: Region[]
     for (const bar of allBars) {
       const strike = sweepSegment(p, end, bar.a, bar.b, bar.r + C.ball, lift)
       if (strike) take({ ...strike, tag: bar.tag })
-    }
-  }
-  if (bricks && Math.min(p.x, end.x) <= T.wallX + C.ball && Math.max(p.x, end.x) >= T.wallX - C.ball) {
-    const side = Math.sign(p.x - T.wallX)
-    const t = (T.wallX + side * C.ball - p.x) / (end.x - p.x)
-    if (t >= 0 && t <= 1 && side * (end.x - p.x) < 0) {
-      const at = point(p, end, t, lift)
-      if (at.z <= T.wallHeight && at.y >= T.wallStartY && at.y <= T.wallEndY) {
-        take({ fraction: t, normal: vec(side, 0, 0), tag: 'bricks' })
-      }
-    }
-    for (let j = 0; j < 4; j++) {
-      const strike = sweepSegment(p, end, wallCorners[j], wallCorners[(j + 1) % 4], C.ball, lift)
-      if (strike) take({ ...strike, tag: 'bricks' })
     }
   }
   for (const region of regions) {
@@ -219,8 +201,8 @@ function roll(ball: Ball, velocity: Vec, seconds: number, grass: boolean): Vec {
 
 function bounce(ball: Ball, impact: Impact, players: Player[], time: number, previous?: readonly Player[]) {
   const tag = impact.tag
-  if (tag === 'bar' || tag === 'dome' || tag === 'bricks') {
-    reflect(ball, impact.normal, tag === 'bricks' ? T.wallRestitution : T.barRestitution, T.hardGrip)
+  if (tag === 'bar' || tag === 'dome') {
+    reflect(ball, impact.normal, T.barRestitution, T.hardGrip)
     ball.p = add(ball.p, mul(impact.normal, 1e-6))
     return
   }
@@ -337,7 +319,7 @@ export function stepBall(ball: Ball, players: Player[], tick: number, options: B
     const end = add(ball.p, mul(ball.v, seconds))
     const lift = .5 * gravity * seconds * seconds
     end.z -= lift
-    const hit = earliest(ball, players, tick, regions, options.bricks ?? false, start, end, lift, resting, options.previous)
+    const hit = earliest(ball, players, tick, regions, start, end, lift, resting, options.previous)
     const t = hit?.fraction ?? 1
     const stop = start + t * (1 - start)
     const at = point(ball.p, end, t, lift)

@@ -20,8 +20,8 @@ const seats = (players, fn) => [0, 1].map(team => players.filter(p => p.team ===
 export function simulate(settings = {}) {
   const { home = 0, away = 1, seed = 1995, mode = 'league', difficulty = 'pro', trace = false,
     ticks, from = 0, quarter = defaultConfig.quarter, overtime = defaultConfig.overtime,
-    benny = settings.ben != null, bricks = false, detail = false } = settings
-  const g = createGame({ home, away, humans: 0, seed, benny, config: { ...defaultConfig, quarter, overtime, bricks, mode, difficulty } })
+    benny = settings.ben != null, detail = false } = settings
+  const g = createGame({ home, away, humans: 0, seed, benny, config: { ...defaultConfig, quarter, overtime, mode, difficulty } })
   const r = g.ref
   const limit = ticks ?? (mode === 'league' ? HZ * (quarter*12 + overtime*8 + 120) : HZ*600)
   const counts = {}, causes = {}, shots = {}, byTeam = [{}, {}]
@@ -126,7 +126,7 @@ export function simulate(settings = {}) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const options = Object.fromEntries(['seed','mode','difficulty','home','away','runs','ticks','from','quarter','overtime','ben']
     .map(k => [k, { type: 'string' }]))
-  for (const k of ['trace','detail','rotate','bricks','verify','benny']) options[k] = { type: 'boolean' }
+  for (const k of ['trace','detail','rotate','verify','benny']) options[k] = { type: 'boolean' }
   const { values: args } = parseArgs({ options })
   for (const key of ['seed','home','away','runs','ticks','from','quarter','overtime','ben']) {
     if (args[key] == null) continue

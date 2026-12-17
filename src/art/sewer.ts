@@ -74,7 +74,7 @@ function valve(g:Pixels,x:number,y:number){
 
 // Hand-lettered tag. Each glyph is a single paint mask with an angled
 // baseline. Several strokes around the combined silhouette give it depth.
-function mikey(g:Pixels,small:boolean){
+function mikey(g:Pixels){
   const mask=new Pixels(204,90),rand=random(82)
   const shapes=[
     [1,62,8,12,22,10,30,29,42,8,55,9,48,61,34,65,40,34,27,54,20,35,16,62],
@@ -93,7 +93,7 @@ function mikey(g:Pixels,small:boolean){
     for(let k=0;k<points.length;k++)mask.line(ring[k],ring[k+1],0,7)
     mask.poly(points,i+1)
   })
-  const at=(x:number,y:number)=>small?p(15+.69*x,61+.64*y-.071*x):p(25+x,66+y-.076*x)
+  const at=(x:number,y:number)=>p(25+x,66+y-.076*x)
   for(let i=0;i<255;i++){
     const x=rand()*199,y=rand()*84,a=at(x,y)
     const col=[c('19686c'),c('57d9bd'),paints[2],shadow][i%4]
@@ -126,7 +126,7 @@ function mikey(g:Pixels,small:boolean){
   }
 }
 
-function pumpHouse(g:Pixels,bricks:boolean) {
+function pumpHouse(g:Pixels) {
   const rand=random(99101)
   for(let x=0;x<640;x++){
     const y0=Math.floor(wall(x))
@@ -157,7 +157,7 @@ function pumpHouse(g:Pixels,bricks:boolean) {
     g.rect(x-13,y-1,26,2,c('fff6b9'))
     for(let i=-12;i<=12;i+=6)g.rect(x+i,y-3,1,6,steel[1])
   }
-  mikey(g,bricks)
+  mikey(g)
 }
 
 function canal(g:Pixels){
@@ -268,8 +268,8 @@ function deck(g:Pixels){
   valve(g,615,443)
 }
 
-export function paintSewer(g:Pixels,bricks=false){
-  pumpHouse(g,bricks)
+export function paintSewer(g:Pixels){
+  pumpHouse(g)
   canal(g)
   deck(g)
 }
@@ -363,24 +363,21 @@ function rat(g:Pixels,tick:number){
   g.put(x+d*11,y-4,pink)
 }
 
-export function animateSewer(g:Pixels,tick:number,cheer:number,bricks=false){
+export function animateSewer(g:Pixels,tick:number,cheer:number){
   const t=tick/120
   for(let i=0;i<55;i++){
     const x=(i*79+t*16)%352,y=wall(x)+15+((i*.317)%1)*(bank(x)-wall(x)-45)
     const n=Math.sin(t*2+i*4)
-    if(!bricks||x<52||x>230||y>286-x*.72)g.span(x,x+3+n*3,y,water[4+Math.round(n*2)])
+    g.span(x,x+3+n*3,y,water[4+Math.round(n*2)])
   }
   // Drips from the valve land behind the swimmers.
   const f=(t*.8)%1
-  const drop=bricks?242:251
-  if(f<.75)g.rect(drop,110+f*f*47,2,4,water[7])
-  else g.arc(drop,137,(f-.75)*38,(f-.75)*11,water[6])
+  if(f<.75)g.rect(251,110+f*f*47,2,4,water[7])
+  else g.arc(251,137,(f-.75)*38,(f-.75)*11,water[6])
   const bob=Math.round(Math.sin(t*2))
   const jaw=.18+.05*Math.sin(t*1.5)+cheer*.8
-  gator(g,(bricks?20:44)+Math.round(Math.sin(t*.6)*3),(bricks?196:174)+bob,
-    bricks?.58:.98,1,jaw,(tick+38)%377<10)
-  gator(g,(bricks?252:195)+Math.round(Math.sin(t*.72)*4),(bricks?127:137)-bob,
-    bricks?.44:.49,-1,jaw,(tick+121)%423<13)
+  gator(g,44+Math.round(Math.sin(t*.6)*3),174+bob,.98,1,jaw,(tick+38)%377<10)
+  gator(g,195+Math.round(Math.sin(t*.72)*4),137-bob,.49,-1,jaw,(tick+121)%423<13)
   for(let i=0;i<10;i++){
     const age=(i*.39+t*.44)%1
     const x=40+i%4*9+Math.sin(i+age*5)*7

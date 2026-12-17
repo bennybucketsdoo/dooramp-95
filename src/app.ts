@@ -13,6 +13,7 @@ import { loadPrefs, matchSettings, plans, savePrefs } from './ui/settings.ts'
 import type { Layer, Page, View } from './ui/view.ts'
 import { drawReplay, gameView, positions, tip } from './ui/display.ts'
 import type { Positions } from './ui/display.ts'
+import { previewId } from './ui/courtPicker.ts'
 import { Sound } from './audio/index.ts'
 import { createLesson, inspectLesson, lessons } from './practice/index.ts'
 import { createRally, inspectRally, rallyCue, rallyIndex, rallyLesson } from './practice/rally.ts'
@@ -127,7 +128,7 @@ export class App {
     if(frames.length<3){this.notify('PLAY A FEW SECONDS FIRST');return}
     const v=this.v
     v.clip={frames:frames.slice(),tick:pauseAt??frames[0].tick,speed:.5,paused:pauseAt!=null,name,
-      repeat,zoom:false,challenge:false,classic:repeat?false:v.game.ref.config.mode==='classic',bricks:repeat?false:v.game.ref.config.bricks}
+      repeat,zoom:false,challenge:false,classic:repeat?false:v.game.ref.config.mode==='classic'}
     this.go('replay')
   }
   showFeature(index:number){
@@ -241,6 +242,7 @@ export class App {
     // A timed highlight can otherwise return to live play in the background.
     if(this.v.clip?.highlight)this.back()
     if(this.v.layer.page==='game' && this.v.game.ref.phase!=='final') {this.go('pause');this.notify(text,4000)}
+    this.sound.court(undefined,this.v.prefs.ambience)
     this.v.input.blur()
   }
   tick(){
@@ -294,8 +296,6 @@ export class App {
     v.now=now;this.last=now
     if(this.introStart<0)this.introStart=now
     v.intro=Math.max(v.intro,Math.min(1,(now-this.introStart)/720))
-    const music=v.stack[0]?.page==='home' && v.layer.page!=='replay' && this.soundStart>=0 && now-this.soundStart>1550
-    if(music!==this.menuOn){this.sound.menu(music);this.menuOn=music}
     v.input.poll((key,id)=>{
       this.unlock()
       if(v.binding){bind(this,id);return}
@@ -306,6 +306,14 @@ export class App {
         if(id===2 && v.lesson && v.lesson.result!=='playing')this.practice(v.game.practice!)
       }else if(key) this.nav(key)
     },()=>this.pauseOnLoss('GAMEPAD DISCONNECTED'))
+    const page=v.layer.page
+    const music=v.stack[0]?.page==='home' && page!=='replay' && page!=='tour'
+      && this.soundStart>=0 && now-this.soundStart>1550
+    if(music!==this.menuOn){this.sound.menu(music);this.menuOn=music}
+    // The tour previews the same soundscape as the match. Keep it playing
+    // over automatic highlights so the scoring reaction can finish.
+    const court=page==='tour'?previewId(v):page==='game'||v.clip?.highlight?v.game.setup.court:undefined
+    this.sound.court(document.hidden?undefined:court,v.prefs.ambience)
     if(v.layer.page==='game'){
       this.accumulator+=dt*HZ*(v.lesson?.result==='playing'?TIMING.practiceRate:1)
       while(this.accumulator+1e-7>=1 && v.layer.page==='game'){

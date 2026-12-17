@@ -4,6 +4,10 @@ import { COURT } from '../preset.ts'
 import { drawPlayer } from './players.ts'
 import { paintBackyard, animateBackyard } from './backyards.ts'
 import { paintSewer, animateSewer } from './sewer.ts'
+import { paintRiver, animateRiver } from './river.ts'
+import { paintPatio, patioFence } from './patio.ts'
+import { paintMill, animateMill } from './mill.ts'
+import { paintChristmas, animateChristmas } from './christmas.ts'
 import type { Court } from '../courts.ts'
 import { paintYard } from './yard.ts'
 import { compressMat, drawTowels, paintEquipment } from './equipment.ts'
@@ -16,38 +20,50 @@ export {projectWorld}
 
 // Only construct a background when it is visited. Animated details are
 // always drawn on a copy so previewing or scrubbing cannot dirty the plate.
-const plates=new Map<string,Pixels>()
-function plate(court:Court,bricks:boolean) {
-  const key=court+(bricks?'-wall':'')
-  const cached=plates.get(key)
+const plates=new Map<Court,Pixels>()
+function plate(court:Court) {
+  const cached=plates.get(court)
   if(cached)return cached
   const g=new Pixels()
-  if(court==='original')paintYard(g)
-  else if(court==='sewer')paintSewer(g,bricks)
-  else paintBackyard(g,court)
-  paintEquipment(g,bricks,court)
-  plates.set(key,g)
+  switch(court){
+    case 'original':paintYard(g);break
+    case 'sewer':paintSewer(g);break
+    case 'river':paintRiver(g);break
+    case 'mill':paintMill(g);break
+    case 'christmas':paintChristmas(g);break
+    case 'vatos':paintPatio(g);break
+    default:paintBackyard(g,court)
+  }
+  paintEquipment(g,court)
+  plates.set(court,g)
   return g
 }
 
-function venue(g:Pixels,court:Court,bricks:boolean,tick:number,cheer:number) {
-  const base=plate(court,bricks)
+function venue(g:Pixels,court:Court,tick:number,cheer:number) {
+  const base=plate(court)
   g.a.set(base.a)
-  if(court==='sewer')animateSewer(g,tick,cheer,bricks)
-  else if(court!=='original')animateBackyard(g,court,tick)
+  switch(court){
+    case 'sewer':animateSewer(g,tick,cheer);break
+    case 'river':animateRiver(g,tick,cheer);break
+    case 'mill':animateMill(g,tick,cheer);break
+    case 'christmas':animateChristmas(g,tick,cheer);break
+    case 'mice':case 'cutters':case 'bdt':animateBackyard(g,court,tick);break
+  }
   return base
 }
 
-export function previewPixels(g:Pixels,court:Court,bricks:boolean,tick:number){
-  venue(g,court,bricks,tick,0)
+export function previewPixels(g:Pixels,court:Court,tick:number){
+  venue(g,court,tick,0)
+  if(court==='vatos')patioFence(g,tick,0)
   drawTowels(g,tick,0,court)
 }
 
-function gatorCheer(s:Snapshot){
+function scoreReaction(s:Snapshot){
+  const threeOnly=s.court==='sewer'||s.court==='christmas'
   for(let i=s.events.length-1;i>=0;i--){
     const e=s.events[i],age=s.tick-e.tick
     if(age>166)break
-    if(age>=0 && e.kind==='score' && e.value===3)
+    if(age>=0 && e.kind==='score' && (!threeOnly || e.value===3))
       return Math.min(1,age/16,(166-age)/40)
   }
   return 0
@@ -57,8 +73,10 @@ function gatorCheer(s:Snapshot){
  * reconstructs every visible part of the court at its original tick. */
 export function renderPixels(g:Pixels,s:Snapshot,options:SceneOptions) {
   const court=s.court??'original'
-  const base=venue(g,court,!!options.bricks,s.tick,court==='sewer'?gatorCheer(s):0)
-  drawCrowd(g,s,!!options.bricks)
+  const cheer=scoreReaction(s)
+  const base=venue(g,court,s.tick,cheer)
+  drawCrowd(g,s,cheer)
+  if(court==='vatos')patioFence(g,s.tick,cheer)
   const players=s.players.filter(p=>p.active)
   players.sort((a,b)=>depth(a.p.x,a.p.y)-depth(b.p.x,b.p.y)||a.id-b.id)
   for(const p of players)compressMat(g,base,p,s.tick)

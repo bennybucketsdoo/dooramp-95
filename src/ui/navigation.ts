@@ -61,9 +61,11 @@ function adjust(app:App,d:number) {
       case 3: c.buffer=cycle([6,12,20,24,30,36],c.buffer,d);break
       case 4: p.training=!p.training;break
       case 5: p.benny=!p.benny;break
-      case 6: c.bricks=!c.bricks;break
-      case 7: p.music=Math.max(0,Math.min(1,Math.round((p.music+d*.1)*10)/10));break
-      case 8: p.effects=Math.max(0,Math.min(1,Math.round((p.effects+d*.1)*10)/10));break
+      case 6: case 7: case 8: {
+        const key=l.row===6?'ambience':l.row===7?'music':'effects'
+        p[key]=Math.max(0,Math.min(1,Math.round((p[key]+d*.1)*10)/10))
+        break
+      }
       case 9: p.mute=!p.mute;break
       case 10: app.go('remap');return
       case 11: p.highlights=!p.highlights;break

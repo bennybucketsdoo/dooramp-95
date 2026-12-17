@@ -13,7 +13,7 @@ export const COURT = {
 export const PRESET = {
   edition: '2026-10-03', quarter: 120, overtime: 60, classicTarget: 7, margin: 2,
   inputBuffer: 20, reviewTolerance: 0.03, redirectDelta: 3.5, delaySeconds: 8,
-  liveLineTolerance: 0.03, bricks: false, replaySeconds: 9,
+  liveLineTolerance: 0.03, replaySeconds: 9,
   saveSeconds:1.25, openingSeconds:3, lineStaggerTicks:8, recoveryTicks:24,
   ftRearRatio:0.6, explosionTicks:42, hornSeconds:4,
 }
@@ -29,12 +29,11 @@ export const PHYSICS = {
   shoulderRestitution: .05, shoulderFriction: .12, shoulderPasses: 5,
   stealRadius: 3.65, stealWindow: 11, stealScale: .62, boostScale: 1.075,
   matRestitution: .76, springRestitution: .61, groundRestitution: .48,
-  ringRestitution: .69, barRestitution: .78, wallRestitution: .72, bodyRestitution: .48,
+  ringRestitution: .69, barRestitution: .78, bodyRestitution: .48,
   // Tangential grip at impact, Coulomb friction limit, and rolling resistance.
   fabricGrip: .075, grassGrip: .275, hardGrip: .05, contactFriction: .24,
   grassRoll: .12, fabricRoll: .055, releaseRoll: .2, redirectTorque: .12,
   matRecoil: .33, maxRecoil: 3, minBounce: .55, maxLiftRatio: 1.1,
-  wallX: -9.2, wallStartY: -1, wallEndY: 9, wallHeight: 3.6,
   reachRadii: { hands: .98, head: .54, knee: .63, foot: .66, torso: .55, rear: .64, legs: .55 },
   nominalShotSpeed: 25, momentumXY: .17, momentumZ: .15, timingError: 2.5, assistLimit: 5,
 }

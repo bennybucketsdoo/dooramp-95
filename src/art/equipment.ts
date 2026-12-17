@@ -1,5 +1,5 @@
 import { COURT, HZ } from '../preset.ts'
-import { domeBars, goalBars, PHYSICS } from '../physics/index.ts'
+import { domeBars, goalBars } from '../physics/index.ts'
 import type { Court } from '../courts.ts'
 import type { Player, Vec } from '../shared.ts'
 import { CX, CY, SX, SY, SZ, depth, world, projectWorld } from './projection.ts'
@@ -27,6 +27,10 @@ const frames={
   bdt:{rim:steel,rails:[teal,blue],wraps:[blue,blue,teal],back:blue},
   cutters:{rim:graphite,rails:[steel],wraps:[green,green,steel],back:green},
   sewer:{rim:teal,rails:[pad,rust],wraps:[orange,rust,lime],back:null},
+  river:{rim:teal,rails:[teal,steel],wraps:[gold,orange,gold],back:teal},
+  vatos:{rim:red,rails:[graphite,steel],wraps:[teal,red,steel],back:graphite},
+  mill:{rim:green,rails:[rust,steel],wraps:[lime,gold,gold],back:green},
+  christmas:{rim:red,rails:[green,red],wraps:[red,green,gold],back:green},
 }
 const radial=(r:number,a:number)=>point(CX+Math.cos(a)*SX*r,CY+Math.sin(a)*SY*r)
 const rx=COURT.black*SX,ry=COURT.black*SY
@@ -226,30 +230,7 @@ export function drawTowels(g:Pixels,tick:number,shake=0,court:Court='original') 
   g.oval(tip.x,tip.y,3,3,left[2]);g.put(tip.x-1,tip.y-1,left[5])
 }
 
-function bricks(g:Pixels) {
-  const {wallX,wallStartY,wallEndY,wallHeight}=PHYSICS
-  const count=11
-  const clay=colors('522b32 864035 9e513e b65e45 c47153 d79368 b59177')
-  const rand=random(310)
-  const back=(y:number,z:number)=>world(wallX-.42,y,z)
-  const front=(y:number,z:number)=>world(wallX,y,z)
-  const full=(z:number)=>[back(wallStartY,z),back(wallEndY,z),front(wallEndY,z),front(wallStartY,z)]
-  g.poly([back(wallStartY,wallHeight),front(wallStartY,wallHeight),front(wallStartY,0),back(wallStartY,0)],clay[1])
-  g.poly([front(wallStartY,wallHeight),front(wallEndY,wallHeight),front(wallEndY,0),front(wallStartY,0)],clay[0])
-  for(let row=0;row<count;row++){
-    const z=row*wallHeight/count,v=z+wallHeight/count-.047
-    for(let y=wallStartY-(row%2)*.42;y<wallEndY;y+=.88){
-      const a=Math.max(wallStartY,y),b=Math.min(wallEndY,y+.81)
-      g.poly([front(a,z),front(a,v),front(b,v),front(b,z)],clay[1+(rand()*4|0)])
-      g.line(front(a,v),front(b,v),clay[5])
-    }
-  }
-  g.poly(full(wallHeight),clay[6])
-  g.line(front(wallStartY,wallHeight),front(wallEndY,wallHeight),clay[0],2)
-}
-
-export function paintEquipment(g:Pixels,withBricks=false,court:Court='original') {
-  if(withBricks)bricks(g)
+export function paintEquipment(g:Pixels,court:Court='original') {
   gym(g,court);trampoline(g,frames[court].rim)
 }
 
