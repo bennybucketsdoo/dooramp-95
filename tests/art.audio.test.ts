@@ -4,7 +4,8 @@ import { crc32 } from 'node:zlib'
 import { Sound } from '../src/audio/index.ts'
 import { renderEffect } from '../src/audio/effects.ts'
 import { renderMenu, renderSting } from '../src/audio/menu.ts'
-import { renderVenue } from '../src/audio/venues.ts'
+import { isVenue,renderVenue } from '../src/audio/venues.ts'
+import type { Court } from '../src/courts.ts'
 import { rate } from '../src/audio/wave.ts'
 import { vec } from '../src/shared.ts'
 import type { Contact } from '../src/shared.ts'
@@ -27,9 +28,12 @@ test('synth voices are distinct finite waveforms and the title resolves into ste
   for(const channel of [...menu,...title])assert.ok(channel.every(v=>Number.isFinite(v)&&Math.abs(v)<1))
 })
 
-test('the four court loops and reactions have quiet seams, stereo width and distinct repeatable samples',()=>{
+const newCourts=['titans','graveyard','alley','sharks','farm','junkyard'] as const satisfies readonly Court[]
+test('the ten court loops and reactions have quiet seams, stereo width and distinct repeatable samples',()=>{
   const ids=new Set<number>()
-  for(const name of ['river','mill','christmas','vatos'] as const)for(const point of [false,true]){
+  const venues=['river','mill','christmas','vatos',...newCourts] as const
+  for(const name of venues)for(const point of [false,true]){
+    assert.ok(isVenue(name))
     const channels=renderVenue(name,point)
     assert.equal(channels.length,2)
     assert.notEqual(crc32(channels[0]),crc32(channels[1]))
@@ -43,7 +47,7 @@ test('the four court loops and reactions have quiet seams, stereo width and dist
     ids.add(crc32(channels[0]))
     assert.equal(crc32(renderVenue(name,point)[0]),crc32(channels[0]))
   }
-  assert.equal(ids.size,8)
+  assert.equal(ids.size,venues.length*2)
 })
 
 // This checks gesture ordering and the independent gain paths. There
@@ -181,10 +185,19 @@ test('court loop and score reactions follow the ambience slider alone and stop o
     assert.ok(ctx.nodes[6].stopped)
     sound.court('sewer')
     assert.equal(ctx.nodes.length,7)
+    for(const name of newCourts){
+      const previous:number=ctx.nodes.length
+      sound.court(name)
+      sound.play([],[{kind:'score',tick:6,text:'GOAL',value:1}])
+      assert.equal(ctx.nodes.length,previous+2)
+      assert.equal(ctx.nodes[previous].loop,true)
+      assert.equal(ctx.nodes[previous+1].loop,false)
+      assert.ok(ctx.nodes.slice(0,previous).every(n=>n.stopped))
+    }
     sound.court('vatos')
     sound.cue('score')
     sound.destroy()
-    assert.equal(ctx.nodes.length,9)
+    assert.equal(ctx.nodes.length,9+newCourts.length*2)
     assert.ok(ctx.nodes.every(n=>n.stopped))
     assert.equal(ctx.state,'closed')
   }finally{

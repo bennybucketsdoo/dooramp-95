@@ -250,7 +250,7 @@ export function options(v:View){
     ['Input buffer',Math.round(c.buffer*1000/HZ)+' MS','How long a button press waits for a legal contact.'],
     ['Training cues',toggle(p.training),'Show the forwarding line and hints for your next move.'],
     ['Benny Buckets',toggle(p.benny),future?timing:'Ben Martinsen inbounds every regulation quarter for the Mice.'],
-    ['Court audio',Math.round(p.ambience*100)+'%','Water, street sounds, chains and holiday bells.'],
+    ['Court audio',Math.round(p.ambience*100)+'%','Ambient sounds and scoring effects on themed courts.'],
     ['Music',Math.round(p.music*100)+'%','Title sting and menu groove.'],
     ['Effects',Math.round(p.effects*100)+'%','Mat, shoes, ball, crowd, towels and whistle.'],
     ['Mute',toggle(p.mute),'M toggles all sound. Your volume levels are saved.'],

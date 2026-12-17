@@ -8,6 +8,12 @@ import { paintRiver, animateRiver } from './river.ts'
 import { paintPatio, patioFence } from './patio.ts'
 import { paintMill, animateMill } from './mill.ts'
 import { paintChristmas, animateChristmas } from './christmas.ts'
+import { paintTitans, animateTitans } from './titans.ts'
+import { paintGraveyard, animateGraveyard } from './graveyard.ts'
+import { paintAlley, animateAlley } from './alley.ts'
+import { paintSharks, animateSharks } from './sharks.ts'
+import { paintFarm, animateFarm } from './farm.ts'
+import { paintJunkyard, animateJunkyard } from './junkyard.ts'
 import type { Court } from '../courts.ts'
 import { paintYard } from './yard.ts'
 import { compressMat, drawTowels, paintEquipment } from './equipment.ts'
@@ -18,6 +24,30 @@ import { drawCrowd } from './crowd.ts'
 
 export {projectWorld}
 
+type Scenery={
+  paint:(g:Pixels)=>void
+  animate?:(g:Pixels,tick:number,cheer:number)=>void
+}
+const backyard=(id:'mice'|'cutters'|'bdt'):Scenery=>({
+  paint:g=>paintBackyard(g,id),
+  animate:(g,tick)=>animateBackyard(g,id,tick),
+})
+const scenery:Record<Court,Scenery>={
+  original:{paint:paintYard},
+  mice:backyard('mice'),bdt:backyard('bdt'),cutters:backyard('cutters'),
+  vatos:{paint:paintPatio},
+  sewer:{paint:paintSewer,animate:animateSewer},
+  river:{paint:paintRiver,animate:animateRiver},
+  mill:{paint:paintMill,animate:animateMill},
+  christmas:{paint:paintChristmas,animate:animateChristmas},
+  titans:{paint:paintTitans,animate:animateTitans},
+  graveyard:{paint:paintGraveyard,animate:animateGraveyard},
+  alley:{paint:paintAlley,animate:animateAlley},
+  sharks:{paint:paintSharks,animate:animateSharks},
+  farm:{paint:paintFarm,animate:animateFarm},
+  junkyard:{paint:paintJunkyard,animate:animateJunkyard},
+}
+
 // Only construct a background when it is visited. Animated details are
 // always drawn on a copy so previewing or scrubbing cannot dirty the plate.
 const plates=new Map<Court,Pixels>()
@@ -25,15 +55,7 @@ function plate(court:Court) {
   const cached=plates.get(court)
   if(cached)return cached
   const g=new Pixels()
-  switch(court){
-    case 'original':paintYard(g);break
-    case 'sewer':paintSewer(g);break
-    case 'river':paintRiver(g);break
-    case 'mill':paintMill(g);break
-    case 'christmas':paintChristmas(g);break
-    case 'vatos':paintPatio(g);break
-    default:paintBackyard(g,court)
-  }
+  scenery[court].paint(g)
   paintEquipment(g,court)
   plates.set(court,g)
   return g
@@ -42,13 +64,7 @@ function plate(court:Court) {
 function venue(g:Pixels,court:Court,tick:number,cheer:number) {
   const base=plate(court)
   g.a.set(base.a)
-  switch(court){
-    case 'sewer':animateSewer(g,tick,cheer);break
-    case 'river':animateRiver(g,tick,cheer);break
-    case 'mill':animateMill(g,tick,cheer);break
-    case 'christmas':animateChristmas(g,tick,cheer);break
-    case 'mice':case 'cutters':case 'bdt':animateBackyard(g,court,tick);break
-  }
+  scenery[court].animate?.(g,tick,cheer)
   return base
 }
 
@@ -79,7 +95,7 @@ export function renderPixels(g:Pixels,s:Snapshot,options:SceneOptions) {
   if(court==='vatos')patioFence(g,s.tick,cheer)
   const players=s.players.filter(p=>p.active)
   players.sort((a,b)=>depth(a.p.x,a.p.y)-depth(b.p.x,b.p.y)||a.id-b.id)
-  for(const p of players)compressMat(g,base,p,s.tick)
+  for(const p of players)compressMat(g,base,p,s.tick,court)
   drawSurfaceCues(g,s,options,players)
   const crossed=s.ball.p.y>COURT.goalY
   if(crossed)drawBall(g,s)

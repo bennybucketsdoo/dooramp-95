@@ -87,24 +87,27 @@ export function courtPicker(v:View) {
   const host=choice==='home'?teams[p.home]:choice==='away'?teams[p.away]:owner
   mast(c,'SELECT COURT')
   panel(c,16,84,208,351,P.night)
-  const height=Math.floor(336/courtChoices.length)
+  // Keep the three selection modes in a separate band above the venue list.
+  const row=Math.floor(270/courtIds.length)
   courtChoices.forEach((key,i)=>{
-    const y=89+i*height+(i>=3?6:0)
+    const height=i<3?23:row
+    const y=i<3?88+i*height:162+(i-3)*height
+    const center=y+Math.floor(height/2)
     const focus=l.row===i
     const name=key==='home'||key==='away'||key==='random'?titles[key]:courts[key].name
     if(focus){
       bevel(c,21,y,198,height-1,true)
-      chevron(c,30,y+13,1,P.navy,5)
+      chevron(c,30,center,1,P.navy,4)
     }else box(c,21,y,197,height-1,i%2?P.navy:'#102951')
-    print(c,name,44,y+7,1.72,focus?P.night:P.white,'left',146,focus,focus)
+    print(c,name,44,center-6,1.6,focus?P.night:P.white,'left',146,focus,focus)
     if(key===p.court){
       const color=focus?P.night:P.mint
-      for(let a=0;a<4;a++)box(c,197+a,y+12+a,2,3,color)
-      for(let a=0;a<9;a++)box(c,201+a,y+15-a,2,3,color)
+      for(let a=0;a<4;a++)box(c,197+a,center-1+a,2,3,color)
+      for(let a=0;a<9;a++)box(c,201+a,center+2-a,2,3,color)
     }
     area(v,i,21,y,198,height-1)
   })
-  box(c,24,90+height*3,191,2,P.steel)
+  box(c,24,158,191,2,P.steel)
   panel(c,232,84,392,351,P.night)
   preview??=createPreview()
   c.imageSmoothingEnabled=true

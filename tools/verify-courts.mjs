@@ -101,7 +101,8 @@ function fingerprint(rect=[8,110,122,78]){
   },rect)
 }
 
-const courts=['mice','bdt','cutters','sewer','river','vatos','mill','christmas','original']
+const courts=['mice','bdt','cutters','sewer','river','vatos','mill','christmas',
+  'titans','graveyard','alley','sharks','farm','junkyard','original']
 async function manual(){
   const art=new Set(),previews=new Set()
   // Keep one browser session for every venue to catch stale scene caches.
@@ -142,7 +143,7 @@ async function manual(){
   }
   assert.equal(previews.size,courts.length,'Every selectable court needs distinct preview art')
   assert.equal(art.size,courts.length,'Every selectable court needs distinct match art')
-  console.log('Nine previews, openings, timed shots, pauses and replay backgrounds passed.')
+  console.log('Fifteen previews, openings, timed shots, pauses and replay backgrounds passed.')
 }
 
 async function tour(){
@@ -166,12 +167,26 @@ async function tour(){
   await pad(3)
   await pad(14)
   await pad(14)
-  await expect({screen:'tour',court:'christmas'})
+  await expect({screen:'tour',court:'junkyard'})
   await pad(0)
-  await expect({screen:'matchup',focus:5,court:'christmas'})
+  await expect({screen:'matchup',focus:5,court:'junkyard'})
   await key(ok)
-  await expect({screen:'game',court:'christmas'})
+  await expect({screen:'game',court:'junkyard'})
   console.log('Full-size court tour, wraparound, cancel and selection passed.')
+}
+
+async function pointAtCourt(){
+  await home()
+  await key(ok)
+  for(const [index,court] of courts.entries()){
+    await key('c')
+    await page.mouse.click(115,171+index*18)
+    await expect({screen:'matchup',focus:5,court})
+  }
+  await key('c')
+  await page.mouse.click(115,100)
+  await expect({screen:'matchup',focus:5,court:'mice'})
+  console.log('All 15 court rows and the Home Court shortcut selected by mouse.')
 }
 
 async function courtAudio(){
@@ -183,7 +198,7 @@ async function courtAudio(){
   const menu=await active()
   await key('r')
   assert.deepEqual(await active(),[],'Tour should stop the menu track')
-  for(const id of ['river','vatos','mill','christmas']){
+  for(const id of ['river','vatos','mill','christmas','titans','graveyard','alley','sharks','farm','junkyard']){
     await key(...Array(id==='river'?4:1).fill(right))
     await expect({screen:'tour',court:id})
     assert.deepEqual(await active(),[8],id+' tour ambience')
@@ -211,8 +226,8 @@ async function teamDefaults(){
   await expect({screen:'matchup',focus:0,court:'mice'})
   // Walk all 15 roster slots. Changing the visitor has no effect until
   // selecting Away Court, which should then persist across a page reload.
-  for(const court of ['original','river','bdt','sewer','mice','original','christmas',
-    'original','vatos','original','original','mill','original','cutters']){
+  for(const court of ['titans','river','bdt','sewer','mice','graveyard','christmas',
+    'alley','vatos','sharks','farm','mill','junkyard','cutters']){
     await key(right)
     await expect({screen:'matchup',focus:0,court})
   }
@@ -253,7 +268,7 @@ async function local(){
   await key(down,ok)
   await page.mouse.click(300,399)
   await expect({screen:'courts',focus:0})
-  await page.mouse.click(115,108+6*28)
+  await page.mouse.click(115,171+3*18)
   await expect({screen:'matchup',focus:5,court:'sewer'})
   await pad(2)
   await expect({screen:'courts',focus:6,court:'sewer'})
@@ -292,6 +307,7 @@ async function exhibition(){
 try{
   await manual()
   await tour()
+  await pointAtCourt()
   await courtAudio()
   await teamDefaults()
   await legacySettings()

@@ -1,15 +1,23 @@
 # Dooramp ’95
 
-Two teams of two, nine courts and a single towel-marked goal. Play solo against the computer, share the screen with a friend or watch a CPU exhibition. The game uses a 640 × 480 canvas, a 120 Hz simulation and locally synthesized audio.
+Two teams of two, 15 courts and a single towel-marked goal. Play solo against the computer, share the screen with a friend or watch a CPU exhibition. The game uses a 640 × 480 canvas, a 120 Hz simulation and locally synthesized audio.
 
 ![Dooramp ’95 title screen](docs/evidence/title.png)
 
-## v1.6 Alpha 2 · Four new home courts
+## v1.6 Alpha 3 · Every club has a home court
 
-Press **Enter → C → R** from the title screen to tour all nine courts. Browse with **← →**, press **Enter** to choose one, then **Enter** to start. You can also click the court name and the preview, or use **X** from Start Game and **Y** from Select Court on a gamepad.
+Press **Enter → C → R** from the title screen to tour all 15 courts. Browse with **← →**, press **Enter** to choose one, then **Enter** to start. You can also click the court name and the preview, or use **X** from Start Game and **Y** from Select Court on a gamepad.
 
-| King's Landing · River Kings | El Patio · Vatos |
+The Titans play outdoors at **The Summit**. Look for Freddie Johnson’s cabin, the Fred Hole, to the left of the dark green mat. A goal sends sparks up from the campfire. All six new venues leave open ground around the goal so you can see the bars and towels.
+
+| The Summit · Trampoline Titans | The Graveyard · Reno Reapers |
 | --- | --- |
+| ![The Fred Hole, campfire and snowy mountain ridge](docs/evidence/tour-titans.png) | ![Bats above a moonlit field](docs/evidence/tour-graveyard.png) |
+| **The Bowling Alley · Bowling Bobblers** | **The Shark Tank · Centerville Sharks** |
+| ![Neon lanes and three racks of pins](docs/evidence/tour-alley.png) | ![Sharks swim above the coral reef](docs/evidence/tour-sharks.png) |
+| **The Berry Farm · Midwood Berry Pickers** | **The Junkyard · Kruckbuckles** |
+| ![Berry fields and a red barn at sunset](docs/evidence/tour-farm.png) | ![A magnetic crane lifts a wreck](docs/evidence/tour-junkyard.png) |
+| **King's Landing · River Kings** | **El Patio · Vatos** |
 | ![Spectators float on inner tubes near the dock](docs/evidence/tour-river.png) | ![The LOS VATOS mural, Mexican flag and chain-link fence](docs/evidence/tour-vatos.png) |
 | **The Lumber Mill · Green Hollow Grasshoppers** | **Christmas Court · Jolly Jackracker** |
 | ![Chains suspend a timber deck inside the mill](docs/evidence/tour-mill.png) | ![Christmas trees, lights, cocoa stand and candy canes](docs/evidence/tour-christmas.png) |
@@ -18,11 +26,11 @@ Press **Enter → C → R** from the title screen to tour all nine courts. Brows
 | **The Old Yard · Scooter Cutters** | **The Sewer · Freaky Fredholers** |
 | ![Wooden fence and autumn trees](docs/evidence/tour-cutters.png) | ![Mikey graffiti and alligators](docs/evidence/tour-sewer.png) |
 
-**Home Court** and **Away Court** follow the corresponding team. Both Mice rosters share the Mouse House. Other clubs without a dedicated court use **The Original**. Choose any named court for a fixed setting, or use **Random** to draw a court once per new match. Rematches and instant replays keep that court. Practice and Replay Booth use the original yard.
+**Home Court** and **Away Court** follow the corresponding team. Both Mice rosters share the Mouse House. **The Original** is available as a neutral venue. Choose any named court for a fixed setting, or use **Random** to draw a court once per new match. Rematches and instant replays keep that court. Practice and Replay Booth use the original yard.
 
-Turn **Options → Court audio** up or down to hear the river, street percussion, creaking chains and winter bells on the four new courts. Watch the fans celebrate a goal, or hit a three to light up Christmas Court. The optional brick rebound wall is gone from every court. Previous settings keep the saved court and game rules.
+Use **Options → Court audio** to adjust venue sounds separately from music and game effects. Listen for a fire crackling, a strike scattering the bowling pins or a crane lifting a car. The six new courts and the four added in Alpha 2 have their own soundscapes.
 
-This is the second court playtest. The stable build is [v1.5.6](https://github.com/bennybucketsdoo/dooramp-95/tree/v1.5.6).
+This is the third court playtest. The stable build is [v1.5.6](https://github.com/bennybucketsdoo/dooramp-95/tree/v1.5.6).
 
 ## Start playing
 

@@ -9,7 +9,11 @@ import type { Color, Pt } from './pixels.ts'
 const ink=c('0c1426')
 const pad=colors('101b33 10294a 174062 205e82 2d80a0 58a3ae 98c3bd')
 const steel=colors('101a2b 293951 50637b 738698 9cb4be d0dfd5 f9f6d7')
-const fabric=colors('101827 162030 192334 1d2838 222d3d 283445 333f4c 45535d')
+const pine=colors('061c1b 082522 0b2f28 0f382f 133e32 19493b 255444 376952')
+const berry=colors('2d102c 70173b b42b56 dc3770 fa6291 f895ae fff1ee')
+const purple=colors('180d2d 301657 553190 7544ba 9862d8 d69dff fff3ff')
+const cyan=colors('0c233e 064468 147388 29b5c7 4adfed 9ff6fb effeff')
+const cloth=colors('101827 162030 192334 1d2838 222d3d 283445 333f4c 45535d')
 const red=colors('671d2b a62431 d32d35 fb453a ff7a51 ffaf69 fff0b3')
 const gold=colors('88342d b75822 e9921b ffc229 ffe15b fff599 fffad4')
 const orange=colors('8e2d23 c64821 e96620 ff8224 ffa346 ffcc70 fff3b4')
@@ -22,6 +26,12 @@ const rust=colors('221726 592f27 844325 a45928 db8034 efb965 ffdf90')
 const lime=colors('163325 376321 6a9d29 9cd534 c8f060 e1fa96 fbffd6')
 const graphite=colors('0b1326 222737 303846 49505e 717986 a9b0b8 dfe0ce')
 const frames={
+  titans:{rim:green,rails:[steel,green],wraps:[gold,blue,gold],back:green},
+  graveyard:{rim:purple,rails:[graphite,purple],wraps:[lime,teal,lime],back:purple},
+  alley:{rim:berry,rails:[cyan,berry],wraps:[gold,orange,gold],back:purple},
+  sharks:{rim:cyan,rails:[steel,teal],wraps:[orange,gold,gold],back:teal},
+  farm:{rim:berry,rails:[red,green],wraps:[gold,red,gold],back:berry},
+  junkyard:{rim:orange,rails:[graphite,gold],wraps:[orange,gold,gold],back:graphite},
   original:{rim:pad,rails:[steel],wraps:[red,orange,gold],back:null},
   mice:{rim:blue,rails:[blue,red],wraps:[graphite,graphite,steel],back:graphite},
   bdt:{rim:steel,rails:[teal,blue],wraps:[blue,blue,teal],back:blue},
@@ -36,7 +46,7 @@ const radial=(r:number,a:number)=>point(CX+Math.cos(a)*SX*r,CY+Math.sin(a)*SY*r)
 const rx=COURT.black*SX,ry=COURT.black*SY
 
 /** A worn, screened-on D. The emblem sits on the fabric and deforms with it. */
-function insignia(g:Pixels) {
+function insignia(g:Pixels,fabric:Color[]) {
   const logo=new Pixels(122,50)
   const p=(x:number,y:number)=>point(x+10-y*.37,y)
   const outer=[p(38,4),p(84,4),p(100,10),p(107,16),p(107,31),p(99,38),p(85,44),p(38,44)]
@@ -55,7 +65,7 @@ function insignia(g:Pixels) {
   }
 }
 
-function mat(g:Pixels) {
+function mat(g:Pixels,fabric:Color[]) {
   const rnd=random(76591)
   for(let y=Math.floor(CY-ry);y<=CY+ry;y++)for(let x=Math.floor(CX-rx);x<=CX+rx;x++){
     const u=(x-CX)/rx,v=(y-CY)/ry,r=Math.hypot(u,v)
@@ -73,7 +83,7 @@ function mat(g:Pixels) {
     const len=1+rnd()*8
     g.line(p,point(p.x+len,p.y-len*.28),col)
   }
-  insignia(g)
+  insignia(g,fabric)
   g.arc(CX,CY,rx-4,ry-3,fabric[1],2)
   g.arc(CX,CY,rx-6,ry-4,fabric[5])
   for(let j=0;j<180;j++){
@@ -83,7 +93,7 @@ function mat(g:Pixels) {
 }
 
 /** The dark recess behind the springs is what keeps the individual coils legible. */
-function trampoline(g:Pixels,pad:Color[]) {
+function trampoline(g:Pixels,pad:Color[],fabric:Color[]) {
   const ring=COURT.ring,springs=COURT.springs
   const rand=random(440)
   g.filterOval(CX+4,CY+6,ring*SX+4,ring*SY+2,col=>tint(col,ink,.53))
@@ -116,7 +126,7 @@ function trampoline(g:Pixels,pad:Color[]) {
     }
     g.put(a.x,a.y,steel[4])
   }
-  mat(g)
+  mat(g,fabric)
   // Woven reference tabs aligned with the crossbar and the foul line.
   for(let i=0;i<4;i++){
     const angle=Math.atan2(COURT.sin,COURT.cos)+i*Math.PI/2
@@ -231,7 +241,7 @@ export function drawTowels(g:Pixels,tick:number,shake=0,court:Court='original') 
 }
 
 export function paintEquipment(g:Pixels,court:Court='original') {
-  gym(g,court);trampoline(g,frames[court].rim)
+  gym(g,court);trampoline(g,frames[court].rim,court==='titans'?pine:cloth)
 }
 
 const folds=[.33,.86,1.83,2.56,3.38,4.03,4.91,5.81]
@@ -241,7 +251,7 @@ const springRadius=COURT.springs**2,attachment=springRadius-COURT.black**2
 
 /** Pull the weave down under the soles, then let a short damped wave travel
  * out from the recorded launch. Only the inner ends of the springs move. */
-export function compressMat(g:Pixels,base:Pixels,player:Player,tick:number) {
+export function compressMat(g:Pixels,base:Pixels,player:Player,tick:number,court:Court='original') {
   const loaded=player.grounded,age=tick-player.launchTick
   if(loaded&&!player.compress||!loaded&&(age<0||age>=28))return
   const [left,right]=player.launch
@@ -272,8 +282,9 @@ export function compressMat(g:Pixels,base:Pixels,player:Player,tick:number) {
   // Narrow, paired folds catch the low sun as the cloth pulls taut.
   const tension=loaded?clamp(pressure*.42+dip*.054):recoil*.52
   if(tension<.09)return
-  const bright=tint(fabric[3],clothLight,tension*.8)
-  const dark=tint(fabric[3],clothShadow,tension)
+  const fabric=(court==='titans'?pine:cloth)[3]
+  const bright=tint(fabric,clothLight,tension*.8)
+  const dark=tint(fabric,clothShadow,tension)
   for(let i=0;i<folds.length;i++){
     const d=folds[i]
     const at=(t:number)=>point(p.x+width*d.x*t,p.y+width*d.y*t+dip*(1-t*t)**2)

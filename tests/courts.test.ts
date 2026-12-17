@@ -7,6 +7,12 @@ import {Replay, featuredGame, featuredKeys} from '../src/game/replay.ts'
 import {stepGame} from '../src/game/step.ts'
 import {Pixels} from '../src/art/pixels.ts'
 import {previewPixels,renderPixels} from '../src/art/scene.ts'
+import {animateTitans} from '../src/art/titans.ts'
+import {animateGraveyard} from '../src/art/graveyard.ts'
+import {animateAlley} from '../src/art/alley.ts'
+import {animateSharks} from '../src/art/sharks.ts'
+import {animateFarm} from '../src/art/farm.ts'
+import {animateJunkyard} from '../src/art/junkyard.ts'
 import {defaults,loadPrefs,savePrefs,storageKey} from '../src/ui/settings.ts'
 
 const options={training:false,replay:false,debug:false,showMarkers:true}
@@ -17,10 +23,12 @@ test('home and away follow club identity across renames and both Mice rosters',(
   const venues:Record<string,string>={
     mice:'mice',mice25:'mice',bdt:'bdt',fredholers:'sewer',scooters:'cutters',
     kings:'river',vatos:'vatos',hoppers:'mill',jackracker:'christmas',
+    titans:'titans',reapers:'graveyard',bobblers:'alley',sharks:'sharks',berries:'farm',kruck:'junkyard',
   }
   for(const team of teams){
     const home={...team,name:'Renamed club'}
-    const expected=venues[team.logo]??'original'
+    const expected=venues[team.logo]
+    assert.ok(expected,team.name+' should have a home venue')
     assert.equal(teamCourt(home),expected)
     assert.equal(previewCourt('home',home,teams[3]),expected)
     assert.equal(previewCourt('away',teams[3],home),expected)
@@ -62,19 +70,39 @@ test('random waits for match start and gives every venue exactly one slot',()=>{
   assert.equal(rolls,courtIds.length)
 })
 
-test('all nine previews remain distinct and redraw exactly after visiting every court',()=>{
+test('all fifteen previews remain distinct and redraw exactly after visiting every court',()=>{
   const g=new Pixels()
   const frames=courtIds.map(court=>{
     previewPixels(g,court,17)
     assert.ok(g.a.every(n=>n>>>24===255))
     return hash(g)
   })
-  assert.equal(new Set(frames).size,9)
+  assert.equal(new Set(frames).size,15)
   for(const [index,court] of courtIds.entries()){
     previewPixels(g,court,65)
     assert.notEqual(hash(g),frames[index],court+' preview animation')
     previewPixels(g,court,17)
     assert.equal(hash(g),frames[index],court+' preview cache')
+  }
+})
+
+test('new scenery stays outside the goal dome, including during celebrations',()=>{
+  const animations={titans:animateTitans,graveyard:animateGraveyard,alley:animateAlley,
+    sharks:animateSharks,farm:animateFarm,junkyard:animateJunkyard}
+  const g=new Pixels()
+  for(const [key,animate] of Object.entries(animations)){
+    previewPixels(g,key as keyof typeof animations,0)
+    const original=g.copy()
+    for(let i=0;i<60;i++){
+      const tick=i*193
+      animate(g,tick,i%3*.5)
+      for(let y=0;y<=188;y++){
+        const start=y*g.w+380
+        assert.deepEqual(g.a.subarray(start,start+260),original.a.subarray(start,start+260),
+          key+' scenery near the dome, row '+y+' at tick '+tick)
+      }
+      g.a.set(original.a)
+    }
   }
 })
 
@@ -108,6 +136,12 @@ for(const [court,feature,x,y,w,h,threesOnly] of [
   ['river','floating fans',0,56,310,100,false],
   ['mill','suspension chains',0,52,38,220,false],
   ['vatos','shaking fence',527,266,79,91,false],
+  ['titans','campfire embers',27,170,50,71,false],
+  ['graveyard','moonlit bats',120,25,250,85,false],
+  ['alley','bowling pins',16,72,290,72,false],
+  ['sharks','bubble jets',12,55,332,94,false],
+  ['farm','tractor',5,130,87,95,false],
+  ['junkyard','magnetic crane',160,55,118,90,false],
 ] as const){
   test(court+' '+feature+' react to '+(threesOnly?'threes only':'all goals')+' and settle',()=>{
     const g=new Pixels(),s=openingFixture()
