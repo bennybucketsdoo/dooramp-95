@@ -1,14 +1,17 @@
-import { COURT } from '../preset.ts'
+import { COURT, HZ } from '../preset.ts'
 import { vec } from '../shared.ts'
+import { timeToLand } from '../physics/motion.ts'
 import type { Player, Pair, Ball, Contact, Vec } from '../shared.ts'
 import { clamp, mix } from './pixels.ts'
-import { depth, projectWorld, SZ } from './projection.ts'
+import { depth, projectWorld, SZ, SIDE, DOWN } from './projection.ts'
 import { signature } from './signature.ts'
+import { stridePose } from './stride.ts'
+import { jumpPose } from './jump.ts'
 
 // Each pose is built about the center between the soles, in local feet.
 // x = the athlete's right, y = forward, z = height. A slightly steeper
 // portrait projection keeps the head, jersey number and hands distinct.
-export const SIDE=20.2, DOWN=10.1
+export { SIDE, DOWN }
 export const plus=(a:Vec,b:Vec)=>vec(a.x+b.x,a.y+b.y,a.z+b.z)
 export const minus=(a:Vec,b:Vec)=>vec(a.x-b.x,a.y-b.y,a.z-b.z)
 export const times=(a:Vec,t:number)=>vec(a.x*t,a.y*t,a.z*t)
@@ -40,7 +43,9 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false) {
     angle+=Math.atan2(Math.sin(turn),Math.cos(turn))*clamp((24-hitAge)/10)
   }
   const octant=(Math.round(angle*4/Math.PI)+8)%8
-  const sin=Math.sin(octant*Math.PI/4),cos=Math.cos(octant*Math.PI/4)
+  // Keep the eight pixel portraits. The shoulders, shoes and jersey turn
+  // continuously so a small change of direction never flips an entire pose.
+  const sin=Math.sin(angle),cos=Math.cos(angle)
   const project=(v:Vec)=>{
     const planar=v.x*sin+v.y*cos
     return vec((v.y*sin-v.x*cos)*SIDE,planar*DOWN-v.z*SZ,planar*SZ+v.z*DOWN)
@@ -57,22 +62,19 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false) {
   const elapsed=clamp(p.poseAge/Math.max(1,p.poseTicks))
   const action=p.poseTicks&&!setup&&!(holding&&pose==='clamp')?clamp((1-elapsed)*1.8):1
   const air=p.grounded?0:clamp(p.p.z/.8)
-  const speed=clamp(Math.hypot(p.v.x,p.v.y)/6)
-  const stride=Math.sin((tick+p.id*9)*.143)
-  const run=speed*(1-air)
   const breath=Math.sin(tick*.047+p.id*2)
-  const compress=clamp(-p.p.z/.54)
-  const bracing=air*clamp(-p.v.z/9)*.14
   const landing=pose==='land'||pose==='pump'
-  const load=clamp(p.compress/COURT.compressionTicks)
-  const impactLoad=clamp((p.impactSpeed??0)/COURT.launch)
-  const press=p.compress?clamp(.73*compress+.28*Math.sin(load*Math.PI)+.21*impactLoad*load**3)
-    :Math.max(compress,landing?.55*action:0)
-  const swingUp=clamp(p.v.z/COURT.launch)*(p.grounded?1:clamp(1-(tick-p.launchTick)/18))
   const jumping=clamp(p.v.z/9)*air
-  let hipZ=2.62-press*.56-bracing+breath*.04-run*(.06+.15*Math.abs(stride))
-  let hipY=-.06-.26*press,lean=.19+.24*press+.16*speed
-  let twist=.08*stride*run,tilt=.01*breath,headReach=.04
+  const press=clamp(-p.p.z/.54)
+  const jump=jumpPose(p,tick)
+  // Interpolate absolute foot targets before solving the knees and elbows.
+  // The contact poses below can still take ownership of individual limbs.
+  const base=jump?.weight===1?jump:stridePose(p,tick,sin,cos)
+  const weight=jump?.weight??0
+  const motion=jump??base
+  const root=between(base.hip,motion.hip,weight)
+  let hipY=root.y,hipZ=root.z,lean=mix(base.lean,motion.lean,weight)
+  let twist=mix(base.twist,motion.twist,weight),tilt=mix(base.tilt,motion.tilt,weight),headReach=.04
   // Follow the real falling ball during a drop kick. A free-throw flick
   // starts on the shoe instead and stays balanced there through takeoff.
   const dropping=pose==='kick'&&hit?.action==='bobble'&&hit.kind==='release'
@@ -120,8 +122,8 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false) {
     lean=clamp(lean+style.lean,-1.29,1.38)
     tilt+=style.tilt;twist+=style.twist;hipY+=style.shift;hipZ-=style.drop
   }
-  const hip=vec(0,hipY,hipZ)
-  const shoulders=vec(.35*tilt,hipY+lean,hipZ+Math.sqrt(Math.max(.15,1.63**2-lean**2)))
+  const hip=vec(root.x,hipY,hipZ)
+  const shoulders=vec(hip.x+.35*tilt,hipY+lean,hipZ+Math.sqrt(Math.max(.15,1.63**2-lean**2)))
   const neck=plus(shoulders,vec(.1*tilt,.04,.19))
   const head=plus(neck,vec(.5*tilt,.05+headReach,.60))
   if(hit?.part==='head'&&impact) {
@@ -140,14 +142,8 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false) {
   }
   const arms=sides(s=>{
     const shoulder=plus(shoulders,vec(s*.565,s*twist,s*tilt-.05))
-    const lifted=.34*air+.16*press+.3*jumping
-    const ready=(1-run)*(.5+.36*Math.sin(p.id*4+tick*.017))
-    const natural=plus(shoulder,vec(s*(.21+lifted+.1*ready),.28-.54*s*run*stride+.49*ready,
-      -1.58+lifted*.85+.46*run+.04*breath*s+.39*ready))
-    if((landing||pose==='rise')&&(p.compress||swingUp)){
-      natural.y+=.62*swingUp-1.1*press
-      natural.z+=.92*swingUp-.26*press
-    }
+    const index=s===1?1:0
+    const natural=plus(shoulder,between(base.arms[index],motion.arms[index],weight))
     let palm=natural
     const place=(x:number,y:number,z:number,t=action)=>{palm=between(natural,vec(x,y,z),t)}
     if(holding&&!setup&&pose!=='clamp'&&pose!=='spens'){
@@ -200,14 +196,26 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false) {
     return {shoulder,elbow,palm,side:s,curl:s===1&&style?style.wrist:0}
   })
 
+  // Use the actual contacts while the mat bends, even if the torso turns.
+  // Carry the launch stance into the first seven ticks, then unfold toward
+  // the new footprint in the last seven ticks of flight.
+  const age=tick-p.launchTick,[left,right]=p.launch
+  const leaving=!p.grounded&&age>=0&&age<7&&Math.hypot(left.x+right.x,left.y+right.y)<=2*COURT.springs
+  const pin=p.compress?weight:leaving?1-age/7:!p.grounded&&p.v.z<0?clamp(1-HZ*timeToLand(p)/7):0
+  const soles=leaving?p.launch:p.feet
+  // The two marks stay fixed through a reversal. Once the hips have
+  // turned past them, put each leg on the nearer mark to avoid crossing.
+  const mark=pin?local(plus(p.p,times(minus(soles[1],soles[0]),.5))):undefined
   const legs=sides(s=>{
     const upper=plus(hip,vec(.241*s,-twist*s*.7,0))
-    const step=s*stride
-    const flight=air*(.38+.55*speed)
-    const lift=Math.max(0,-s*Math.cos((tick+p.id*9)*.143))*.62*run
-    let ankle=vec(s*(.42+.13*press),s*.07+step*run*.96+flight*(s*.69-.24),
-      .22+lift+flight*(s===1?.58:.33))
-    let toePitch=air*.16+lift*.3
+    const index=s===1?1:0
+    let ankle=between(base.legs[index],motion.legs[index],weight)
+    let toePitch=mix(base.pitch[index],motion.pitch[index],weight)
+    if(mark){
+      const side=mark.x<0?-s:s
+      ankle=between(ankle,vec(side*mark.x,side*mark.y,.22),pin*pin*(3-2*pin))
+      toePitch*=1-pin
+    }
     if(pose==='whiff'&&s===1){
       ankle=between(ankle,vec(.69,-.54+2.53*sweep,.63+1.29*sweep),action)
       toePitch=mix(toePitch,.24-.62*sweep,action)

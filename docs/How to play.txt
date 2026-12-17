@@ -1,5 +1,5 @@
 DOORAMP '95
-Two on two in the backyard    v1.6 Alpha 3
+Two on two in the backyard    v1.6 Alpha 4.1
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.
@@ -15,6 +15,12 @@ doesn't count for points. Hold L to jump. Let go when the meter says RELEASE.
 The meter shows EARLY, ON TIME or LATE when the ball leaves your hand.
 In Options, switch Shot timing and Player names on or off separately.
 H toggles the training prompts.
+
+TRY THE NEW MOVEMENT
+After the opening shot, move with WASD and change direction. Tap Space
+as you land on the mat for a higher bounce. Watch the knees tuck, the
+feet plant and the mat spring back. Press R for replay, Space to pause
+and Z to zoom. Step through the landing with Left and Right.
 
 COURT TOUR
 From the title, press Enter once for Team Select. Press C, click the court

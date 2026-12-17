@@ -1,23 +1,54 @@
 import { HZ, PRESET } from '../preset.ts'
 import { defaultConfig } from '../fixture.ts'
 import { neutral } from '../shared.ts'
-import type { Input, Pair, Snapshot } from '../shared.ts'
+import type { Input, Pair, Snapshot, V2 } from '../shared.ts'
 import { beginInbound } from '../rules/index.ts'
 import { createGame, lineUp } from './flow.ts'
 import { snapshot } from './model.ts'
 import type { Game } from './model.ts'
 import { stepGame } from './step.ts'
 
+// Advance once per simulation step, including ticks between recorded frames.
+// Keep cuts readable without delaying a catch, action, aim or restart.
+function turn(g:Game,previous?:readonly V2[]){
+  return g.players.map(p=>{
+    const old=previous?.[p.id],{face,pose}=p
+    if(old && p.active && g.ball.holder!==p.id && (pose==='run'||pose==='idle'||
+      pose==='pump'||pose==='land'||pose==='rise'||pose==='fall')){
+      const cross=old.x*face.y-old.y*face.x,dot=old.x*face.x+old.y*face.y
+      const angle=Math.atan2(cross,dot)
+      const limit=(p.grounded?24:19)/HZ
+      if(Math.abs(angle)>limit){
+        const step=limit*(Math.abs(cross)<1e-8?(p.id%2?-1:1):Math.sign(angle))
+        const c=Math.cos(step),s=Math.sin(step)
+        return {x:c*old.x-s*old.y,y:s*old.x+c*old.y}
+      }
+    }
+    return {...face}
+  })
+}
+
 /** Stored visual frames are independent from the live world and referee. */
 export class Replay {
   frames:Snapshot[]=[]
   last:Snapshot[]=[]
-  reset(){ this.frames=[];this.last=[] }
+  private facing:V2[]=[]
+  private facingTick=-1
+  reset(){ this.frames=[];this.last=[];this.facing=[];this.facingTick=-1 }
+  present(s:Snapshot):Snapshot {
+    if(this.facingTick===s.tick)s.renderFacing=this.facing
+    return s
+  }
   record(g:Game) {
     if(g.ref.phase==='stoppage' && g.stopped>0) return
+    if(this.facingTick!==g.tick){
+      const continuous=this.facingTick===g.tick-1 && g.start!==g.tick
+      this.facing=turn(g,continuous?this.facing:undefined)
+      this.facingTick=g.tick
+    }
     const decision=g.ref.phase==='final' || g.ref.phase==='period' || g.ref.phase==='stoppage'
     if(this.frames.at(-1)?.tick===g.tick || (g.tick%2 && !g.contacts.length && !decision)) return
-    this.frames.push(snapshot(g))
+    this.frames.push(this.present(snapshot(g)))
     const start=g.tick-PRESET.replaySeconds*HZ
     while(this.frames[0]?.tick<start) this.frames.shift()
     if(decision && g.stopped===0) this.last=this.frames.filter(f=>f.tick>=g.start)

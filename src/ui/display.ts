@@ -146,7 +146,7 @@ function usesPad(v:View,side:0|1) {
   return v.game.setup.humans===2?(v.input.pads.length===2 || side===1 && v.input.pads.length===1):v.input.device==='pad'
 }
 export function gameView(v:View,from?:Positions,fraction=1){
-  const g=v.game,s=between(g,from,fraction)
+  const g=v.game,s=v.tape.present(between(g,from,fraction))
   const training=v.prefs.training || g.practice!=null
   renderScene(v.ctx,s,{training,replay:false,debug:v.debug,showMarkers:true,landing:v.prefs.landing})
   if(!v.lesson || v.lesson.result==='playing')playerCues(v.ctx,s,g,v.prefs.nameplates,v.prefs.meter)

@@ -244,53 +244,92 @@ export function paintEquipment(g:Pixels,court:Court='original') {
   gym(g,court);trampoline(g,frames[court].rim,court==='titans'?pine:cloth)
 }
 
-const folds=[.33,.86,1.83,2.56,3.38,4.03,4.91,5.81]
-  .map(angle=>point(Math.cos(angle),Math.sin(angle)*SY/SX))
-const clothLight=c('71859e'),clothShadow=c('020b19')
-const springRadius=COURT.springs**2,attachment=springRadius-COURT.black**2
+// Leave the double stitched edge and steel spring tips fixed.
+const matRadius2=(COURT.black-.3)**2
+const folds=[0.23,.6,1.18,1.35,2.11,2.62,2.93,3.68,4.15,4.5,5.1,5.49,5.86]
+  .map((a,i)=>({dx:Math.cos(a)*SX,dy:Math.sin(a)*SY,start:.79+i%4*.1,length:.47+(i*3)%7*.14}))
+const recoilTicks=28
+const clothLight=c('8197b2'),pineLight=c('76afa2'),clothShadow=c('020816')
 
-/** Pull the weave down under the soles, then let a short damped wave travel
- * out from the recorded launch. Only the inner ends of the springs move. */
+/** Use the actual stroke for the three-foot depression in matHeight. Once the
+ * shoes leave, the centre recoils and a ridge runs out from the launch point.
+ * Nothing is integrated frame-to-frame, including in slow motion or replay. */
 export function compressMat(g:Pixels,base:Pixels,player:Player,tick:number,court:Court='original') {
   const loaded=player.grounded,age=tick-player.launchTick
-  if(loaded&&!player.compress||!loaded&&(age<0||age>=28))return
-  const [left,right]=player.launch
+  if(!player.active||(loaded?!player.compress:age<=0||age>=recoilTicks))return
+  const [left,right]=loaded?player.feet:player.launch
   const x0=loaded?player.p.x:(left.x+right.x)*.5
   const y0=loaded?player.p.y:(left.y+right.y)*.5
-  if(x0*x0+y0*y0>springRadius)return
+  if(x0*x0+y0*y0>COURT.springs**2)return
   const p=world(x0,y0)
-  const phase=loaded?clamp(player.compress/COURT.compressionTicks):0
-  const pressure=loaded?Math.sin(phase*Math.PI):0
-  const launchSpeed=player.v.z+age*COURT.gravity/HZ
-  const recoil=loaded?0:clamp(launchSpeed/COURT.launch,.45,1.3)*(1-age/28)**2
-  const dip=loaded?clamp(-player.p.z*SZ,0,12):-4.2*Math.sin(age*.37)*recoil
-  const width=loaded?57+pressure*12:66,h=width*SY/SX
-  const front=.34+age*.022
-  g.filterOval(p.x,p.y,width,h,(col,x,y)=>{
-    const r=((x-CX)/SX)**2+((y-CY)/SY)**2
-    if(r>=springRadius)return col
-    const flex=clamp((springRadius-r)/attachment)
-    const u=(x-p.x)/width,v=(y-p.y)/h,q=u*u+v*v
-    const bowl=(1-q)*(1-q)
-    const wave=loaded?0:recoil*clamp(1-((Math.sqrt(q)-front)*8)**2)
-    const warp=(bowl*dip-2.7*wave)*flex
-    const sx=Math.round(x+u*warp*.7),sy=Math.round(y-warp)
-    const source=sx===x&&sy===y?col:base.a[sy*g.w+sx]
-    const light=flex*(v*(1-q)*dip*.115+wave*.37)
-    return tint(source,light<0?clothShadow:clothLight,Math.abs(light))
+  const dip=loaded?clamp(-player.p.z,0,.68)*SZ:0
+  if(loaded&&dip===0)return
+  // Undo only vertical gravity to recover the speed at push-off. A pumped
+  // bounce and a stolen bounce therefore leave different wakes.
+  const speed=player.v.z+age*COURT.gravity/HZ
+  const recoil=loaded?0:clamp(speed/COURT.launch,0,1.5)*clamp(age/3)*(1-age/recoilTicks)**2
+  if(!loaded&&recoil<.018)return // below one visible shade step
+  const lift=loaded?0:-4.2*Math.sin(age*.37)*recoil
+  const front=.39+age*.121
+  const radius=loaded?3:Math.max(1.9,front+.62)
+  const light=court==='titans'?pineLight:clothLight
+  const dx=(right.x-left.x)*.5,dy=(right.y-left.y)*.5
+  const footX=dx*COURT.cos+dy*COURT.sin,footY=depth(dx,dy)
+  const axis=footY+.28*footX
+  const outside=(x:number,y:number)=>((x-CX)/SX)**2+((y-CY)/SY)**2>=matRadius2
+  g.filterOval(p.x,p.y,radius*SX,radius*SY,(col,x,y)=>{
+    // Taper to a fixed hem. A stroke on the rim cannot pull a spring
+    // into the mat or paint the floor beyond the trampoline.
+    const edge=matRadius2-((x-CX)/SX)**2-((y-CY)/SY)**2
+    if(edge<=0)return col
+    const flex=Math.min(1,edge/COURT.black)
+    const u=(x-p.x)/SX,v=(y-p.y)/SY
+    let warp:number,shade:number
+    if(loaded){
+      const bowl=Math.max(0,1-(u*u+v*v)/9)
+      // Solve the cloth position back toward the uncompressed weave.
+      const z=v-bowl*bowl*dip*flex/SY
+      const tension=Math.max(0,1-(u*u+z*z)/9)
+      // A pair of softer dimples follows the recorded sole line, even if
+      // the jumper turns while the feet are still planted.
+      const l=Math.max(0,1-((u+footX)**2+(z+footY)**2)/.44)
+      const r=Math.max(0,1-((u-footX)**2+(z-footY)**2)/.44)
+      warp=dip*(tension*tension+.05*(l*l+r*r))
+      const slope=z+.28*u
+      shade=dip*(slope*tension*.035+(.18*slope-.022)*(l+r)+.18*axis*(l-r))
+    }else{
+      const r2=u*u+v*v,r=Math.sqrt(r2)
+      const centre=Math.max(0,1-r2/3.61)
+      const crest=(r-front)/.62,trough=crest+.97
+      const up=Math.max(0,1-crest*crest),down=Math.max(0,1-trough*trough)
+      if(centre+up+down===0)return col
+      warp=lift*centre*centre+recoil*(down*down*1.4-up*up*2.9)
+      const normal=(v+.28*u)/Math.max(.35,r)
+      shade=lift*centre*(v+.28*u)*.088+recoil*(.13*up*up-.58*normal*(crest*up-.54*trough*down))
+    }
+    warp*=flex
+    const sx=Math.round(x+u*warp*.23),sy=Math.round(y-warp)
+    const source=(sx===x&&sy===y)||outside(sx,sy)?col:base.a[sy*g.w+sx]
+    const value=shade*flex
+    if(Math.abs(value)<.008)return source
+    return value<0?tint(source,clothShadow,Math.min(.69,-value*1.73)):tint(source,light,Math.min(.41,value))
   })
-  // Narrow, paired folds catch the low sun as the cloth pulls taut.
-  const tension=loaded?clamp(pressure*.42+dip*.054):recoil*.52
-  if(tension<.09)return
-  const fabric=(court==='titans'?pine:cloth)[3]
-  const bright=tint(fabric,clothLight,tension*.8)
-  const dark=tint(fabric,clothShadow,tension)
-  for(let i=0;i<folds.length;i++){
-    const d=folds[i]
-    const at=(t:number)=>point(p.x+width*d.x*t,p.y+width*d.y*t+dip*(1-t*t)**2)
-    const a=at(loaded?.34:front),b=at((loaded?.38:front)+(.31+.04*(i%3))*tension)
-    if(((a.x-CX)/rx)**2+((a.y-CY)/ry)**2>=1||((b.x-CX)/rx)**2+((b.y-CY)/ry)**2>=1)continue
-    g.line(a,b,dark)
-    g.line(point(a.x-Math.sign(d.y),a.y-1),lerp(a,b,.83),bright)
+  // Broken, tapered folds in the taut fabric pick up the raking light.
+  const pull=Math.min(1,(dip+Math.abs(lift))*.11)
+  if(pull<.14)return
+  for(const f of folds){
+    const span=f.length*pull
+    const vertical=Math.abs(f.dy)>Math.abs(f.dx)
+    const ox=vertical?1:0,oy=vertical?0:1
+    const step=1/Math.max(Math.abs(f.dx),Math.abs(f.dy))
+    for(let i=0;i<span;i+=step){
+      const dist=f.start+i,z=(dip+lift)*(1-dist*dist/9)**2
+      const x=Math.round(p.x+f.dx*dist),y=Math.round(p.y+f.dy*dist+z)
+      if(outside(x,y)||outside(x-ox,y-oy))continue
+      const amount=pull*(1-i/span)
+      const j=y*g.w+x,k=j-ox-oy*g.w
+      g.a[j]=tint(g.a[j],clothShadow,.53*amount)
+      g.a[k]=tint(g.a[k],light,.29*amount)
+    }
   }
 }

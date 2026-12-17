@@ -74,6 +74,7 @@ export interface MatchConfig {
 /** Every rendered frame can be reproduced from this record including transient cues. */
 export interface Snapshot {
   court?: import('./courts.ts').Court
+  renderFacing?: readonly V2[] // interpolated turns, independent of aim and physical feet
   tick: number; players: Player[]; teams: Pair<Team>; ball: Ball
   controlled: Pair<PlayerId | null>; target: PlayerId | null; ready?: boolean
   phase: Phase; status: Eligibility; possession: TeamId; score: Pair<number>

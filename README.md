@@ -4,6 +4,14 @@ Two teams of two, 15 courts and a single towel-marked goal. Play solo against th
 
 ![Dooramp ’95 title screen](docs/evidence/title.png)
 
+## v1.6 Alpha 4.1 · Movement playtest
+
+Press **Enter** twice for Quick Game. Hold **L** and release on the opening shot. Try a sharp change of direction with **WASD**, then tap **Space** as you land on the trampoline. Press **R** to replay, **Space** to pause and **Z** to zoom. Use **← →** to step through the landing.
+
+Watch for the arm swing as players run, shorter steps at the springs and a low stance on side steps. A pumped jump pulls the knees higher. The mat dips under both feet and springs back from the takeoff spot. A yard landing gets its own recovery. The same controls, ball physics and scoring apply on all 15 courts.
+
+![The same jump rendered in Alpha 3 and Alpha 4.1](docs/evidence/movement.png)
+
 ## v1.6 Alpha 3 · Every club has a home court
 
 Press **Enter → C → R** from the title screen to tour all 15 courts. Browse with **← →**, press **Enter** to choose one, then **Enter** to start. You can also click the court name and the preview, or use **X** from Start Game and **Y** from Select Court on a gamepad.
@@ -30,7 +38,7 @@ The Titans play outdoors at **The Summit**. Look for **Freddie J’s** and the l
 
 Use **Options → Court audio** to adjust venue sounds separately from music and game effects. Listen for a fire crackling, a strike scattering the bowling pins or a crane lifting a car. The six new courts and the four added in Alpha 2 have their own soundscapes.
 
-This is the third court playtest. The stable build is [v1.5.6](https://github.com/bennybucketsdoo/dooramp-95/tree/v1.5.6).
+The stable build is [v1.5.6](https://github.com/bennybucketsdoo/dooramp-95/tree/v1.5.6).
 
 ## Start playing
 
