@@ -8,7 +8,9 @@ const rust=colors('1e1822 42202a 682d25 984328 bf652b e39537 ffc461')
 const timber=colors('141728 25202d 38242a 55322d 79432f 985839 b97947 d69c58 f1c573 fce498')
 const moss=colors('10242a 153b32 2c5531 487632 779637 abbd3f d5dc66')
 const glass=colors('204148 3c6860 5b9381 93b87c bed481 eadf8f fdf5b5')
-const top=(x:number)=>Math.max(226-.438*x,x*.56-292)
+// Carry the floorboards through the back of the shot. The right-hand
+// suspension cable exits the frame before reaching the dome.
+const top=(x:number)=>Math.max(-24,Math.min(226-.438*x,95-1.39*(x-300)))
 const front=(x:number)=>Math.min(366+.495*x,462,567-x*.277)
 const bolts=(g:Pixels,x:number,y:number)=>{
   g.oval(x,y+1,2,2,ink);g.oval(x,y,1,1,metal[3]);g.put(x,y-1,metal[5])
@@ -260,7 +262,7 @@ function platform(g:Pixels) {
       const n=noise(x/19,v/1.7)*1.7+noise(x/63,v/5)*1.9
       const k=5.8+Math.sin(board*3.5)*.94+n+rnd()*.89
       const level=j===0?2:u===0?2:j===1?k+2:j===14?k-1:k
-      const ceiling=Math.min((x-15)/84,(626-x)/83,(y-a)/24)
+      const ceiling=Math.min((x-15)/84,(626-x)/83+clamp((278-y)/90)*1.23,(y-a)/24)
       const shadows=clamp(Math.floor(3.2-ceiling*2.7+noise(x/33,y/17)*.85+noise(x/5,y/4)*.94),0,3)
       g.put(x,y,mixed[clamp(Math.round(level),1,11)][shadows])
       if((j===4||j===11) && (u===5||u===139))boltsAt.push(p(x,y))
@@ -319,7 +321,7 @@ function shafts(g:Pixels) {
 const anchors=[
   {x:18,y:355,slope:-.024,size:1.22},
   {x:289,y:108,slope:.113,size:1.16},
-  {x:625,y:376,slope:.054,size:1.16},
+  {x:625,y:376,slope:.20,size:1.16},
 ]
 function mount(g:Pixels,x:number,y:number) {
   const plate=(dy:number)=>[p(x-16,y+dy),p(x-5,y+dy-11),p(x+17,y+dy-6),p(x+8,y+dy+5)]

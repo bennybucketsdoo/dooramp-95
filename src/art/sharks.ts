@@ -144,7 +144,7 @@ function deck(g:Pixels){
       else if((a<8&&a>=6||a>83&&a<=85)&&(b<8&&b>=6||b>85&&b<=87))col=steel[0]
       const clear=clamp((x-322)/58)*clamp((254-y)/66)
       const blue=tint(steel[2],steel[3],clamp(.7+(y-x*.2)/290))
-      g.put(x,y,tint(col,blue,clear))
+      g.put(x,y,tint(col,blue,clear*.71))
     }
   }
   // Rounded glass seals and inset turquoise strip lighting.

@@ -24,7 +24,7 @@ function carpetFloor(g:Pixels){
     const col=carpet[clamp(Math.floor(2.8+tuft+overhead-edge*1.44),0,6)]
     const quiet=clamp((x-321)/57)*clamp((255-y)/67)
     const shade=tint(carpet[2],carpet[5],clamp(.59+(y-x*.2)/318))
-    g.put(x,y,tint(col,shade,quiet*.94))
+    g.put(x,y,tint(col,shade,quiet*.72))
   }
   // Blacklight carpet, with outlines and confetti printed into the pile.
   for(let i=0;i<490;i++){

@@ -1,8 +1,9 @@
 import type { Player, Team, Vec, Ball, Contact, Windup } from '../shared.ts'
 import { vec } from '../shared.ts'
+import { COURT } from '../preset.ts'
 import { Pixels, c, colors, clamp, mix, tint, tones, tau, point } from './pixels.ts'
 import type { Color, Pt } from './pixels.ts'
-import { projectWorld } from './projection.ts'
+import { CY, DOWN, SZ, depth, projectWorld } from './projection.ts'
 import { between, plus, minus, times, dot, norm, cross, rig } from './rig.ts'
 import type { Rig, Expression } from './rig.ts'
 
@@ -12,6 +13,20 @@ const hairShade=c('0d0c1c'),hairLight=c('b09874')
 const skinShade=c('371b2a'),skinLight=c('ffdfb4')
 const width=146,height=180,ox=73,oy=138
 const blank=-1024
+
+// Nearby players can reach across one another even when their feet have
+// not changed order. Share the limb depth at those crossings only. Reusing
+// this scratch buffer keeps isolated portraits and open play inexpensive.
+let courtDepth=new Float32Array(0)
+export function playerDepth(g:Pixels,players:Player[]) {
+  for(let i=0;i<players.length;i++)for(let j=0;j<i;j++){
+    const a=players[i].p,b=players[j].p,x=a.x-b.x,y=a.y-b.y
+    if(Math.abs(x*COURT.cos+y*COURT.sin)>4.8||Math.abs(depth(x,y))>4.3||Math.abs(a.z-b.z)>8)continue
+    if(courtDepth.length<g.a.length)courtDepth=new Float32Array(g.a.length)
+    courtDepth.fill(-Infinity,0,g.a.length)
+    return courtDepth
+  }
+}
 
 /** A small reusable sprite canvas. Keeping depth inside each sprite lets arms
  * swing behind a jersey, knees come forward and the hands meet on the catch
@@ -81,18 +96,28 @@ class BodyBuffer {
       }
     }
   }
-  stamp(g:Pixels,origin:Pt) {
+  stamp(g:Pixels,origin:Pt,p:Player,layer?:Float32Array) {
     const x0=Math.round(origin.x)-ox,y0=Math.round(origin.y)-oy
     const left=Math.max(1,this.left-1,-x0),right=Math.min(width-2,this.right+1,g.w-1-x0)
     const top=Math.max(1,this.top-1,-y0),bottom=Math.min(height-2,this.bottom+1,g.h-1-y0)
     const buf=this.depth
+    // Recover the projected ground depth before adding the player's jump.
+    // These are the same camera axes as rig.project, including its steeper
+    // vertical scale. A stable ID breaks ties at coincident surfaces.
+    const root=(origin.y-CY+p.p.z*SZ)*SZ/DOWN+p.p.z*DOWN
     for(let y=top;y<=bottom;y++) {
       let i=y*width+left,k=(y+y0)*g.w+left+x0
       for(let x=left;x<=right;x++,i++,k++){
         const z=buf[i]
-        if(z===blank) {
-          if(buf[i-1]!==blank||buf[i+1]!==blank||buf[i+width]!==blank||buf[i-width]!==blank)g.a[k]=edge
-        } else {
+        if(z===blank&&buf[i-1]===blank&&buf[i+1]===blank&&buf[i-width]===blank&&buf[i+width]===blank)continue
+        if(layer){
+          const surface=z===blank?Math.max(buf[i-1],buf[i+1],buf[i-width],buf[i+width])-1:z
+          const rank=Math.round((root+surface)*32)*32+p.id
+          if(rank<layer[k])continue
+          layer[k]=rank
+        }
+        if(z===blank)g.a[k]=edge
+        else {
           let ink=this.pixels[i]
           if(buf[i-1]>z+7||buf[i-width]>z+7)ink=tint(ink,edge,.48)
           g.a[k]=ink
@@ -337,7 +362,7 @@ function head(s:Rig,kit:Kit,p:Player) {
   }
 }
 
-export function drawPlayer(g:Pixels,p:Player,team:Team,tick:number,ball:Ball,hit?:Contact,ready=false,windup?:Windup,expression?:Expression) {
+export function drawPlayer(g:Pixels,p:Player,team:Team,tick:number,ball:Ball,hit?:Contact,ready=false,windup?:Windup,expression?:Expression,layer?:Float32Array) {
   const s=rig(p,tick,ball,hit,ready,windup,expression)
   const kit=wardrobe(p,team)
   sprite.begin(s)
@@ -346,6 +371,6 @@ export function drawPlayer(g:Pixels,p:Player,team:Team,tick:number,ball:Ball,hit
   for(const a of s.arms)arm(s,kit,a,a.side===1||p.number%2===0)
   head(s,kit,p)
   const origin=projectWorld(p.p),headPosition=s.project(s.head)
-  sprite.stamp(g,origin)
+  sprite.stamp(g,origin,p,layer)
   return point(origin.x+headPosition.x,origin.y+headPosition.y)
 }

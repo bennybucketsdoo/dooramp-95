@@ -9,6 +9,12 @@ import {Pixels} from '../src/art/pixels.ts'
 import {previewPixels,renderPixels} from '../src/art/scene.ts'
 import {summitBirds} from '../src/art/summitBirds.ts'
 import {summitFan} from '../src/art/summitFan.ts'
+import {animateBackyard} from '../src/art/backyards.ts'
+import {animateSewer} from '../src/art/sewer.ts'
+import {animateRiver} from '../src/art/river.ts'
+import {patioFence} from '../src/art/patio.ts'
+import {animateChristmas} from '../src/art/christmas.ts'
+import {animateMill} from '../src/art/mill.ts'
 import {animateTitans} from '../src/art/titans.ts'
 import {animateGraveyard} from '../src/art/graveyard.ts'
 import {animateAlley} from '../src/art/alley.ts'
@@ -88,8 +94,13 @@ test('all fifteen previews remain distinct and redraw exactly after visiting eve
   }
 })
 
-test('new scenery stays outside the goal dome, including during celebrations',()=>{
-  const animations={titans:animateTitans,graveyard:animateGraveyard,alley:animateAlley,
+test('moving scenery stays outside the dome on all courts, even during celebrations',()=>{
+  const animations:Record<typeof courtIds[number],(g:Pixels,tick:number,cheer:number)=>void>={
+    original:()=>{},
+    mice:(g,t)=>animateBackyard(g,'mice',t),bdt:(g,t)=>animateBackyard(g,'bdt',t),
+    cutters:(g,t)=>animateBackyard(g,'cutters',t),river:animateRiver,sewer:animateSewer,
+    mill:animateMill,christmas:animateChristmas,vatos:patioFence,
+    titans:animateTitans,graveyard:animateGraveyard,alley:animateAlley,
     sharks:animateSharks,farm:animateFarm,junkyard:animateJunkyard}
   const g=new Pixels()
   for(const [key,animate] of Object.entries(animations)){

@@ -53,8 +53,11 @@ export function reception(p:Player,tick:number,ball:Ball,hit:Contact|undefined,
   const clutch=hard*Math.sin(Math.PI*ease((age-1)/8))
   const one=clamp(Math.max(back,wide,.79*attack,low*.77))*(1-tuck)
   const cushion=Math.sin(Math.PI*age/13)
-  const forward=clamp(b.y,-1.55,2.92)
-  const lean=(.48*low+.43*deep+.18*clamp(forward)-.47*back-.13*high)*reach-.22*cushion+.045*tuck
+  // Bring the whole upper body through a long interception instead of
+  // leaving the ball floating just outside the forearm's reach.
+  const stretch=ease((b.y-2.24)/1.04)*reach
+  const forward=clamp(b.y,-1.55,3.25)
+  const lean=(.48*low+.43*deep+.18*clamp(forward)-.47*back-.13*high)*reach-.22*cushion+.045*tuck+.23*stretch
   const twist=side*(.53*back+.37*wide+.29*attack)*reach+.13*cushion
   const drop=(.74*low+.34*deep-.13*high)*reach+.12*cushion
   const hands=sides(s=>{
@@ -67,7 +70,7 @@ export function reception(p:Player,tick:number,ball:Ball,hit:Contact|undefined,
   })
   return {
     lean,tilt:side*(.28*high-.32*low+.19*wide)*reach,twist,drop,
-    shift:.13*forward*reach-.14*cushion,hands,handWeight:weight,
+    shift:.13*forward*reach-.14*cushion+.18*stretch,hands,handWeight:weight,
     poles:sides(s=>vec(s*(.27+.51*one),-.65+.71*back,-1)),
     open:sides(s=>clamp((.76*reach+.35*clutch)*(s===side?1:1-one))),
   }

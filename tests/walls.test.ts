@@ -42,6 +42,20 @@ test('both faces of each visible wall rebound below the top and clear the ring a
   }
 })
 
+test('the entire projected dome is clear of wall runs, including their top edges',()=>{
+  for(const court of courtIds){
+    for(const panel of courtWalls[court]){
+      for(const [a,b] of [[panel.a,panel.b],[panel.topA,panel.topB]]){
+        for(let i=0;i<=80;i++){
+          const f=i/80
+          const {x,y}=projectWorld(vec(a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f,a.z))
+          assert.ok(x<380||y>190,court+' wall crosses the dome at '+x+', '+y)
+        }
+      }
+    }
+  }
+})
+
 test('a fast shot cannot tunnel through a fence, and the same path is open on the riverbank',()=>{
   const b=shot(2,2,660),free=structuredClone(b)
   const hits=stepBall(b,[],1,{court:'bdt'}).filter(e=>e.surface==='wall')

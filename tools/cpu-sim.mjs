@@ -21,7 +21,7 @@ export function simulate(settings = {}) {
   const { home = 0, away = 1, seed = 1995, mode = 'league', difficulty = 'pro', trace = false,
     ticks, from = 0, quarter = defaultConfig.quarter, overtime = defaultConfig.overtime,
     benny = settings.ben != null, detail = false } = settings
-  const g = createGame({ home, away, humans: 0, seed, benny, config: { ...defaultConfig, quarter, overtime, mode, difficulty } })
+  const g = createGame({ home, away, court:settings.court, humans: 0, seed, benny, config: { ...defaultConfig, quarter, overtime, mode, difficulty } })
   const r = g.ref
   const limit = ticks ?? (mode === 'league' ? HZ * (quarter*12 + overtime*8 + 120) : HZ*600)
   const counts = {}, causes = {}, shots = {}, byTeam = [{}, {}]
@@ -81,7 +81,7 @@ export function simulate(settings = {}) {
         }
         if (c.action === 'pop') lastPop = { team, tick: t }
         lastAction = t
-      } else if (c.surface === 'bar' || c.surface === 'dome') bump(counts, c.surface)
+      } else if (c.surface === 'bar' || c.surface === 'dome' || c.surface === 'wall') bump(counts, c.surface)
     }
     while (idx < r.events.length) {
       const e = r.events[idx++]

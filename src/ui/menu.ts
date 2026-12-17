@@ -10,7 +10,7 @@ import { assistKeys, enabled, preset } from '../game/assists.ts'
 import { assignments, specialties } from '../game/specialties.ts'
 import { bennyTeam, plans, starters } from './settings.ts'
 import type { Team, TeamId } from '../shared.ts'
-import { courtButton, courtPicker, courtTour } from './courtPicker.ts'
+import { courtButton, courtPicker, courtTour, news } from './courtPicker.ts'
 import { crowdCam } from './crowdCam.ts'
 import { hustleGallery } from './hustle.ts'
 import { gallery } from './showcase.ts'
@@ -253,7 +253,7 @@ export function options(v:View){
     ['Input buffer',Math.round(c.buffer*1000/HZ)+' MS','How long a button press waits for a legal contact.'],
     ['Training cues',toggle(p.training),'Show the forwarding line and hints for your next move.'],
     ['Benny Buckets',toggle(p.benny),future?timing:'Ben Martinsen inbounds every regulation quarter for the Mice.'],
-    ['Court audio',Math.round(p.ambience*100)+'%','Ambient sounds and scoring effects on themed courts.'],
+    ['Court audio',Math.round(p.ambience*100)+'%','Cheering, chants and background sounds on court.'],
     ['Music',Math.round(p.music*100)+'%','Title theme, menu groove and broadcast music.'],
     ['Effects',Math.round(p.effects*100)+'%','Mat, shoes, ball, crowd, towels and whistle.'],
     ['Mute',toggle(p.mute),'M toggles all sound. Your volume levels are saved.'],
@@ -393,6 +393,7 @@ function listScreen(v:View) {
 }
 export function drawMenu(v:View,page=v.layer.page){
   if(page==='home')titleScreen(v)
+  if(page==='news')news(v)
   if(page==='matchup')matchupScreen(v)
   if(page==='courts')courtPicker(v)
   if(page==='tour')courtTour(v)
@@ -406,6 +407,19 @@ export function drawMenu(v:View,page=v.layer.page){
   if(page==='crowd')crowdCam(v)
   if(page==='hustle')hustleGallery(v)
   if(page==='celebrations')gallery(v)
+  // Sweep the masthead edge as a menu opens. Keep every control in place
+  // and accept input immediately, even on rapid back-to-back changes.
+  const t=(v.now-(v.layer.entered??v.now))/320
+  if(t>0&&t<1&&['matchup','courts','lineup','plans','options','assists','remap','lessons','chooser','news'].includes(page)
+      &&!(page==='news'&&v.layer.tab)){
+    const c=v.ctx,x=Math.round(900*(1-(1-t)**2)-256)
+    c.save()
+    c.globalAlpha=Math.sin(Math.PI*t)*.78
+    stripe(c,x,65,175,5,P.blue)
+    stripe(c,x+187,65,28,5,P.ice)
+    stripe(c,x+221,65,13,5,P.yellow)
+    c.restore()
+  }
 }
 export const selectedTeam=(v:View,id:number)=>id===1?v.prefs.away:v.prefs.home
 export const teamName=(v:View,id:number)=>v.prefs.labels[id]||teams[id].name

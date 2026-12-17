@@ -64,8 +64,12 @@ function drawHighlight(v:View,s:Snapshot){
   renderScene(c,frame,{training:false,replay:true,debug:false,showMarkers:false})
   // Keep the goal and shooter in the crop as the ball moves downcourt.
   const focus=projectWorld(s.ball.p)
-  const x=Math.round(Math.max(0,Math.min(96,48+(focus.x-320)*.32)))
-  const y=Math.round(Math.max(0,Math.min(72,36+(focus.y-226)*.32)))
+  // Ease the crop to the top-right before the scoring touch. The entire
+  // goal stays inside the frame and clear of the replay banner.
+  const t=Math.max(0,Math.min(1,(clip.tick-start)/Math.max(1,end-start-20)))
+  const finish=t*t*(3-2*t)
+  const x=Math.round(96*finish+Math.max(0,Math.min(96,48+(focus.x-320)*.32))*(1-finish))
+  const y=Math.round(Math.max(0,Math.min(72,36+(focus.y-226)*.32))*(1-finish))
   c.imageSmoothingEnabled=false
   c.drawImage(c.canvas,x,y,544,408,0,0,640,480)
   panel(c,17,15,293,30,P.night)
@@ -98,7 +102,8 @@ export function drawReplay(v:View) {
     if(event?.player!=null&&s.tick>event.tick){
       const player=afterPlay(s)?.get(event.player)?.player
       if(player){
-        const target=projectWorld(player.p),pan=Math.min(1,(s.tick-event.tick)/28)
+        const target=projectWorld(player.p),t=Math.min(1,(s.tick-event.tick)/36)
+        const pan=t*t*(3-2*t)
         focus.x+=(target.x-focus.x)*pan
         focus.y+=(target.y-43-focus.y)*pan
       }

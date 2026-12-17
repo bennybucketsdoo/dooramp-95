@@ -4,6 +4,18 @@ Two teams of two, 15 courts and a single towel-marked goal. Play solo against th
 
 ![Dooramp ’95 title screen](docs/evidence/title.png)
 
+## v1.6 Beta 1 · Dome Cam
+
+Press **R** on the title screen, click **What's New** or press **Y** on a controller. Use **← →** to browse all 15 courts. **Enter** or **A** switches between the close-up and the full court. **Esc** or **B** returns to the title without changing the venue for your next game.
+
+| Dome Cam | Full court |
+| --- | --- |
+| ![The Mouse House in Dome Cam](docs/evidence/beta-news.png) | ![All eight dome feet on the same lawn](docs/evidence/beta-full.png) |
+
+The dome sits on one continuous surface at every venue. Fences, canal edges and the mill chains clear the frame. The goal size, trampoline and scoring rules stay the same.
+
+CPU players chase loose passes and rebounds sooner. When trailing by two late, they can take a tying drop kick if a defender covers the lob. Watch the clock count tenths in the last ten seconds of a period. Replays keep the goal in view as shots arrive.
+
 ## v1.6 Alpha 6 · Crowd & Atmosphere
 
 Open **Replay Booth → Crowd Cam** to watch all 15 courts from the sidelines. Press **← →** to change courts, **↑ ↓** to change the play and **Enter** to pause or resume. On a controller, use the D-pad and A. With a mouse, click the arrows, the blue play label or the scene. Esc or B returns to the booth.
@@ -15,8 +27,6 @@ Open **Replay Booth → Crowd Cam** to watch all 15 courts from the sidelines. P
 Compare a home three with a visiting three, watch a block, overturn a call or listen as the clock runs down. These are staged previews that use the game's crowd and sound effects. In matches, the stands follow the actual calls. The benches get up in a close fourth quarter or overtime, and near game point in Classic.
 
 The **Court audio** slider controls the applause, chants and venue sounds. **Music** controls the short home scoring melodies and the victory theme. **M** mutes the game. All sounds are generated locally. There is no spoken commentary.
-
-This is the last alpha for v1.6. Playtesting comes next, followed by Beta 1.
 
 ## v1.6 Alpha 5 · NDL ’95 Broadcast
 
@@ -261,6 +271,7 @@ npm run check
 npm test
 npm run build
 npm run test:courts
+node tools/matchups.mjs 10 6
 npm run smoke -- --full
 npm run benchmark -- --seconds=30
 ```

@@ -11,7 +11,16 @@ import { frame } from '../src/game/model.ts'
 import { stepGame } from '../src/game/step.ts'
 import { HZ, PRESET } from '../src/preset.ts'
 import type { RuleEvent, Snapshot, TeamId } from '../src/shared.ts'
+import { gameClock } from '../src/ui/hud.ts'
 import { cameras, crowdFrame, moments } from '../src/ui/crowdCam.ts'
+
+test('the scoreboard shows tenths in the last ten seconds without an early zero',()=>{
+  assert.equal(gameClock(90*HZ),'1:30')
+  assert.equal(gameClock(10*HZ),'0:10')
+  assert.equal(gameClock(9*HZ+1),'9.1')
+  assert.equal(gameClock(1),'0.1')
+  assert.equal(gameClock(0),'0.0')
+})
 
 const live=():Snapshot=>({...frame(createGame()),tick:300,phase:'play',period:4,clock:60*HZ,events:[]})
 const goal=(value=1,team:TeamId=0):RuleEvent=>({kind:'score',tick:270,text:'GOAL',team,value})

@@ -5,6 +5,7 @@ const wire=colors('161831 25203e 353552 516583 859299 c6beb3 f8dca7')
 const paint=colors('82329e ff3478 f87435 ffe143 28e3bb 0d8e9f 303e94')
 const street=colors('3b334b 4e3b53 634758 795866 986d6c b17b71 c78f78 e5a678 f3b48d')
 const footing=(x:number)=>Math.round(204-x*.272)
+const wallEnd=374
 
 function skyline(g:Pixels){
   const rand=random(942)
@@ -50,7 +51,8 @@ function skyline(g:Pixels){
 function concrete(g:Pixels){
   const rand=random(3354)
   const grain=Float32Array.from({length:81*62},()=>rand()-.5)
-  for(let y=90;y<480;y++)for(let x=0;x<640;x++){
+  for(let y=0;y<480;y++)for(let x=0;x<640;x++){
+    if(x<=wallEnd&&y<footing(x))continue
     const u=x/8,v=y/8,k=(u|0)+81*(v|0)
     const t=u%1,b=v%1
     const noise=(grain[k]*(1-t)+grain[k+1]*t)*(1-b)+(grain[k+81]*(1-t)+grain[k+82]*t)*b
@@ -59,11 +61,12 @@ function concrete(g:Pixels){
     g.put(x,y,street[Math.floor(light)])
   }
   for(let i=0;i<7000;i++){
-    const x=rand()*640,y=rand()*375+105
+    const x=rand()*640,y=rand()*480
+    if(x<=wallEnd&&y<footing(x))continue
     g.span(x,x+rand()*2,y,street[clamp(Math.floor(rand()*4+3-(x+y>810?2:0)),1,8)])
   }
   // Worn striping with long shadows cast by the wire fence.
-  for(const [a,b] of [[p(-8,319),p(395,151)],[p(395,151),p(649,355)],[p(327,484),p(590,392)]]){
+  for(const [a,b] of [[p(-8,319),p(354,168)],[p(354,168),p(632,406)],[p(327,484),p(590,392)]]){
     g.line(a,b,c('edac82'),4)
     for(let n=0;n<90;n++){
       const t=rand()
@@ -79,7 +82,7 @@ function concrete(g:Pixels){
       x=u;y=v
     }
   }
-  for(let j=0;j<56;j++){
+  for(let j=0;j<49;j++){
     const x=j*6
     g.line(p(x,footing(x)+3),p(x+83,footing(x)+38),street[3])
     g.line(p(x,footing(x)+3),p(x+8,footing(x)+56),street[3])
@@ -163,7 +166,7 @@ function flag(g:Pixels){
 
 function backWall(g:Pixels){
   const rand=random(1105)
-  for(let x=0;x<=378;x++){
+  for(let x=0;x<=wallEnd;x++){
     const base=footing(x),h=106
     g.rect(x,base-h,1,h,street[1])
     for(let j=0;j<h;j++){
@@ -240,8 +243,11 @@ export function paintPatio(g:Pixels){
   skyline(g)
   concrete(g)
   backWall(g)
-  fence(g,377,640,102,.27,108,0,false)
-  tags(g,377,635,102,.27)
+  // A steel post closes the mural wall at the gate to the goal court.
+  g.rect(wallEnd-5,0,6,103,navy)
+  g.rect(wallEnd-4,0,4,102,wire[2])
+  g.rect(wallEnd-3,0,1,101,wire[4])
+  for(const y of [17,88])g.rect(wallEnd-4,y,4,3,wire[1])
   fence(g,0,82,318,-.48,88,0,true)
   tags(g,0,82,318,-.48)
   // An agave and a few discarded spray cans beside the entrance.

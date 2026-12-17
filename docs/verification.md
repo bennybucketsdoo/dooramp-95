@@ -1,8 +1,16 @@
 # Playtest record
 
-These are automated checks of the offline Windows build, version 1.6 Alpha 6. The match tests use the game simulation. The end-to-end tests open the production HTML over `file://` with browser networking disabled and drive it with keyboard, pointer and simulated gamepad inputs. No human usability session or physical gamepad test is included.
+These are automated checks of the offline Windows build, version 1.6 Beta 1. The match tests use the game simulation. The end-to-end tests open the production HTML over `file://` with browser networking disabled and drive it with keyboard, pointer and simulated gamepad inputs. No human usability session or physical gamepad test is included.
 
-The full browser suite passed in Chrome 159.0.8154.59 and Edge 159.0.4402.55. Edge ran the game extracted from the website ZIP. Neither run made an external request or produced a browser error. The SHA-256 of the tested standalone HTML was `a143c9e5cda740415b26634291143d6008e9c1a27425d560925ce3f24a82ccca`.
+The full browser suite passed in Chrome 159.0.8154.59 and Edge 159.0.4402.55. Edge ran the game extracted from the website ZIP. Neither run made an external request or produced a browser error. The SHA-256 of the tested standalone HTML was `2a433a898a3ad019a2a2c1d5005cf482d26b2920f1b0a39d517a9f850b0dc307`.
+
+## Beta 1 checks
+
+- Compared all 15 dome close-ups against the Alpha 6 renders at the same tick. [Dome Cam](evidence/beta-news.png) and [full court](evidence/beta-full.png) show the same ground under the entire frame. Keyboard, pointer and simulated gamepad checks verify both views, wraparound and returning without changing the court selection.
+- [Lawn checks](../tests/lawns.test.ts) compare the turf pixel by pixel in five venues. [Scenery checks](../tests/courts.test.ts) sample 60 moments per court, including crowd reactions. [Wall checks](../tests/walls.test.ts) project the top and bottom of each collision panel and verify that the dome stays clear.
+- [Contact checks](../tests/contacts.art.test.ts) cover crossing arms, headers, drop kicks and interceptions. [CPU checks](../tests/cpu.strategy.test.ts) cover loose passes, banked balls and looking for a tying two late in a game.
+- [Matchups](../tools/matchups.mjs) ran 10 games for each of 225 ordered team pairings, including mirror matches. The 2,250 games split evenly between Classic and League, with 150 at every court. League used eight-second quarters and six-second overtimes. All games finished and scores and statistics reconciled with the official events. Across 17,681,635 simulation steps there were 7,969 blocks and 1,151 wall bounces.
+- The mixed-input simulation finished 225 games in 2,839,443 steps with no game reaching the cap of 500,000 steps. Chrome and Edge both completed a full League game at The Mouse House in 83,008 steps (65–59) and a Classic game in 2,195 (8–2).
 
 ## Alpha 6 checks
 
@@ -43,7 +51,7 @@ The full browser suite passed in Chrome 159.0.8154.59 and Edge 159.0.4402.55. Ed
 - Six matching input sequences produced the same shooter positions, ball states and contacts on every tick in both versions. The hand shot and tip each scored one, the drop-kick and ground Spens each scored two, and the direct kick and header each scored three.
 - Tests check how the shooting elbow tucks during a charge, how the follow-through changes with the meter and how a mat drop differs from a toss. A timed kick swings through the ball. A missed tap keeps the heel back. Ground Spens follows the actual scoop between the ankles.
 - A recorded pass branches into a catch, a tip or a header. The tests check each approach, including a bump just before the header, and compare replay pixels after seeking away and resetting the live recorder. A separate check covers a rear redirect after the expected arrival time.
-- The League and Classic simulations on The Original with seed 1995 reproduced the 4.1.1 scores, tick counts and full state digests listed below.
+- The Alpha 4.2 League and Classic simulations on The Original with seed 1995 reproduced the Alpha 4.1.1 scores, tick counts and full state digests.
 
 ## Alpha 4.1.1 checks
 
@@ -118,7 +126,7 @@ The [website ZIP](../Website/Dooramp95-website.zip) contains the same game as th
 | [Ground catch](evidence/leg-catch.png) → [Spens](evidence/spens.png) | The ball remains half-live through the pickup and leg shot. |
 | [Drop-kick](evidence/drop-kick.png) | The meter signals when to tap again. Holding the first press misses the kick. |
 | [Bench](evidence/bench.png) | Both Mice rosters and the Bowling Bobblers have three reserves. The Scooter Cutters have six reserves. |
-| [League final](evidence/league-final.png) and [box score](evidence/league-stats.png) | 55–74 at The Mouse House after four two-minute quarters. |
+| [League final](evidence/league-final.png) and [box score](evidence/league-stats.png) | 65–59 at The Mouse House after four two-minute quarters. |
 | [Classic final](evidence/classic-final.png) and [box score](evidence/classic-stats.png) | 8–2, first to seven with a two-point lead. |
 
 **Replay Booth** plays both input recordings through the normal fixed-step simulation. Left and right step through contact frames. **Challenge the Call** opens an actual review after the play. The controller can choose a normal or computer challenge. The original input recordings live in [replay.ts](../src/game/replay.ts) and [closecall.ts](../src/game/closecall.ts).
@@ -184,15 +192,16 @@ node tools/shot-balance.mjs
 node tools/cpu-sim.mjs --mode=league --seed=1995 --verify
 node tools/cpu-sim.mjs --mode=classic --seed=1995 --verify
 node tools/cpu-sim.mjs --mode=league --seed=2026 --quarter=15 --overtime=10 --runs=72 --rotate --verify --benny
-node tools/qa-simulation.mjs 1 1000 500000
+node tools/matchups.mjs 10 6
+node tools/qa-simulation.mjs 5000 225 500000
 ```
 
-- The suite includes 384 tests for court geometry, fixed-step physics, referee decisions, keyboard actions, CPU play, drill outcomes, audio and art. The same recorded possession resolves identically with simulated 30, 60 and 144 Hz render schedules.
+- The suite includes 392 tests for court geometry, fixed-step physics, referee decisions, keyboard actions, CPU play, drill outcomes, audio and art. The same recorded possession resolves identically with simulated 30, 60 and 144 Hz render schedules.
 - Roster checks compare all 71 entries and rating ranges for 58 distinct players, all possible starting pairs on either side, last-reserve substitutions in all 225 matchups and the regulation-only Ben Martinsen rule. The ten individual drills run in 13,500 combinations of team selections, timing buffers and assistance settings, plus 710 runs with each roster entry leading every drill.
 - The CPU tests compare both takeoff feet to the original forwarding line, check legal aerial drift and test a queued redirect converted into a catch. In six v1.5.5 exhibitions with 30-second quarters involving all six new clubs, 104 non-exempt shots had a recorded line and launch. None crossed the line at takeoff. The tests also check that the scores and statistics reconcile with the referee logs.
 - The browser checks verify automatic replay, keyboard and pad skips, the frozen match clock, focus loss during playback, automatic return and disabling highlights. They cover custom assists via mouse, keyboard and simulated pad, settings saved across reload, game plans from the lineup and pause menu, F4, plan persistence, the release meter and independent name and timing preferences. They also include starter selection with a mouse and simulated pad, automatic lineup recall, Ben Martinsen as both a home and visiting inbounder, the original two-on-two rally, all eleven drills and six guided outcomes, team renaming, rebinding, settings reload, a failed drill, two simulated pads, one pad plus keyboard, disconnect pause, focus loss, replay scrubbing, zoom, challenges, substitutions, free throw selection and clean rematches. The suite uses an accelerated rendering clock. The separate performance run uses the browser’s real clock.
-- On a v1.6 Alpha 6 test build, a 30-second real-time exhibition in headless Chrome 159.0.8154.59 at 1280 × 960 recorded 4,942 animation frames and 3,600 simulation steps. That is 164.73 frames per second and 120 steps per second. The 95th-percentile frame interval was 6.2 ms, with 1 interval over 25 ms. Automatic highlights were off because they intentionally freeze the live clock. These measurements apply to this machine and browser.
-- On The Original, the seeded League exhibition finished 70–66 in 83,672 steps (digest `b58562ec2fbcbd81`). Classic finished 8–2 in 2,195 (digest `31c26314fd6f2c1f`). The repeated runs matched their complete state digests and event-derived box scores. The earlier nine-team test of all 72 ordered pairings of different rosters produced identical repeat digests with 15-second quarters and Benny Buckets enabled. Seven needed a single overtime and another needed two.
+- On the v1.6 Beta 1 build, a 30.01-second real-time exhibition in headless Chrome 159.0.8154.59 at 1280 × 960 recorded 4,932 animation frames and 3,601 simulation steps. That is 164.37 frames per second and 120.01 steps per second. The 95th-percentile frame interval was 6.2 ms, with two intervals over 25 ms. Automatic highlights were off because they intentionally freeze the live clock. These measurements apply to this machine and browser.
+- On The Original, the seeded League exhibition finished 68–83 in 93,764 steps (digest `086c9578ca3d0dbd`). Classic finished 8–2 in 2,195 (digest `31c26314fd6f2c1f`). The repeated runs matched their complete state digests and event-derived box scores. The earlier nine-team test of all 72 ordered pairings of different rosters produced identical repeat digests with 15-second quarters and Benny Buckets enabled. Seven needed a single overtime and another needed two.
 - The v1.4.0 randomized one- and two-seat test finished 1,000 games across all 16 plan pairings and 64 assist combinations over 12,876,219 steps with 2,628 substitutions and no reported mismatches in ownership, clocks, scoring or stat reconciliation. Its shortened clocks and random decisions sometimes caused many scoreless overtimes. The longest test took 104,660 steps. The per-game cap was 500,000.
 - `node tools/verify-download.mjs` checks that the tracked game matches the production HTML byte for byte. It starts the game in an offline Chrome profile from both `index.html` and `Play/Dooramp 95.html`, enters Quick Game and opens Game Plan. Supply the path of an extracted GitHub download as the first argument to verify that copy.
 - The original title illustration is embedded. The game has no network dependency and the supplied DOS files remain outside both the build and Git history. The local reference archive yielded 1,701 files. Static menu and court images served as visual references. No DOS executable was launched.

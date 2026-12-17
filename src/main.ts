@@ -2,8 +2,7 @@ import { mouseCode } from './ui/input.ts'
 import { App } from './app.ts'
 import type { HitArea } from './ui/view.ts'
 const canvas=document.querySelector<HTMLCanvasElement>('#game')!
-const cover=new Image()
-cover.src=new URL('./assets/cover.png',import.meta.url).href
+const cover=document.querySelector<HTMLImageElement>('#cover')!
 const app=new App(canvas,cover)
 const v=app.v
 function layout(){

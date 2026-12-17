@@ -9,8 +9,9 @@ const steel=colors('0d182a 1e3344 344451 495868 64717a 919484 c5c399')
 const yellow=colors('885230 c57c32 e9aa49 ffd273')
 
 // A sloping canal separates the service deck from the old pump house.
-// Extend the deck under the opening line-up before bending round the dome.
-const bank=(x:number)=>Math.min(292-.472*x,Math.max(252-.49*x,200-.18*x))
+// The canal turns away beside the sluice. Its raised inner curb continues
+// out of the frame along the west edge of the open concrete deck.
+const bank=(x:number)=>Math.max(-12,Math.min(292-.472*x,Math.max(252-.49*x,200-.18*x),125-(x-346)*6.8))
 const wall=(x:number)=>162-.195*x
 function light(g:Pixels,x:number,y:number,w:number,h:number,col:Color,factor:number){
   g.filterOval(x,y,w,h,(a,i,j)=>tint(a,col,clamp(1-((x-i)/w)**2-((y-j)/h)**2)**2*factor))
@@ -149,7 +150,7 @@ function pumpHouse(g:Pixels) {
   pipe(g,258,-4,109,8)
   valve(g,251,76)
   // Recessed fixtures wash the rough wall in sodium light.
-  for(const [x,y] of [[102,49],[402,43],[623,15]]){
+  for(const [x,y] of [[102,49],[313,22]]){
     light(g,x,y,117,84,c('ff9c36'),.46)
     g.rect(x-18,y-6,37,12,shadow)
     g.rect(x-15,y-3,31,6,brick[7])
@@ -212,7 +213,7 @@ function puddle(g:Pixels,x:number,y:number,r:number){
 
 function deck(g:Pixels){
   const rand=random(4389)
-  for(let x=0;x<640;x++)for(let y=Math.floor(bank(x));y<480;y++){
+  for(let x=0;x<640;x++)for(let y=Math.max(0,Math.floor(bank(x)));y<480;y++){
     // Perspective lines in the same two directions as the game camera.
     const u=(x*.78+y*1.08)%84,v=(x*.63-y*1.35+700)%84
     const stain=Math.sin((x-u)*.027-y*.042)+Math.sin(v*.14)+Math.cos(y*.54-x*.23)
@@ -230,7 +231,7 @@ function deck(g:Pixels){
   light(g,540,350,220,224,shadow,.58)
   for(const [x,y,r] of [[109,388,59],[64,422,29],[467,343,53],[523,306,32],[444,366,13],
       [377,402,29],[511,427,42],[312,174,35],[31,332,45],[67,321,19],[23,342,14]])puddle(g,x,y,r)
-  for(let x=0;x<640;x++){
+  for(let x=0;x<=346;x++){
     const y=Math.floor(bank(x))
     g.rect(x,y-12,1,12,shadow)
     g.rect(x,y-6,1,6,steel[2])
@@ -242,6 +243,19 @@ function deck(g:Pixels){
     }
     g.put(x,y+11,steel[1])
     if(x%43===0)g.rect(x,y-12,2,22,shadow)
+  }
+  // The second leg has the same striped lip as the near bank.
+  for(let y=0;y<141;y++){
+    const x=Math.round(346+(125-y)/6.8)
+    g.span(x-3,x+10,y,shadow)
+    g.put(x-2,y,steel[4])
+    g.put(x,y,steel[2])
+    for(let j=1;j<10;j++){
+      const stripe=(y-j+16)%32<15
+      g.put(x+j,y,stripe?yellow[rand()>.22?1:0]:steel[1])
+    }
+    g.put(x+10,y,steel[5])
+    if(y%32===0)g.span(x-3,x+10,y,shadow)
   }
   // Foreground run-off channel behind the maintenance crowd.
   for(let x=448;x<640;x++){
@@ -392,7 +406,7 @@ function chomp(g:Pixels,x:number,y:number,s:number,dir:number,blink:boolean,tick
 export function animateSewer(g:Pixels,tick:number,cheer:number){
   const t=tick/120
   for(let i=0;i<55;i++){
-    const x=(i*79+t*16)%352,y=wall(x)+15+((i*.317)%1)*(bank(x)-wall(x)-45)
+    const x=(i*79+t*16)%339,y=wall(x)+15+((i*.317)%1)*(bank(x)-wall(x)-45)
     const n=Math.sin(t*2+i*4)
     g.span(x,x+3+n*3,y,water[4+Math.round(n*2)])
   }

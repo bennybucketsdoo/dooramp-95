@@ -77,6 +77,62 @@ export function courtTour(v:View){
   area(v,-1,60,425,418,55,'ok')
   area(v,-1,478,425,102,55,'back')
 }
+const stories=[
+  ['CLEAR COURTS','The entire dome sits','on one surface at','all 15 venues.'],
+  ['QUICK RECOVERY','Players chase loose','passes and rebounds','off the wall sooner.'],
+  ['LATE DECISIONS','Down two, the CPU can','try a tying kick when','the lob is covered.'],
+] as const
+
+// This is a read-only tour. Toggling the view never changes the selected
+// match court or moves the cursor in the normal court picker.
+export function news(v:View){
+  const {ctx:c,layer:{row,tab}}=v
+  const id=courtIds[row],venue=courts[id]
+  const host=teams.find(t=>t.logo===venue.club)
+  preview??=createPreview()
+  const shot=preview(id,v.now)
+  c.imageSmoothingEnabled=false
+  if(tab){
+    c.drawImage(shot,0,0)
+    panel(c,15,410,610,34,P.night)
+    stripe(c,57,415,78,24,P.red)
+    print(c,'BETA 1',101,420,1.83,P.white,'center',69,true,true)
+    print(c,venue.name,159,419,2.13,P.yellow,'left',217,true,true)
+    print(c,host?.name??'Neutral court',579,421,1.65,P.ice,'right',195,true)
+  }else{
+    mast(c,"WHAT'S NEW")
+    panel(c,15,87,383,349,P.night)
+    box(c,18,89,377,32,P.steel)
+    stripe(c,20,89,100,32,P.red)
+    print(c,'BETA 1',76,97,2.2,P.white,'center',77,true,true)
+    print(c,'DOME CAM',149,98,1.9,P.white,'left',140,true,true)
+    print(c,String(row+1).padStart(2,'0')+' / '+courtIds.length,333,98,1.75,P.yellow,'center',72,true)
+    c.drawImage(shot,340,0,300,202,18,122,377,254)
+    box(c,18,376,377,2,P.yellow)
+    if(host)badge(c,host,51,406,1.02)
+    else print(c,'NDL',51,398,2,P.white,'center',44,true,true)
+    print(c,venue.name,88,386,2.2,P.white,'left',292,true,true)
+    print(c,host?.name??'Neutral court',88,411,1.62,P.ice,'left',293,true)
+    for(const [i,[title,...lines]] of stories.entries()){
+      const y=87+118*i
+      panel(c,409,y,216,113,P.night)
+      box(c,412,y+3,210,29,P.steel)
+      stripe(c,414,y+3,5,29,P.red,.24)
+      print(c,title,431,y+10,1.95,P.yellow,'left',179,true,true)
+      lines.forEach((line,j)=>print(c,line,422,y+42+j*21,1.62,P.white,'left',191))
+    }
+  }
+  area(v,-2,64,tab?0:122,tab?512:280,tab?447:310)
+  for(const side of [-1,1]){
+    const x=tab?320+side*282:333+side*49
+    const y=tab?427:105
+    chevron(c,x,y,side,P.yellow,6)
+    area(v,-2,x-21,y-16,42,32,side<0?'left':'right')
+    area(v,-2,side<0?0:tab?576:344,tab?0:122,64,tab?410:254,side<0?'left':'right')
+  }
+  footer(v,'← → COURT     ENTER '+(tab?'BACK TO NEWS':'FULL COURT'))
+}
+
 export function courtPicker(v:View) {
   const {ctx:c,prefs:p,layer:l}=v
   const choice=courtChoices[l.row],resolved=selected(v,choice)

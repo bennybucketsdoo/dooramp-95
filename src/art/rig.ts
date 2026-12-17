@@ -45,6 +45,16 @@ function joint(a:Vec,b:Vec,pole:Vec,length:number) {
   return plus(between(a,b,.5),times(bend,Math.sqrt(Math.max(.01,length*length-dot(d,d)*.25))))
 }
 
+// A swept strike may happen at the very start of a tick. The displayed
+// ball has already travelled for the rest of it. Carry the striking shoe
+// or forehead through those few pixels, then ease into the regular follow.
+// Reconstruct from the contact itself so seeking past a rebound is safe.
+function strikePoint(hit:Contact,age:number){
+  if(hit.kind!=='touch'||hit.sub==null||age<0||age>=5)return hit.p
+  const t=age/5,dt=(1-hit.sub)/HZ*(1-t*t*(3-2*t))
+  return plus(hit.p,times(hit.after,dt))
+}
+
 export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?:Windup,expression?:Expression) {
   const holding=ball.holder===p.id,setup=holding&&ball.setupFoot===true
   const pose=setup?'kick':p.pose,dir=p.face
@@ -101,7 +111,8 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?
   const catchCue=cue?.kind==='catch'?{kind:'catch' as const,amount:cue.amount,age:0}:hustle
   const receive=guard||rescue||dance||setup?undefined:reception(p,tick,ball,hit,local,catchCue)
   const play=rescue??guard??receive
-  const foot=play?undefined:footwork(p,tick,ball,hit,local,cue?.kind==='kick'?cue.amount:undefined)
+  const shoe=hit?.part==='foot'&&hitAge<5?{...hit,p:strikePoint(hit,hitAge)}:hit
+  const foot=play?undefined:footwork(p,tick,ball,shoe,local,cue?.kind==='kick'?cue.amount:undefined)
   const aim=cue?.kind==='header'||cue?.kind==='rear'||cue?.kind==='knee'||cue?.kind==='tip'?
     {kind:cue.kind,amount:cue.amount}:undefined
   const body=play||foot?undefined:redirect(p,tick,ball,hit,local,aim)
@@ -153,10 +164,29 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?
   const neck=plus(shoulders,vec(.1*tilt,.04,.19))
   let head=plus(neck,vec(.5*tilt,.05+headReach,.60))
   if(gesture?.head)head=between(head,gesture.head,gesture.headWeight??0)
-  else if(body?.head)head=between(head,body.head,body.headWeight??0)
+  else if(body?.head){
+    const reach=body.headWeight??0
+    head=between(head,body.head,reach)
+    // Extend the trunk with the forehead on high feeds. Preserve the
+    // usual neck length, leaving the feet and the recorded ball alone.
+    const b=local(hit?.part==='head'&&pose==='header'?strikePoint(hit,hitAge):ball.p)
+    const a=project(head),target=project(b)
+    const gap=Math.hypot(target.x-a.x,target.y-a.y)
+    if(gap>12&&reach>0){
+      const delta=minus(b,head)
+      const t=Math.min(1-12/gap,.24/Math.max(.01,Math.hypot(delta.x,delta.y,delta.z)))*reach
+      for(const key of ['x','y','z'] as const){
+        const move=delta[key]*t
+        head[key]+=move
+        neck[key]+=.85*move
+        shoulders[key]+=.85*move
+        hip[key]+=.48*move
+      }
+    }
+  }
   else if(!body&&hit?.part==='head'&&impact) {
-    head.x+=clamp(contact.x-head.x,-.16,.16)*impact
-    head.y+=clamp(contact.y-head.y,-.16,.16)*impact
+    head.x+=clamp(contact.x-head.x,-.28,.28)*impact
+    head.y+=clamp(contact.y-head.y,-.24,.24)*impact
     head.z+=clamp(contact.z-head.z,-.08,.14)*impact
   }
   // Call for the pass with one arm away from the flight path. Lower it

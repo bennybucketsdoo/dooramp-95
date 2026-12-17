@@ -191,6 +191,7 @@ function plan(g: Game, p: Player, m: Mind, tune: Tune) {
   const lane = insidePlane(friend.p) && distance(friend.p,p.p) > 2.9 &&
     room > 1.38 - p.passing*.06 + effortCost(friend)*.38
   const clean = lane && !r.hands[friend.id] && legal(friend) && !overLine(g,friend)
+  const marked = clean && g.players.some(o=>o.active && o.team!==p.team && distance(o.p,friend.p)<2.7)
   const forcedPass = r.mustBobble === p.id && (pressure || timeToLand(p) < .28)
   const advantage = (p.passing-7)*.032 + (friend.shooting-p.shooting)*.025 +
     (tired - effortCost(friend))*.2
@@ -203,8 +204,9 @@ function plan(g: Game, p: Player, m: Mind, tune: Tune) {
   if (r.mustBobble === p.id) {
     m.action = lane && (forcedPass || roll < passChance) ? 'pass' : 'bobble'
     m.start = g.tick + 4
-  } else if (needThree && clean && clock > .8 && r.passer === null) {
-    // A hand-free receiver can erase a two- or three-point deficit in one trip.
+  } else if (needThree && clean && clock > .8 && r.passer === null && (!marked || lead<=-3)) {
+    // With a tie available, prefer a drop kick to a lob into coverage.
+    // Down three, take the chance if the passing lane is still open.
     m.action = 'lob'
   } else if (needThree && clock > .38 && legal(p)) {
     m.action = 'two'
@@ -214,7 +216,6 @@ function plan(g: Game, p: Player, m: Mind, tune: Tune) {
     const lob = tune.heading + (passing ? .17 : 0) + (friend.control-7)*.025 + (specialty(friend)==='aerial'?.1:0)
     // Prefer a regular pass if a defender is waiting in the receiver's lane.
     // Desperation lobs above keep their own late-game priority.
-    const marked = g.players.some(o=>o.active && o.team!==p.team && distance(o.p,friend.p)<2.7)
     m.action = clean && random(g) < lob*(marked?.76:1) ? 'lob' :
       pressure && p.control >= 5 && timeToLand(p) > .36 ? 'fake' : 'pass'
   } else if (roll < Math.min(.94, (lane && r.passer === null ? passChance : 0) + kick) && legal(p)) {
@@ -326,7 +327,7 @@ export function coverage(g:Game,p:Player,tune:Tune){
      r.shot || !insidePlane(b.p))return
   const from=r.lastRelease
   if(!from || from.tick!==g.releaseAt)return
-  const pass=from.action==='pass'
+  const pass=from.action==='pass' && g.pass!=null
   const falling=from.action==='bobble' && age<46 && b.v.z<-3 && b.p.z<4.8
   if(!pass && !falling)return
   const carrier=g.players[from.player]
@@ -348,13 +349,19 @@ export function coverage(g:Game,p:Player,tune:Tune){
   return {lead,pass,at,goal:lead?inside(at):lane}
 }
 
+// A missed feed or wall rebound ends the route. The referee still keeps the
+// passer for attribution, so lastRelease alone cannot identify a pass in flight.
+function brokenPass(g:Game){
+  return !g.pass && g.ref.status==='live' && g.ref.lastRelease?.action==='pass'
+}
+
 function position(g: Game, p: Player, m: Mind, tune: Tune) {
   const t = g.tick, r = g.ref, ball = g.ball, friend = mate(g,p)
   const style = styles[g.teams[p.team].style]
   const opp = p.team !== r.possession
   const owner = g.players[ball.holder ?? r.lastTouch ?? r.active[r.possession*2]]
   const loose = ball.holder === null && !g.pass && !r.shot &&
-    (r.lastRelease == null || t - r.lastRelease.tick > HZ * 1.25)
+    (r.lastRelease == null || brokenPass(g) || t - r.lastRelease.tick > HZ * 1.25)
   const bound = r.shot && ball.v.y > 0 && ball.p.y < C.goalY
   m.tactic = strategy(g,p,friend)
   const press = m.tactic === 'pressure', attack = m.tactic === 'attack'
@@ -456,7 +463,7 @@ function offBall(g: Game, p: Player, m: Mind, tune: Tune): Input {
     else input.toss = true
     return input
   }
-  if (ours && !r.shot && b.holder == null) {
+  if (ours && !r.shot && b.holder == null && !brokenPass(g)) {
     const own = r.lastRelease?.player === p.id && t - r.lastRelease.tick < HZ*1.8
     if (t - a.matAt < HZ*2.1 || own || t - a.popAt < HZ*.85) {
       // Follow a self-bobble back toward the original line during compression.

@@ -1,10 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { defaultConfig } from '../src/fixture.ts'
-import { cpuInput, overLine } from '../src/game/cpu.ts'
+import { ballAt, defaultConfig } from '../src/fixture.ts'
+import { coverage, cpuInput, overLine } from '../src/game/cpu.ts'
 import { buildReaches } from '../src/game/contacts.ts'
 import { createGame, lineUp, place } from '../src/game/flow.ts'
 import { toWorld } from '../src/game/model.ts'
+import { stepGame } from '../src/game/step.ts'
+import { DIFFICULTY, HZ } from '../src/preset.ts'
 import { beginInbound } from '../src/rules/index.ts'
 import { neutral, vec } from '../src/shared.ts'
 import type { MatchConfig } from '../src/shared.ts'
@@ -27,6 +29,52 @@ test('the teammate cuts wide, one defender shades the ball and one helps', () =>
   assert(minds[1].goal.x > 4.2)
   assert(minds[2].goal.y < minds[3].goal.y)
   assert(Math.hypot(minds[2].goal.x - minds[3].goal.x, minds[2].goal.y - minds[3].goal.y) > 1)
+})
+
+test('both sides leave the old passing lane and chase a missed feed before the next bounce',()=>{
+  const g=start(),r=g.ref
+  place(g.players[0],-2,0)
+  place(g.players[1],3,0)
+  place(g.players[2],-2,2.6)
+  place(g.players[3],3,2.6)
+  g.tick=r.tick=r.clockTick=100
+  g.releaseAt=g.lastAction=15
+  Object.assign(r,{phase:'play',status:'live',firstJump:false,inbound:false,holder:null,lastTouch:0,
+    passer:0,lastRelease:{action:'pass',player:0,tick:g.releaseAt,descending:false}})
+  g.ball=ballAt(0,-1.2,4)
+  g.ball.v=vec(2,0,7)
+  // A previous pop should not keep the passer waiting for a self-catch.
+  g.agents[0].matAt=3
+  g.pass={from:0,to:1,tick:g.releaseAt,arrive:68,redirect:false,aim:{x:0,y:0}}
+  assert.ok(coverage(g,g.players[2],DIFFICULTY.pro))
+  stepGame(g)
+  assert.equal(g.pass,null)
+  assert.equal(r.lastRelease?.action,'pass')
+  assert.equal(coverage(g,g.players[2],DIFFICULTY.pro),undefined)
+  for(let i=1;i<24;i++)stepGame(g)
+  for(const team of [0,1]){
+    const pair=g.players.filter(p=>p.active&&p.team===team)
+    assert.deepEqual(pair.map(p=>g.agents[p.id].mind?.role).sort(),['chase','rebound'])
+  }
+  for(let i=24;i<60&&r.holder==null&&r.phase==='play';i++)stepGame(g)
+  assert.equal(r.holder,1)
+  assert.equal(r.phase,'play')
+  assert.equal(r.penalty,null)
+})
+
+test('a late two can tie against a covered outlet, but a three-point deficit still warrants the lob',()=>{
+  const plan=(deficit:number,marked:boolean)=>{
+    const g=start()
+    place(g.players[0],-1,-2.7)
+    if(marked)place(g.players[3],3.65,.45)
+    Object.assign(g.ref,{phase:'play',status:'live',firstJump:false,inbound:false,
+      score:[0,deficit],period:4,clock:12*HZ})
+    cpuInput(g,g.players[0])
+    return g.agents[0].mind!.action
+  }
+  assert.equal(plan(2,true),'two')
+  assert.equal(plan(2,false),'lob')
+  assert.equal(plan(3,true),'lob')
 })
 
 test('a defender only reacts after the visible pop, with difficulty-dependent delay', () => {

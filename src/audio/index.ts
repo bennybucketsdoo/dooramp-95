@@ -153,7 +153,7 @@ export class Sound {
     // another ramp every animation frame, or on a frozen replay frame.
     if(Math.abs(this.rally.level-level)>.025){
       this.rally.level=level
-      this.rally.gain.gain.setTargetAtTime(level*1.65,ctx.currentTime,.15)
+      this.rally.gain.gain.setTargetAtTime(level*1.38,ctx.currentTime,.18)
     }
   }
 
@@ -191,7 +191,10 @@ export class Sound {
     if(this.courtBus&&this.ambience){
       const clip:CrowdClip=call?'gasp':c.big||c.kind==='steal'?'roar':'applause'
       const source=this.bufferSource(clip,()=>renderCrowd(clip)),gain=ctx.createGain()
-      gain.gain.value=c.level*(call?1.55:1.85)
+      // Keep whistles distinct and leave room for the scoring and
+      // championship music when a roar and a theme begin together.
+      const music=this.music>0&&(this.theme||c.kind==='score'&&c.team===0)
+      gain.gain.value=c.level*(call?1.45:music?1.52:1.82)
       source.playbackRate.value=c.kind==='steal'?1.18:c.kind==='win'?.86:1
       source.connect(gain);gain.connect(this.courtBus)
       source.onended=()=>{if(this.audience===source)this.audience=undefined}

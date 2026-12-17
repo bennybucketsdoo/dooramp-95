@@ -8,6 +8,12 @@ import { nextHint } from '../game/controls.ts'
 import { attempt } from '../game/model.ts'
 import { HZ, PRESET } from '../preset.ts'
 
+// A ceiling in tenths keeps 0.0 reserved for the actual horn.
+export function gameClock(ticks:number){
+  if(ticks>=10*HZ)return clockText(ticks)
+  return (Math.max(0,Math.ceil(ticks*10/HZ))/10).toFixed(1)
+}
+
 export function scoreboard(c:Ctx,s:Snapshot,status:string,classic=false) {
   // Leave the top right clear for the dome, including on long status calls.
   panel(c,11,10,290,35,P.night)
@@ -23,7 +29,7 @@ export function scoreboard(c:Ctx,s:Snapshot,status:string,classic=false) {
     print(c,'TO '+PRESET.classicTarget,247,20,2,P.yellow,'center',78,true)
   } else {
     print(c,periodText(s.period),211,21,1.6,P.ice,'center',26)
-    print(c,clockText(s.clock),260,18,2.5,s.clock<10*HZ?P.yellow:P.white,'center',65,true)
+    print(c,gameClock(s.clock),260,18,2.5,s.clock<10*HZ?P.yellow:P.white,'center',65,true)
   }
   const tint=status==='LIVE'?P.mint:P.yellow
   panel(c,304,10,106,35,P.night)
@@ -41,8 +47,8 @@ function broadcastScore(c:Ctx,s:Snapshot,g:Game,status:string) {
   const goal=r.phase==='stoppage'&&r.review?.result!=='overturned'?
     s.events.slice().reverse().find(e=>e.kind==='score'&&e.tick===r.review?.callTick):undefined
   const flash=goal?Math.max(0,1-(s.tick-goal.tick)/54):0
-  box(c,10,10,397,36,P.black)
-  box(c,11,9,395,33,P.edge);box(c,12,10,393,31,P.night)
+  box(c,10,10,388,36,P.black)
+  box(c,11,9,386,33,P.edge);box(c,12,10,384,31,P.night)
   for(const t of [0,1] as const){
     const side=s.teams[t],x=13+t*102
     const scored=goal?.team===t&&flash>0
@@ -63,18 +69,20 @@ function broadcastScore(c:Ctx,s:Snapshot,g:Game,status:string) {
     box(c,x+100,11,1,29,P.steel)
   }
   const classic=r.config.mode==='classic'
+  const ending=!classic&&s.clock>0&&s.clock<=10*HZ
   box(c,218,11,91,29,P.navy)
-  box(c,218,11,91,12,P.steel)
+  box(c,218,11,91,12,ending?'#713348':P.steel)
+  if(ending)box(c,218,38,Math.ceil(91*s.clock/(10*HZ)),2,P.yellow)
   print(c,classic?'CLASSIC':periodText(s.period),234,21,1.6,P.ice,'center',31,true)
   if(classic)print(c,'TO '+PRESET.classicTarget,280,18,2.12,P.yellow,'center',51,true)
-  else print(c,clockText(s.clock),279,17,2.42,s.clock<=10*HZ?P.yellow:P.white,'center',56,true)
+  else print(c,gameClock(s.clock),279,17,2.42,s.clock<=10*HZ?P.yellow:P.white,'center',56,true)
   const tint=status==='LIVE'?P.mint:P.yellow
   stripe(c,311,11,4,29,tint,.2)
   const split=status.length>9?status.indexOf(' '):-1
   if(split>0){
-    print(c,status.slice(0,split),361,14,1.5,tint,'center',80,true,true)
-    print(c,status.slice(split+1),361,27,1.5,tint,'center',80,true,true)
-  }else print(c,status,360,19,2,tint,'center',78,true,true)
+    print(c,status.slice(0,split),356,14,1.5,tint,'center',80,true,true)
+    print(c,status.slice(split+1),356,27,1.5,tint,'center',80,true,true)
+  }else print(c,status,356,19,2,tint,'center',74,true,true)
 }
 export function lower(c:Ctx,lead:string,text:string,ink=P.yellow) {
   const first=Math.min(210,Math.max(44,lead.length*11+22)), w=first+Math.min(582-first,text.length*11+35)

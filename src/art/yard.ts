@@ -94,7 +94,7 @@ export function canopy(g:Pixels) {
   const noise=field(95)
   for(let y=0;y<g.h;y++)for(let x=0;x<g.w;x++){
     const edge=Math.min(Math.hypot(x*.72,y-267)-52,Math.hypot((x-632)*.72,y-436)-124,
-      Math.hypot((x-690)*.72,y-145)-121,Math.hypot((x-12)*.61,y-455)-79)
+      Math.hypot((x-12)*.61,y-455)-79)
     if(edge>70)continue
     const scatter=noise(x/27,y/18)*80+noise(x/7,y/4)*42+noise(x/3,y/2)*15
     const t=edge+scatter
@@ -279,15 +279,12 @@ export function paintYard(g:Pixels) {
   g.line(point(36,53),point(96,11),metal[2],3)
   g.rect(63,-1,3,65,metal[3])
   bush(g,8,80,82,40,521,-1);bush(g,106,11,49,40,163,-1)
-  for(let i=0;i<4;i++)bush(g,524+55*i,8,44,36,900+i,-1)
-  fence(g,-18,392,-.697,248,716)
-  fence(g,373,657,.455,-181,399)
+  fence(g,-18,356,-.697,248,716)
   pennants(g)
   bush(g,-9,223,44,25,394,-1);bush(g,34,217,28,14,684,0)
   flowers(g,0,233,58,50)
-  bush(g,284,39,58,29,751,0);bush(g,334,12,58,39,550,0)
-  bush(g,411,0,48,26,255,0);bush(g,631,121,44,32,440,0)
-  bush(g,642,171,35,35,707,1);flowers(g,617,167,38,121)
+  bush(g,284,39,58,29,751,0);bush(g,328,9,40,32,550,0)
+  flowers(g,306,54,23,121)
   bike(g,73,187)
   cooler(g,world(11.8,7.1));stereo(g,point(28,300))
   for(let i=0;i<4;i++){

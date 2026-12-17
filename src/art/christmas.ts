@@ -37,7 +37,7 @@ function clearing(g:Pixels){
   }
   // Wind-packed snow. Compress the drifts along the depth axis of the view.
   for(let x=0;x<640;x++){
-    const bank=Math.round(108-Math.min(x,460)*.09+14*noise(x/22,0))
+    const bank=Math.max(0,Math.round(108-x*.09+14*noise(x/22,0)-Math.max(0,x-306)*2))
     for(let y=bank;y<480;y++){
       const n=noise(x/52,y/19)*1.4+noise(x/11,y/4)*.7+noise(x/3,y/2)*.35
       const moon=Math.hypot((x-309)*.0024,(y-243)*.0039)
@@ -73,7 +73,7 @@ function star(g:Pixels,x:number,y:number,r:number){
 }
 
 // Festoon strands hang in front of the stall and a low fence at the back.
-const strands=[[0,42,128,32,12,10],[119,99,296,50,7,15],[293,29,395,20,26,10],
+const strands=[[0,42,128,32,12,10],[119,99,296,50,7,15],[293,29,333,20,14,5],
   [464,408,545,429,11,7],[545,429,647,408,14,8]]
 function strandY(span:number[],t:number){
   return span[1]+t*(span[3]-span[1])+span[4]*4*t*(1-t)
@@ -96,7 +96,7 @@ function lights(g:Pixels,tick:number,cheer:number,staticPass:boolean){
   const pulse=(x:number)=>cheer*(.5+.5*Math.cos((tick-x)*.062))**2
   if(cheer){
     twinkle(g,63,66,gold[4],pulse(63))
-    twinkle(g,349,15,gold[4],pulse(349))
+    twinkle(g,333,15,gold[4],pulse(333))
   }
   for(const span of strands) {
     const [from,,to,,,count]=span
@@ -109,7 +109,7 @@ function lights(g:Pixels,tick:number,cheer:number,staticPass:boolean){
     for(let i=0;i<count;i++){
       const t=(i+.5)/count,x=Math.round(from+(to-from)*t),y=Math.round(strandY(span,t))+5
       const hue=light[(i+from)%light.length]
-      const chase=y<186&&x>361?0:pulse(x)
+      const chase=pulse(x)
       const power=clamp(.74+.12*Math.sin(tick*.025+i*3.2)+chase*.6)
       if(staticPass){
         g.rect(x-1,y-5,3,4,ink)
@@ -122,7 +122,7 @@ function lights(g:Pixels,tick:number,cheer:number,staticPass:boolean){
   }
 }
 
-function pine(g:Pixels,x:number,y:number,h:number,base:number) {
+function pine(g:Pixels,x:number,y:number,h:number,base:number,decorated=true) {
   const rnd=random(x*77+23)
   const top=y-h
   glow(g,x,y,base*1.5,17,ink,.68)
@@ -152,6 +152,7 @@ function pine(g:Pixels,x:number,y:number,h:number,base:number) {
       g.span(x+u-4,x+u+2,z-1,snow[8])
       g.span(x+u-3,x+u+1,z-2,snow[9])
     }
+    if(!decorated)continue
     for(let u=-radius*.8;u<radius*.8;u++){
       const z=v-9+Math.cos(u/radius*3.6+layer)*4
       g.put(x+u,z,gold[3])
@@ -167,7 +168,7 @@ function pine(g:Pixels,x:number,y:number,h:number,base:number) {
       g.oval(a,b,3,3,pal[0]);g.oval(a-.4,b-1,2,2,pal[3]);g.put(a-1,b-2,ivory)
     }
   }
-  star(g,x,top-4,base*.19)
+  if(decorated)star(g,x,top-4,base*.19)
 }
 
 function cocoa(g:Pixels){
@@ -322,8 +323,8 @@ function gift(g:Pixels,x:number,y:number,w:number,h:number,pal:Color[],band:Colo
 
 function hedge(g:Pixels){
   const rnd=random(253)
-  for(let x=-12;x<676;x+=4){
-    const y=x<380?158-x*.171:87
+  for(let x=-12;x<347;x+=4){
+    const y=158-x*.171
     for(let j=0;j<8;j++){
       const z=y-rnd()*36
       g.oval(x,z,8,7,fir[1+(rnd()*3|0)])
@@ -331,7 +332,7 @@ function hedge(g:Pixels){
     }
     if(rnd()>.75)drift(g,x,y-39,5,2)
   }
-  for(let i=0;i<28;i++){
+  for(let i=0;i<24;i++){
     drift(g,i*15,163-i*2.55,14,5+rnd()*7)
   }
 }
@@ -339,7 +340,10 @@ function hedge(g:Pixels){
 export function paintChristmas(g:Pixels){
   clearing(g)
   hedge(g)
-  pine(g,349,120,101,39)
+  // A snow-dusted evergreen at the end of the hedge hides the skyline
+  // where the lane beside the stall opens out onto the court.
+  pine(g,343,77,152,23,false)
+  pine(g,333,120,101,31)
   cocoa(g)
   pine(g,63,206,136,57)
   candy(g,295,131,77,1)
@@ -347,7 +351,7 @@ export function paintChristmas(g:Pixels){
   gift(g,73,211,27,17,gold,red)
   gift(g,17,214,27,23,red,gold)
   gift(g,44,222,18,14,fir,red)
-  candy(g,617,241,78,-1)
+  candy(g,618,275,49,1)
   candy(g,24,436,125,1)
   gift(g,10,467,36,28,fir,gold)
   gift(g,48,460,21,24,gold,red)
@@ -386,7 +390,7 @@ export function animateChristmas(g:Pixels,tick:number,cheer:number){
     const y=(f.y+tick*f.s)%500
     const x=(f.x+tick*f.s*.3+Math.sin(y*.07+f.x)*4+10)%680-20
     // The active mat and goal mouth stay clear of distracting white flecks.
-    if(((x-264)/186)**2+((y-300)/112)**2<1 || x>379&&y<186)continue
+    if(((x-264)/186)**2+((y-300)/112)**2<1 || x>377&&y<205)continue
     g.put(x,y,snow[f.s>.26?10:8])
     if(f.s>.29)g.span(x-1,x,y+1,snow[9])
   }

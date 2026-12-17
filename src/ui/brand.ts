@@ -107,11 +107,21 @@ export function footer(v:View,text:string,back=true){
   }
 }
 export const homes=['QUICK GAME','LOCAL VERSUS','PRACTICE','REPLAY BOOTH','CONTROLS','OPTIONS']
+// Scale the illustration once per cover instead of every menu frame.
+const covers=new WeakMap<HTMLImageElement,HTMLCanvasElement>()
+function titleArt(image:HTMLImageElement){
+  if(!image.complete||!image.naturalWidth)return backplate()
+  let art=covers.get(image)
+  if(!art){
+    art=surface(640,480)
+    art.getContext('2d')!.drawImage(image,0,0,640,480)
+    covers.set(image,art)
+  }
+  return art
+}
 export function titleScreen(v:View) {
   const c=v.ctx
-  c.imageSmoothingEnabled=true
-  if(v.cover.complete && v.cover.naturalWidth>0)c.drawImage(v.cover,0,0,640,480)
-  else c.drawImage(backplate(),0,0)
+  c.drawImage(titleArt(v.cover),0,0)
   c.imageSmoothingEnabled=false
   const delay=Math.max(0,1-v.intro)
   const x=23-Math.floor(280*delay**3)
@@ -142,7 +152,12 @@ export function titleScreen(v:View) {
   box(c,0,449,640,31,P.black);box(c,0,449,640,1,P.edge)
   if(v.input.device==='pad')print(c,'D-PAD  MOVE      A  SELECT',22,461,1.4,P.ice)
   else print(c,'↑ ↓  MOVE     ENTER  SELECT',22,461,1.4,P.ice)
+  stripe(c,262,454,161,21,P.blue)
+  stripe(c,263,454,29,21,P.red)
+  print(c,v.input.device==='pad'?'Y':'R',282,458,1.75,P.white,'center',20,true)
+  print(c,"WHAT'S NEW",359,458,1.72,P.white,'center',116,true,true)
+  area(v,-2,258,450,176,30,'view')
   print(c,'V1.6',506,460,1.5,P.yellow,'right',90,true,true)
   stripe(c,519,457,3,17,P.red)
-  print(c,'ALPHA 6',616,460,1.5,P.white,'right',87,true,true)
+  print(c,'BETA 1',616,460,1.5,P.white,'right',87,true,true)
 }

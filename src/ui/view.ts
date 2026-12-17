@@ -5,11 +5,11 @@ import type { Controls, Nav } from './input.ts'
 import type { Preferences } from './settings.ts'
 import type { Ctx } from './pixel.ts'
 
-export type Page='home'|'matchup'|'courts'|'tour'|'options'|'controls'|'lessons'|'game'|'replay'|'pause'|'result'|
+export type Page='home'|'news'|'matchup'|'courts'|'tour'|'options'|'controls'|'lessons'|'game'|'replay'|'pause'|'result'|
   'stats'|'remap'|'rename'|'lineup'|'plans'|'sub'|'review'|'quit'|'chooser'|'crowd'|'hustle'|'celebrations'|'throws'|'assists'
 export interface Layer {
   page:Page; row:number; tab:number; note:string
-  elapsed?:number; paused?:boolean; opening?:number
+  elapsed?:number; paused?:boolean; opening?:number; entered?:number
 }
 export interface HitArea {x:number;y:number;w:number;h:number;row:number;action?:Nav}
 export interface Clip {

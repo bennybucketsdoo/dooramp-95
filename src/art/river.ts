@@ -18,7 +18,7 @@ function peaks(g:Pixels){
   const sky=colors('3482b4 479ec8 59b7db 79cdea 91dce9 b5ecea bdf1df')
   const whitecaps=colors('436394 6a87a0 90adc3 d6e4dc fff5d6')
   const ranges=colors('335478 3d698e 567c9d 6e96ad 90afb8')
-  for(let x=0;x<640;x++){
+  for(let x=0;x<g.w;x++){
     const rise=noise(x/45,.12)+noise(x/12,.8)*.23+noise(x/3,1)*.12
     const far=51-31*rise-17*Math.sin(x*.035)
     const hills=68+rise*21+6*Math.sin(x*.056)
@@ -33,8 +33,8 @@ function peaks(g:Pixels){
   }
   // Steep ridges pick up light on their right-hand faces. Break the
   // snowline into bands and isolated patches along the folds.
-  for(const [cx,y0,w,h] of [[482,19,141,71],[32,15,128,75],[112,41,103,53],[297,5,122,84],[215,26,104,63]]){
-    for(let x=Math.max(0,cx-w);x<cx+w;x++){
+  for(const [cx,y0,w,h] of [[32,15,128,75],[112,41,103,53],[297,5,122,84],[215,26,104,63]]){
+    for(let x=Math.max(0,cx-w);x<Math.min(g.w,cx+w);x++){
       const u=(x-cx)/w
       const slope=y0+h*Math.abs(u)+noise(x/17,0)*13+noise(x/3,1)*5
       for(let y=Math.ceil(slope);y<=91;y++){
@@ -74,19 +74,18 @@ function fir(g:Pixels,x:number,y:number,h:number,seed:number,far=false) {
 
 function forest(g:Pixels){
   const rand=random(417)
-  for(let x=0;x<640;x+=1.2){
+  for(let x=0;x<g.w;x+=1.2){
     const h=5+rand()*16+Math.sin(x*.042)*5
     fir(g,x,farBank(x),h,x*9734,true)
   }
-  for(let x=0;x<418;x+=4){
+  for(let x=0;x<g.w;x+=4){
     const h=4+rand()*12+Math.cos(x*.045)*6
     fir(g,x,farBank(x),h,x+1934)
   }
   for(const [x,h] of [[2,68],[21,42],[39,24],[86,38],[128,29],[271,33],[299,21],[343,48],[360,67],[370,58]]) {
     fir(g,x,farBank(x),h,x*7)
   }
-  for(let x=384;x<645;x+=12)fir(g,x,91+Math.sin(x)*10,55+rand()*77,4589+x)
-  for(let x=0;x<640;x++){
+  for(let x=0;x<g.w;x++){
     g.rect(x,farBank(x)-2,1,4,pine[1+(rand()*4|0)])
     if(rand()<.36)g.span(x,x+rand()*5,farBank(x),rock[1+(rand()*4|0)])
   }
@@ -103,26 +102,26 @@ function boulder(g:Pixels,x:number,y:number,r:number){
 
 function stream(g:Pixels){
   const noise=field(8382),rand=random(472)
-  for(let x=0;x<640;x++){
+  for(let x=0;x<g.w;x++){
     const start=farBank(x),end=nearBank(x)+noise(x/21,0)*9
     for(let y=Math.floor(start);y<end;y++){
       const u=(y-start)/(end-start)
       const wave=noise(x/30,y/5)+noise(x/10,y/2)*.7+noise(x/3,y/2)*.25
       const value=wave*2.85+3+u*2.5+Math.cos(x*.05+u)*.53
       let col=river[clamp(Math.floor(value),1,8)]
-      const reflected=g.a[Math.floor(start-(y-start)*.78)*640+clamp(Math.round(x+wave*8),0,639)]
+      const reflected=g.a[Math.floor(start-(y-start)*.78)*g.w+clamp(Math.round(x+wave*8),0,g.w-1)]
       if(u<.62)col=tint(col,reflected,clamp(.77-u*1.6+wave*.3))
       if(end-y<4)col=tint(col,river[0],.31)
       if(end-y<1)col=river[8]
       g.put(x,y,col)
     }
   }
-  for(let i=0;i<860;i++){
-    const x=rand()*640,y=farBank(x)+3+rand()*(nearBank(x)-farBank(x)-8)
+  for(let i=0;i<470;i++){
+    const x=rand()*g.w,y=farBank(x)+3+rand()*(nearBank(x)-farBank(x)-8)
     const v=rand()
     g.span(x,x+rand()*(v>.75?4:12),y,river[v>.96?9:2+(v*6|0)])
   }
-  for(let x=0;x<642;x+=3){
+  for(let x=0;x<g.w;x+=3){
     const y=nearBank(x)+noise(x/21,0)*9
     g.oval(x,y+2,4,3,wood[3+(rand()*4|0)])
     if(rand()<.45)boulder(g,x,y+1,2+rand()*4)
@@ -234,13 +233,16 @@ function banner(g:Pixels,x:number,y:number){
   g.rect(x,y-81,2,81,wood[5])
   g.oval(x,y-83,4,4,gold[0])
   g.oval(x,y-84,3,3,gold[3])
-  const shape=(dx:number,dy:number)=>p(x+dx,y+dy-78)
+  const shape=(dx:number,dy:number)=>p(x+dx*.58,y+dy*.7-78)
   g.poly([shape(-1,0),shape(-45,-6),shape(-45,29),shape(-1,34)],dark)
   g.poly([shape(-2,2),shape(-43,-4),shape(-43,28),shape(-2,31)],gold[3])
   g.poly([shape(-2,4),shape(-41,-2),shape(-41,26),shape(-2,29)],teal[2])
   g.poly([shape(-36,6),shape(-28,12),shape(-24,5),shape(-19,13),shape(-11,9),shape(-14,21),shape(-32,19)],gold[3])
   g.line(shape(-32,21),shape(-14,23),gold[4],2)
-  for(const [dx,dy] of [[-36,5],[-24,4],[-11,8]])g.oval(x+dx,y+dy-78,1.5,1.5,white)
+  for(const [dx,dy] of [[-36,5],[-24,4],[-11,8]]){
+    const tip=shape(dx,dy)
+    g.oval(tip.x,tip.y,1,1,white)
+  }
 }
 
 function reeds(g:Pixels,x:number,y:number,r:number) {
@@ -258,17 +260,28 @@ function reeds(g:Pixels,x:number,y:number,r:number) {
 
 export function paintRiver(g:Pixels) {
   turf(g)
-  peaks(g);forest(g);stream(g)
-  for(let i=0;i<8;i++)fir(g,371+i*39,123+i*4,135+Math.sin(i)*30,43+i)
-  for(let i=0;i<7;i++)bush(g,381+i*44,119+i*6,34,17,86+i,0)
-  bush(g,639,192,45,62,491,0)
+  // The river turns away from the lawn behind two pines. The shoreline
+  // slopes back to the left at the bend, leaving dry turf beyond it.
+  const landscape=new Pixels(350,272)
+  peaks(landscape);forest(landscape);stream(landscape)
+  for(let y=0;y<landscape.h;y++){
+    const width=landscape.w-Math.round(y*.1)
+    for(let x=0;x<width;x++){
+      const col=landscape.a[y*landscape.w+x]
+      if(col)g.put(x,y,col)
+    }
+  }
+  fir(g,338,87,112,44)
+  fir(g,343,119,103,43)
+  bush(g,347,120,24,17,86,0)
+  bush(g,643,260,21,50,491,0)
   bush(g,612,479,68,34,4,0)
   bush(g,3,457,61,48,197,1)
-  for(const [x,y,r] of [[14,390,31],[48,417,21],[579,455,27],[622,438,19],[637,166,22]])boulder(g,x,y,r)
+  for(const [x,y,r] of [[14,390,31],[48,417,21],[579,455,27],[622,438,19]])boulder(g,x,y,r)
   reeds(g,39,432,39);reeds(g,618,456,42);reeds(g,17,376,24)
   dock(g)
   landingSign(g)
-  banner(g,634,244)
+  banner(g,636,346)
 }
 
 const kits=[

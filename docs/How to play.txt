@@ -1,5 +1,5 @@
 DOORAMP '95
-Two on two in the backyard    v1.6 Alpha 6
+Two on two in the backyard    v1.6 Beta 1
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.
@@ -16,6 +16,15 @@ The meter shows EARLY, ON TIME or LATE when the ball leaves your hand.
 In Options, switch Shot timing and Player names on or off separately.
 Choose Options > Training cues to show or hide hints and the forwarding
 line. H is free to bind to a control. Practice always shows the prompts.
+
+TRY DOME CAM
+Press R on the title screen or click WHAT'S NEW. Use Left and Right to
+visit all 15 courts. Press Enter or click the picture to switch between
+a close-up and the full court. Esc returns to the title screen. On a
+controller use Y, the D-pad, A and B. Your match selection stays put.
+
+In a League game, watch the clock change to tenths in the last ten seconds.
+CPU teammates react sooner to missed passes and balls coming off the wall.
 
 TRY CROWD CAM
 Choose Replay Booth, then press Up three times and Enter for Crowd Cam.

@@ -3,7 +3,7 @@ import { drawPhysicsDebug } from '../physics/index.ts'
 import { venueCheer } from '../game/atmosphere.ts'
 import { COURT } from '../preset.ts'
 import { gatherBall } from './reception.ts'
-import { drawPlayer } from './players.ts'
+import { drawPlayer, playerDepth } from './players.ts'
 import { paintBackyard, animateBackyard } from './backyards.ts'
 import { paintSewer, animateSewer } from './sewer.ts'
 import { paintRiver, animateRiver } from './river.ts'
@@ -107,6 +107,8 @@ export function renderPixels(g:Pixels,s:Snapshot,options:SceneOptions) {
   let shake=0
   for(const hit of s.contacts)if(hit.surface==='bar'&&s.tick>=hit.tick)shake=Math.max(shake,1-(s.tick-hit.tick)/32)
   drawTowels(g,s.tick,shake,court)
+  const layer=playerDepth(g,players)
+  const heads=[]
   for(const p of players){
     let bodyHit,collision
     for(let j=s.contacts.length-1;j>=0;j--){
@@ -123,9 +125,10 @@ export function renderPixels(g:Pixels,s:Snapshot,options:SceneOptions) {
     const head=drawPlayer(g,face?{...p,face}:p,s.teams[p.team],s.tick,s.ball,bodyHit,
       !actors&&s.ready&&s.target===p.id,actors?undefined:s.windup?.[p.id],
       {act,reaction:act?undefined:reactionFor(s,p),collision:actors?undefined:collision,
-        hustle:actors?undefined:s.hustle?.[p.id]})
-    if(options.showMarkers)chevron(g,s,p,head)
+        hustle:actors?undefined:s.hustle?.[p.id]},layer)
+    if(options.showMarkers)heads.push({p,head})
   }
+  for(const {p,head} of heads)chevron(g,s,p,head)
   if(!crossed)drawBall(g,s)
   if(options.showMarkers)locate(g,s,players)
   drawImpacts(g,s)

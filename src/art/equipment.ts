@@ -161,16 +161,30 @@ function gym(g:Pixels,court:Court) {
   const r=COURT.domeRadius
   const cast=(v:Vec)=> {
     const b=world(v.x,v.y)
-    return point(b.x+v.z*9,b.y+v.z*6)
+    return point(b.x+v.z*5,b.y+v.z*3.5)
   }
-  // Cool shade inside the frame makes the white ball easy to track.
-  g.filterOval(p.x,p.y,r*SX,r*SY,col=>tint(col,c('152947'),.53))
-  g.filterOval(p.x,p.y+5,(r-.53)*SX,(r-.53)*SY,col=>tint(col,ink,.13))
+  // Keep the court texture continuous under the open frame. A feathered
+  // shadow and eight small contact shadows seat the feet on that surface.
+  const shade=c('121930'),rx=r*SX,ry=r*SY
+  g.filterOval(p.x,p.y+3,rx,ry,(col,x,y)=>{
+    const d=((x-p.x)/rx)**2+((y-p.y-3)/ry)**2
+    return tint(col,shade,.26*clamp((1-d)*2.4))
+  })
+  const feet=new Set(domeBars.flatMap(bar=>[bar.a,bar.b]).filter(v=>v.z===COURT.tip))
+  for(const foot of feet){
+    const {x,y}=world(foot.x,foot.y)
+    g.filterOval(x,y,10,4,(col,u,v)=>tint(col,ink,.74*clamp(1-((u-x)/10)**2-((v-y)/4)**2)))
+  }
   const shadows=new Pixels(g.w,g.h)
   for(const bar of [...domeBars,...goalBars]) {
     shadows.line(cast(bar.a),cast(bar.b),1,bar.tag==='bar'?6:3)
   }
-  for(let i=0;i<g.a.length;i++) if(shadows.a[i])g.a[i]=tint(g.a[i],ink,.47)
+  for(let y=Math.floor(p.y-ry);y<=p.y+ry+15;y++){
+    for(let x=Math.floor(p.x-rx)-6;x<g.w;x++){
+      const i=y*g.w+x
+      if(shadows.a[i])g.a[i]=tint(g.a[i],ink,.36)
+    }
+  }
   const {rails,back}=frames[court]
   if(back){
     const [l,r,low]=[goalBars[0].a,goalBars[0].b,goalBars[1].b].map(projectWorld)

@@ -5,7 +5,7 @@ import { withReactions } from './art/afterPlay.ts'
 import { stepGame } from './game/step.ts'
 import { Replay, featured, highlight, nearest } from './game/replay.ts'
 import { closeCall } from './game/closecall.ts'
-import { courtChoices, previewCourt, selectCourt } from './courts.ts'
+import { courtChoices, courtIds, previewCourt, selectCourt } from './courts.ts'
 import type { Court } from './courts.ts'
 import { teams } from './fixture.ts'
 import { HZ, TIMING } from './preset.ts'
@@ -66,6 +66,7 @@ export class App {
   pageChanged() {
     const v=this.v
     v.layer=v.stack.at(-1)!
+    v.layer.entered=v.now
     if(['pause','result','review','throws','sub','quit'].includes(v.layer.page))
       v.layer.row=Math.min(v.layer.row,Math.max(0,choices(v).length-1))
     v.input.clear();v.targets=[]
@@ -226,7 +227,7 @@ export class App {
     if(code==='F2' && v.layer.page==='sub' && v.game.ref.timeout==='injury'){
       command(v.game,{kind:'false injury'});this.back();this.notify('FALSE INJURY   SCORES STAND');return
     }
-    if(code==='KeyR' && (v.layer.page==='courts'||v.layer.page==='tour')){this.nav('view');return}
+    if(code==='KeyR' && ['home','news','courts','tour'].includes(v.layer.page)){this.nav('view');return}
     if(code==='KeyC' && v.layer.page==='matchup'){this.nav('courts');return}
     if(code==='F2' && v.layer.page==='matchup'){this.nav('extra');return}
     if(code==='F4' && !v.lesson && ['lineup','matchup','game','pause'].includes(v.layer.page)){
@@ -433,7 +434,7 @@ export class App {
       drawMenu(v)
     }
     if(v.now<v.tipUntil) tip(c,v.tip)
-    c.canvas.dataset.court=page==='crowd'?cameras[v.layer.row][0]:page==='matchup'||page==='courts'||page==='tour'
+    c.canvas.dataset.court=page==='news'?courtIds[v.layer.row]:page==='crowd'?cameras[v.layer.row][0]:page==='matchup'||page==='courts'||page==='tour'
       ?previewCourt(page==='matchup'?v.prefs.court:courtChoices[v.layer.row],teams[v.prefs.home],teams[v.prefs.away])
       :(v.clip?v.clip.frames[0].court:g.setup.court)??'original'
     c.canvas.dataset.broadcast=part??''
