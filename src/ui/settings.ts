@@ -11,14 +11,14 @@ export interface Preferences {
   court:CourtChoice; config:MatchConfig; labels:string[]; home:number; away:number
   lineups:Pair<Pair<number>[]>; benny:boolean
   tactics:Pair<Tactic[]>; meter:boolean; nameplates:boolean
-  highlights:boolean; landing:boolean
+  broadcast:boolean; highlights:boolean; landing:boolean
   training:boolean; ambience:number; music:number; effects:number; mute:boolean; bindings:Bindings
 }
 export const storageKey='dooramp95.settings.v1'
 export const plans:Tactic[]=['balanced','pressure','passing','attack']
 export function defaults():Preferences{
   return {court:'home',config:{...defaultConfig},home:0,away:1,labels:[],training:true,ambience:.6,music:.4,effects:.8,mute:false,
-    tactics:[teams.map(()=>'balanced'),teams.map(()=>'balanced')],meter:true,nameplates:true,highlights:true,landing:true,
+    tactics:[teams.map(()=>'balanced'),teams.map(()=>'balanced')],meter:true,nameplates:true,broadcast:true,highlights:true,landing:true,
     lineups:[teams.map(()=>[0,1]),teams.map(()=>[0,1])],benny:false,bindings:structuredClone(defaultKeys)}
 }
 export const bennyTeam=(p:Preferences)=>bennySide([teams[p.home],teams[p.away]],p.benny)
@@ -41,7 +41,7 @@ export function loadPrefs():Preferences {
     for(const key of ['ambience','music','effects'] as const){
       if(Number.isFinite(data[key])) opt[key]=Math.min(1,Math.max(0,data[key]))
     }
-    for(const key of ['training','mute','meter','nameplates','highlights','landing'] as const) if(typeof data[key]==='boolean')opt[key]=data[key]
+    for(const key of ['training','mute','meter','nameplates','broadcast','highlights','landing'] as const) if(typeof data[key]==='boolean')opt[key]=data[key]
     for(const key of ['home','away'] as const) if(Number.isInteger(data[key]) && teams[data[key]])opt[key]=data[key]
     if(Array.isArray(data.labels))opt.labels=data.labels.slice(0,teams.length).map((s:unknown)=>typeof s==='string'?s.slice(0,18):'')
     for(const side of [0,1] as const)teams.forEach((team,i)=>{

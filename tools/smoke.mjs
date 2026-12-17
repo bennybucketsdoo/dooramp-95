@@ -84,6 +84,53 @@ const quit=async()=>{
 }
 const left='ArrowLeft',right='ArrowRight',next='ArrowDown',prev='ArrowUp',ok='Enter',back='Escape'
 
+async function broadcast(){
+  await home()
+  await key(ok,ok)
+  const start=await expect({screen:'game',phase:'opening',tick:0,broadcast:'pregame'})
+  await clock(165)
+  await shot('broadcast-court')
+  await page.evaluate(()=>window.dispatchEvent(new Event('blur')))
+  await expect({screen:'pause',tick:0})
+  await clock(602)
+  await key(back)
+  await clock(200)
+  await expect({screen:'game',tick:0,score:'0-0',clock:start.clock,broadcast:'pregame'})
+  await shot('broadcast-lineup')
+  await clock(235)
+  await expect({screen:'game',tick:0,broadcast:''})
+  await clock(5)
+  await expect({tick:5,clock:start.clock})
+  await home()
+  await key(next,ok,ok)
+  await pads([]);await pads([0]);await pads([])
+  await expect({players:2,screen:'game',tick:0,broadcast:''})
+  await clock(32)
+  await expect({phase:'opening',tick:32,score:'0-0'})
+  await home()
+  await key(ok,ok)
+  await clock(45)
+  await page.mouse.click(568,29)
+  await clock(45)
+  await expect({screen:'game',phase:'opening',tick:45,broadcast:''})
+  await clock(180)
+  await expect({phase:'opening',tick:225})
+  await home()
+  await key(prev,ok,prev,prev,prev,prev,prev)
+  await expect({screen:'options',focus:11})
+  await shot('broadcast-setting')
+  await key(left)
+  assert.equal((await prefs()).broadcast,false)
+  assert.equal((await prefs()).highlights,true)
+  await home(false)
+  await key(ok,ok)
+  await expect({screen:'game',broadcast:'',tick:0})
+  await clock(30)
+  await expect({tick:30,broadcast:''})
+  await shot('broadcast-off')
+  console.log('Pregame, pause on blur, timed exit, pad and mouse skips and persistent independent broadcast switch passed.')
+}
+
 async function settings(){
   await home()
   await shot('title')
@@ -183,7 +230,7 @@ async function gameplay(){
   await shot('release')
   await home()
   await key(prev,ok,prev)
-  await expect({screen:'options',focus:14})
+  await expect({screen:'options',focus:15})
   await shot('options')
   await key(left,prev,right,prev,left,prev,right,back)
   await home(false)
@@ -595,6 +642,8 @@ async function signature(){
       await clock(78)
       await expect({screen:'game',phase:'stoppage',score:'3-0',clock:scored.clock})
       await shot('celebration-match')
+      await expect({callout:'FIRST POINTS'})
+      await shot('broadcast-first')
       await key('r')
       await page.mouse.click(553,454)
       await expect({screen:'replay',clock:scored.clock})
@@ -754,12 +803,30 @@ async function fullMatch(classic){
   await key(next,ok)
   await expect({players:0,screen:'game',phase:'opening',mode:classic?'classic':'league'})
   let state
+  if(!classic){
+    for(const period of [1,2,3]){
+      for(let n=0;n<450;n++){
+        state=await clock(96)
+        if(state.broadcast==='interval')break
+      }
+      const stopped=await expect({broadcast:'interval',phase:'period',period,clock:0})
+      await clock(112)
+      await expect({phase:'period',period,clock:0,score:stopped.score})
+      await shot(period===2?'broadcast-half':'broadcast-q'+period)
+      // Preserve the actual CPU exhibition length on the full test.
+      if(values.full)await clock(365)
+      else if(period===1)await key(ok)
+      else if(period===2){await pads([]);await pads([0]);await pads([])}
+      else {await page.mouse.click(565,27);await clock()}
+      await expect({period:period+1,broadcast:'',score:stopped.score})
+    }
+  }
   for(let part=0;part<14;part++){
     state=await clock(120*90)
     if(state.screen==='result')break
     assert.ok(state.screen==='game' || state.screen==='replay' && state.highlight)
   }
-  await expect({screen:'result',phase:'final'})
+  await expect({screen:'result',phase:'final',broadcast:'victory'})
   const [a,b]=state.score.split('-').map(Number)
   assert.ok(a!==b)
   if(classic)assert.ok(Math.max(a,b)>=7 && Math.abs(a-b)>=2)
@@ -771,6 +838,8 @@ async function fullMatch(classic){
   await shot(label+'-stats')
   await key(right,back,prev,prev,ok)
   await expect({screen:'game',phase:'opening',score:'0-0',period:1,tick:0})
+  await expect({broadcast:'pregame'})
+  await key(ok)
   await clock(120)
   await expect({screen:'game',tick:120})
   await quit()
@@ -778,6 +847,7 @@ async function fullMatch(classic){
 }
 try{
   console.log('Offline '+values.browser+' '+browser.version())
+  await broadcast()
   await settings()
   await assistChoices()
   await gameplay()

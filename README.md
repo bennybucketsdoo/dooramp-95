@@ -4,6 +4,24 @@ Two teams of two, 15 courts and a single towel-marked goal. Play solo against th
 
 ![Dooramp ’95 title screen](docs/evidence/title.png)
 
+## v1.6 Alpha 5 · NDL ’95 Broadcast
+
+Start **Quick Game** or **Local Versus** for a five-second tour of the selected court and starting lineups. Press **Enter**, tap **A** on a controller or click **Skip** to go straight to the opening attempt. You can also hold your usual shoot button to start immediately.
+
+| On the air | Starting lineups | First points |
+| --- | --- | --- |
+| ![The Mouse House on game day](docs/evidence/broadcast-court.png) | ![Murray Mice and Trampoline Titans starters and ratings](docs/evidence/broadcast-lineup.png) | ![Martinsen opens the scoring off an assist from Swartzfager](docs/evidence/broadcast-first.png) |
+
+The scoreboard shows both badges and underlines the team with possession. Look for short captions after a block, interception, scoring run or lead change. Big plays get an animated replay transition. Quarter and halftime reports show the points scored each period and the leaders for both teams. Overtime points share an OT column.
+
+The winning team’s **Player of the Game** gets a gold marker during the victory celebration. An instant win takes priority. Otherwise points decide, with assists, steals, blocks and rebounds breaking ties.
+
+| Halftime | Final |
+| --- | --- |
+| ![Quarter totals and leaders at halftime](docs/evidence/broadcast-half.png) | ![Trampoline Titans and the Player of the Game](docs/evidence/broadcast-final.png) |
+
+**Options → Broadcast** toggles the TV graphics and original instrumental music. **Auto highlights** is independent. Adjust **Music** for the themes or press **M** to mute everything. Practice keeps the training display. No voice recordings or online services are required.
+
 ## v1.6 Alpha 4.4 · Defense and hustle
 
 Open **Replay Booth → Defense & Hustle** for eight plays at quarter speed. Press **← →** to switch clips, **Enter** to pause or resume and **↑ ↓** to step one frame back or forward. Click the arrows to switch clips or the center to pause. The D-pad, A and B work on a controller.

@@ -171,7 +171,7 @@ export function gameView(v:View,from?:Positions,fraction=1){
   const training=v.prefs.training || g.practice!=null
   renderScene(v.ctx,s,{training,replay:false,debug:v.debug,showMarkers:true,landing:v.prefs.landing})
   if(!v.lesson || v.lesson.result==='playing')playerCues(v.ctx,s,g,v.prefs.nameplates,v.prefs.meter)
-  playHud(v.ctx,s,g,training,(k,t=0)=>v.input.label(k,t,usesPad(v,t)))
+  playHud(v.ctx,s,g,training,(k,t=0)=>v.input.label(k,t,usesPad(v,t)),!v.lesson&&v.prefs.broadcast)
   if(v.lesson) lessonBanner(v)
   else if(g.ref.phase==='stoppage'||g.ref.phase==='period') stoppageLine(v)
   if(!v.lesson && g.ref.phase==='opening' && !g.attempting){

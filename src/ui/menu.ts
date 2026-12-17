@@ -253,10 +253,11 @@ export function options(v:View){
     ['Training cues',toggle(p.training),'Show the forwarding line and hints for your next move.'],
     ['Benny Buckets',toggle(p.benny),future?timing:'Ben Martinsen inbounds every regulation quarter for the Mice.'],
     ['Court audio',Math.round(p.ambience*100)+'%','Ambient sounds and scoring effects on themed courts.'],
-    ['Music',Math.round(p.music*100)+'%','Title sting and menu groove.'],
+    ['Music',Math.round(p.music*100)+'%','Title theme, menu groove and broadcast music.'],
     ['Effects',Math.round(p.effects*100)+'%','Mat, shoes, ball, crowd, towels and whistle.'],
     ['Mute',toggle(p.mute),'M toggles all sound. Your volume levels are saved.'],
     ['Control mapping','CONFIGURE','Bind keys, mouse buttons and gamepad controls.'],
+    ['Broadcast',toggle(p.broadcast),'Game intro, live callouts, break reports and Player of the Game.'],
     ['Auto highlights',toggle(p.highlights),'Show slow-motion threes and clutch plays. Skip at any time.'],
     ['Landing marker',toggle(p.landing),'Estimate the first bounce of a loose ball.'],
     ['Shot timing',toggle(p.meter),'Show the arc meter and timing for kicks and Spens.'],
@@ -266,9 +267,9 @@ export function options(v:View){
 function optionsScreen(v:View){
   const rows=options(v)
   mast(v.ctx,'OPTIONS')
-  panel(v.ctx,48,86,544,334)
-  rows.forEach(([k,val],i)=>row(v,i,k,val,55,89+i*22,530,22,i!==10))
-  print(v.ctx,rows[v.layer.row][2],320,427,1.45,P.white,'center',600)
+  panel(v.ctx,48,82,544,342)
+  rows.forEach(([k,val],i)=>row(v,i,k,val,55,85+i*21,530,21,i!==10))
+  print(v.ctx,rows[v.layer.row][2],320,429,1.45,P.white,'center',600)
   footer(v,'↑ ↓  CHOOSE     ← →  CHANGE     ENTER  SELECT')
 }
 const assistHelp={

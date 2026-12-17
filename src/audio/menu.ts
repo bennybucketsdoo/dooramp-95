@@ -184,3 +184,47 @@ export function renderSting():AudioData {
   track.add('lead',6,76,4,.23);track.add('crash',6,0,5.7,.29,-.2)
   return track.finish(false)
 }
+
+export type BroadcastCue='pregame'|'interval'|'victory'|'replay'
+export function isBroadcastCue(s:string):s is BroadcastCue{
+  return s==='pregame'||s==='interval'||s==='victory'||s==='replay'
+}
+
+// A short original theme in E minor. The second downbeat lines up with
+// the wipe to the starters. The wrap at the horn answers the same motif.
+export function renderBroadcast(cue:BroadcastCue):AudioData {
+  const opening=cue==='pregame',win=cue==='victory'
+  const track=new Track(opening?37:win?24:cue==='interval'?21:3)
+  const hit=(t:number,root:number,notes:number[],length:number,level:number)=>{
+    track.add('bass',t,root,length,.54*level)
+    track.add('kick',t,0,1.9,.48*level)
+    for(const [i,n] of notes.entries())track.add('brass',t,n,length,.175*level,(i-1)*.32)
+  }
+  if(cue==='replay'){
+    track.add('open',0,0,1.8,.24,-.55)
+    track.add('keys',0,71,1,.4,-.36)
+    track.add('keys',.52,76,1.5,.39,.48)
+    track.add('tom',1,48,1.7,.42,.16)
+    return track.finish(false)
+  }
+  const start=opening?0:win?1:2
+  const pattern=win?[0,3,6,8,12,16]:opening?[0,3,6,10,14,17,20,24,27,30]:[0,3,6,10,13]
+  const notes=win?[64,67,71,74,71,76]:opening?[64,67,71,69,74,71,67,69,71,76]:[71,67,64,62,64]
+  for(const [i,at] of pattern.entries()){
+    const pos=start+at,final=i===pattern.length-1,lead=notes[i]
+    const [root,...parts]=chords[final?0:lead===69?1:lead===74||lead===62?3:0]
+    const hold=final?5.6:i%3===2?2.6:1.5
+    hit(pos,root,parts.slice(0,3),hold,opening||win?1:.73)
+    track.add('lead',pos,lead,hold,win?.31:.23,.16)
+    if(final||opening&&at===14)track.add('crash',pos,0,5,.23,-.3)
+    if(!final){
+      track.add('hat',pos+1,0,.48,.18,i%2?.33:-.33)
+      if(i%2)track.add('clap',pos+1,0,1,.28,-.13)
+    }
+  }
+  if(opening){
+    for(const [i,key] of [55,50,45].entries())track.add('tom',11+i,key,1.4,.5,(i-1)*.5)
+    for(const t of [4,12,18,26,29])track.add('snare',t,0,1.4,.37)
+  }
+  return track.finish(false)
+}

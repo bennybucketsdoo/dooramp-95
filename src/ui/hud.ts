@@ -1,4 +1,5 @@
 import { P, box, clockText, panel, periodText, print, shadow, stripe } from './pixel.ts'
+import { badge } from './badges.ts'
 import type { Ctx } from './pixel.ts'
 import type { Snapshot, TeamId } from '../shared.ts'
 import type { Game } from '../game/model.ts'
@@ -33,6 +34,48 @@ export function scoreboard(c:Ctx,s:Snapshot,status:string,classic=false) {
     print(c,status.slice(split+1),359,28,1.5,tint,'center',86,true,true)
   }else print(c,status,359,20,2,tint,'center',86,true,true)
 }
+// Keep both badges, the match clock and ball eligibility in the same
+// footprint as the standard HUD. Never paint over the dome or shot meter.
+function broadcastScore(c:Ctx,s:Snapshot,g:Game,status:string) {
+  const r=g.ref
+  const goal=r.phase==='stoppage'&&r.review?.result!=='overturned'?
+    s.events.slice().reverse().find(e=>e.kind==='score'&&e.tick===r.review?.callTick):undefined
+  const flash=goal?Math.max(0,1-(s.tick-goal.tick)/54):0
+  box(c,10,10,397,36,P.black)
+  box(c,11,9,395,33,P.edge);box(c,12,10,393,31,P.night)
+  for(const t of [0,1] as const){
+    const side=s.teams[t],x=13+t*102
+    const scored=goal?.team===t&&flash>0
+    box(c,x,11,66,29,side.color)
+    stripe(c,x+60,11,6,29,side.color,.2)
+    box(c,x,11,71,1,side.trim)
+    badge(c,side,x+14,25,.60)
+    print(c,side.short,x+47,19,2,side.ink,'center',32,true,true)
+    if(s.possession===t){
+      box(c,x+28,35,35,3,P.black)
+      box(c,x+29,35,33,2,P.white)
+    }
+    if(scored){
+      c.save();c.globalAlpha=flash*.65
+      stripe(c,x+66,11,29,29,P.red,.20);c.restore()
+    }
+    print(c,s.score[t],x+83,16,2.95,scored?P.yellow:P.white,'center',30,true)
+    box(c,x+100,11,1,29,P.steel)
+  }
+  const classic=r.config.mode==='classic'
+  box(c,218,11,91,29,P.navy)
+  box(c,218,11,91,12,P.steel)
+  print(c,classic?'CLASSIC':periodText(s.period),234,21,1.6,P.ice,'center',31,true)
+  if(classic)print(c,'TO '+PRESET.classicTarget,280,18,2.12,P.yellow,'center',51,true)
+  else print(c,clockText(s.clock),279,17,2.42,s.clock<=10*HZ?P.yellow:P.white,'center',56,true)
+  const tint=status==='LIVE'?P.mint:P.yellow
+  stripe(c,311,11,4,29,tint,.2)
+  const split=status.length>9?status.indexOf(' '):-1
+  if(split>0){
+    print(c,status.slice(0,split),361,14,1.5,tint,'center',80,true,true)
+    print(c,status.slice(split+1),361,27,1.5,tint,'center',80,true,true)
+  }else print(c,status,360,19,2,tint,'center',78,true,true)
+}
 export function lower(c:Ctx,lead:string,text:string,ink=P.yellow) {
   const first=Math.min(210,Math.max(44,lead.length*11+22)), w=first+Math.min(582-first,text.length*11+35)
   const x=Math.floor((640-w)*.5)
@@ -51,11 +94,12 @@ function seatHint(g:Game,t:TeamId,button:(k:string,t:TeamId)=>string):[string,st
   const label=(text:string)=>text.replace(/\b(K|I|L|J|SPACE|SHIFT)\b/g,m=>button(m,t))
   return [label(key),label(note)]
 }
-export function playHud(c:Ctx,s:Snapshot,g:Game,training:boolean,button:(k:string,t:TeamId)=>string=(k)=>k) {
+export function playHud(c:Ctx,s:Snapshot,g:Game,training:boolean,button:(k:string,t:TeamId)=>string=(k)=>k,broadcast=false) {
   const r=g.ref
   const status=r.phase==='final'?'FINAL':r.phase==='period'?'BREAK':
     r.phase==='stoppage'?r.penalty?'CALL':r.freeThrow?'FREE THROW':'WHISTLE':ballPrompt(r)
-  scoreboard(c,s,status,r.config.mode==='classic')
+  if(broadcast)broadcastScore(c,s,g,status)
+  else scoreboard(c,s,status,r.config.mode==='classic')
   const id=g.controlled[0]
   if(g.practice!=null)return
   if(g.stopped || r.phase==='final' || r.phase==='period' || r.phase==='stoppage') {

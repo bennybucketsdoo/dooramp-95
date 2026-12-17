@@ -61,6 +61,8 @@ try{
     await screen('matchup')
     await page.keyboard.press('Enter')
     await screen('game')
+    await frame.locator('canvas[data-broadcast="pregame"]').waitFor({timeout:3000})
+    await page.keyboard.press('Enter')
     const tick=await frame.locator('canvas').getAttribute('data-tick')
     await frame.locator('canvas[data-screen="game"]:not([data-tick="'+tick+'"])').waitFor({timeout:3000})
     await page.locator('iframe').screenshot({path:out+'/'+label+'.png'})

@@ -1,5 +1,5 @@
 DOORAMP '95
-Two on two in the backyard    v1.6 Alpha 4.4
+Two on two in the backyard    v1.6 Alpha 5
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.
@@ -16,6 +16,20 @@ The meter shows EARLY, ON TIME or LATE when the ball leaves your hand.
 In Options, switch Shot timing and Player names on or off separately.
 Choose Options > Training cues to show or hide hints and the forwarding
 line. H is free to bind to a control. Practice always shows the prompts.
+
+NDL '95 BROADCAST
+Quick Game and Local Versus open with your court and starting lineups.
+The intro lasts five seconds. Press Enter, press A on a controller or
+click SKIP. Holding your shoot button also starts the opening attempt.
+The underline beneath a team abbreviation shows who has possession.
+
+Look for short callouts after big plays. In League, quarter reports show
+each team's points and leaders. Enter, A or a click skips the break.
+The gold marker at the final score identifies the Player of the Game.
+
+Options > Broadcast turns off the intro, reports, TV graphics and music
+cues. Auto highlights has its own switch. Music adjusts the themes.
+M mutes the game. Practice uses the usual training display.
 
 TRY DEFENSE & HUSTLE
 From the title, choose Replay Booth. Press Up twice and Enter to open

@@ -70,10 +70,11 @@ function adjust(app:App,d:number) {
       }
       case 9: p.mute=!p.mute;break
       case 10: app.go('remap');return
-      case 11: p.highlights=!p.highlights;break
-      case 12: p.landing=!p.landing;break
-      case 13: p.meter=!p.meter;break
-      case 14: p.nameplates=!p.nameplates;break
+      case 11: p.broadcast=!p.broadcast;break
+      case 12: p.highlights=!p.highlights;break
+      case 13: p.landing=!p.landing;break
+      case 14: p.meter=!p.meter;break
+      case 15: p.nameplates=!p.nameplates;break
     }
     app.sound.set(p.music,p.effects,p.mute)
   }

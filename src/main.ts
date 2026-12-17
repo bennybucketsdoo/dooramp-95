@@ -56,6 +56,12 @@ canvas.addEventListener('mousedown',e=>{
     return
   }
   if(v.layer.page==='game' && (!v.lesson || v.lesson.result==='playing')){
+    // A click on the skip label never fires a mouse-bound shot. Elsewhere
+    // a bound button can go straight into the opening possession attempt.
+    const {x,y}=point(e)
+    if(e.button===0&&(app.segment()==='interval'||x>=508&&y<=57)&&app.skipShow())return
+    if(v.layer.opening!=null&&v.input.bindings.mouse.some(row=>row.includes(e.button)))
+      v.layer.opening=undefined
     v.input.press(mouseCode(e.button))
     return
   }

@@ -3,13 +3,14 @@ import type { Court } from '../courts.ts'
 import { COURT } from '../preset.ts'
 import { renderEffect } from './effects.ts'
 import type { Effect } from './effects.ts'
-import { renderMenu, renderSting } from './menu.ts'
+import type { BroadcastCue } from './menu.ts'
+import { isBroadcastCue, renderBroadcast, renderMenu, renderSting } from './menu.ts'
 import { isVenue, renderVenue } from './venues.ts'
 import type { Venue } from './venues.ts'
 import { fit, rate } from './wave.ts'
 
 type Cue='sting'|'move'|'confirm'|'back'|'buzzer'|'whistle'|'score'
-type Clip=Effect|'sting'|'menu'|Venue
+type Clip=Effect|'sting'|'menu'|Venue|BroadcastCue
 
 /** The menu loop and title music have their own bus. Nothing opens an audio
  * device until a key, pointer or controller gesture calls unlock(). */
@@ -28,6 +29,8 @@ export class Sound {
   private inMenu=false
   private pendingSting=false
   private ended=false
+  private segment?:BroadcastCue
+  private theme?:AudioBufferSourceNode
   private track?:AudioBufferSourceNode
   private sting?:AudioBufferSourceNode
   private effects=new Set<AudioBufferSourceNode>()
@@ -122,6 +125,7 @@ export class Sound {
     this.syncCourt()
     const silent=this.muted||!this.music||this.ended
     if(silent)this.pendingSting=false
+    if(this.inMenu||silent)this.broadcast()
     if(!this.inMenu||silent){this.track?.stop();this.track=undefined}
     if(this.inMenu||silent){this.sting?.stop();this.sting=undefined}
     if(silent||this.ctx?.state!=='running'||!this.musicBus)return
@@ -138,12 +142,30 @@ export class Sound {
     }
   }
 
+  // Only start a cue on a segment change. A completed sting must never
+  // loop during a long result screen or bleed into the following play.
+  broadcast(name?:BroadcastCue,offset=0){
+    const ctx=this.ctx,bus=this.musicBus
+    if(!ctx||!bus||ctx.state!=='running'||this.muted||!this.music||this.ended||this.inMenu)
+      name=undefined
+    if(this.segment===name)return
+    this.theme?.stop();this.theme=undefined
+    this.segment=name
+    if(!name||!ctx||!bus)return
+    this.sting?.stop();this.pendingSting=false
+    const theme=this.source(name)
+    if(offset>=theme.buffer!.duration)return
+    theme.connect(bus)
+    theme.onended=()=>{if(this.theme===theme)this.theme=undefined}
+    theme.start(0,Math.max(0,offset));this.theme=theme
+  }
+
   private source(name:Clip,point=false) {
     const ctx=this.ctx!
     const key=point?'point:'+name:name
     let buffer=this.buffers.get(key)
     if(!buffer){
-      const pcm=isVenue(name)?renderVenue(name,point):
+      const pcm=isVenue(name)?renderVenue(name,point):isBroadcastCue(name)?renderBroadcast(name):
         name==='menu'?renderMenu():name==='sting'?renderSting():renderEffect(name)
       buffer=ctx.createBuffer(pcm.length,pcm[0].length,rate)
       for(let ch=0;ch<pcm.length;ch++){

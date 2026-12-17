@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { crc32 } from 'node:zlib'
 import { Sound } from '../src/audio/index.ts'
 import { renderEffect } from '../src/audio/effects.ts'
-import { renderMenu, renderSting } from '../src/audio/menu.ts'
+import { renderBroadcast, renderMenu, renderSting } from '../src/audio/menu.ts'
 import { isVenue,renderVenue } from '../src/audio/venues.ts'
 import type { Court } from '../src/courts.ts'
 import { rate } from '../src/audio/wave.ts'
@@ -200,6 +200,58 @@ test('court loop and score reactions follow the ambience slider alone and stop o
     assert.equal(ctx.nodes.length,9+newCourts.length*2)
     assert.ok(ctx.nodes.every(n=>n.stopped))
     assert.equal(ctx.state,'closed')
+  }finally{
+    sound.destroy()
+    if(original)Object.defineProperty(globalThis,'AudioContext',original)
+    else Reflect.deleteProperty(globalThis,'AudioContext')
+  }
+})
+
+test('broadcast themes are distinct, finite stereo cues that fit the graphics',()=>{
+  const ids=new Set<number>()
+  for(const [cue,seconds] of [['pregame',5],['replay',.42],['interval',3.5],['victory',3.3]] as const){
+    const [left,right]=renderBroadcast(cue)
+    assert.ok(left.length>0&&left.length<=rate*seconds)
+    assert.equal(left.length,right.length)
+    for(const channel of [left,right]){
+      assert.ok(channel.every(n=>Number.isFinite(n)&&Math.abs(n)<1))
+      assert.ok(channel.some(n=>Math.abs(n)>.1))
+    }
+    assert.notEqual(crc32(left),crc32(right))
+    ids.add(crc32(left))
+  }
+  assert.equal(ids.size,4)
+})
+
+test('broadcast music follows the music slider, stops on a skip and plays once per segment',async()=>{
+  const original=Object.getOwnPropertyDescriptor(globalThis,'AudioContext')
+  Object.defineProperty(globalThis,'AudioContext',{value:Output,configurable:true})
+  const sound=new Sound()
+  try{
+    sound.set(.5,0,false)
+    sound.unlock();await Promise.resolve()
+    const ctx=Output.opened.at(-1)!
+    for(let i=0;i<20;i++)sound.broadcast('pregame',i/120)
+    assert.equal(ctx.nodes.length,1)
+    assert.equal(ctx.nodes[0].bus?.gain,ctx.gains[0])
+    assert.equal(ctx.nodes[0].loop,false)
+    sound.broadcast()
+    assert.ok(ctx.nodes[0].stopped)
+    sound.broadcast('interval')
+    sound.set(0,.7,false)
+    assert.ok(ctx.nodes[1].stopped)
+    sound.broadcast('replay')
+    assert.equal(ctx.nodes.length,2)
+    sound.set(.5,.7,false)
+    sound.broadcast('victory')
+    ctx.nodes[2].onended?.()
+    sound.broadcast('victory')
+    assert.equal(ctx.nodes.length,3)
+    sound.broadcast('replay')
+    sound.set(.5,.7,true)
+    assert.ok(ctx.nodes[3].stopped)
+    sound.broadcast('interval')
+    assert.equal(ctx.nodes.length,4)
   }finally{
     sound.destroy()
     if(original)Object.defineProperty(globalThis,'AudioContext',original)

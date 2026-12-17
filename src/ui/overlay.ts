@@ -11,6 +11,7 @@ import type { Review } from '../rules/state.ts'
 import { footer, mast } from './brand.ts'
 import { P, bevel, box, clockText, dim, panel, periodText, print, shadow, stripe } from './pixel.ts'
 import { victoryLine } from './showcase.ts'
+import { playerOfGame } from './breaks.ts'
 import { badge } from './badges.ts'
 import { button, tabs } from './menu.ts'
 import { area } from './view.ts'
@@ -143,13 +144,25 @@ export function result(v:View){
   badge(c,team,69,53,1.66)
   const special=r.stats.some(row=>row.specials>0)
   shadow(c,special?'INSTANT WIN':'VICTORY',116,60,2.7,P.yellow,'left',258,true,true)
-  print(c,r.score[winning]+' - '+r.score[other(winning)],592,39,3.8,P.white,'right',169,true)
+  if(v.prefs.broadcast){
+    const finish=r.config.mode==='classic'?'CLASSIC':r.period>4?periodText(r.period):''
+    print(c,'FINAL'+(finish?' / '+finish:''),514,24,1.55,P.ice,'center',162,true)
+    for(const [i,t] of [winning,other(winning)].entries()){
+      const x=466+96*i
+      shadow(c,r.score[t],x,42,3.8,i?P.white:P.yellow,'center',78,true)
+      print(c,g.teams[t].short,x,73,1.55,P.ice,'center',76,true)
+    }
+    box(c,509,54,11,3,P.ice)
+  }else print(c,r.score[winning]+' - '+r.score[other(winning)],592,39,3.8,P.white,'right',169,true)
   const roster=g.players.filter(p=>p.team===winning)
   victoryLine(c,roster,team,v.layer.elapsed??0)
-  const mvp=roster.reduce((a,b)=>r.stats[a.id].points>=r.stats[b.id].points?a:b)
-  const stats=r.stats[mvp.id]
-  print(c,'#'+mvp.number+' '+mvp.name+'    '+stats.points+' PTS    '+stats.assists+' AST    '+stats.steals+' STL',
-    320,254,1.7,P.ice,'center',557)
+  if(v.prefs.broadcast)playerOfGame(v,roster)
+  else {
+    const mvp=roster.reduce((a,b)=>r.stats[a.id].points>=r.stats[b.id].points?a:b)
+    const stats=r.stats[mvp.id]
+    print(c,'#'+mvp.number+' '+mvp.name+'    '+stats.points+' PTS    '+stats.assists+' AST    '+stats.steals+' STL',
+      320,254,1.7,P.ice,'center',557)
+  }
   const items=choices(v)
   const y=280+(5-items.length)*17
   items.forEach(([,label],i)=>button(v,i,label,138,y+i*36,364,33))

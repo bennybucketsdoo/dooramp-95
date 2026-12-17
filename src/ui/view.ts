@@ -9,7 +9,7 @@ export type Page='home'|'matchup'|'courts'|'tour'|'options'|'controls'|'lessons'
   'stats'|'remap'|'rename'|'lineup'|'plans'|'sub'|'review'|'quit'|'chooser'|'hustle'|'celebrations'|'throws'|'assists'
 export interface Layer {
   page:Page; row:number; tab:number; note:string
-  elapsed?:number; paused?:boolean
+  elapsed?:number; paused?:boolean; opening?:number
 }
 export interface HitArea {x:number;y:number;w:number;h:number;row:number;action?:Nav}
 export interface Clip {

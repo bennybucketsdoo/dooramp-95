@@ -20,6 +20,7 @@ try{
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('dooramp95.settings.v1')).highlights),false)
   for(const key of ['Enter','ArrowUp','ArrowLeft','ArrowDown','Enter'])await page.keyboard.press(key)
   await page.waitForFunction(()=>document.querySelector('canvas').dataset.players==='0',null,{timeout:3000})
+  await page.keyboard.press('Enter') // skip the pregame before timing a live exhibition
   const data=await page.evaluate(async duration=>{
     const canvas=document.querySelector('canvas')
     if(canvas.dataset.screen!=='game' || canvas.dataset.players!=='0')throw Error('Exhibition did not start')
