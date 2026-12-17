@@ -1,8 +1,22 @@
 # Dooramp ’95
 
-Two teams of two, one backyard and a single towel-marked goal. Play solo against the computer, share the screen with a friend or watch a CPU exhibition. The game uses a 640 × 480 canvas, a 120 Hz simulation and locally synthesized audio.
+Two teams of two, five courts and a single towel-marked goal. Play solo against the computer, share the screen with a friend or watch a CPU exhibition. The game uses a 640 × 480 canvas, a 120 Hz simulation and locally synthesized audio.
 
 ![Dooramp ’95 title screen](docs/evidence/title.png)
+
+## v1.6 Alpha 1 · Home courts
+
+Press **Enter → C → R** from the title screen to tour all five courts. Browse with **← →**, press **Enter** to choose one, then **Enter** to start. You can also click the court name and the preview, or use **X** from Start Game and **Y** from Select Court on a gamepad.
+
+| The Mouse House · Murray Mice | The Backyard · BDT's |
+| --- | --- |
+| ![Brick house and summer lawn](docs/evidence/tour-mice.png) | ![White fence and string lights](docs/evidence/tour-bdt.png) |
+| **The Old Yard · Scooter Cutters** | **The Sewer · Freaky Fredholers** |
+| ![Wooden fence and autumn trees](docs/evidence/tour-cutters.png) | ![Mikey graffiti and alligators](docs/evidence/tour-sewer.png) |
+
+**Home Court** and **Away Court** follow the corresponding team. Both Mice rosters share the Mouse House. Other clubs without a dedicated court use **The Original**. Choose any named court for a fixed setting, or use **Random** to draw a court once per new match. Rematches and instant replays keep that court. Practice and Replay Booth use the original yard.
+
+This is the first court playtest. The stable build is [v1.5.6](https://github.com/bennybucketsdoo/dooramp-95/tree/v1.5.6).
 
 ## Start playing
 
@@ -21,7 +35,7 @@ npm run build
 
 Open **Release/Dooramp 95.html**. Keep this one file to play anywhere. The build also places a [short control guide](docs/How%20to%20play.txt) alongside it. For live development, use `npm run dev` and open the local URL it prints.
 
-## What's new in v1.5.6
+## Previous update · v1.5.6
 
 - **One-point shot meter** — Hold L or left click. The [short bars](docs/evidence/arc-rising.png) give a flatter shot. Release in [green](docs/evidence/arc-green.png) for the highest arc. A defender can still time a block in the lane.
 - **CPU headers** — Teams throw fewer lobs to covered players and save their most aggressive three-point plays for late comebacks.
@@ -152,6 +166,7 @@ One connected pad controls player two in Local Versus. Two pads provide one per 
 npm run check
 npm test
 npm run build
+npm run test:courts
 npm run smoke -- --full
 npm run benchmark -- --seconds=30
 ```

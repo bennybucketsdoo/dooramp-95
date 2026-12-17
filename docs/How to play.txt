@@ -1,5 +1,5 @@
 DOORAMP '95
-Two on two in the backyard    v1.5.6
+Two on two in the backyard    v1.6 Alpha 1
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.
@@ -15,6 +15,19 @@ doesn't count for points. Hold L to jump. Let go when the meter says RELEASE.
 The meter shows EARLY, ON TIME or LATE when the ball leaves your hand.
 In Options, switch Shot timing and Player names on or off separately.
 H toggles the training prompts.
+
+COURT TOUR
+From the title, press Enter once for Team Select. Press C, click the court
+name or press X on a gamepad with Start Game selected. Browse with arrows.
+R, Y on a pad or a click on the preview opens a full-size tour. Use Left
+and Right to look around. Enter or A picks the court. Esc or B goes back.
+Choose Start Game to play.
+
+Home Court follows the home team. Away Court follows the visitors. Both
+Murray Mice rosters share The Mouse House. The BDT's, Scooter Cutters and
+Freaky Fredholers have their own courts. Other teams use The Original.
+Picking a named court keeps it selected when changing teams. Random picks
+once per new game. Rematches and replays keep the same court.
 
 MOUSE
 P1 can hold and release left click to shoot, or hold it to block.

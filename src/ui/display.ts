@@ -155,9 +155,9 @@ export function gameView(v:View,from?:Positions,fraction=1){
   else if(g.ref.phase==='stoppage'||g.ref.phase==='period') stoppageLine(v)
   if(!v.lesson && g.ref.phase==='opening' && !g.attempting){
     const c=v.ctx
-    panel(c,11,51,351,49,P.night)
-    print(c,'SHOOT FOR POSSESSION',186,59,2,P.yellow,'center',328,true,true)
-    print(c,'LAND OFF THE BACK   •   NO POINTS',186,80,1.45,P.ice,'center',328)
+    panel(c,40,407,560,23,P.night)
+    print(c,'SHOOT FOR POSSESSION',56,412,1.8,P.yellow,'left',216,true,true)
+    print(c,'LAND OFF THE BACK   •   NO POINTS',583,413,1.45,P.ice,'right',295)
   }
   if(!v.lesson && g.setup.humans===2 && g.ref.phase==='inbound' && g.tick-g.start<HZ*2) {
     shadow(v.ctx,'P2  '+(v.input.pads.length?'GAMEPAD':'ARROWS + NUMPAD'),16,53,1.5,P.cyan,'left',184,true)

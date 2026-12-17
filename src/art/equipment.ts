@@ -1,5 +1,6 @@
 import { COURT, HZ } from '../preset.ts'
 import { domeBars, goalBars, PHYSICS } from '../physics/index.ts'
+import type { Court } from '../courts.ts'
 import type { Player, Vec } from '../shared.ts'
 import { CX, CY, SX, SY, SZ, depth, world, projectWorld } from './projection.ts'
 import { Pixels, c, colors, lerp, random, clamp, mix, tint, point, tau } from './pixels.ts'
@@ -12,6 +13,21 @@ const fabric=colors('101827 162030 192334 1d2838 222d3d 283445 333f4c 45535d')
 const red=colors('671d2b a62431 d32d35 fb453a ff7a51 ffaf69 fff0b3')
 const gold=colors('88342d b75822 e9921b ffc229 ffe15b fff599 fffad4')
 const orange=colors('8e2d23 c64821 e96620 ff8224 ffa346 ffcc70 fff3b4')
+// Each set shares the original post geometry and anchor points. The towels
+// frame the same opening on every court, with dark cloth behind for contrast.
+const blue=colors('091737 10337a 1d54a4 267cd3 489df5 8dd4ff eefbff')
+const teal=colors('072231 09514d 067674 169993 49d0b5 75ebd0 e0ffcf')
+const green=colors('061e21 0c3e39 1c6753 2b815e 51ab73 94d987 e2fdb1')
+const rust=colors('221726 592f27 844325 a45928 db8034 efb965 ffdf90')
+const lime=colors('163325 376321 6a9d29 9cd534 c8f060 e1fa96 fbffd6')
+const graphite=colors('0b1326 222737 303846 49505e 717986 a9b0b8 dfe0ce')
+const frames={
+  original:{rim:pad,rails:[steel],wraps:[red,orange,gold],back:null},
+  mice:{rim:blue,rails:[blue,red],wraps:[graphite,graphite,steel],back:graphite},
+  bdt:{rim:steel,rails:[teal,blue],wraps:[blue,blue,teal],back:blue},
+  cutters:{rim:graphite,rails:[steel],wraps:[green,green,steel],back:green},
+  sewer:{rim:teal,rails:[pad,rust],wraps:[orange,rust,lime],back:null},
+}
 const radial=(r:number,a:number)=>point(CX+Math.cos(a)*SX*r,CY+Math.sin(a)*SY*r)
 const rx=COURT.black*SX,ry=COURT.black*SY
 
@@ -63,7 +79,7 @@ function mat(g:Pixels) {
 }
 
 /** The dark recess behind the springs is what keeps the individual coils legible. */
-function trampoline(g:Pixels) {
+function trampoline(g:Pixels,pad:Color[]) {
   const ring=COURT.ring,springs=COURT.springs
   const rand=random(440)
   g.filterOval(CX+4,CY+6,ring*SX+4,ring*SY+2,col=>tint(col,ink,.53))
@@ -107,7 +123,7 @@ function trampoline(g:Pixels) {
   }
 }
 
-function pole(g:Pixels,a:Pt,b:Pt,bright:boolean) {
+function pole(g:Pixels,a:Pt,b:Pt,bright:boolean,steel:Color[]) {
   const dx=b.x-a.x,dy=b.y-a.y
   const ox=Math.abs(dx)<Math.abs(dy)?1:0,oy=1-ox
   g.line(a,b,steel[0],bright?5:3)
@@ -126,7 +142,7 @@ function joint(g:Pixels,p:Pt,r:number) {
   g.put(p.x-1,p.y-2,steel[6]);g.rect(p.x,p.y,2,2,steel[1])
 }
 
-function gym(g:Pixels) {
+function gym(g:Pixels,court:Court) {
   const p=world(0,COURT.domeY)
   const r=COURT.domeRadius
   const cast=(v:Vec)=> {
@@ -141,12 +157,26 @@ function gym(g:Pixels) {
     shadows.line(cast(bar.a),cast(bar.b),1,bar.tag==='bar'?6:3)
   }
   for(let i=0;i<g.a.length;i++) if(shadows.a[i])g.a[i]=tint(g.a[i],ink,.47)
+  const {rails,back}=frames[court]
+  if(back){
+    const [l,r,low]=[goalBars[0].a,goalBars[0].b,goalBars[1].b].map(projectWorld)
+    const high=lerp(l,r,.5)
+    g.poly([l,r,low],back[0])
+    // Narrow vertical folds, as on fabric tied to the two top corners.
+    for(let j=0;j<91;j++){
+      const along=j/90, start=lerp(l,r,along)
+      const end=lerp(start,low,.88+.06*Math.cos(j*.28))
+      const shade=1+Math.floor(1.45+.8*Math.cos(j*.52)+.42*Math.cos(j*1.3))
+      g.line(start,end,tint(back[shade],ink,.42))
+    }
+    g.line(lerp(high,low,.2),low,back[1])
+  }
   const order=(a:Vec)=>depth(a.x,a.y)+a.z*.46
   const bars=[...domeBars].sort((u,v)=>order(u.a)+order(u.b)-order(v.a)-order(v.b))
   const nodes=new Set<Vec>()
   for(const {a,b} of bars){
     const bright=(order(a)+order(b))*.5>depth(0,COURT.domeY)+1.35
-    pole(g,projectWorld(a),projectWorld(b),bright)
+    pole(g,projectWorld(a),projectWorld(b),bright,rails[a.z===b.z?0:rails.length-1])
     nodes.add(a);nodes.add(b)
   }
   for(const a of nodes)joint(g,projectWorld(a),order(a)>depth(0,COURT.domeY)+1?5:3)
@@ -186,13 +216,14 @@ function tassel(g:Pixels,a:Pt,color:Color[],wave:number,dir:number){
   g.put(a.x-3,a.y-2,color[6])
 }
 
-export function drawTowels(g:Pixels,tick:number,shake=0) {
+export function drawTowels(g:Pixels,tick:number,shake=0,court:Court='original') {
+  const [left,right,top]=frames[court].wraps
   const a=projectWorld(goalBars[0].a),b=projectWorld(goalBars[0].b),tip=projectWorld(goalBars[1].b)
   const wave=Math.sin(tick*.04)+shake*Math.sin(tick*.64)*1.8
-  wrap(g,a,tip,red);wrap(g,tip,b,orange);wrap(g,a,b,gold)
-  tassel(g,a,red,wave,-1);tassel(g,b,orange,-wave,1)
+  wrap(g,a,tip,left);wrap(g,tip,b,right);wrap(g,a,b,top)
+  tassel(g,a,left,wave,-1);tassel(g,b,right,-wave,1)
   joint(g,tip,5)
-  g.oval(tip.x,tip.y,3,3,red[2]);g.put(tip.x-1,tip.y-1,red[5])
+  g.oval(tip.x,tip.y,3,3,left[2]);g.put(tip.x-1,tip.y-1,left[5])
 }
 
 function bricks(g:Pixels) {
@@ -217,9 +248,9 @@ function bricks(g:Pixels) {
   g.line(front(wallStartY,wallHeight),front(wallEndY,wallHeight),clay[0],2)
 }
 
-export function paintEquipment(g:Pixels,withBricks=false) {
+export function paintEquipment(g:Pixels,withBricks=false,court:Court='original') {
   if(withBricks)bricks(g)
-  gym(g);trampoline(g)
+  gym(g,court);trampoline(g,frames[court].rim)
 }
 
 const folds=[.33,.86,1.83,2.56,3.38,4.03,4.91,5.81]

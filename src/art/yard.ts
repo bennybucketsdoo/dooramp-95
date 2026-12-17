@@ -12,7 +12,7 @@ const metal=colors('202338 41475e 718098 a6b4bd d6d7c6 fff5d2')
 const leaves=colors('101f34 173649 1b4e4d 27624c 3b794d 589644 86ad49 b0c652 d4d96a')
 const ink=c('192438'),shade=c('132442')
 
-function field(seed:number) {
+export function field(seed:number) {
   const rnd=random(seed),data=Float32Array.from({length:65536},()=>rnd()-.5)
   return (x:number,y:number)=>{
     const i=Math.floor(x),j=Math.floor(y)
@@ -22,7 +22,7 @@ function field(seed:number) {
   }
 }
 
-function turf(g:Pixels) {
+export function turf(g:Pixels) {
   const rnd=random(31791),noise=field(42091)
   for(let y=0;y<g.h;y++){
     let i=y*g.w
@@ -57,7 +57,7 @@ function turf(g:Pixels) {
   }
 }
 
-function bush(g:Pixels,x:number,y:number,w:number,h:number,seed:number,brightness:number) {
+export function bush(g:Pixels,x:number,y:number,w:number,h:number,seed:number,brightness:number) {
   const rnd=random(seed)
   const leaf=(v:number)=>leaves[clamp(Math.floor(brightness+v),0,leaves.length-1)]
   g.oval(x,y,w*.88,h*.89,leaf(0))
@@ -90,7 +90,7 @@ function bush(g:Pixels,x:number,y:number,w:number,h:number,seed:number,brightnes
 }
 
 /** Scattered light through the tree at the edge of the yard. */
-function canopy(g:Pixels) {
+export function canopy(g:Pixels) {
   const noise=field(95)
   for(let y=0;y<g.h;y++)for(let x=0;x<g.w;x++){
     const edge=Math.min(Math.hypot(x*.72,y-267)-52,Math.hypot((x-632)*.72,y-436)-124,

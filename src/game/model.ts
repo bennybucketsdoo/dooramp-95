@@ -6,7 +6,7 @@ import type { RefState } from '../rules/state.ts'
 export interface Setup {
   config: MatchConfig; home:number; away:number; labels:string[]
   humans:0|1|2; seed:number; lineups?:Pair<Pair<number>>; benny?:boolean
-  tactics?:Pair<Tactic>
+  tactics?:Pair<Tactic>; court?:Snapshot['court']
 }
 export interface Agent {
   mind?:import('./cpu.ts').Mind
@@ -89,7 +89,7 @@ export function frame(g:Game):Snapshot {
   const ready=r.phase==='play' && r.status==='live' && !!receiver &&
     !r.hands[receiver.id] && (receiver.grounded?receiver.feet:receiver.launch)
       .every(f=>f.surface==='mat' || f.surface==='springs')
-  return { tick:g.tick,players:g.players,teams:g.teams,ball:g.ball,controlled:g.controlled,target,ready,
+  return { court:g.setup.court,tick:g.tick,players:g.players,teams:g.teams,ball:g.ball,controlled:g.controlled,target,ready,
     phase:r.phase,status:r.status,possession:r.possession,score:r.score,clock:r.clock,period:r.period,
     lines:r.lines,events:r.events.slice(first),contacts:g.recent }
 }

@@ -57,8 +57,8 @@ function chair(g:Pixels,at:(x:number,y:number)=>Pt,web:Color[]) {
   pipe(g,at(-14,-26),at(-12,-20),metal,2)
 }
 
-function fan(g:Pixels,f:Fan,index:number,tick:number,score:number,clatter:number) {
-  const [x,y,seated,,,,scale]=f
+function fan(g:Pixels,f:Fan,index:number,tick:number,score:number,clatter:number,x:number=f[0],y:number=f[1]) {
+  const [,,seated,,,,scale]=f
   const {skin,shirt,hair}=kits[index]
   const dir=x<320?1:-1
   const at=(a:number,b:number)=>point(x+a*scale*dir,y+b*scale)
@@ -135,7 +135,15 @@ export function drawCrowd(g:Pixels,s:Snapshot,bricks:boolean) {
   let score=500,clatter=500
   for(const e of s.events)if(e.kind==='score'&&s.tick>=e.tick)score=s.tick-e.tick
   for(const e of s.contacts)if(e.surface==='bar'||e.action==='block')clatter=s.tick-e.tick-10
-  for(let i=0;i<fans.length;i++){
+  const court=s.court??'original'
+  // Keep the water channel and house façades clear. With the bounce wall
+  // on, only the original yard has seats beyond it on the left.
+  if(!bricks && court!=='original' && court!=='sewer'){
+    const mice=court==='mice'
+    fan(g,fans[1],1,s.tick,score,clatter,mice?83:207,mice?218:173)
+    fan(g,fans[2],2,s.tick,score,clatter,mice?52:178,mice?232:187)
+  }
+  for(let i=court==='original'?0:4;i<fans.length;i++){
     const f=fans[i]
     if(bricks&&f[0]<214)continue
     fan(g,f,i,s.tick,score,clatter)

@@ -2,6 +2,9 @@ import { createGame, command, restartTeam } from './game/flow.ts'
 import { stepGame } from './game/step.ts'
 import { Replay, featured, highlight, nearest } from './game/replay.ts'
 import { closeCall } from './game/closecall.ts'
+import { courtChoices, previewCourt, selectCourt } from './courts.ts'
+import type { Court } from './courts.ts'
+import { teams } from './fixture.ts'
 import { HZ, TIMING } from './preset.ts'
 import type { Snapshot } from './shared.ts'
 import { Controls } from './ui/input.ts'
@@ -76,9 +79,10 @@ export class App {
   persist() {
     if(!savePrefs(this.v.prefs)) this.notify('OPTIONS KEPT FOR THIS SESSION')
   }
-  newGame(){
-    const v=this.v
-    v.game=createGame({...matchSettings(v.prefs),humans:v.humans,seed:1995})
+  newGame(rematchCourt?:Court){
+    const v=this.v,{court:choice,home,away}=v.prefs
+    const court=rematchCourt??selectCourt(choice,teams[home],teams[away])
+    v.game=createGame({...matchSettings(v.prefs),humans:v.humans,seed:1995,court})
     v.lesson=null;v.tape.reset();v.tape.record(v.game)
     this.root('game')
   }
@@ -188,6 +192,8 @@ export class App {
     if(code==='F2' && v.layer.page==='sub' && v.game.ref.timeout==='injury'){
       command(v.game,{kind:'false injury'});this.back();this.notify('FALSE INJURY   SCORES STAND');return
     }
+    if(code==='KeyR' && (v.layer.page==='courts'||v.layer.page==='tour')){this.nav('view');return}
+    if(code==='KeyC' && v.layer.page==='matchup'){this.nav('courts');return}
     if(code==='F2' && v.layer.page==='matchup'){this.nav('extra');return}
     if(code==='F4' && !v.lesson && ['lineup','matchup','game','pause'].includes(v.layer.page)){
       this.openPlans(v.layer.page==='lineup'?v.layer.tab:v.layer.page==='matchup' && v.layer.row===1?1:0)
@@ -348,6 +354,9 @@ export class App {
       drawMenu(v)
     }
     if(v.now<v.tipUntil) tip(c,v.tip)
+    c.canvas.dataset.court=page==='matchup'||page==='courts'||page==='tour'
+      ?previewCourt(page==='matchup'?v.prefs.court:courtChoices[v.layer.row],teams[v.prefs.home],teams[v.prefs.away])
+      :(v.clip?v.clip.frames[0].court:g.setup.court)??'original'
     c.canvas.dataset.phase=r.phase
     c.canvas.dataset.score=r.score.join('-')
     c.canvas.dataset.status=r.status

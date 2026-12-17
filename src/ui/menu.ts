@@ -10,6 +10,7 @@ import { assistKeys, enabled, preset } from '../game/assists.ts'
 import { assignments, specialties } from '../game/specialties.ts'
 import { bennyTeam, plans, starters } from './settings.ts'
 import type { Team, TeamId } from '../shared.ts'
+import { courtButton, courtPicker, courtTour } from './courtPicker.ts'
 import { badge } from './badges.ts'
 import { footer, mast, titleScreen } from './brand.ts'
 import { buttonName, keyName, mouseName } from './input.ts'
@@ -217,8 +218,9 @@ function matchupScreen(v:View) {
   print(c,'VS',322,138,2,P.white,'center',33,true,true)
   row(v,2,'RULES',p.config.mode,19,342,292,32)
   row(v,3,'CPU',challenges[p.config.difficulty],329,342,292,32)
-  row(v,4,'PLAYERS',sides[v.humans===0?2:v.humans-1],19,381,292,39)
-  button(v,5,'START GAME',329,381,292,39)
+  row(v,4,'PLAYERS',sides[v.humans===0?2:v.humans-1],19,381,198,39)
+  courtButton(v)
+  button(v,5,'START GAME',437,381,184,39)
   const note=v.layer.row<=1?(v.input.device==='pad'?'A  SET STARTERS   •   X':'ENTER  SET STARTERS   •   E')+'  RENAME TEAM':
     v.humans===2?(v.input.pads.length===0?'P1 WASD   •   P2 ARROWS + NUMPAD':v.input.pads.length===1?'P1 KEYBOARD    P2 GAMEPAD':'P1 GAMEPAD 1    P2 GAMEPAD 2'):
     (p.config.mode==='classic'?'FIRST TO 7   •   WIN BY 2':'4 X '+clockText(p.config.quarter*HZ)+'   •   '+clockText(p.config.overtime*HZ)+' OT')+'     /     SELECT A TEAM TO SET STARTERS'
@@ -248,7 +250,7 @@ export function options(v:View){
     ['Input buffer',Math.round(c.buffer*1000/HZ)+' MS','How long a button press waits for a legal contact.'],
     ['Training cues',toggle(p.training),'Show the forwarding line and hints for your next move.'],
     ['Benny Buckets',toggle(p.benny),future?timing:'Ben Martinsen inbounds every regulation quarter for the Mice.'],
-    ['Left wall',c.bricks?'BRICK':'FENCE',future?timing:'The brick wall at the BDT court returns a live ball.'],
+    ['Left wall',c.bricks?'BRICK':'OFF',future?timing:'Add a brick rebound wall to the selected court.'],
     ['Music',Math.round(p.music*100)+'%','Title sting and menu groove.'],
     ['Effects',Math.round(p.effects*100)+'%','Mat, shoes, ball, crowd, towels and whistle.'],
     ['Mute',toggle(p.mute),'M toggles all sound. Music and effect levels are saved.'],
@@ -387,6 +389,8 @@ function listScreen(v:View) {
 export function drawMenu(v:View,page=v.layer.page){
   if(page==='home')titleScreen(v)
   if(page==='matchup')matchupScreen(v)
+  if(page==='courts')courtPicker(v)
+  if(page==='tour')courtTour(v)
   if(page==='lineup')lineupScreen(v)
   if(page==='plans')plansScreen(v)
   if(page==='options')optionsScreen(v)

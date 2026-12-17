@@ -142,7 +142,7 @@ export function titleScreen(v:View) {
   box(c,0,449,640,31,P.black);box(c,0,449,640,1,P.edge)
   if(v.input.device==='pad')print(c,'D-PAD  MOVE      A  SELECT',22,461,1.4,P.ice)
   else print(c,'↑ ↓  MOVE     ENTER  SELECT',22,461,1.4,P.ice)
-  print(c,'2 ON 2',506,460,1.5,P.yellow,'right',90,true,true)
+  print(c,'V1.6',506,460,1.5,P.yellow,'right',90,true,true)
   stripe(c,519,457,3,17,P.red)
-  print(c,'BACKYARD',616,460,1.5,P.white,'right',80,true,true)
+  print(c,'ALPHA 1',616,460,1.5,P.white,'right',80,true,true)
 }

@@ -58,7 +58,7 @@ const rules=[
 const system=[
   ['ESC','Pause, resume or go back. Gamepad uses Start.'],
   ['R','Replay. Space pauses, arrows step or set speed, Z zooms.'],
-  ['C','Review a call before the next play begins.'],
+  ['C','Team Select opens courts. In a match, review a call.'],
   ['T','Team timeout with possession between plays.'],
   ['B / F4','Box score or game plan for CPU teammates.'],
   ['G','Reset the current practice drill.'],

@@ -3,6 +3,8 @@ import { command } from '../game/flow.ts'
 import { assistKeys, preset, setAll, toggleAssist } from '../game/assists.ts'
 import { benIndex, bios } from '../game/roster.ts'
 import type { TeamId } from '../shared.ts'
+import { previewId } from './courtPicker.ts'
+import { courtChoices, courtIds } from '../courts.ts'
 import { teams } from '../fixture.ts'
 import { rallyIndex } from '../practice/rally.ts'
 import { actions, defaultKeys, reserved } from './input.ts'
@@ -110,7 +112,7 @@ function dialogAction(app:App,name:string){
     case 'back':app.back();break
     case 'cancel':l.note='';l.row=0;break
     case 'home':v.lesson=null;app.root('home');break
-    case 'rematch':app.newGame();break
+    case 'rematch':app.newGame(g.setup.court);break
     case 'replay':app.clip(v.tape.available(),'INSTANT REPLAY');break
     case 'guide':app.openGuide();break
     case 'stats':app.go('stats');break
@@ -230,7 +232,28 @@ export function navigate(app:App,key:Nav){
     else if(key==='up'||key==='down'||tab||side)l.row=(l.row+delta+count)%count
     return
   }
+  if(page==='courts'||page==='tour'){
+    if(key==='view'){
+      if(page==='tour')app.back()
+      else app.go('tour',courtChoices.indexOf(previewId(v)))
+    }else if(ok){
+      v.prefs.court=courtChoices[l.row]
+      if(page==='tour')app.back()
+      app.back()
+      v.layer.row=5
+      app.persist()
+    }else if(side || tab || key==='up'||key==='down'){
+      if(page==='tour'){
+        l.row=courtChoices.indexOf(cycle([...courtIds],previewId(v),delta))
+      }else l.row=(l.row+delta+courtChoices.length)%courtChoices.length
+    }
+    return
+  }
   if(page==='matchup'){
+    if(key==='courts' || (l.row===5 && (key==='extra' || side))){
+      app.go('courts',courtChoices.indexOf(v.prefs.court))
+      return
+    }
     if(key==='view'){app.openPlans(l.row===1?1:0);return}
     if((key==='extra') && l.row<2){
       const index=selectedTeam(v,l.row)

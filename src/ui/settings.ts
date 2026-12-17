@@ -1,3 +1,5 @@
+import { courtChoices } from '../courts.ts'
+import type { CourtChoice } from '../courts.ts'
 import { defaultConfig, teams } from '../fixture.ts'
 import { assistKeys } from '../game/assists.ts'
 import { bennySide, startingPair, validLineup } from '../game/roster.ts'
@@ -6,7 +8,7 @@ import { defaultKeys } from './input.ts'
 import type { Bindings } from './input.ts'
 
 export interface Preferences {
-  config:MatchConfig; labels:string[]; home:number; away:number
+  court:CourtChoice; config:MatchConfig; labels:string[]; home:number; away:number
   lineups:Pair<Pair<number>[]>; benny:boolean
   tactics:Pair<Tactic[]>; meter:boolean; nameplates:boolean
   highlights:boolean; landing:boolean
@@ -15,7 +17,7 @@ export interface Preferences {
 export const storageKey='dooramp95.settings.v1'
 export const plans:Tactic[]=['balanced','pressure','passing','attack']
 export function defaults():Preferences{
-  return {config:{...defaultConfig},home:0,away:1,labels:[],training:true,music:.4,effects:.8,mute:false,
+  return {court:'home',config:{...defaultConfig},home:0,away:1,labels:[],training:true,music:.4,effects:.8,mute:false,
     tactics:[teams.map(()=>'balanced'),teams.map(()=>'balanced')],meter:true,nameplates:true,highlights:true,landing:true,
     lineups:[teams.map(()=>[0,1]),teams.map(()=>[0,1])],benny:false,bindings:structuredClone(defaultKeys)}
 }
@@ -35,6 +37,7 @@ export function loadPrefs():Preferences {
     const data=JSON.parse(localStorage.getItem(storageKey)??'null')
     const opt=defaults()
     if(!data) return opt
+    if(courtChoices.includes(data.court))opt.court=data.court
     for(const key of ['music','effects'] as const){
       if(Number.isFinite(data[key])) opt[key]=Math.min(1,Math.max(0,data[key]))
     }
