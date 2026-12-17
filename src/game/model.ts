@@ -87,7 +87,8 @@ export function frame(g:Game):Snapshot {
   // Signal an available three. A clean path and the actual contact still
   // decide the result, including whether a defender can intercept the pass.
   const ready=r.phase==='play' && r.status==='live' && !!receiver &&
-    !r.hands[receiver.id] && (receiver.grounded?receiver.feet:receiver.launch)
+    (g.pass?.low?r.lastHand!==receiver.id:!r.hands[receiver.id]) &&
+    (receiver.grounded?receiver.feet:receiver.launch)
       .every(f=>f.surface==='mat' || f.surface==='springs')
   return { court:g.setup.court,tick:g.tick,players:g.players,teams:g.teams,ball:g.ball,controlled:g.controlled,target,ready,
     phase:r.phase,status:r.status,possession:r.possession,score:r.score,clock:r.clock,period:r.period,

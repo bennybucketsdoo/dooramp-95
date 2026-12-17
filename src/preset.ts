@@ -29,7 +29,7 @@ export const PHYSICS = {
   shoulderRestitution: .05, shoulderFriction: .12, shoulderPasses: 5,
   stealRadius: 3.65, stealWindow: 11, stealScale: .62, boostScale: 1.075,
   matRestitution: .76, springRestitution: .61, groundRestitution: .48,
-  ringRestitution: .69, barRestitution: .78, bodyRestitution: .48,
+  ringRestitution: .69, barRestitution: .78, wallRestitution: .72, bodyRestitution: .48,
   // Tangential grip at impact, Coulomb friction limit, and rolling resistance.
   fabricGrip: .075, grassGrip: .275, hardGrip: .05, contactFriction: .24,
   grassRoll: .12, fabricRoll: .055, releaseRoll: .2, redirectTorque: .12,

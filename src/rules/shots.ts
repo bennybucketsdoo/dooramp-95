@@ -3,7 +3,7 @@ import { zoneAt } from '../physics/geometry.ts'
 import { other } from '../shared.ts'
 import type { Action, Body, Feet, V2 } from '../shared.ts'
 import { award, callPenalty, endPlay, finishAttempt, openingResult } from './book.ts'
-import { black, footCopy, front, log, meaningful, planted, sideOf, stat, towardDome, tramp } from './state.ts'
+import { black, clearHands, footCopy, front, log, meaningful, planted, recordHand, sideOf, stat, towardDome, tramp } from './state.ts'
 import type { Fact, RefState, Shot, Value } from './state.ts'
 
 const partFor = (action: Action): Body => {
@@ -52,16 +52,17 @@ export function releaseShot(r: RefState, c: Fact, id: number) {
     }
   }
   if (team !== r.possession) {
-    r.hands.fill(false)
+    clearHands(r)
     r.lines.fill(null)
     r.passer = r.mustBobble = null
     r.possession = team
   }
   // A direct hand-free interception begins a fresh team possession.
   const redirected = meaningful(c.before, c.after)
+  const handled = action === 'kick' ? r.lastHand === id : r.hands[id]
   const value: Value = spens ? 2 : part === 'hands' || !redirected ? 1 :
-    r.hands[id] || action === 'dropkick' ? 2 : 3
-  if (part === 'hands') r.hands[id] = true
+    handled || action === 'dropkick' ? 2 : 3
+  if (part === 'hands') recordHand(r, id)
   const line = r.lines[id]
   const forwarded = !spens && line != null && launch != null &&
     front(launch) - line > PRESET.liveLineTolerance

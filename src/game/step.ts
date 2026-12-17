@@ -61,6 +61,7 @@ export function stepGame(g:Game, inputs:Pair<Input>=[neutral(),neutral()]) {
   const actorFacts=stepPlayers(g.players,moves,t)
   const holder=g.ball.holder
   const ballFacts=stepBall(g.ball,g.players,t,{
+    court:g.setup.court??'original',
     previous,passive:!!r.shot,reaches:holder==null?buildReaches(g):[],
     respond:hit=>decideHit(g,hit,moves[hit.player.id]),
   })

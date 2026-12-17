@@ -5,6 +5,7 @@ import { projectBall } from './flight.ts'
 import { bodyPoint, goalBars } from './geometry.ts'
 import { timeToLand } from './motion.ts'
 import { matHeight } from './ball.ts'
+import { courtWalls, sweepWalls } from './walls.ts'
 
 /** Developer overlay drawn after the scene. It never updates gameplay state. */
 export function drawPhysicsDebug(ctx: CanvasRenderingContext2D, frame: Snapshot, project: (p: Vec) => V2) {
@@ -38,6 +39,13 @@ export function drawPhysicsDebug(ctx: CanvasRenderingContext2D, frame: Snapshot,
       last = here
     }
   }
+  const court=frame.court??'original'
+  for (const {a,b,topA,topB} of courtWalls[court]){
+    segment(a,b,mint)
+    segment(a,topA,mint)
+    segment(b,topB,mint)
+    segment(topA,topB,yellow)
+  }
   for (const { a, b } of goalBars) {
     segment(a, b, yellow)
     segment({ ...a, y: a.y + C.ball }, { ...b, y: b.y + C.ball }, mint)
@@ -59,7 +67,7 @@ export function drawPhysicsDebug(ctx: CanvasRenderingContext2D, frame: Snapshot,
   dot(b.p, b.crossing ? mint : pink, 2)
   if (b.holder === null) for (let i = 1; i <= 36; i++) {
     const future = projectBall(b, i / 30)
-    if (future.z < C.ball) break
+    if (future.z < C.ball || sweepWalls(court,b.p,future,.5*C.gravity*(i/30)**2)) break
     dot(future, white, 1)
   }
   for (const impact of frame.contacts) dot(impact.p, pink, 3)

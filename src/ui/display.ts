@@ -45,6 +45,7 @@ function replayCaption(s:Snapshot,now:number) {
   const label=hit.action==='pop'?hit.part+' POP':hit.action??hit.surface
   if(hit.kind==='goal')return 'THROUGH'
   if(label==='bar')return 'OFF THE BAR'
+  if(label==='wall')return 'OFF THE WALL'
   return (label??'').toUpperCase()
 }
 function drawHighlight(v:View,s:Snapshot){
@@ -82,7 +83,7 @@ export function drawReplay(v:View) {
   const c=v.ctx,frames=clip.frames,from=frames[0].tick,end=frames[frames.length-1].tick
   const s=frames[nearest(frames,clip.tick)]
   if(clip.highlight)return drawHighlight(v,s)
-  renderScene(c,s,{training:false,replay:true,debug:v.debug,showMarkers:true})
+  renderScene(c,s,{training:v.prefs.training || !!v.lesson,replay:true,debug:v.debug,showMarkers:true})
   if(clip.zoom){
     // Stay on the same contact frame and magnify its original pixels.
     const focus=projectWorld(s.ball.p)

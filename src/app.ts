@@ -212,7 +212,6 @@ export class App {
       this.notify(v.prefs.mute?'SOUND OFF':'SOUND ON');return
     }
     if(v.layer.page==='game'){
-      if(code==='KeyH'){v.prefs.training=!v.prefs.training;this.persist();return}
       if(code==='F3'){v.debug=!v.debug;return}
       if(code==='KeyR'){this.nav('view');return}
       if(code==='F1'){this.openGuide();return}

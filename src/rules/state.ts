@@ -43,6 +43,7 @@ export interface RefState {
   tick: number; config: MatchConfig; phase: Phase; status: Eligibility; clock: number
   period: number; score: Pair<number>; possession: TeamId; holder: PlayerId | null
   lines: (number | null)[]; mat: boolean; hands: boolean[]; lastTouch: PlayerId | null
+  lastHand: PlayerId | null
   shot: Shot | null; mustBobble: PlayerId | null; events: RuleEvent[]; stats: LineScore[]
   restartPlayer: PlayerId | null; shooter: PlayerId | null
   freeThrow: {team: TeamId; player: PlayerId | null} | null
@@ -71,6 +72,16 @@ export interface RefState {
 }
 
 const oldSix: TeamId[] = [0, 0, 1, 1, 0, 1]
+// Kicks use the most recent deliberate hand contact. Other redirects
+// retain the individual hand history for the full team possession.
+export function recordHand(r: RefState, id: PlayerId) {
+  r.hands[id] = true
+  r.lastHand = id
+}
+export function clearHands(r: RefState) {
+  r.hands.fill(false)
+  r.lastHand = null
+}
 export const sideOf = (r: Pick<RefState, 'sides'>, id: PlayerId): TeamId => r.sides[id]
 export function emptyLine(): LineScore {
   return { made: [0, 0, 0], attempts: [0, 0, 0], assists: 0, rebounds: 0,
@@ -173,7 +184,7 @@ export function createRef(config: MatchConfig, openingShooter = 0, sides: TeamId
     tick: 0, config: {...config}, phase: 'opening', status: 'half',
     clock: config.mode === 'classic' ? 0 : Math.round(config.quarter * HZ), period: 1,
     score: [0, 0], possession: team, holder: openingShooter, lines: slots(null), mat: false,
-    hands: slots(false), lastTouch: openingShooter, shot: null, mustBobble: null,
+    hands: slots(false), lastHand: null, lastTouch: openingShooter, shot: null, mustBobble: null,
     events: [{tick: 0, kind: 'opening', text: 'SHOOT FOR BALL', rule: '10.1',
       team, player: openingShooter, sides:[...sides]}],
     sides: [...sides], stats: sides.map(emptyLine), restartPlayer: null, shooter: openingShooter,

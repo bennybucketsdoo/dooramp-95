@@ -21,6 +21,9 @@ export function createRally(){
 
 interface Cue {keys:string; text:string; ready:(input:Input)=>boolean}
 export function rallyCue(g:Game):Cue|null{
+  if(g.pass?.low && g.pass.arrive-TIMING.kickLead===g.tick+1){
+    return {keys:'I',text:'Tap I to kick the low pass for three.',ready:i=>i.redirect}
+  }
   const kick=g.agents[0].kick
   if(kick && kick.arrive-TIMING.kickLead===g.tick+1){
     return {keys:'I AGAIN',text:'Tap I again now to kick the falling ball for two.',ready:i=>i.redirect}
@@ -31,7 +34,7 @@ export function rallyCue(g:Game):Cue|null{
     case 137:return {keys:'I',text:'Send it to the mat and pop the falling ball up.',ready:i=>i.redirect}
     case 272:
       if(g.ref.status==='live' && g.ball.holder===0)
-        return {keys:'L   /   I   /   K',text:'Tap L for one, I to drop for two, or K to pass.',ready:i=>i.pass||i.redirect||i.shoot}
+        return {keys:'L  /  I  /  K  /  SHIFT+K',text:'L shoots. I drops. K lobs. SHIFT+K passes low.',ready:i=>i.pass||i.redirect||i.shoot}
       break
     case 282:
       if(g.pass && !g.pass.low && !g.pass.redirect && !g.pass.tip)
@@ -42,7 +45,9 @@ export function rallyCue(g:Game):Cue|null{
 export function inspectRally(g:Game):LessonResult{
   const r=g.ref, shot=r.review?.shot
   if(r.score[0] && shot){
-    const call=shot.action==='tip'?'HAND TIP':shot.value===3?'CLEAN HEADER':shot.value===2?'DROP-KICK':'HAND SHOT'
+    const call=shot.action==='tip'?'HAND TIP':shot.action==='dropkick'?'DROP-KICK':
+      shot.action==='shot'?'HAND SHOT':shot.action==='header'&&shot.value===3?'CLEAN HEADER':
+      shot.action.toUpperCase()
     return {result:'success',message:call+'   +'+shot.value,hint:'TRY ANOTHER FINISH FROM THE SAME PLAY.'}
   }
   const bar=g.recent.find(c=>c.surface==='bar' && c.kind==='bounce')

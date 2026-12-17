@@ -253,6 +253,9 @@ export function handleFact(g:Game,c:Contact) {
   const r=g.ref
   officiate(r,f)
   contactPose(g,c)
+  // A bank changes the arrival point. Release the old pass routing and
+  // timing window so either side can play the actual rebound.
+  if(c.kind==='bounce' && c.surface==='wall')g.pass=null
   if(c.kind==='bounce' && (c.surface==='bar' || c.surface==='dome')) {
     if(c.surface==='bar') flash(g,'OFF THE BAR',74)
   }

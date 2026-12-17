@@ -1,7 +1,7 @@
 import { COURT, HZ, PRESET } from '../preset.ts'
 import { other } from '../shared.ts'
 import type { PlayerId, TeamId } from '../shared.ts'
-import { activePlayer, front, log, planted, sideOf, stat } from './state.ts'
+import { activePlayer, clearHands, front, log, planted, recordHand, sideOf, stat } from './state.ts'
 import type { Fact, Penalty, RefState, Review, Shot } from './state.ts'
 
 function resetPlay(r: RefState, player: PlayerId, tick: number) {
@@ -23,7 +23,7 @@ function resetPlay(r: RefState, player: PlayerId, tick: number) {
   r.launch.fill(null)
   r.landed.fill(null)
   r.launchTick.fill(-1)
-  r.hands.fill(false)
+  clearHands(r)
 }
 
 export function beginInbound(r: RefState, team = r.possession, player?: PlayerId, tick = r.tick) {
@@ -43,7 +43,7 @@ export function beginInbound(r: RefState, team = r.possession, player?: PlayerId
   r.phase = 'inbound'
   r.inbound = r.firstJump = true
   r.restartPlayer = id
-  r.hands[id] = true
+  recordHand(r, id)
   log(r, {kind: 'restart', team, player: id, text: 'INBOUND', rule: '6.2'})
 }
 
@@ -445,7 +445,10 @@ function transferPlay(r: RefState, from: PlayerId, to: PlayerId) {
   const recovering = release?.player === from &&
     (release.action === 'bobble' || release.action === 'explosion' || release.action === 'clamp')
   if (recovering) release.player = to
-  if (recovering || r.holder === from || r.mustBobble === from) r.hands[to] ||= r.hands[from]
+  if (recovering || r.holder === from || r.mustBobble === from) {
+    r.hands[to] ||= r.hands[from]
+    if (r.lastHand === from) r.lastHand = to
+  }
   if (r.holder === from) r.lastTouch = to
   for (const key of ['restartPlayer','holder','mustBobble','explosion','clamp','outsidePickup'] as const)
     if (r[key] === from) r[key] = to

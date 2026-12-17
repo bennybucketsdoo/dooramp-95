@@ -1,10 +1,11 @@
 import { COURT, PRESET } from '../preset.ts'
+import { courtWalls, sweepWalls } from '../physics/walls.ts'
 import { goalBars, matHeight, projectBall } from '../physics/index.ts'
 import type { Feet, Player, SceneOptions, Snapshot } from '../shared.ts'
 import { vec } from '../shared.ts'
 import { Pixels, c, colors, point, clamp, lerp, tint, tau } from './pixels.ts'
 import type { Color, Pt } from './pixels.ts'
-import { CX, CY, SX, SY, world, projectWorld } from './projection.ts'
+import { CX, CY, SX, SY, SZ, world, projectWorld } from './projection.ts'
 
 const dark=c('080e21'),shadow=c('030919'),white=c('fff8d8')
 const amber=c('ffcd39'),blue=c('60edff'),mint=c('80facc'),cream=c('fff9dd')
@@ -115,6 +116,9 @@ export function landingSpot(s:Snapshot) {
   const z=matHeight(s.players,p.x,p.y)
   if(z){ t=time(z);p=projectBall(b,t) }
   if(p.y>=COURT.goalY || Math.hypot(p.x,p.y)>10.6)return
+  // A ricochet changes the landing point. Wait for the collision before
+  // drawing the next flight instead of pointing through the fence.
+  if(sweepWalls(s.court??'original',b.p,p,.5*COURT.gravity*t*t))return
   return {p:vec(p.x,p.y,z),t}
 }
 
@@ -133,6 +137,21 @@ function landingCue(g:Pixels,s:Snapshot,from:Pt){
     g.arc(at.x,at.y,r,r*.46,mint,2,angle-.53,angle+.53)
   }
   g.oval(at.x,at.y,3,2,dark);g.oval(at.x,at.y,2,1,cream)
+}
+
+// Past a fence the ball can still be visible above its lip, but its
+// shadow belongs on the far side. The camera looks down each pixel column.
+function wallLip(s:Snapshot,ground:Pt){
+  if(s.ball.holder!=null || Math.hypot(s.ball.p.x,s.ball.p.y)<=COURT.ring)return Infinity
+  let lip=Infinity
+  for(const panel of courtWalls[s.court??'original']){
+    const a=projectWorld(panel.a),b=projectWorld(panel.b)
+    const t=(ground.x-a.x)/(b.x-a.x)
+    if(t<0||t>1||!Number.isFinite(t))continue
+    const base=a.y+t*(b.y-a.y),top=base-panel.height*SZ
+    if(ground.y<base && ground.y>=top-9)lip=Math.min(lip,top)
+  }
+  return lip
 }
 
 export function drawSurfaceCues(g:Pixels,s:Snapshot,options:SceneOptions,players:Player[]) {
@@ -156,11 +175,14 @@ export function drawSurfaceCues(g:Pixels,s:Snapshot,options:SceneOptions,players
   const b=s.ball
   const ground=world(b.p.x,b.p.y,matHeight(s.players,b.p.x,b.p.y))
   const r=clamp(1-b.p.z*.047,.57,1)
-  shadowAt(g,ground,11*r,5*r,.4*r)
-  shadowAt(g,ground,8*r,4*r,.94*r)
+  const visible=wallLip(s,ground)===Infinity
+  if(visible){
+    shadowAt(g,ground,11*r,5*r,.4*r)
+    shadowAt(g,ground,8*r,4*r,.94*r)
+  }
   if(options.showMarkers && options.landing && b.holder==null){
     landingCue(g,s,ground)
-    if(b.p.z>1.4){
+    if(visible&&b.p.z>1.4){
       g.arc(ground.x,ground.y,8*r,4*r,amber,1,.22,Math.PI-.22)
       for(let i=1;i<=Math.min(4,Math.floor(b.p.z*1.35)-1);i++)
         g.oval(ground.x,ground.y-i*6,1,1,tint(amber,dark,i*.13))
@@ -211,7 +233,8 @@ export function drawBall(g:Pixels,s:Snapshot) {
   const b=projectWorld(ball.p)
   const sheet=leather(ball.spin),r=(sheet.w-1)/2
   const speed=Math.hypot(ball.v.x,ball.v.y,ball.v.z)
-  if(speed>15&&ball.holder==null){
+  const lip=wallLip(s,world(ball.p.x,ball.p.y))
+  if(speed>15&&ball.holder==null&&b.y+r<lip){
     const next=world(ball.p.x+ball.v.x/40,ball.p.y+ball.v.y/40,ball.p.z+ball.v.z/40)
     for(const sign of [-1,1]){
       const p=point(b.x+sign*(next.y-b.y)*.42,b.y-sign*(next.x-b.x)*.42)
@@ -222,8 +245,10 @@ export function drawBall(g:Pixels,s:Snapshot) {
   const x0=Math.round(b.x)-r,y0=Math.round(b.y)-r
   for(let y=0;y<sheet.h;y++)for(let x=0;x<sheet.w;x++){
     const col=sheet.a[y*sheet.w+x]
-    if(col)g.put(x0+x,y0+y,col)
+    if(col&&y0+y<lip)g.put(x0+x,y0+y,col)
   }
+  // Leave a dotted locator when the whole ball drops out of sight.
+  if(b.y-r>=lip)for(let i=0;i<8;i++)g.arc(b.x,b.y,8,8,amber,1,i*tau/8,i*tau/8+.36)
   if(b.y<55||b.y>450||b.x<10||b.x>630){
     const x=clamp(b.x,13,627),y=clamp(b.y,54,446)
     const theta=Math.atan2(b.y-y,b.x-x),sin=Math.sin(theta),cos=Math.cos(theta)
@@ -298,6 +323,8 @@ export function drawImpacts(g:Pixels,s:Snapshot) {
     if(hit.kind==='bounce'&&(hit.surface==='bar'||hit.surface==='dome')){
       burst(g,p,age/29,11,22,amber)
       if(age<9){g.arc(p.x,p.y,9+age,9+age,white,2)}
+    }else if(hit.kind==='bounce'&&hit.surface==='wall'){
+      burst(g,p,age/18,6,15,cream)
     }else if(hit.kind==='goal'){
       if(s.events.some(e=>e.kind==='score'&&e.tick>=hit.tick&&e.tick<=hit.tick+4)){
         goalFlash(g,age/36)

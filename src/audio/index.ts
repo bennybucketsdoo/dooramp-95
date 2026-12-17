@@ -227,6 +227,9 @@ export class Sound {
           if(e.surface==='bar'||e.surface==='dome'){
             this.fx('bar',e.surface==='bar'?.85:.55,e.surface==='bar'?1:.78,pan)
             if(e.surface==='bar')this.fx('towel',.72,pitch,pan,.037)
+          }else if(e.surface==='wall'){
+            const strength=fit(Math.hypot(e.before.x-e.after.x,e.before.y-e.after.y,e.before.z-e.after.z)/32)
+            if(strength>.04)this.fx('bounce',.72*strength,pitch*.68,pan)
           }else if(e.surface==='springs'||e.surface==='ring'){
             this.fx('spring',.72,pitch*.88,pan)
           }else if(Math.abs(e.before.z)>.75){

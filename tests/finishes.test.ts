@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { defaultConfig } from '../src/fixture.ts'
 import { assistKeys, enabled, preset, setAll, toggleAssist } from '../src/game/assists.ts'
 import { createGame, defaultSetup, place, stopped } from '../src/game/flow.ts'
-import { featuredGame, featuredKeys } from '../src/game/replay.ts'
+import { featuredGame, featuredKeys, highlight, Replay } from '../src/game/replay.ts'
+import { frame } from '../src/game/model.ts'
 import { stepGame } from '../src/game/step.ts'
 import type { Game } from '../src/game/model.ts'
 import { createLesson, inspectLesson } from '../src/practice/index.ts'
@@ -131,11 +132,37 @@ test('Timed low kick uses foot contact, hand history, timing help and actual lau
       assert.equal(g.ref.stats[0].assists,1)
     }
   }
-  const g=practice(7)
-  g.ref.hands[1]=true
+})
+
+test('A clean return kick earns three after an earlier hand pass in the same possession',()=>{
+  const g=featuredGame(),tape=new Replay()
+  for(let t=1;t<=272;t++)stepGame(g,featuredKeys(t,false))
+  step(g,{pass:true})
+  for(let i=0;i<90 && g.ball.holder!==1;i++)step(g)
+  assert.equal(g.ball.holder,1)
+  assert.ok(g.ref.hands[0] && g.ref.hands[1])
   step(g,{pass:true,mod:true})
-  for(let i=0;i<140 && !stopped(g);i++)step(g,{redirect:g.pass?.arrive===g.tick+8})
-  assert.equal(g.ref.score[0],2)
+  assert.equal(g.pass?.to,0)
+  assert.equal(g.pass?.low,true)
+  const ready=frame(g).ready
+  const target=g.pass!.arrive-7
+  tape.record(g)
+  for(let i=0;i<150 && !stopped(g);i++){
+    step(g,{redirect:g.tick+1===target})
+    tape.record(g)
+  }
+  assert.equal(g.ref.review?.shot?.action,'kick')
+  assert.equal(g.ref.review?.shot?.part,'foot')
+  assert.deepEqual(g.ref.score,[3,0])
+  assert.equal(ready,true)
+  assert.deepEqual(g.ref.stats[0].attempts,[0,0,1])
+  assert.deepEqual(g.ref.stats[0].made,[0,0,1])
+  assert.equal(g.ref.stats[1].assists,1)
+  assert.deepEqual(reconcile(g.ref.events),{score:g.ref.score,stats:g.ref.stats})
+  const clip=highlight(g,tape)
+  assert.equal(clip?.value,3)
+  assert.equal(clip?.title,'KICK')
+  assert.equal(clip?.assist,1)
 })
 
 test('The low pass can be kicked in full play against the standard defense',()=>{

@@ -97,7 +97,7 @@ async function settings(){
   await key(left,next,left,next,right,next,left,next,right,next,right,next,right,next,left,next,left,next,right)
   await key(next,ok)
   await expect({screen:'remap',focus:0})
-  await key(ok,'u')
+  await key(ok,'h')
   await key('Tab','Tab')
   await expect({tab:2})
   await key(ok)
@@ -108,11 +108,13 @@ async function settings(){
   assert.deepEqual([data.config.quarter,data.config.overtime,data.config.buffer,data.benny],[90,45,12,true])
   assert.ok(!data.config.assisted && !data.training && !('bricks' in data.config) && data.mute)
   assert.deepEqual([data.ambience,data.music,data.effects],[.7,.3,.7])
-  assert.equal(data.bindings.keys[0][0],'KeyU')
+  assert.equal(data.bindings.keys[0][0],'KeyH')
   assert.equal(data.bindings.pad[0],4)
   await home(false)
   await key(ok,ok)
   await expect({screen:'game',clock:90*120})
+  // A remapped H acts only on the game, even when training is off.
+  await key('h')
   assert.deepEqual(await prefs(),data)
   await key('F1',right,right)
   await expect({screen:'controls',tab:2})
@@ -190,7 +192,8 @@ async function gameplay(){
   assert.equal((await prefs()).landing,false)
   assert.equal((await prefs()).highlights,false)
   await key(ok,ok)
-  await down('l');await clock(64);await up('l')
+  await down('h','l');await clock(64);await up('l','h')
+  assert.equal((await prefs()).training,true)
   await shot('clean-court')
   console.log('Tactics from lineup and pause, F4, pad, release meter and independent HUD preferences passed.')
 }
@@ -372,7 +375,11 @@ async function practice(){
   await expect({screen:'lessons'})
   await key(ok)
   const start=await expect({screen:'game',lesson:'playing'})
+  const saved=await prefs()
+  await down('h')
   assert.equal((await clock(120)).tick,start.tick,'drill must wait for input')
+  await up('h')
+  assert.deepEqual(await prefs(),saved,'practice must not silently change training cues')
   await key('k')
   await clock(24,true)
   await expect({lesson:'miss'})
@@ -431,7 +438,7 @@ async function practice(){
     if(i===3)await shot('practice')
     await key(ok)
   }
-  for(const [finish,score] of [['shot',1],['drop',2],['tip',1],['header',3],['bar',0]]){
+  for(const [finish,score] of [['shot',1],['drop',2],['kick',3],['tip',1],['header',3],['bar',0]]){
     await expect({screen:'game',lesson:'playing',tick:0})
     for(const [k,tick] of [['Space',45],['j',137],['i',272]]){
       await key(k)
@@ -449,6 +456,12 @@ async function practice(){
       await expect({tick:297})
       await key('i')
     }
+    else if(finish==='kick'){
+      await down('ShiftLeft','k');await clock(2,true);await up('k','ShiftLeft')
+      await clock(80,true)
+      await expect({tick:330,lesson:'playing'})
+      await key('i')
+    }
     else{
       await key('k')
       await clock(32,true)
@@ -459,6 +472,7 @@ async function practice(){
     await clock(220,true)
     if(finish==='bar')await up('a')
     await expect({lesson:'success',score:score+'-0'})
+    if(finish==='kick'||finish==='drop')await expect({finish:finish==='kick'?'kick':'dropkick'})
     await key(finish==='bar'?ok:'g')
   }
   await expect({screen:'lessons'})

@@ -1,3 +1,4 @@
+import type { Court } from '../courts.ts'
 import type { Action, Body, Player, PlayerId, Vec, V2 } from '../shared.ts'
 
 /** Normalized world direction. Array index is the player's stable roster id. */
@@ -39,6 +40,7 @@ export interface Response {
 }
 
 export interface BallOptions {
+  court?: Court        // omit for an isolated ball/goal simulation
   passive?: boolean    // optional accidental body deflections, off by default
   reaches?: Reach[]
   previous?: readonly Player[] // optional previous poses for precise limb motion

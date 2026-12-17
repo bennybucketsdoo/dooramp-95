@@ -80,15 +80,21 @@ export function playHud(c:Ctx,s:Snapshot,g:Game,training:boolean,button:(k:strin
   for(const t of [0,1] as const) {
     const playerId=g.controlled[t]
     if(playerId==null)continue
-    const player=g.players[playerId],x=11+t*312
+    const x=11+t*312
     const [key,note]=seatHint(g,t,button)
     if(duo){
       panel(c,x,433,306,36,P.night)
       stripe(c,x+5,438,40,24,t?P.cyan:P.yellow)
       print(c,'P'+(t+1),x+29,443,1.8,P.night,'center',32,true,true)
       print(c,key+' '+note,x+58,444,1.55,P.white,'left',238)
-    }else if(g.noteUntil>g.tick && g.note==='OFF THE BAR') lower(c,'REBOUND',g.note)
-    else if(g.noteUntil>g.tick && g.note!=='LIVE' && key!=='QUEUED') lower(c,player.name,g.note)
-    else lower(c,key,note,key==='QUEUED'?P.mint:P.yellow)
+    }else{
+      // Keep the next action in view while a brief alert is active.
+      // The left edge of the meter row is clear in single-player games.
+      if(g.noteUntil>g.tick && g.note!=='LIVE'){
+        panel(c,11,407,178,22,P.night)
+        print(c,g.note,100,412,1.55,P.yellow,'center',160,true,true)
+      }
+      lower(c,key,note,key==='QUEUED'?P.mint:P.yellow)
+    }
   }
 }

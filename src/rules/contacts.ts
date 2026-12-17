@@ -3,7 +3,7 @@ import { other } from '../shared.ts'
 import type { Feet } from '../shared.ts'
 import { award, callPenalty, endPlay, openingResult, resolvePenalty, through } from './book.ts'
 import { attemptLanding, blockLanding, defendShot, inGoalArea, miss, releaseShot } from './shots.ts'
-import { black, footCopy, front, log, planted, sideOf, stat, towardDome, tramp } from './state.ts'
+import { black, clearHands, footCopy, front, log, planted, recordHand, sideOf, stat, towardDome, tramp } from './state.ts'
 import type { Fact, RefState } from './state.ts'
 
 function enter(r: RefState) {
@@ -15,7 +15,7 @@ function enter(r: RefState) {
 function gainTeamControl(r: RefState, id: number) {
   if (r.possession === sideOf(r, id)) return
   r.possession = sideOf(r, id)
-  r.hands.fill(false)
+  clearHands(r)
   r.lines.fill(null)
   r.lineAwait.fill(false)
   r.mustBobble = r.passer = r.explosion = null
@@ -119,7 +119,9 @@ function boundary(r: RefState, c: Fact) {
 function bounce(r: RefState, c: Fact) {
   if (r.attempt?.released) miss(r)
   switch (c.surface) {
-    case 'ring': return
+    // A wall changes the flight only. Preserve the release, hand history
+    // and eligibility until the next player or playing surface intervenes.
+    case 'wall': case 'ring': return
     case 'dome': case 'bar':
       if (r.kicker != null) live(r, r.kicker)
       return
@@ -222,7 +224,7 @@ function acquire(r: RefState, c: Fact, id: number) {
     r.firstJump = true
     if (grounded) r.groundDeadline = r.tick + PRESET.recoveryTicks
   }
-  if (!clamping) r.hands[id] = true
+  if (!clamping) recordHand(r, id)
   r.explosion = exploding ? id : null
   r.clamp = clamping ? id : null
   r.holder = r.lastTouch = id
@@ -236,7 +238,7 @@ function release(r: RefState, c: Fact, id: number) {
     return callPenalty(r, {kind:'grounding', player:id})
   const hand = c.part == null || c.part === 'hands'
   const launchFeet = c.launch ?? r.launch[id]
-  if (hand) r.hands[id] = true
+  if (hand) recordHand(r, id)
   if (action === 'bobble' || action === 'explosion') {
     if (launchFeet?.every(f => f.surface === 'ground') && !r.inbound && ++r.outsideBobbles > 1)
       return callPenalty(r, {kind:'other', player:id, rule:'7', text:'ONE OUTSIDE BOBBLE'})
@@ -377,6 +379,6 @@ function applyFact(r: RefState, c: Fact): void {
       const defensive = sideOf(r, id) !== r.possession && c.action !== 'block'
       return callPenalty(r, {kind:defensive ? 'np' : 'hands', player:id})
     }
-    r.hands[id] = true
+    recordHand(r, id)
   }
 }

@@ -5,6 +5,7 @@ import type { BallOptions, Hit, Reach, Response } from './api.ts'
 import { bodyPoint, domeBars, goalBars, inOpening, reachRadii, surfaceAt, zoneAt } from './geometry.ts'
 import { PHYSICS as T } from './settings.ts'
 import { sweepSegment } from './sweep.ts'
+import { sweepWalls } from './walls.ts'
 import { timeToLand } from './motion.ts'
 
 const origin = vec()
@@ -91,7 +92,7 @@ function point(a: Vec, b: Vec, t: number, lift: number): Vec {
 }
 
 function earliest(ball: Ball, players: Player[], tick: number, regions: Region[],
-  start: number, end: Vec, lift: number, resting: boolean, previous?: readonly Player[]): Impact | null {
+  start: number, end: Vec, lift: number, resting: boolean, {previous,court}: BallOptions): Impact | null {
   const p = ball.p
   let hit: Impact | null = null
   const take = (next: Impact) => {
@@ -115,6 +116,10 @@ function earliest(ball: Ball, players: Player[], tick: number, regions: Region[]
       const strike = sweepSegment(p, end, bar.a, bar.b, bar.r + C.ball, lift)
       if (strike) take({ ...strike, tag: bar.tag })
     }
+  }
+  if (court) {
+    const wall = sweepWalls(court,p,end,lift)
+    if (wall) take({ ...wall, tag:'wall' })
   }
   for (const region of regions) {
     const id = region.player.id
@@ -201,8 +206,8 @@ function roll(ball: Ball, velocity: Vec, seconds: number, grass: boolean): Vec {
 
 function bounce(ball: Ball, impact: Impact, players: Player[], time: number, previous?: readonly Player[]) {
   const tag = impact.tag
-  if (tag === 'bar' || tag === 'dome') {
-    reflect(ball, impact.normal, T.barRestitution, T.hardGrip)
+  if (tag === 'bar' || tag === 'dome' || tag === 'wall') {
+    reflect(ball, impact.normal, tag === 'wall' ? T.wallRestitution : T.barRestitution, T.hardGrip)
     ball.p = add(ball.p, mul(impact.normal, 1e-6))
     return
   }
@@ -319,7 +324,7 @@ export function stepBall(ball: Ball, players: Player[], tick: number, options: B
     const end = add(ball.p, mul(ball.v, seconds))
     const lift = .5 * gravity * seconds * seconds
     end.z -= lift
-    const hit = earliest(ball, players, tick, regions, start, end, lift, resting, options.previous)
+    const hit = earliest(ball, players, tick, regions, start, end, lift, resting, options)
     const t = hit?.fraction ?? 1
     const stop = start + t * (1 - start)
     const at = point(ball.p, end, t, lift)

@@ -62,7 +62,7 @@ const system=[
   ['T','Team timeout with possession between plays.'],
   ['B / F4','Box score or game plan for CPU teammates.'],
   ['G','Reset the current practice drill.'],
-  ['H / F3','Toggle training cues or the physics view.'],
+  ['F3','Toggle physics view. Change training cues in Options.'],
   ['M / F','Toggle mute or fullscreen.'],
 ]
 function binding(v:View,combo:string) {

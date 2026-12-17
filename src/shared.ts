@@ -9,7 +9,7 @@ export type Vec = V2 & { z: number }
 export type Surface = 'mat' | 'springs' | 'ring' | 'ground' | 'air'
 export type Foot = Vec & { surface: Surface }
 export type Feet = Pair<Foot>
-export type SurfaceTag = Surface | 'bar' | 'dome' | 'goal' | 'plane' | 'red' | 'zone'
+export type SurfaceTag = Surface | 'bar' | 'dome' | 'wall' | 'goal' | 'plane' | 'red' | 'zone'
 export type Body = 'hands' | 'head' | 'knee' | 'foot' | 'torso' | 'rear' | 'legs'
 export type Pose = 'idle' | 'run' | 'rise' | 'fall' | 'land' | 'pump' | 'hold' | 'bobble'
   | 'shoot' | 'pass' | 'knee' | 'kick' | 'header' | 'clamp' | 'spens' | 'rear'

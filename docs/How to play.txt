@@ -1,5 +1,5 @@
 DOORAMP '95
-Two on two in the backyard    v1.6 Alpha 4.1
+Two on two in the backyard    v1.6 Alpha 4.1.1
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.
@@ -14,13 +14,20 @@ Press Enter twice for Quick Game. The first shot decides possession and
 doesn't count for points. Hold L to jump. Let go when the meter says RELEASE.
 The meter shows EARLY, ON TIME or LATE when the ball leaves your hand.
 In Options, switch Shot timing and Player names on or off separately.
-H toggles the training prompts.
+Choose Options > Training cues to show or hide hints and the forwarding
+line. H is free to bind to a control. Practice always shows the prompts.
 
 TRY THE NEW MOVEMENT
 After the opening shot, move with WASD and change direction. Tap Space
 as you land on the mat for a higher bounce. Watch the knees tuck, the
 feet plant and the mat spring back. Press R for replay, Space to pause
 and Z to zoom. Step through the landing with Left and Right.
+
+WALL REBOUNDS
+The ball bounces off the walls and fences you see on each court. A ball
+can clip the top or clear a fence. The rebound stays playable under the
+usual rules. A wall hit alone does not make a dead ball live.
+Press F3 to see the wall edges and the rest of the physics view.
 
 COURT TOUR
 From the title, press Enter once for Team Select. Press C, click the court
@@ -86,8 +93,8 @@ assists row resets every switch together. Shot timing controls the meter.
 
 FINISHING DRILLS
 08  Timed Kick   With a live ball, press Shift + K to pass low. Tap I
-                 when KICK appears. A clean kick is worth 3 if the receiver
-                 hasn't touched the ball with their hands this possession.
+                 when KICK appears. Kick the incoming ball directly for 3,
+                 even if you handled an earlier pass in the same play.
 09  Spens 2      Hold Shift + I to catch a ball off the ground with your
                  legs. Keep I down until the jump peaks, then release I.
                  A direct leg shot can score 2 even before the ball is live.
@@ -158,6 +165,7 @@ When the ball is LIVE, choose a finish.
 
     L          Tap for a hand shot worth 1
     I then I   Drop, wait for KICK, then tap again for 2
+    Shift+K    Pass low, then tap I when prompted for a clean kick worth 3
     K then I   Pass to your teammate for a clean header worth 3
     K then L   Pass for a hand tip worth 1
 
@@ -191,7 +199,7 @@ Free throws use L for one. For two, tap I to start, then I on the green.
 For three, hold Shift + I from the start and release I at the top.
 
 MATCH KEYS
-F1       Controls and rules        H        Training prompts
+F1       Controls and rules        F3       Physics view
 B        Box score                 C        Review the last whistle
 T        Team timeout              Esc      Pause or go back
 M        Mute                      F        Fullscreen

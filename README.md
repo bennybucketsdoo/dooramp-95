@@ -4,6 +4,12 @@ Two teams of two, 15 courts and a single towel-marked goal. Play solo against th
 
 ![Dooramp ’95 title screen](docs/evidence/title.png)
 
+## v1.6 Alpha 4.1.1 · Kicks, walls and training cues
+
+- Kick an incoming ball directly for **3**, even if you handled a previous pass. A drop-kick is still **2**. Try **Practice → The Full Rally** and use **Shift + K**, then **I** when prompted.
+- Low balls bounce off the visible walls and fences. High shots can clear them. Rebounds stay playable under normal rules. Press **F3** to see the boundaries.
+- Change **Training cues** in **Options**. **H** is available to bind. Brief alerts now appear beside the meter so you can still read the next action.
+
 ## v1.6 Alpha 4.1 · Movement playtest
 
 Press **Enter** twice for Quick Game. Hold **L** and release on the opening shot. Try a sharp change of direction with **WASD**, then tap **Space** as you land on the trampoline. Press **R** to replay, **Space** to pause and **Z** to zoom. Use **← →** to step through the landing.
@@ -104,7 +110,7 @@ Choose **Options → Assistance** and press **Enter**. Turn **Shooting**, **Bobb
 | **09 Spens 2** | Hold **Shift + I** to scoop the ball off the ground with your legs. Release **I** at the top of the jump. | Hold **LT + RB**, release **RB** |
 | **10 Drop-kick** | Tap **I** to drop a live ball. Let go, then tap **I** again in the green zone. | Tap **RB**, wait for **KICK**, tap **RB** again |
 
-A clean kick from a low pass earns three if the receiver has kept their hands off the ball this possession. For Spens, the direct shot from the legs earns two even with a non-live ball. You can start the move from an inbound by holding **Shift + I** through entry and the ground catch. A drop-kick takes two separate taps. Holding the button or mistiming the second tap leaves the ball loose.
+A clean kick from a low pass earns three if the receiver kicks it directly. Catching and dropping the incoming ball for a kick earns two. For Spens, the direct shot from the legs earns two even with a non-live ball. You can start the move from an inbound by holding **Shift + I** through entry and the ground catch. A drop-kick takes two separate taps. Holding the button or mistiming the second tap leaves the ball loose.
 
 | Custom assists | Catching with the legs |
 | --- | --- |
@@ -114,7 +120,7 @@ A clean kick from a low pass earns three if the receiver has kept their hands of
 
 1. Select **Practice**, press **Up** once, and choose **11 The Full Rally**. Each decision waits for a button. The drill uses the same assisted lineup as the featured replays.
 2. Tap **Space** to enter, **J** to toss before landing, then **I** to send the ball into the mat. Watch the knee pop turn the ball live.
-3. Choose **L** for a hand shot worth one, **I** to drop and **I** again when prompted for a two-point kick or **K** to pass. During the pass, **I** heads the ball for three and **L** tips it for one.
+3. Choose **L** for a hand shot worth one or tap **I** twice with a timed gap for a two-point drop-kick. Use **Shift + K** to pass low and tap **I** at the cue to kick for three. For a lob, press **K** and use **I** to head it for three or **L** to tip it for one.
 4. For a rebound, hold **A** while heading the pass. Press **G** to try another finish or **R** to inspect the play.
 
 | Clean header | Bar rebound |
@@ -152,7 +158,7 @@ Press **F4** on Team Select or during a match. **Game Plan** is also available f
 
 Watch the energy bar under your name or check everyone’s energy with **B**. Below 45%, a player slows down and loses accuracy on moving passes and mistimed shots. Reserves recover during play. Computer teams can use timeouts and free throws to bring on fresh legs. You manage the bench for your team.
 
-Hold **L** to jump and release when the meter reads **RELEASE**. It grades the actual hand shot as **Early**, **On Time** or **Late**. Toggle **Shot timing** and **Player names** separately in **Options**. **H** toggles training prompts.
+Hold **L** to jump and release when the meter reads **RELEASE**. It grades the actual hand shot as **Early**, **On Time** or **Late**. Toggle **Shot timing** and **Player names** separately in **Options**. **Options → Training cues** controls prompts and the forwarding line.
 
 | Game Plan | On-time release |
 | --- | --- |
@@ -178,7 +184,7 @@ One connected pad controls player two in Local Versus. Two pads provide one per 
 - Hold **J** for assisted bobbles. Tap it again on descent after a bobble to release and regrab before landing.
 - Face away from a loose live ball and press **Shift + I** to request a rear redirect.
 - Release **L** in the air on a free throw, tap **I** twice with a timed gap for a drop-kick or hold **Shift + I** and release **I** near the peak for a three-point foot attempt.
-- Press **H** for training, **F3** for physical contact markers, **B** for the box score, **T** for a team timeout, **M** to mute and **F** for fullscreen.
+- Press **F3** for wall boundaries and physical contact markers, **B** for the box score, **T** for a team timeout, **M** to mute and **F** for fullscreen.
 - At a whistle, the offended team can accept with its pass button or play on with its toss button. Use **C** before restart to review. **Replay Booth → Challenge the Call** lets you overturn a real close call.
 - In manual replay, **Space** pauses, **Left/Right** step through stored frames, **Up/Down** change playback speed and **Z** zooms. **Esc** returns.
 

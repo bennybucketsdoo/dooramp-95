@@ -297,6 +297,45 @@ describe('§4 contact-dependent scoring', () => {
     goal(r)
     assert.deepEqual(r.score, [2, 0])
   })
+  test('a kick uses the incoming ball’s hand contact while a drop-kick remains two', () => {
+    for (const kind of ['direct','accidental','deliberate','caught','dropkick'] as const) {
+      const r = live()
+      grab(r)
+      toss(r,0,'pass')
+      launch(r,1)
+      grab(r,1)
+      toss(r,1,'pass')
+      if (kind === 'caught' || kind === 'dropkick') {
+        grab(r)
+        toss(r)
+      } else if (kind !== 'direct') {
+        emit(r,'touch',{player:0,part:'hands',intentional:kind==='deliberate'})
+      }
+      head(r,0,{action:kind==='dropkick'?'dropkick':'kick',part:'foot'})
+      const value = kind==='direct' || kind==='accidental' ? 3 : 2
+      assert.equal(r.shot?.value,value,kind)
+      if (value === 3) {
+        // Even a touch from the yard keeps the original three alive.
+        emit(r,'touch',{player:2,part:'hands',action:'block',feet:mat(8),before:goalward})
+        assert.equal(r.phase,'play')
+      }
+      goal(r)
+      assert.deepEqual(r.score,[value,0],kind)
+      checkBook(r)
+    }
+  })
+  test('returning a pass only renews the kick, leaving a handled header worth two', () => {
+    const r = live()
+    grab(r)
+    toss(r,0,'pass')
+    launch(r,1)
+    grab(r,1)
+    toss(r,1,'pass')
+    head(r,0)
+    goal(r)
+    assert.deepEqual(r.score,[2,0])
+    checkBook(r)
+  })
   test('hand tip counts one, accidental BDT cannot score or create a hand touch', () => {
     const r = live()
     emit(r, 'touch', {player:1, part:'hands', action:'bdt', intentional:false})
@@ -1009,6 +1048,7 @@ describe('§10 clock, possession, timeout and challenge decisions', () => {
       assert.equal(r.holder,action === 'loose' ? null : 5)
       assert.equal(r.mustBobble,5)
       assert.equal(r.hands[5],true)
+      assert.equal(r.lastHand,5)
       assert.equal(r.lineAwait[5],true)
       assert.equal(r.lineAwait[2],false)
       assert.equal(r.launchTick[5],tick)
