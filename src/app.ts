@@ -314,7 +314,7 @@ export class App {
       }else if(key) this.nav(key)
     },()=>this.pauseOnLoss('GAMEPAD DISCONNECTED'))
     const page=v.layer.page
-    if((page==='celebrations'||page==='result')&&!v.layer.paused)
+    if((page==='hustle'||page==='celebrations'||page==='result')&&!v.layer.paused)
       v.layer.elapsed=(v.layer.elapsed??0)+dt*HZ
     const music=v.stack[0]?.page==='home' && page!=='replay' && page!=='tour'
       && this.soundStart>=0 && now-this.soundStart>1550

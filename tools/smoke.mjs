@@ -332,6 +332,39 @@ async function mouseControls(){
   assert.equal((await prefs()).bindings.mouse[1][0],-1)
   console.log('Mouse rebinding, capture focus, reload, second seat and unbind passed.')
 }
+async function hustle(){
+  await home()
+  await key(next,next,next,ok,prev,prev,ok)
+  const start=await expect({screen:'hustle',focus:0})
+  const pixels=()=>page.evaluate(()=>document.querySelector('canvas').toDataURL())
+  const first=await pixels()
+  await clock(128)
+  await shot('two-hand-block')
+  assert.ok((await pixels())!==first,'the block should animate')
+  await key(ok)
+  const paused=await pixels()
+  await clock(72)
+  assert.ok((await pixels())===paused,'the paused play should hold')
+  await key(prev)
+  assert.ok((await pixels())!==paused,'step back')
+  await key(next)
+  assert.ok((await pixels())===paused,'return to the exact contact')
+  const clips=['one-hand-swat','edge-save','loose-ball-slide','interception','low-scoop','shoulder-check','pump-fake']
+  const delays=[112,88,104,112,108,140,88]
+  for(const [i,clip] of clips.entries()){
+    if(!i)await page.mouse.click(596,231)
+    else if(i===1){await pads([]);await pads([15]);await pads([]);await pads()}
+    else await key(right)
+    await clock(delays[i])
+    await expect({screen:'hustle',focus:i+1,tick:start.tick})
+    await shot(clip)
+  }
+  await key(right)
+  await expect({screen:'hustle',focus:0})
+  await key(back)
+  await expect({screen:'chooser',focus:3})
+  console.log('Eight defense previews, pause, exact frame stepping, keyboard, mouse and pad passed.')
+}
 async function celebrations(){
   await home()
   await key(next,next,next,ok,prev,ok)
@@ -362,7 +395,7 @@ async function celebrations(){
     await expect({screen:'celebrations',focus:i,tick:start.tick})
   }
   await key(right,back)
-  await expect({screen:'chooser',focus:3})
+  await expect({screen:'chooser',focus:4})
   console.log('All eight celebrations, pause, keyboard, mouse, gamepad and returning to the booth passed.')
 }
 async function replays(){
@@ -752,6 +785,7 @@ try{
   await throwbacks()
   await expansion()
   await mouseControls()
+  await hustle()
   await celebrations()
   await replays()
   await practice()

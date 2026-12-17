@@ -248,11 +248,16 @@ function arm(s:Rig,kit:Kit,a:Rig['arms'][number],band:boolean) {
     sprite.tube(between(elbow,palm,.62),between(elbow,palm,.66),3,3,kit.trim)
   }
   sprite.tube(wrist,palm,2.02,2.65,kit.skin,near)
-  // Spread the fingers into a fan around the temples for Mouse Ears.
+  // Keep the palms upright for celebrations. A reach fans the fingers
+  // along the forearm, including when scooping up a low pass.
   if(a.open>.12){
+    const aim=norm(minus(palm,elbow))
+    const across=norm(cross(Math.abs(aim.y)>.96?vec(0,0,1):vec(0,1,0),aim))
     for(let i=-1;i<=2;i++){
       const x=(.03+i*.12)*side
-      const end=plus(palm,times(vec(x,.05,.32-.035*i*i),a.open))
+      const length=.32-.035*i*i
+      const fan=a.directional?plus(times(across,x),times(aim,length)):vec(x,.05,length)
+      const end=plus(palm,times(fan,a.open))
       sprite.tube(palm,end,1.92,.93,kit.skin,near+i*.037)
     }
     sprite.tube(palm,plus(palm,vec(-side*.21*a.open,.06,.09)),1.7,1.1,kit.skin)

@@ -144,7 +144,7 @@ export function withReactions(frames:Snapshot[]){
   const out=frames.slice()
   for(let age=2;age<=showLength;age+=2){
     const tick=last.tick+age
-    out.push({...last,tick,stopped:age,windup:undefined,
+    out.push({...last,tick,stopped:age,windup:undefined,hustle:undefined,
       contacts:last.contacts.filter(c=>tick-c.tick<=120)})
   }
   return out

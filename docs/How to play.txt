@@ -1,5 +1,5 @@
 DOORAMP '95
-Two on two in the backyard    v1.6 Alpha 4.3
+Two on two in the backyard    v1.6 Alpha 4.4
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.
@@ -16,6 +16,17 @@ The meter shows EARLY, ON TIME or LATE when the ball leaves your hand.
 In Options, switch Shot timing and Player names on or off separately.
 Choose Options > Training cues to show or hide hints and the forwarding
 line. H is free to bind to a control. Practice always shows the prompts.
+
+TRY DEFENSE & HUSTLE
+From the title, choose Replay Booth. Press Up twice and Enter to open
+Defense & Hustle. Watch eight plays at quarter speed. Use Left and Right
+to change clips, Enter to pause or resume, and Up and Down to step one
+frame back or forward. Esc returns to the booth. A controller also works
+with the D-pad, A and B. Click the arrows or click the play to pause.
+
+Try Practice 05 Block and Bobble. Press J to intercept and J again to
+bobble. In 06 Edge Save, hold I to return the ball. The new reactions
+are automatic. Scoring, timing and match controls are unchanged.
 
 TRY THE CELEBRATIONS
 From the title, choose Replay Booth. Press Up once and Enter to open

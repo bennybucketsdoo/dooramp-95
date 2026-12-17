@@ -10,12 +10,19 @@ import { jumpPose } from './jump.ts'
 import { footwork } from './footwork.ts'
 import { redirect } from './redirect.ts'
 import { hands } from './hands.ts'
+import { reception } from './reception.ts'
+import { defense } from './defense.ts'
+import { dive } from './dives.ts'
+import { impact as recoil } from './impact.ts'
+import type { Hustle } from './hustle.ts'
 import { celebration } from './celebrations.ts'
 import { manner } from './personality.ts'
 import type { Reaction } from './personality.ts'
 import type { Act } from './afterPlay.ts'
 
-export interface Expression { act?: Act; reaction?: Reaction }
+export interface Expression {
+  act?: Act; reaction?: Reaction; hustle?: Hustle; collision?: Contact
+}
 
 // Each pose is built about the center between the soles, in local feet.
 // x = the athlete's right, y = forward, z = height. A slightly steeper
@@ -71,7 +78,7 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?
   const contact=hit?local(hit.p):vec()
   const impact=clamp((9-hitAge)/8)
   const elapsed=clamp(p.poseAge/Math.max(1,p.poseTicks))
-  const action=p.poseTicks&&!setup&&!(holding&&pose==='clamp')?clamp((1-elapsed)*1.8):1
+  const action=p.poseTicks?clamp((1-elapsed)*1.8):1
   const air=p.grounded?0:clamp(p.p.z/.8)
   const breath=Math.sin(tick*.047+p.id*2)
   const landing=pose==='land'||pose==='pump'
@@ -86,33 +93,46 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?
   let twist=mix(base.twist,motion.twist,weight),tilt=mix(base.tilt,motion.tilt,weight),headReach=.04
   // Only one specialist can own a contact. The recorded stance and
   // locomotion remain underneath the moving arms and legs throughout.
-  const foot=footwork(p,tick,ball,hit,local,cue?.kind==='kick'?cue.amount:undefined)
+  const hustle=expression?.hustle
+  const contest=!holding&&!dance&&(!cue||cue.kind==='catch'||hitAge===0)
+  const stance={hip:root,lean,tilt,twist}
+  const rescue=contest?dive(p,tick,ball,hit,local,hustle,stance):undefined
+  const guard=contest&&!rescue?defense(p,tick,ball,hit,local,hustle,stance):undefined
+  const catchCue=cue?.kind==='catch'?{kind:'catch' as const,amount:cue.amount,age:0}:hustle
+  const receive=guard||rescue||dance||setup?undefined:reception(p,tick,ball,hit,local,catchCue)
+  const play=rescue??guard??receive
+  const foot=play?undefined:footwork(p,tick,ball,hit,local,cue?.kind==='kick'?cue.amount:undefined)
   const aim=cue?.kind==='header'||cue?.kind==='rear'||cue?.kind==='knee'||cue?.kind==='tip'?
     {kind:cue.kind,amount:cue.amount}:undefined
-  const body=foot?undefined:redirect(p,tick,ball,hit,local,aim)
-  const hand=foot||body?undefined:hands(p,tick,ball,hit,local,cue)
+  const body=play||foot?undefined:redirect(p,tick,ball,hit,local,aim)
+  const hand=play||foot||body?undefined:hands(p,tick,ball,hit,local,cue)
   const finish=foot??body??hand
+  const brace=!dance&&!reaction?.stopped&&(!play||play.handWeight<1)&&(!finish||finish.handWeight<1)?
+    recoil(p,tick,ball,hit,local,expression?.collision,stance):undefined
+  const gesture=play??brace
+  const balance=brace?1-(play?.handWeight??finish?.handWeight??0):0
   const seat=foot?.seat??0
-  const mood=!holding&&!cue&&!dance&&(!finish||reaction?.stopped||hand&&pose==='shoot')?
+  const mood=!holding&&!cue&&!dance&&!gesture&&(!finish||reaction?.stopped||hand&&pose==='shoot')?
     manner(p,tick,hit,reaction):undefined
   if(finish){
     lean+=finish.lean;hipY+=finish.shift;hipZ-=finish.drop
     tilt+=finish.tilt;twist+=finish.twist
     headReach+=body?.headReach??0
   }
-  const brace=Math.sin(Math.PI*elapsed)*(1-(finish?.handWeight??0))
+  if(brace){
+    lean+=balance*brace.lean;tilt+=balance*brace.tilt;twist+=balance*brace.twist
+    hipY+=balance*brace.shift;hipZ-=balance*brace.drop
+  }
+  if(play){
+    lean+=play.lean;tilt+=play.tilt;twist+=play.twist
+    hipY+=play.shift;hipZ-=play.drop
+  }
   const cheer=.5+.5*Math.sin(tick*.108+p.id*2)
   switch(pose){
     case 'cheer': lean=-.17;tilt=.16*cheer;hipZ-=.19*(1-cheer);break
-    case 'bump': lean-=.47*brace;twist+=.3*brace;tilt+=.31*brace;hipZ-=.28*brace;break
-    case 'dive':
-      lean+=1.16*action*(1-.74*impact);hipZ-=.65*action*(1-impact)
-      tilt-=.16*action;headReach+=.14*action;break
-    case 'steal': case 'miss': lean+=.44*action;twist=.14*action;hipZ-=.22*action;break
-    case 'block': lean=.14;tilt=.09*action;break
-    case 'stumble': lean+=.62*action;tilt=.32*action;hipZ-=1.04*action;break
+    case 'miss': if(!gesture){lean+=.44*action;twist=.14*action;hipZ-=.22*action}break
   }
-  const styleWeight=finish?.style??1
+  const styleWeight=gesture?0:finish?.style??1
   const style=styleWeight?signature(p,pose,tick,Math.min(p.poseAge,hitAge),holding):undefined
   if(style){
     lean+=style.lean*styleWeight;tilt+=style.tilt*styleWeight;twist+=style.twist*styleWeight
@@ -132,7 +152,8 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?
   const shoulders=vec(hip.x+.35*tilt,hipY+lean,hipZ+Math.sqrt(Math.max(.15,1.63**2-lean**2)))
   const neck=plus(shoulders,vec(.1*tilt,.04,.19))
   let head=plus(neck,vec(.5*tilt,.05+headReach,.60))
-  if(body?.head)head=between(head,body.head,body.headWeight??0)
+  if(gesture?.head)head=between(head,gesture.head,gesture.headWeight??0)
+  else if(body?.head)head=between(head,body.head,body.headWeight??0)
   else if(!body&&hit?.part==='head'&&impact) {
     head.x+=clamp(contact.x-head.x,-.16,.16)*impact
     head.y+=clamp(contact.y-head.y,-.16,.16)*impact
@@ -141,7 +162,7 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?
   // Call for the pass with one arm away from the flight path. Lower it
   // before the ball arrives, so a clean header never reads as a catch.
   let signal=0,away=0,raised=0
-  if(ready&&!holding&&(pose==='idle'||pose==='run'||pose==='rise'||pose==='fall'||landing)){
+  if(ready&&!holding&&!gesture&&(pose==='idle'||pose==='run'||pose==='rise'||pose==='fall'||landing)){
     const b=project(local(ball.p)),h=project(head)
     signal=clamp((Math.hypot(b.x-h.x,b.y-h.y)-23)/33)*clamp(1-2*(cue?.amount??0))
     away=b.x>h.x?-1:1
@@ -161,34 +182,33 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?
       palm=between(natural,hand,signal)
     }
     switch(pose){
-      case 'block': place(s*.32,.74,6.1+s*.15);break
-      case 'steal': place(s*.52,s===1?2.05:1.34,3.86);break
       case 'cheer': place(s*.83,1.25-.61*cheer,4.2+(s===1?1.66*cheer:-.72),1);break
-      case 'bump': place(s*.68,1.04,4.2+s*.27,brace);break
-      case 'dive': place(s*1.04,2.53+s*.4,2.72+s*.43);break
-      case 'miss': place(s*.88,1.87,4.52+s*.29);break
-      case 'stumble': place(s*.77,1.2,.52);break
+      case 'miss': if(!gesture)place(s*.88,1.87,4.52+s*.29);break
       case 'celebrate': place(s*1.03,.07,5.85+s*.24*breath,1);break
     }
+    if(brace&&play)palm=between(palm,brace.hands[index],brace.handWeight)
     if(finish)palm=between(palm,finish.hands[index],finish.handWeight)
     if(style)palm=between(palm,plus(shoulder,style.arms[index]),style.armWeight*styleWeight)
-    if(!finish&&hit?.action==='block'&&impact){
-      const at=vec(clamp(contact.x,-.62,.62)+s*.28,clamp(contact.y,.4,1.37),clamp(contact.z,4.6,6.35))
-      palm=between(palm,at,impact)
+    if(gesture){
+      const target=gesture.hands[index]
+      const delta=minus(target,shoulder)
+      const reach=dot(delta,delta)>1.88**2?plus(shoulder,times(norm(delta),1.88)):target
+      palm=between(palm,reach,gesture.handWeight*(play?1:balance))
     }
     if(mood?.hands&&reaction?.stopped&&(!signal||s!==raised))
       palm=between(palm,mood.hands[index],mood.handWeight)
     if(dance)palm=between(palm,dance.hands[index],dance.weight)
     const tuck=hand?.elbow??0
     const pole=vec(s*(.27+tuck*(s===1?-.38:.32)),-.65+.76*tuck,-1)
-    const bend=dance?.poles?between(pole,dance.poles[index],dance.weight):
+    const bend=gesture?.poles?between(pole,gesture.poles[index],gesture.handWeight):
+      dance?.poles?between(pole,dance.poles[index],dance.weight):
       reaction?.kind==='miss'&&mood?between(pole,vec(s*1.3,-.33,0),mood.emotion):pole
     const elbow=joint(shoulder,palm,bend,.94)
-    const curl=s===1?Math.max(hand?.curl??0,(style?.wrist??0)*styleWeight):0
+    const curl=gesture?.curl?.[index]??(s===1?Math.max(hand?.curl??0,(style?.wrist??0)*styleWeight):0)
     const active=s===(act?.side??1)
-    const open=dance&&(act?.kind!=='five'||active)?dance.open*dance.weight:0
+    const open=gesture?.open?.[index]??(dance&&(act?.kind!=='five'||active)?dance.open*dance.weight:0)
     const pointing=dance&&act?.kind==='point'&&active?dance.weight:0
-    return {shoulder,elbow,palm,side:s,curl,open,pointing}
+    return {shoulder,elbow,palm,side:s,curl,open,pointing,directional:!!gesture}
   })
 
   // Use the actual contacts while the mat bends, even if the torso turns.
@@ -218,20 +238,25 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?
       ankle=between(ankle,strike.legs[index],t)
       toePitch=mix(toePitch,strike.pitch[index],t)
     }
-    if(pose==='dive')ankle=between(ankle,vec(s*.43,-1.69+s*.48,1.18+s*.28),action*air)
+    const effort=(gesture?.legWeight?.[index]??0)*(play?1:balance)
+    if(gesture?.legs&&effort){
+      ankle=between(ankle,gesture.legs[index],effort)
+      toePitch=mix(toePitch,gesture.pitch?.[index]??0,effort)
+    }
     if(style&&air&&pose!=='spens'&&(pose!=='kick'||s===-1)){
       const target=style.legs[s===1?1:0]
       ankle=between(ankle,target,style.legWeight*air*styleWeight)
     }
-    if(pose==='stumble') ankle=between(ankle,vec(s*.43,-1,.24),action)
     if(dance){
       ankle=between(ankle,dance.legs[index],dance.weight)
       toePitch=mix(toePitch,dance.pitch[index],dance.weight)
     }
     // Ben opens his knees to the sides while his shins hang below them.
     const flare=act?.kind==='doublePump'&&dance?clamp(dance.lift/.76):0
-    let knee=joint(upper,ankle,vec((.19+.62*flare)*s,1,0),1.24)
-    if(pose==='dive'&&s===1&&hit?.part==='knee')knee=between(knee,vec(.23,1.21,1.93),impact)
+    const pole=vec((.19+.62*flare)*s,1,0)
+    const bend=gesture?.kneePoles?between(pole,gesture.kneePoles[index],effort):pole
+    let knee=joint(upper,ankle,bend,1.24)
+    if(gesture?.knee&&s===1)knee=between(knee,gesture.knee,gesture.kneeWeight??0)
     if(body?.knee&&s===1)knee=between(knee,body.knee,body.kneeWeight??0)
     if(seat)knee=between(knee,vec(.48*s,.34,1.53),seat)
     const toe=plus(ankle,vec(s*.077,.46,-.083-toePitch))

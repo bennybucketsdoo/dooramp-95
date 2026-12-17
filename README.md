@@ -4,6 +4,18 @@ Two teams of two, 15 courts and a single towel-marked goal. Play solo against th
 
 ![Dooramp ’95 title screen](docs/evidence/title.png)
 
+## v1.6 Alpha 4.4 · Defense and hustle
+
+Open **Replay Booth → Defense & Hustle** for eight plays at quarter speed. Press **← →** to switch clips, **Enter** to pause or resume and **↑ ↓** to step one frame back or forward. Click the arrows to switch clips or the center to pause. The D-pad, A and B work on a controller.
+
+| One-hand swat | Edge save | Interception |
+| --- | --- | --- |
+| ![Grant Bowers swatting a header](docs/evidence/one-hand-swat.png) | ![Adam Swartzfager returning a ball with his knee at the edge of the mat](docs/evidence/edge-save.png) | ![Grant Bowers intercepting a drop-kick](docs/evidence/interception.png) |
+
+Defenders raise both hands for a square block or swat a crossing ball with one hand. Watch a defender lean into a missed steal or bite on a fake. Players chase loose balls, brace after shoulder checks, fight for balance near the rim and bring difficult catches into both hands. Saves follow the foot, knee or head that actually touched the ball.
+
+Try **Practice → 05 Block and Bobble** with **J** to intercept and **J** again to bobble. In **06 Edge Save**, hold **I** to keep the ball in play. These animations use the existing controls and leave scoring, collisions and timing unchanged.
+
 ## v1.6 Alpha 4.3 · Player personalities and celebrations
 
 Open **Replay Booth → Celebrations**. Use **← →** to cycle through eight moves, **Enter** to pause and **Esc** to return. On a controller use the D-pad, A and B.
@@ -62,7 +74,7 @@ The Titans play outdoors at **The Summit**. Look for **Freddie J’s** and the l
 | **The Old Yard · Scooter Cutters** | **The Sewer · Freaky Fredholers** |
 | ![Wooden fence and autumn trees](docs/evidence/tour-cutters.png) | ![Mikey graffiti and alligators](docs/evidence/tour-sewer.png) |
 
-**Home Court** and **Away Court** follow the corresponding team. Both Mice rosters share the Mouse House. **The Original** is available as a neutral venue. Choose any named court for a fixed setting, or use **Random** to draw a court once per new match. Rematches and instant replays keep that court. Practice and the three recorded Replay Booth plays use the original yard. The celebration previews use each featured team's home court.
+**Home Court** and **Away Court** follow the corresponding team. Both Mice rosters share the Mouse House. **The Original** is available as a neutral venue. Choose any named court for a fixed setting, or use **Random** to draw a court once per new match. Rematches and instant replays keep that court. Practice and the three original Replay Booth plays use the original yard. Defense & Hustle also features The Old Yard, The Bowling Alley, The Sewer and El Patio. The celebration previews use each featured team's home court.
 
 Use **Options → Court audio** to adjust venue sounds separately from music and game effects. Listen for a fire crackling, a strike scattering the bowling pins or a crane lifting a car. The six new courts and the four added in Alpha 2 have their own soundscapes.
 

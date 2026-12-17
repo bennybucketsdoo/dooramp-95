@@ -1,6 +1,7 @@
 import type { SceneOptions, Snapshot } from '../shared.ts'
 import { drawPhysicsDebug } from '../physics/index.ts'
 import { COURT } from '../preset.ts'
+import { gatherBall } from './reception.ts'
 import { drawPlayer } from './players.ts'
 import { paintBackyard, animateBackyard } from './backyards.ts'
 import { paintSewer, animateSewer } from './sewer.ts'
@@ -91,6 +92,10 @@ function scoreReaction(s:Snapshot){
 /** No playback clock or mutable pose state: an isolated replay snapshot
  * reconstructs every visible part of the court at its original tick. */
 export function renderPixels(g:Pixels,s:Snapshot,options:SceneOptions) {
+  if(!options.debug){
+    const ball=gatherBall(s)
+    if(ball!==s.ball)s={...s,ball}
+  }
   const court=s.court??'original'
   const cheer=scoreReaction(s)
   const base=venue(g,court,s.tick,cheer)
@@ -108,17 +113,22 @@ export function renderPixels(g:Pixels,s:Snapshot,options:SceneOptions) {
   for(const hit of s.contacts)if(hit.surface==='bar'&&s.tick>=hit.tick)shake=Math.max(shake,1-(s.tick-hit.tick)/32)
   drawTowels(g,s.tick,shake,court)
   for(const p of players){
-    let bodyHit
+    let bodyHit,collision
     for(let j=s.contacts.length-1;j>=0;j--){
       const hit=s.contacts[j]
-      if(hit.tick<s.tick-48)break
-      if(hit.player===p.id&&hit.part&&hit.kind!=='collision'){bodyHit=hit;break}
+      const age=s.tick-hit.tick
+      if(age>120||bodyHit&&collision)break
+      if(age<0)continue
+      if(hit.kind==='collision'){
+        if(!collision&&(hit.player===p.id||hit.other===p.id))collision=hit
+      }else if(!bodyHit&&age<=60&&hit.player===p.id&&hit.part)bodyHit=hit
     }
     const act=actors?.get(p.id)?.act
     const face=act?undefined:s.renderFacing?.[p.id]
     const head=drawPlayer(g,face?{...p,face}:p,s.teams[p.team],s.tick,s.ball,bodyHit,
       !actors&&s.ready&&s.target===p.id,actors?undefined:s.windup?.[p.id],
-      {act,reaction:act?undefined:reactionFor(s,p)})
+      {act,reaction:act?undefined:reactionFor(s,p),collision:actors?undefined:collision,
+        hustle:actors?undefined:s.hustle?.[p.id]})
     if(options.showMarkers)chevron(g,s,p,head)
   }
   if(!crossed)drawBall(g,s)

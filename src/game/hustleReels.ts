@@ -1,0 +1,68 @@
+import type { Snapshot } from '../shared.ts'
+import { neutral } from '../shared.ts'
+import { createLesson } from '../practice/index.ts'
+import { beginInbound } from '../rules/index.ts'
+import { createGame, lineUp } from './flow.ts'
+import { Replay, featuredKeys, nearest } from './replay.ts'
+import { stepGame } from './step.ts'
+
+// All eight clips come from real inputs. Keep just the short windows
+// around each play. No render or seek ever advances a live game.
+const games={
+  cutters:{home:13,away:14,seed:2008,court:'cutters'},
+  alley:{home:7,away:8,seed:2017,court:'alley'},
+  sewer:{home:3,away:4,seed:1998,court:'sewer'},
+  vatos:{home:9,away:10,seed:2019,court:'vatos'},
+} as const
+interface Play {
+  title:string; player:number; tick:number; lead:number
+  source:keyof typeof games|'save'|'fake'
+}
+export const hustlePlays:Play[]=[
+  {title:'TWO-HAND BLOCK',player:2,tick:664,lead:32,source:'cutters'},
+  {title:'ONE-HAND SWAT',player:3,tick:642,lead:28,source:'alley'},
+  {title:'EDGE SAVE',player:0,tick:182,lead:22,source:'save'},
+  {title:'LOOSE-BALL SLIDE',player:2,tick:700,lead:26,source:'alley'},
+  {title:'INTERCEPTION',player:2,tick:746,lead:28,source:'sewer'},
+  {title:'LOW SCOOP',player:1,tick:715,lead:27,source:'vatos'},
+  {title:'SHOULDER CHECK',player:2,tick:805,lead:27,source:'alley'},
+  {title:'BITES ON THE FAKE',player:2,tick:346,lead:22,source:'fake'},
+]
+const length=64,slow=4,loop=(length+8)*slow
+const clips=hustlePlays.map(():Snapshot[]=>[])
+function recordPlays(source:Play['source']){
+  const g=source==='save'?createLesson(5):source==='fake'?createGame({...games.alley,humans:2}):
+    createGame({...games[source],humans:0})
+  if(source==='fake'){beginInbound(g.ref,0,0);lineUp(g)}
+  const windows=hustlePlays.flatMap((p,i)=>p.source===source?[{start:p.tick-p.lead,clip:clips[i]}]:[])
+  const end=Math.max(...windows.map(w=>w.start+length))
+  const tape=new Replay()
+  while(g.tick<=end){
+    tape.record(g)
+    const s=tape.frames.at(-1)
+    if(s?.tick===g.tick)for(const w of windows)
+      if(g.tick>=w.start&&g.tick<=w.start+length)w.clip.push(s)
+    if(source==='fake'){
+      const t=g.tick,[a,b]=featuredKeys(t,false)
+      if(t>=264){a.redirect=false;a.shoot=t>=336&&t<350;a.pass=t===350}
+      if(t>=100&&t<180)b.y=-1
+      stepGame(g,[a,b])
+    }else stepGame(g,source==='save'?[{...neutral(),redirect:true},neutral()]:undefined)
+  }
+}
+
+export function hustleReel(index:number,elapsed:number){
+  const play=hustlePlays[index],frames=clips[index]
+  if(!frames.length)recordPlays(play.source)
+  const start=play.tick-play.lead,progress=Math.min(1,(elapsed%loop)/slow/length)
+  const current=nearest(frames,start+length*progress)
+  const anchor=frames[nearest(frames,play.tick)]
+  return {play,frames,anchor,current,progress,frame:frames[current]}
+}
+
+// Step exactly one recorded frame, including odd-tick contacts.
+export function stepHustle(index:number,elapsed:number,delta:number){
+  const {play,frames,current}=hustleReel(index,elapsed)
+  const next=frames[Math.max(0,Math.min(frames.length-1,current+delta))]
+  return (next.tick-play.tick+play.lead)*slow
+}

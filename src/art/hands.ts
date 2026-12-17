@@ -18,8 +18,7 @@ export function hands(p:Player,tick:number,ball:Ball,hit:Contact|undefined,
     local:(v:Vec)=>Vec,cue?:Windup){
   const held=ball.holder===p.id,pose=p.pose
   const shot=pose==='shoot',pass=pose==='pass',toss=pose==='bobble'
-  const incoming=cue?.kind==='catch'&&!held
-  if(!held&&!incoming&&!shot&&!pass&&!toss)return
+  if(!held&&!shot&&!pass&&!toss)return
   const release=hit?.kind==='release'&&hit.part==='hands'&&hit.tick<=tick?hit:undefined
   const age=release?tick-release.tick:p.poseAge
   const phase=clamp(age/(p.poseTicks||34))
@@ -28,15 +27,6 @@ export function hands(p:Player,tick:number,ball:Ball,hit:Contact|undefined,
   const out={
     lean:0,tilt:0,twist:0,drop:0,shift:0,style:0,curl:0,
     hands:[vec(),vec()] as Pair<Vec>,handWeight:1,elbow:0,
-  }
-  if(incoming){
-    const b=local(ball.p),pull=ease(cue.amount)
-    out.lean=.22*pull
-    out.tilt=.11*clamp(b.x,-1,1)*pull
-    out.hands=sides(s=>vec(clamp(b.x,-.33,.33)+s*(.69-.24*pull),
-      clamp(b.y-.28,.76,1.72),clamp(b.z-.17,3.51,5.22)))
-    out.handWeight=pull
-    return out
   }
   const sink=clamp(-p.p.z/.54)
   if(held){

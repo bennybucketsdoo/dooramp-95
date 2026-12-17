@@ -1,12 +1,13 @@
 import { HZ, PRESET } from '../preset.ts'
 import { defaultConfig } from '../fixture.ts'
 import { neutral } from '../shared.ts'
-import type { Input, Pair, Snapshot, V2, Windup } from '../shared.ts'
+import type { Hustle, Input, Pair, Snapshot, V2, Windup } from '../shared.ts'
 import { beginInbound } from '../rules/index.ts'
 import { createGame, lineUp } from './flow.ts'
 import { snapshot } from './model.ts'
 import type { Game } from './model.ts'
 import { stepGame } from './step.ts'
+import { effort } from './effort.ts'
 import { windup } from './windup.ts'
 
 // Advance once per simulation step, including ticks between recorded frames.
@@ -15,7 +16,7 @@ function turn(g:Game,previous?:readonly V2[]){
   return g.players.map(p=>{
     const old=previous?.[p.id],{face,pose}=p
     if(old && p.active && g.ball.holder!==p.id && (pose==='run'||pose==='idle'||
-      pose==='pump'||pose==='land'||pose==='rise'||pose==='fall')){
+      pose==='dive'||pose==='pump'||pose==='land'||pose==='rise'||pose==='fall')){
       const cross=old.x*face.y-old.y*face.x,dot=old.x*face.x+old.y*face.y
       const angle=Math.atan2(cross,dot)
       const limit=(p.grounded?24:19)/HZ
@@ -35,12 +36,14 @@ export class Replay {
   last:Snapshot[]=[]
   private facing:V2[]=[]
   private windups:(Windup|undefined)[]=[]
+  private hustle:(Hustle|undefined)[]=[]
   private facingTick=-1
-  reset(){ this.frames=[];this.last=[];this.facing=[];this.windups=[];this.facingTick=-1 }
+  reset(){ this.frames=[];this.last=[];this.facing=[];this.windups=[];this.hustle=[];this.facingTick=-1 }
   present(s:Snapshot):Snapshot {
     if(this.facingTick===s.tick){
       s.renderFacing=this.facing
       s.windup=this.windups
+      s.hustle=this.hustle
     }
     return s
   }
@@ -50,6 +53,7 @@ export class Replay {
       const continuous=this.facingTick===g.tick-1 && g.start!==g.tick
       this.facing=turn(g,continuous?this.facing:undefined)
       this.windups=g.players.map(p=>windup(g,p))
+      this.hustle=g.players.map(p=>effort(g,p,this.windups[p.id],continuous?this.hustle[p.id]:undefined))
       this.facingTick=g.tick
     }
     const decision=g.ref.phase==='final' || g.ref.phase==='period' || g.ref.phase==='stoppage'
