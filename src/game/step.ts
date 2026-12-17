@@ -46,10 +46,13 @@ export function stepGame(g:Game, inputs:Pair<Input>=[neutral(),neutral()]) {
   g.contacts=[]
   while(g.recent.length && g.recent[0].tick<t-HZ) g.recent.shift()
   if(stopped(g)){
+    const phase=r.phase
     tickRef(r,t)
     const advance=inputs.some((i,j)=>j<g.setup.humans && i.pass && !g.inputs[j].pass &&
       (!r.penalty || restartTeam(g)===j) && (!r.freeThrow || r.freeThrow.team===j))
     g.inputs=inputs.map(i=>({...i})) as Pair<Input>
+    // An input for the whistle cannot also dismiss a newly opened break.
+    if(phase!=='period' && r.phase==='period'){g.stopped=0;return}
     if(advance) command(g,{kind:'next'})
     else stationaryTick(g)
     return

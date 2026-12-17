@@ -4,6 +4,24 @@ Two teams of two, 15 courts and a single towel-marked goal. Play solo against th
 
 ![Dooramp ’95 title screen](docs/evidence/title.png)
 
+## v1.6 Beta 2 · Backyards and quarter breaks
+
+The white fence in The Backyard and the wooden fence in The Old Yard run straight to the far corner before turning behind the dome. The Mouse House has trees, a taller garden wall and a mulched border along the far right. The approach to the back door stays open. Press **R** at the title screen, then **Enter** and **→** to see the three yards.
+
+| The Mouse House | The Backyard | The Old Yard |
+| --- | --- | --- |
+| ![Murray Mice trees, garden wall and mulch](docs/evidence/tour-mice.png) | ![BDT’s white fence behind the dome](docs/evidence/tour-bdt.png) | ![Scooter Cutters wooden fence behind the dome](docs/evidence/tour-cutters.png) |
+
+Choose **Substitutions** between quarters or press **T** (**X** on a gamepad). Pick the player coming out and the reserve coming in. In Local Versus, use **← →** or click the team header to change sides. Choose **Done**, then **Start Q2**, **Start Q3**, **Start Q4** or the overtime start button. The game waits for you. These swaps cost no timeout and leave saved starters unchanged.
+
+Turn on **Options → Ben Rule** with either Mice roster. The **BEN RULE** banner replaces the opening shot and Ben Martinsen starts with possession. Use **K** to pass or **Space** to step onto the trampoline.
+
+With **Training cues** on, white dots preview where an airborne receiver will land. Gold or blue dashes mark the actual forwarding line after the first foot plants. The dashes stay visible through a bobble, a pass or a switch of control. A new possession clears the previous team's line.
+
+| Opening possession | Quarter break | Change the lineup |
+| --- | --- | --- |
+| ![Ben Martinsen ready to inbound](docs/evidence/ben-rule.png) | ![Start Q2 or make substitutions](docs/evidence/quarter-menu.png) | ![Choosing who comes out](docs/evidence/quarter-bench.png) |
+
 ## v1.6 Beta 1 · Dome Cam
 
 Press **R** on the title screen, click **What's New** or press **Y** on a controller. Use **← →** to browse all 15 courts. **Enter** or **A** switches between the close-up and the full court. **Esc** or **B** returns to the title without changing the venue for your next game.
@@ -66,7 +84,7 @@ Open **Replay Booth → Celebrations**. Use **← →** to cycle through eight m
 | --- | --- | --- |
 | ![Ben Martinsen lifting his bent knees mid-jump](docs/evidence/double-pump.png) | ![Adam Swartzfager with his hands at his ears](docs/evidence/mouse-ears.png) | ![Owen Buckwalter rolling an imaginary boulder](docs/evidence/boulder-roll.png) |
 
-Ben does the Double Pump on both Mice rosters, including when the Benny Buckets option is off. Other players sometimes copy him. Both Mice teams make ears with their hands. The whole Bowling Bobblers roster rolls an imaginary boulder together after a win.
+Ben does the Double Pump on both Mice rosters, including when the Ben Rule option is off. Other players sometimes copy him. Both Mice teams make ears with their hands. The whole Bowling Bobblers roster rolls an imaginary boulder together after a win.
 
 Six hidden personalities change idle stances, running and shooting style. Watch for reactions to blocks, misses, referee calls and fatigue. Reserves lean forward in close games and jump up for big plays. Up to three reserves per side are visible, with longer benches rotating by period.
 
@@ -207,7 +225,7 @@ A clean kick from a low pass earns three if the receiver kicks it directly. Catc
 
 Press **Enter** twice for Quick Game. Hold **L** to jump, then release at the peak. This first shot decides possession and scores no points. Tap **Space** to enter from the yard or **K** to pass in. Once the ball is live, a teammate raising an arm signals a clean redirect opportunity.
 
-League starts with four two-minute quarters and repeat one-minute overtimes. Change the clocks, assistance, input buffer, training cues or Benny Buckets option in **Options**. Classic uses the same on-court mechanics in an untimed race to seven, win by two. A clean three-point rear redirect wins instantly, even from behind.
+League starts with four two-minute quarters and repeat one-minute overtimes. Change the clocks, assistance, input buffer, training cues or Ben Rule option in **Options**. Classic uses the same on-court mechanics in an untimed race to seven, win by two. A clean three-point rear redirect wins instantly, even from behind.
 
 ## Teams and starters
 
@@ -221,7 +239,7 @@ The [15 rosters](docs/rosters.md) include 71 spots for 58 players. Each player h
 | --- | --- |
 | ![Fredholers and Mice](docs/evidence/fredholers.png) | ![Changing the second starter](docs/evidence/lineup.png) |
 
-**Options → Benny Buckets** is off by default. Turning it on starts Ben Martinsen (#95) for either Murray Mice roster and gives him the inbound each regulation quarter. If the Mice play themselves, it applies to the home side. The setting has no effect in overtime or games without the Mice.
+**Options → Ben Rule** is off by default. Turning it on skips the opening shot and gives Ben Martinsen (#95) the inbound each regulation quarter for either Murray Mice roster. If the Mice play themselves, it applies to the home side. The setting has no effect in overtime or games without the Mice.
 
 ## Game plans and shot timing
 

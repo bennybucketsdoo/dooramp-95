@@ -11,7 +11,7 @@ import type { Review } from '../rules/state.ts'
 import { footer, mast } from './brand.ts'
 import { P, bevel, box, clockText, dim, panel, periodText, print, shadow, stripe } from './pixel.ts'
 import { victoryLine } from './showcase.ts'
-import { playerOfGame } from './breaks.ts'
+import { playerOfGame, quarterBreak } from './breaks.ts'
 import { badge } from './badges.ts'
 import { button, tabs } from './menu.ts'
 import { area } from './view.ts'
@@ -31,6 +31,7 @@ export function choices(v:View):Item[]{
   const rows:Item[]=[]
   const replay=v.tape.available().length>2
   const review=!!r.review && r.phase!=='play'
+  if(page==='interval')return [['quarter','START '+periodText(r.period+1)],['subs','SUBSTITUTIONS']]
   if(page==='quit') return [['back','KEEP PLAYING'],['home','END GAME']]
   if(page==='result'){
     rows.push(['stats','BOX SCORE'])
@@ -59,7 +60,7 @@ export function choices(v:View):Item[]{
       if(review)rows.push(['review','REVIEW CALL'])
     }
     else if(reserves)rows.push(['cancel','CANCEL SWAP'])
-    else rows.push(['back',r.timeout===null?'RETURN':'END TIMEOUT'])
+    else rows.push(['back',quarterBreak(g)?'DONE':r.timeout===null?'RETURN':'END TIMEOUT'])
     return rows
   }
   rows.push(['back','RESUME'])
@@ -73,11 +74,19 @@ export function choices(v:View):Item[]{
   rows.push(['stats','BOX SCORE'],['plans','GAME PLAN'])
   if(r.penalty && restartTeam(g)<g.setup.humans) rows.push(['accept','ACCEPT CALL'],['decline','PLAY ON'])
   else if(r.freeThrow && r.freeThrow.team<g.setup.humans)rows.push(['throws','FREE THROW'])
-  else if(r.phase==='freeThrow' && !g.attempting) rows.push(['subs','SUBSTITUTIONS'])
+  else if(quarterBreak(g) || r.phase==='freeThrow' && !g.attempting) rows.push(['subs','SUBSTITUTIONS'])
   else if(!r.penalty && r.possession<g.setup.humans && r.timeouts[r.possession] && ['inbound','stoppage'].includes(r.phase)) rows.push(['timeout','TEAM TIMEOUT'])
   if(!stopped(g) && r.phase==='play') rows.push(['injury','INJURY TIMEOUT'])
   rows.push(['guide','CONTROLS'],['options','OPTIONS'],['rematch','REMATCH'],['quit','END GAME'])
   return rows
+}
+export function breakMenu(v:View){
+  const c=v.ctx,pad=v.input.device==='pad'
+  panel(c,24,400,592,72,P.night)
+  choices(v).forEach(([,label],i)=>button(v,i,label,30+i*292,405,288,37))
+  const hints=pad?'← → CHOOSE    A SELECT    X SUBS    START PAUSE':
+    '← → CHOOSE    ENTER SELECT    T SUBS    '+(v.game.ref.review?'C REVIEW    ':'')+'ESC PAUSE'
+  print(c,hints,320,451,1.55,P.ice,'center',570)
 }
 function substitutionMenu(v:View,items:Item[]){
   const {ctx:c,game:g,layer:l}=v, team=g.teams[l.tab], injury=g.ref.timeout==='injury'
@@ -88,9 +97,11 @@ function substitutionMenu(v:View,items:Item[]){
   box(c,76,y+5,487,46,team.color)
   badge(c,team,109,y+28,1.03)
   print(c,teamLabel(team),149,y+18,2.4,team.ink,'left',282,true,true)
-  print(c,l.tab?'AWAY':'HOME',529,y+21,1.6,team.ink,'right',75,true)
+  const side=l.tab?'AWAY':'HOME'
+  print(c,g.setup.humans===1?side:'← '+side+' →',548,y+21,1.6,team.ink,'right',95,true)
   if(g.setup.humans!==1)area(v,-1,76,y+5,487,46,'right')
-  print(c,out?'IN FOR   #'+out.number+'  '+out.name:injury?'INJURY STOP   /   WHO COMES OUT?':'WHO COMES OUT?',
+  const context=quarterBreak(g)?periodText(g.ref.period+1)+' LINEUP   /   ':injury?'INJURY STOP   /   ':''
+  print(c,out?'IN FOR   #'+out.number+'  '+out.name:context+'WHO COMES OUT?',
     320,y+65,1.95,P.yellow,'center',460,true)
   print(c,out?'BENCH':'ON COURT',102,y+95,1.45,P.ice)
   print(c,'OVR',319,y+95,1.4,P.mint,'center')
@@ -101,7 +112,9 @@ function substitutionMenu(v:View,items:Item[]){
     const p=g.players[Number(action.slice(4))], selected=l.row===i
     bevel(c,87,yy,467,36,selected)
     print(c,label,102,yy+4,1.75,selected?P.night:P.white,'left',193,true)
-    print(c,specialties[specialty(p)][0],102,yy+20,1.35,selected?P.navy:P.ice,'left',193)
+    const locked=g.ref.benRequired && g.ref.config.ben===p.id
+    print(c,locked?'BEN RULE   /   INBOUNDER':specialties[specialty(p)][0],102,yy+20,1.35,
+      selected?P.navy:locked?P.yellow:P.ice,'left',193)
     box(c,301,yy+5,36,23,P.night)
     print(c,p.ovr,319,yy+9,2.1,P.mint,'center',32,true)
     for(const [j,n] of [p.shooting,p.passing,p.defense].entries())print(c,n,361+j*46,yy+10,1.8,selected?P.night:P.ice,'center',32,true)

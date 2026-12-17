@@ -46,7 +46,9 @@ const plays=[
   ],
 ]
 const rules=[
-  ['OPENING','The first shot earns possession. It adds no points.'],
+  ['OPENING','Shoot for possession. The shot adds no points.'],
+  ['BEN RULE','Skip that shot. Martinsen inbounds for the Mice.'],
+  ['SUBS','Change players for free between quarters.'],
   ['MAKE IT LIVE','Touch mat or springs, then pop a falling ball upward.'],
   ['SCORING','Hand shot 1, drop-kick 2, clean body redirect 3.'],
   ['SPENS','Leg catch to leg shot scores two without a pop.'],

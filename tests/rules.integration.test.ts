@@ -5,7 +5,7 @@ import type { Game } from '../src/game/model.ts'
 import { stepGame } from '../src/game/step.ts'
 import { createLesson } from '../src/practice/index.ts'
 import { HZ, PRESET } from '../src/preset.ts'
-import { beginInbound, callPenalty, canChallenge, officiate, reconcile, tickRef } from '../src/rules/index.ts'
+import { beginInbound, callPenalty, canChallenge, endPlay, officiate, reconcile, tickRef } from '../src/rules/index.ts'
 import { neutral, vec } from '../src/shared.ts'
 import type { Input } from '../src/shared.ts'
 
@@ -210,6 +210,22 @@ test('A catch on the final tick waits for both blocking feet without a grounding
   assert.equal(g.ref.stats[0].attempts[0],0)
   assert.equal(g.ref.penalty,null)
   assert.deepEqual(g.ref.score,[0,0])
+})
+test('Advancing a whistle at zero cannot skip the newly opened quarter break', () => {
+  const g=createLesson(3)
+  g.practice=null
+  g.ref.clock=0
+  endPlay(g.ref,1,'OUT OF BOUNDS')
+  assert.equal(g.ref.phase,'stoppage')
+  frame(g,{pass:true})
+  assert.equal(g.ref.phase,'period')
+  assert.equal(g.ref.period,1)
+  assert.equal(g.stopped,0)
+  assert.ok(command(g,{kind:'sub',out:1,into:4}))
+  assert.ok(command(g,{kind:'next'}))
+  assert.equal(g.ref.period,2)
+  assert.ok(g.players[4].active)
+  audit(g)
 })
 test('Full-precision review changes a buzzer win to a tie. Next immediately starts OT', () => {
   const g = buzzer(80,PRESET.liveLineTolerance/2)

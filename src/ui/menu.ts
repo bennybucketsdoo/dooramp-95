@@ -144,7 +144,7 @@ function lineupScreen(v:View) {
   })
   const focus=members[l.row]
   const summary=focus?specialties[assignments[focus[0]]].slice(compact?0:1).join('  /  '):'SPEED   JUMP   SHOT   PASS   DEFENSE   CONTROL   STAMINA'
-  const instruction=picked===null?(bennyTeam(p)===side && l.row===benIndex(team)?'BEN MARTINSEN STARTS   •   BENNY BUCKETS ON':summary):
+  const instruction=picked===null?(bennyTeam(p)===side && l.row===benIndex(team)?'BEN MARTINSEN STARTS   •   BEN RULE ON':summary):
     'SWAP '+members[picked][0]+' WITH ANOTHER PLAYER'
   print(c,instruction,320,382,1.52,picked===null?P.white:P.mint,'center',591)
   button(v,members.length,'RESET',24,402,146,35)
@@ -252,7 +252,7 @@ export function options(v:View){
     ['Assistance',preset(c),'Enter to edit each assist. Left or right changes them all.'],
     ['Input buffer',Math.round(c.buffer*1000/HZ)+' MS','How long a button press waits for a legal contact.'],
     ['Training cues',toggle(p.training),'Show the forwarding line and hints for your next move.'],
-    ['Benny Buckets',toggle(p.benny),future?timing:'Ben Martinsen inbounds every regulation quarter for the Mice.'],
+    ['Ben Rule',toggle(p.benny),future?timing:'Skip the opening shot. Ben Martinsen inbounds each quarter for the Mice.'],
     ['Court audio',Math.round(p.ambience*100)+'%','Cheering, chants and background sounds on court.'],
     ['Music',Math.round(p.music*100)+'%','Title theme, menu groove and broadcast music.'],
     ['Effects',Math.round(p.effects*100)+'%','Mat, shoes, ball, crowd, towels and whistle.'],

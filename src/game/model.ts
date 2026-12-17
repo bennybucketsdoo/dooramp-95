@@ -84,6 +84,10 @@ export function frame(g:Game):Snapshot {
   while(first>0 && r.events[first-1].tick>g.tick-240) first--
   const target=g.pass?.to??(g.ball.holder!=null && human(g,g.players[g.ball.holder]) ? mate(g,g.players[g.ball.holder]).id : null)
   const receiver=target==null?null:g.players[target]
+  // Selection can change during a bobble or pass. Follow the player the
+  // referee is judging, even in a CPU match with no human selection.
+  const linePlayer=r.shot ? (r.shot.line==null?null:r.shot.player) :
+    r.clamp!=null?null:r.holder??r.lastRelease?.player??r.lastTouch
   // Signal an available three. A clean path and the actual contact still
   // decide the result, including whether a defender can intercept the pass.
   const ready=r.phase==='play' && r.status==='live' && !!receiver &&
@@ -93,6 +97,7 @@ export function frame(g:Game):Snapshot {
   return { court:g.setup.court,tick:g.tick,players:g.players,teams:g.teams,ball:g.ball,controlled:g.controlled,target,ready,
     phase:r.phase,winner:r.winner,mode:r.config.mode,exhibition:g.setup.humans===0,stopped:g.stopped,
     status:r.status,possession:r.possession,score:r.score,clock:r.clock,period:r.period,
+    linePlayer,linePending:linePlayer!=null && r.lineAwait[linePlayer],
     lines:r.lines,events:r.events.slice(first),contacts:g.recent }
 }
 /** Copy only the changing fields. Journal entries are appended and never mutated. */

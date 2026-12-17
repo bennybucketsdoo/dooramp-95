@@ -60,8 +60,7 @@ test('a real CPU timeout rests a tired inbounder, leaves the human pair alone an
 test('the coach respects the required quarter starter, selected shooter and two human lineups',()=>{
   const g=createGame({humans:0,benny:true})
   g.players[1].energy=0
-  finishAttempt(g.ref)
-  command(g,{kind:'next'})
+  rotateBench(g)
   assert.equal(g.ref.holder,1)
   assert.equal(g.players[1].name,'Ben Martinsen')
   assert.ok(g.players[1].active)

@@ -48,7 +48,8 @@ function replayCaption(s:Snapshot,now:number) {
   // Hold the call while the bar is still visibly flexing.
   if(s.contacts.some(c=>c.surface==='bar' && c.kind==='bounce' && now-c.tick<62))return 'OFF THE BAR'
   const hit=s.contacts.slice().reverse().find(c=>c.kind==='goal' || c.kind==='bounce' || c.kind==='release' || c.kind==='touch' || c.kind==='catch')
-  if(!hit) return (s.phase==='inbound'?'INBOUND':s.status).toUpperCase()
+  if(!hit && s.phase==='inbound')return s.events.slice().reverse().find(e=>e.kind==='restart')?.text??'INBOUND'
+  if(!hit)return s.status.toUpperCase()
   const label=hit.action==='pop'?hit.part+' POP':hit.action??hit.surface
   if(hit.kind==='goal')return 'THROUGH'
   if(label==='bar')return 'OFF THE BAR'
@@ -61,7 +62,7 @@ function drawHighlight(v:View,s:Snapshot){
   const p=s.players[play.player],team=s.teams[p.team]
   const progress=Math.min(1,(clip.tick-start)/(end-start))
   const frame=clip.tick>end?{...s,tick:Math.floor(clip.tick)}:s
-  renderScene(c,frame,{training:false,replay:true,debug:false,showMarkers:false})
+  renderScene(c,frame,{training:v.prefs.training,replay:true,debug:false,showMarkers:false})
   // Keep the goal and shooter in the crop as the ball moves downcourt.
   const focus=projectWorld(s.ball.p)
   // Ease the crop to the top-right before the scoring touch. The entire
@@ -178,7 +179,7 @@ export function gameView(v:View,from?:Positions,fraction=1){
   if(!v.lesson || v.lesson.result==='playing')playerCues(v.ctx,s,g,v.prefs.nameplates,v.prefs.meter)
   playHud(v.ctx,s,g,training,(k,t=0)=>v.input.label(k,t,usesPad(v,t)),!v.lesson&&v.prefs.broadcast)
   if(v.lesson) lessonBanner(v)
-  else if(g.ref.phase==='stoppage'||g.ref.phase==='period') stoppageLine(v)
+  else if(g.ref.phase==='stoppage'||g.ref.phase==='period' && !g.setup.humans) stoppageLine(v)
   if(!v.lesson && g.ref.phase==='opening' && !g.attempting){
     const c=v.ctx
     panel(c,40,407,560,23,P.night)

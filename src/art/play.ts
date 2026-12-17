@@ -1,6 +1,6 @@
 import { COURT, PRESET } from '../preset.ts'
 import { courtWalls, sweepWalls } from '../physics/walls.ts'
-import { goalBars, matHeight, projectBall } from '../physics/index.ts'
+import { feetAt, goalBars, matHeight, predictPlayer, projectBall, timeToLand } from '../physics/index.ts'
 import type { Feet, Player, SceneOptions, Snapshot } from '../shared.ts'
 import { vec } from '../shared.ts'
 import { Pixels, c, colors, point, clamp, lerp, tint, tau } from './pixels.ts'
@@ -20,17 +20,44 @@ function dotted(g:Pixels,a:Pt,b:Pt,ink:Color,width=1) {
   }
 }
 
-function forwardLine(g:Pixels,y:number,color:Color,r=COURT.black) {
-  if(Math.abs(y)>=r)return
-  const x=Math.sqrt(r*r-y*y)
-  dotted(g,world(-x,y),world(x,y),color,2)
+function forwardLine(g:Pixels,s:Snapshot){
+  const id=s.linePlayer===undefined?s.ball.holder??s.controlled[s.possession]:s.linePlayer
+  if(id==null)return
+  const p=s.players[id]
+  if(!p?.active)return
+  let y=s.lines[id]
+  const pending=y==null && s.linePending
+  if(pending){
+    // An airborne reception has no binding line yet. Pale dots predict
+    // the next plant without changing the live call or the replay record.
+    const at=predictPlayer(p,timeToLand(p))
+    const feet=feetAt({p:at,face:p.face,grounded:true})
+    y=Math.max(feet[0].y,feet[1].y)
+  }
+  if(y==null)return
+  // Carry the dashes onto the springs. Even a tangent or an outside
+  // landing gets a short marker at its measured depth, never a clamped y.
+  const x=Math.sqrt(Math.max(2.25,COURT.springs**2-y*y))
+  const a=world(-x,y),b=world(x,y)
+  if(pending){
+    const count=Math.max(1,Math.floor(Math.hypot(b.x-a.x,b.y-a.y)/8))
+    for(let i=0;i<=count;i++){
+      const pt=lerp(a,b,i/count)
+      g.oval(pt.x,pt.y,2,2,dark)
+      g.oval(pt.x,pt.y,1,1,cream)
+    }
+  }else{
+    dotted(g,a,b,dark,4)
+    dotted(g,a,b,p.team===0?amber:blue,2)
+  }
 }
 
 /** Take off on the mat behind the amber dashes, land on the grass beyond
  * the mint arc. Only a few pixels are lit so the ball stays conspicuous. */
 function freeThrow(g:Pixels) {
   const y=-COURT.black*PRESET.ftRearRatio
-  forwardLine(g,y,amber,COURT.springs)
+  const x=Math.sqrt(COURT.springs**2-y*y)
+  dotted(g,world(-x,y),world(x,y),amber,2)
   const start=Math.atan2(COURT.sin,COURT.cos)
   const r=COURT.ring+.33
   for(let i=0;i<32;i++){
@@ -156,10 +183,9 @@ function wallLip(s:Snapshot,ground:Pt){
 
 export function drawSurfaceCues(g:Pixels,s:Snapshot,options:SceneOptions,players:Player[]) {
   if(options.training&&(s.phase==='opening'||s.phase==='freeThrow'))freeThrow(g)
+  if(options.training)forwardLine(g,s)
   for(const p of players){
     const control=s.controlled[p.team]===p.id,color=p.team===0?amber:blue
-    const line=s.lines[p.id]
-    if(options.training && (control || s.ball.holder===p.id) && line!=null)forwardLine(g,line,color)
     const ground=world(p.p.x,p.p.y,Math.min(0,p.p.z)),z=Math.max(0,p.p.z)
     const r=clamp(1-z*.08,.6,1)
     shadowAt(g,point(ground.x+9+z*2,ground.y+4+z),22,7,.33*r)

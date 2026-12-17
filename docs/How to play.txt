@@ -1,5 +1,5 @@
 DOORAMP '95
-Two on two in the backyard    v1.6 Beta 1
+Two on two in the backyard    v1.6 Beta 2
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.
@@ -10,12 +10,16 @@ Use Chrome or Edge. No installation, server or account is needed.
 On a website, click the game first. Use a keyboard or a supported gamepad.
 Press Shift + Tab to move keyboard focus back to the website.
 
-Press Enter twice for Quick Game. The first shot decides possession and
-doesn't count for points. Hold L to jump. Let go when the meter says RELEASE.
+Press Enter twice for Quick Game. Normally the first shot decides possession
+and earns no points. Hold L to jump. Let go when the meter says RELEASE.
+With Ben Rule on and the Mice playing, Ben inbounds right away instead.
 The meter shows EARLY, ON TIME or LATE when the ball leaves your hand.
 In Options, switch Shot timing and Player names on or off separately.
 Choose Options > Training cues to show or hide hints and the forwarding
 line. H is free to bind to a control. Practice always shows the prompts.
+After a live catch in the air, white dots preview the landing. Gold or
+blue dashes mark the actual forwarding line once a foot plants. Bobbling
+or switching players keeps the line visible. A new possession resets it.
 
 TRY DOME CAM
 Press R on the title screen or click WHAT'S NEW. Use Left and Right to
@@ -70,7 +74,7 @@ Celebrations. Left and Right change moves. Enter pauses and resumes.
 Esc returns to the booth. On a controller, use the D-pad, A and B.
 
 Ben Martinsen does the Double Pump on both Mice rosters, even with the
-Benny Buckets option off. Other players sometimes borrow it. Watch for
+Ben Rule option off. Other players sometimes borrow it. Watch for
 Mouse Ears and for all the Bowling Bobblers rolling an imaginary boulder
 on the victory screen. In a match, press R after a score to see the
 celebration again. K still moves directly to the next play.
@@ -211,14 +215,22 @@ Watch the bar under your player's name. Below 45% energy, movement slows
 and shots and passes are less forgiving. Reserves recover during play.
 CPU teams can make their own changes at timeouts and free throws.
 
+At a quarter break, choose Substitutions or press T (X on a gamepad).
+Pick the player coming out, then a reserve. In Local Versus, press Left
+or Right or click the team name to switch sides. Choose Done, then Start
+to begin the next period. The clock waits for you. Changes at the break
+use no timeout and leave your saved starting lineup alone.
+
 Between plays with possession, press T to take a timeout. Select the player
 coming out, pick a reserve, then choose End Timeout. Press B for player stats.
 Gold jersey numbers in the box score mark the two players on court.
 
-Options > Benny Buckets makes Ben Martinsen (#95, Murray Mice) inbound at
-the start of each regulation quarter in either year. It starts off.
-When both teams are the Mice, the home side gets the ball.
-Overtime uses the normal opening.
+Options > Ben Rule is off by default. With either Murray Mice roster,
+turn it on to skip the opening shot. The BEN RULE banner means #95 Ben
+Martinsen has the ball. Press K to pass or Space to step onto the mat.
+He returns for every regulation inbound that starts a quarter, so you can
+choose his teammate at the break. In a Mice matchup the home team gets
+the ball. Overtime uses the normal opening shot.
 
 LEARN ONE RALLY
 Choose Practice, press Up once to select 11 The Full Rally, then press Enter.

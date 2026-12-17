@@ -3,7 +3,7 @@ import { other } from '../shared.ts'
 import type { Feet } from '../shared.ts'
 import { award, callPenalty, endPlay, openingResult, resolvePenalty, through } from './book.ts'
 import { attemptLanding, blockLanding, defendShot, inGoalArea, miss, releaseShot } from './shots.ts'
-import { black, clearHands, footCopy, front, log, planted, recordHand, sideOf, stat, towardDome, tramp } from './state.ts'
+import { black, clearHands, clearLines, footCopy, front, log, planted, recordHand, sideOf, stat, towardDome, tramp } from './state.ts'
 import type { Fact, RefState } from './state.ts'
 
 function enter(r: RefState) {
@@ -16,8 +16,7 @@ function gainTeamControl(r: RefState, id: number) {
   if (r.possession === sideOf(r, id)) return
   r.possession = sideOf(r, id)
   clearHands(r)
-  r.lines.fill(null)
-  r.lineAwait.fill(false)
+  clearLines(r)
   r.mustBobble = r.passer = r.explosion = null
   r.bobbleReleased = r.touchedDown = false
 }

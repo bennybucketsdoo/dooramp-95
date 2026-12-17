@@ -78,9 +78,9 @@ export function courtTour(v:View){
   area(v,-1,478,425,102,55,'back')
 }
 const stories=[
-  ['CLEAR COURTS','The entire dome sits','on one surface at','all 15 venues.'],
-  ['QUICK RECOVERY','Players chase loose','passes and rebounds','off the wall sooner.'],
-  ['LATE DECISIONS','Down two, the CPU can','try a tying kick when','the lob is covered.'],
+  ['BACKYARDS','The fences and wall','wrap around the far','side of the dome.'],
+  ['QUARTER SUBS','Change your lineup','between quarters.','No timeout needed.'],
+  ['BEN RULE','Skip the first shot.','Martinsen starts each','quarter for the Mice.'],
 ] as const
 
 // This is a read-only tour. Toggling the view never changes the selected
@@ -96,7 +96,7 @@ export function news(v:View){
     c.drawImage(shot,0,0)
     panel(c,15,410,610,34,P.night)
     stripe(c,57,415,78,24,P.red)
-    print(c,'BETA 1',101,420,1.83,P.white,'center',69,true,true)
+    print(c,'BETA 2',101,420,1.83,P.white,'center',69,true,true)
     print(c,venue.name,159,419,2.13,P.yellow,'left',217,true,true)
     print(c,host?.name??'Neutral court',579,421,1.65,P.ice,'right',195,true)
   }else{
@@ -104,7 +104,7 @@ export function news(v:View){
     panel(c,15,87,383,349,P.night)
     box(c,18,89,377,32,P.steel)
     stripe(c,20,89,100,32,P.red)
-    print(c,'BETA 1',76,97,2.2,P.white,'center',77,true,true)
+    print(c,'BETA 2',76,97,2.2,P.white,'center',77,true,true)
     print(c,'DOME CAM',149,98,1.9,P.white,'left',140,true,true)
     print(c,String(row+1).padStart(2,'0')+' / '+courtIds.length,333,98,1.75,P.yellow,'center',72,true)
     c.drawImage(shot,340,0,300,202,18,122,377,254)

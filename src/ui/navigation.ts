@@ -1,5 +1,5 @@
 import type { App } from '../app.ts'
-import { command } from '../game/flow.ts'
+import { command, preparePeriodSubs } from '../game/flow.ts'
 import { assistKeys, preset, setAll, toggleAssist } from '../game/assists.ts'
 import { benIndex, bios } from '../game/roster.ts'
 import type { TeamId } from '../shared.ts'
@@ -106,7 +106,7 @@ function chooseStarter(app:App) {
   }
   for(const n of [0,1])pair[n]=pair[n]===from?to:pair[n]===to?from:pair[n]
   if(bennyTeam(p)===side && !pair.includes(benIndex(teams[index]))){
-    app.notify('TURN OFF BENNY BUCKETS TO BENCH MARTINSEN')
+    app.notify('TURN OFF BEN RULE TO BENCH MARTINSEN')
     l.note='';return
   }
   p.lineups[side][index]=pair
@@ -137,7 +137,16 @@ function dialogAction(app:App,name:string){
     }
     case 'timeout':app.timeout();break
     case 'throws':app.go('throws');break
-    case 'subs':app.go('sub',0,g.setup.humans===1?0:r.possession);break
+    case 'quarter':
+      if(command(g,{kind:'next'}))app.back()
+      break
+    case 'subs':
+      if(r.phase==='period'){
+        preparePeriodSubs(g)
+        if(l.page==='interval')l.row=0
+        app.go('sub')
+      }else app.go('sub',0,g.setup.humans===1?0:r.possession)
+      break
     case 'injury':
       if(command(g,{kind:'injury'})) app.go('sub')
       break
@@ -152,6 +161,7 @@ function dialogAction(app:App,name:string){
         if(l.page==='throws'){
           if(command(g,{kind:'shooter',player:id}))app.root('game')
         }else if(l.note===''){
+          if(r.benRequired && id===r.config.ben){app.notify('BEN RULE   /   MARTINSEN INBOUNDS');return}
           l.note=String(id);l.row=0
         }else if(command(g,{kind:'sub',out:Number(l.note),into:id})){
           app.notify(g.players[id].name+' CHECKS IN',1300)
@@ -176,6 +186,11 @@ export function navigate(app:App,key:Nav){
   const delta=key==='left'||key==='prev'||key==='up'?-1:1
   const ok=key==='ok'||key==='start',side=key==='left'||key==='right'
   const tab=key==='next'||key==='prev'
+  if(page==='interval'){
+    if(key==='back'||key==='start'){app.go('pause');return}
+    if(key==='view'){app.manualReplay();return}
+    if(key==='extra'){dialogAction(app,'subs');return}
+  }
   if(key==='back'){
     if((page==='sub'||page==='lineup') && l.note!==''){
       l.note='';v.tipUntil=0

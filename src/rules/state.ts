@@ -52,7 +52,7 @@ export interface RefState {
   penalty: Penalty | null; timeout: TeamId | 'referee' | 'injury' | null
 
   // Administration outlives individual plays.
-  openingTeam: TeamId; benRequired: boolean; personal: number[]; teamInfractions: Pair<number>
+  openingTeam: TeamId; benRequired: boolean; benSlot: number; personal: number[]; teamInfractions: Pair<number>
   penaltyPhase: Phase; penaltyGoal: boolean; stoppedAt: number; startTick: number; clockTick: number
 
   // Individual facts retained only until a new play or change of control.
@@ -81,6 +81,12 @@ export function recordHand(r: RefState, id: PlayerId) {
 export function clearHands(r: RefState) {
   r.hands.fill(false)
   r.lastHand = null
+}
+/** A pending first landing belongs to the possession that earned it. */
+export function clearLines(r: RefState) {
+  r.lines.fill(null)
+  r.lineAwait.fill(false)
+  r.lineTick.fill(-1)
 }
 export const sideOf = (r: Pick<RefState, 'sides'>, id: PlayerId): TeamId => r.sides[id]
 export function emptyLine(): LineScore {
@@ -157,6 +163,7 @@ export function activePlayer(r: RefState, team: TeamId): PlayerId {
   return r.active.find(id => sideOf(r, id) === team) ?? r.sides.indexOf(team)
 }
 export function ballPrompt(r: RefState) {
+  if (r.phase === 'inbound' && r.benRequired) return 'BEN RULE'
   if (r.phase === 'opening') return r.openingRebound ? 'REBOUND' : 'FOR BALL'
   if (r.phase === 'freeThrow') return 'FREE THROW'
   if (r.mustBobble != null) return 'BOBBLE OR PASS'
@@ -165,9 +172,21 @@ export function ballPrompt(r: RefState) {
   return r.mat ? 'POP UP' : 'NEED MAT'
 }
 
+/** First possession and later inbounds use the same touch and restart rules. */
+export function setInbound(r: RefState, id: PlayerId) {
+  r.phase = 'inbound'
+  r.inbound = r.firstJump = true
+  r.restartPlayer = id
+  recordHand(r, id)
+  log(r, {kind: 'restart', team: r.possession, player: id,
+    text: r.benRequired ? 'BEN RULE' : 'INBOUND', rule: r.benRequired ? '10.2' : '6.2',
+    ...(!r.events.length && {sides: [...r.sides]})})
+}
+
 export function createRef(config: MatchConfig, openingShooter = 0, sides: TeamId[] = oldSix): RefState {
-  const team = sides[openingShooter]
-  if (team == null || (config.ben != null && sides[config.ben] == null))
+  const first = config.ben ?? openingShooter
+  const team = sides[first]
+  if (team == null || sides[openingShooter] == null)
     throw new RangeError('Opening player is absent from the roster')
   const required = [config.ben, openingShooter]
   const active = ([0, 1] as const).flatMap(side => {
@@ -180,16 +199,15 @@ export function createRef(config: MatchConfig, openingShooter = 0, sides: TeamId
     return pair
   })
   const slots = <T>(value: T): T[] => Array<T>(sides.length).fill(value)
-  return {
+  const r: RefState = {
     tick: 0, config: {...config}, phase: 'opening', status: 'half',
     clock: config.mode === 'classic' ? 0 : Math.round(config.quarter * HZ), period: 1,
-    score: [0, 0], possession: team, holder: openingShooter, lines: slots(null), mat: false,
-    hands: slots(false), lastHand: null, lastTouch: openingShooter, shot: null, mustBobble: null,
-    events: [{tick: 0, kind: 'opening', text: 'SHOOT FOR BALL', rule: '10.1',
-      team, player: openingShooter, sides:[...sides]}],
-    sides: [...sides], stats: sides.map(emptyLine), restartPlayer: null, shooter: openingShooter,
+    score: [0, 0], possession: team, holder: first, lines: slots(null), mat: false,
+    hands: slots(false), lastHand: null, lastTouch: first, shot: null, mustBobble: null,
+    events: [], sides: [...sides], stats: sides.map(emptyLine), restartPlayer: null, shooter: null,
     freeThrow: null, winner: null, openingRebound: false, active, timeouts: [1, 1],
-    wrong: [0, 0], review: null, penalty: null, timeout: null, openingTeam: team, benRequired: false,
+    wrong: [0, 0], review: null, penalty: null, timeout: null, openingTeam: team,
+    benRequired: config.ben != null, benSlot: active.indexOf(config.ben ?? -1),
     personal: slots(0), teamInfractions: [0, 0], penaltyPhase: 'play', penaltyGoal: false, stoppedAt: 0,
     startTick: 0, clockTick: 0,
     launch: slots(null), landed: slots(null), launchTick: slots(-1), lineAwait: slots(false),
@@ -197,7 +215,13 @@ export function createRef(config: MatchConfig, openingShooter = 0, sides: TeamId
     clamp: null, groundDeadline: null, bobbleReleased: false, touchedDown: false,
     kicker: null, out: false, entitled: null, outsideBobbles: 0, outsidePickup: null,
     inbound: false, crossed: false, outsidePass: false, recovery: false, groundTick: null,
-    attempt: { released: false, landed: null, through: false, reboundShot: false, missTick: null },
-    block: null,
+    attempt: null, block: null,
   }
+  if (r.benRequired) setInbound(r, first)
+  else {
+    r.shooter = first
+    r.attempt = { released: false, landed: null, through: false, reboundShot: false, missTick: null }
+    log(r, {kind: 'opening', text: 'SHOOT FOR BALL', rule: '10.1', team, player: first, sides: [...sides]})
+  }
+  return r
 }

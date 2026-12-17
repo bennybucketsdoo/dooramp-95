@@ -159,7 +159,7 @@ async function settings(){
   assert.equal(data.bindings.pad[0],4)
   await home(false)
   await key(ok,ok)
-  await expect({screen:'game',clock:90*120})
+  await expect({screen:'game',clock:90*120,tick:0,phase:'inbound',holder:1,possession:0})
   // A remapped H acts only on the game, even when training is off.
   await key('h')
   assert.deepEqual(await prefs(),data)
@@ -170,8 +170,8 @@ async function settings(){
   assert.equal((await prefs()).bindings.pad[0],12)
   await key(back,back,'m')
   assert.equal((await prefs()).mute,false)
-  await key('l');await clock(186);await key(ok)
-  await expect({phase:'inbound',holder:1,possession:0})
+  await clock(186)
+  await expect({phase:'inbound',holder:1,possession:0,score:'0-0',clock:90*120})
   console.log('Settings, team name, both device mappings, guide and reload passed.')
 }
 async function assistChoices(){
@@ -280,13 +280,14 @@ async function rosters(){
   await key(next,ok,next,next,next,ok)
   assert.deepEqual((await prefs()).lineups[1][0],[0,4])
   await key(back,prev,prev,ok)
-  await expect({screen:'game'})
-  await down('l');await clock(66);await up('l');await clock(130);await key(ok)
-  await expect({phase:'inbound',holder:3,possession:1})
+  await expect({screen:'game',broadcast:'pregame',tick:0,phase:'inbound',holder:3,possession:1})
+  await key(ok)
+  await expect({broadcast:'',tick:0,phase:'inbound',holder:3,possession:1,score:'0-0'})
+  await shot('ben-away')
   await home()
   await key(ok,next,right,right,next,right,right)
   await shot('river-bdt')
-  console.log('2026 teams, starter swaps by mouse and pad, saved lineup and the optional Martinsen rule passed.')
+  console.log('2026 teams, starter swaps by mouse and pad, saved lineup and the Ben Rule on the away side passed.')
 }
 
 async function throwbacks(){
@@ -863,6 +864,119 @@ async function penaltySequence(){
   await quit()
   console.log('Decline, five accepted calls, late review, bench, shooter selection and a P2 free throw passed.')
 }
+// The Mice have no human cursor on defense in this solo match. Count
+// their cyan dashes on the trampoline rather than relying on a state flag.
+async function forwarding(){
+  await home()
+  await key(prev,ok,next,next,next,next,next,right,back,next,ok)
+  await key(next,right,next,left,prev,prev,ok,ok)
+  await expect({court:'titans',phase:'inbound',holder:3,broadcast:'',tick:0})
+  const countBlue=()=>page.evaluate(()=>{
+    const p=document.querySelector('canvas').getContext('2d').getImageData(90,195,354,220).data
+    let n=0
+    for(let i=0;i<p.length;i+=4) if(p[i]===96&&p[i+1]===237&&p[i+2]===255)n++
+    return n
+  })
+  await clock(290)
+  await expect({tick:290,holder:3})
+  const pre=await countBlue()
+  await shot('forward-hold')
+  await clock(1)
+  await expect({tick:291,holder:''})
+  const post=await countBlue()
+  await shot('forward-pass')
+  console.log('Blue line core pixels before/after CPU release',pre,post)
+  assert.ok(pre>140&&post>140)
+  for(let i=292;i<=329;i++){
+    await clock(1)
+    assert.ok(await countBlue()>100,'forwarding line vanished at tick '+i)
+  }
+  await key('r')
+  await expect({screen:'replay'})
+  await clock(5)
+  await key(back)
+  console.log('CPU pass remained visible across all 39 loose-ball frames.')
+}
+// Start from the normal title menu and play out short quarters. Never
+// inject a period, roster, clock or score into the running game.
+async function quarterSubs(duo){
+  await home()
+  await key(prev,ok,left,left,left,left,next,next,next,next,next,right)
+  await expect({screen:'options',focus:5})
+  if(!duo){await clock(55);await shot('ben-option')}
+  if(duo)await key(...Array(6).fill(next),left) // broadcast off
+  await key(back)
+  await home(false)
+  if(duo)await key(next)
+  await key(ok,ok)
+  await expect({tick:0,screen:'game',players:duo?2:1,phase:'inbound',possession:0,holder:1,clock:1800,
+    broadcast:duo?'':'pregame'})
+  if(!duo)await key(ok)
+  await expect({tick:0,broadcast:'',score:'0-0',controlled:duo?'1,2':'1,'})
+  const settings=await prefs()
+  assert.equal(settings.benny,true)
+  if(!duo)await shot('ben-rule')
+  // The clock stays frozen on the Ben Rule announcement until the pass.
+  await clock(96)
+  await expect({phase:'inbound',possession:0,holder:1,clock:1800})
+  await key('k')
+  await clock(4)
+  await expect({phase:'play',score:'0-0'})
+  for(let q=1;q<=(duo?1:3);q++){
+    for(let i=0;i<150;i++){
+      const state=await clock(96)
+      if(state.screen==='interval')break
+      if(state.screen==='replay'||state.screen==='throws'){await key(ok);continue}
+      assert.equal(state.screen,'game')
+      if(state.phase==='inbound')await key(state.possession==='0'?'k':'Numpad2')
+      if(state.phase==='stoppage')await key(ok)
+      if(state.phase==='freeThrow'){
+        const k=state.possession==='0'?'l':'Numpad3'
+        await down(k);await clock(66);await up(k)
+      }
+    }
+    const end=await expect({screen:'interval',phase:'period',period:q,clock:0,focus:0,broadcast:duo?'':'interval'})
+    await clock(600)
+    const frozen={tick:end.tick,period:q,clock:0,score:end.score}
+    await expect({...frozen,screen:'interval',lineup:end.lineup})
+    if(q===1){
+      await shot(duo?'subs-local':'quarter-menu')
+      if(duo){await page.mouse.click(470,421);await clock()}
+      else await key(right,ok)
+      await expect({...frozen,screen:'sub',tab:0})
+      if(!duo)await shot('quarter-bench')
+      await key(next,ok) // Ben is reserved until the inbound
+      await expect({screen:'sub',lineup:end.lineup})
+      await key(prev,ok,ok)
+      let after=await expect({...frozen,screen:'sub',tab:0,lineup:'4,1,2,3'})
+      if(duo){
+        await key(right,ok,ok)
+        after=await expect({...frozen,screen:'sub',tab:1,lineup:'4,1,5,3'})
+      }
+      await key(back)
+      await expect({...frozen,screen:'interval',focus:0,lineup:after.lineup})
+      await key(ok)
+      await expect({lineup:after.lineup})
+    }else if(q===2){
+      await key('t')
+      await expect({...frozen,screen:'sub'})
+      await key(back)
+      await pads([]);await pads([2]);await pads([])
+      await expect({...frozen,screen:'sub'})
+      await pads([1]);await pads([]);await pads([0]);await pads([])
+    }else{
+      await key(back)
+      await expect({...frozen,screen:'pause'})
+      await key(back)
+      await expect({...frozen,screen:'interval'})
+      await page.mouse.click(164,420);await clock()
+    }
+    await expect({screen:'game',period:q+1,broadcast:'',clock:1800,phase:'inbound',holder:1,possession:0,score:end.score})
+    if(!duo&&q===1)await shot('ben-q2')
+    assert.deepEqual((await prefs()).lineups,settings.lineups)
+  }
+  console.log((duo?'Two seats without broadcast':'Solo Q2 through Q4')+' passed quarter subs, clock, saved starters and Ben Rule inbounds.')
+}
 async function fullMatch(classic){
   await home()
   if(!classic && !values.full){
@@ -935,6 +1049,9 @@ try{
   await solo()
   await local()
   await penaltySequence()
+  await forwarding()
+  await quarterSubs(false)
+  await quarterSubs(true)
   await fullMatch(false)
   await fullMatch(true)
   assert.deepEqual(requests,[])

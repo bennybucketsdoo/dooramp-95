@@ -3,12 +3,13 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { teams } from '../src/fixture.ts'
 import { overall } from '../src/preset.ts'
-import { command, createGame } from '../src/game/flow.ts'
+import { command, createGame, preparePeriodSubs } from '../src/game/flow.ts'
+import { stepGame } from '../src/game/step.ts'
 import { bios, teamLabel, validLineup } from '../src/game/roster.ts'
 import { snapshot } from '../src/game/model.ts'
 import { finishAttempt, nextPeriod, officiate, reconcile, tickRef } from '../src/rules/index.ts'
-import { vec } from '../src/shared.ts'
-import type { Pair } from '../src/shared.ts'
+import { neutral, vec } from '../src/shared.ts'
+import type { Input, Pair } from '../src/shared.ts'
 import { defaults, matchSettings, starters } from '../src/ui/settings.ts'
 
 const expected = [
@@ -128,7 +129,7 @@ test('cross-year matchups keep ratings separate, including fatigue, reordering a
   }
 })
 
-test('Benny Buckets follows Ben Martinsen through both seasons, team renames, lineup order and both sides',()=>{
+test('Ben Rule follows Ben Martinsen through both seasons, team renames, lineup order and both sides',()=>{
   for(const [home,away,side] of [[0,1,0],[1,0,1],[0,0,0],[1,4,null],[2,1,null],[0,5,0],[5,0,0],[5,5,0],[8,5,1],[5,6,0]] as const){
     for(const pair of [[0,1],[1,4],[4,2]] as Pair<number>[]){
       const prefs=defaults()
@@ -140,12 +141,22 @@ test('Benny Buckets follows Ben Martinsen through both seasons, team renames, li
       assert.deepEqual(prefs,before)
       assert.deepEqual(g.players.filter(p=>p.ben).map(p=>[p.name,p.number,p.team]),side==null?[]:[['Ben Martinsen',95,side]])
       assert.ok(g.players.every(p=>p.name!=='Ben Hoag'||!p.ben))
-      if(side===null){assert.equal(r.config.ben,null);continue}
+      if(side===null){
+        assert.equal(r.config.ben,null)
+        assert.equal(r.phase,'opening')
+        assert.equal(r.events[0].text,'SHOOT FOR BALL')
+        continue
+      }
       assert.deepEqual(starters(prefs,side),pair.includes(1)?pair:[pair[0],1])
       const id=r.config.ben!
       assert.equal(g.players[id].name,'Ben Martinsen')
-      finishAttempt(r)
-      assert.ok(command(g,{kind:'next'}))
+      assert.equal(r.phase,'inbound')
+      assert.equal(r.tick,0)
+      assert.equal(g.ball.holder,id)
+      assert.equal(r.possession,side)
+      assert.equal(r.events.length,1)
+      assert.equal(r.events[0].text,'BEN RULE')
+      assert.equal(command(g,{kind:'next'}),false)
       assert.equal(r.holder,id)
       for(let q=2;q<=5;q++){
         officiate(r,{kind:'release',player:id,part:'hands',action:'mat',tick:r.tick+1,
@@ -163,7 +174,81 @@ test('Benny Buckets follows Ben Martinsen through both seasons, team renames, li
       assert.notEqual(r.holder,id)
       prefs.benny=false
       assert.deepEqual(starters(prefs,side),pair)
+      assert.equal(createGame(matchSettings(prefs)).ref.phase,'opening')
     }
+  }
+})
+
+test('Ben can inbound from the first input in League and Classic with no shot or points',()=>{
+  for(const mode of ['league','classic'] as const){
+    const prefs=defaults()
+    prefs.benny=true; prefs.home=1; prefs.away=5; prefs.config.mode=mode
+    const g=createGame({...matchSettings(prefs),humans:2})
+    const r=g.ref,id=r.config.ben!
+    assert.equal(g.controlled[1],id)
+    assert.equal(g.ball.holder,id)
+    stepGame(g,[neutral(),{...neutral(),pass:true}])
+    assert.equal(r.phase,'play')
+    assert.equal(r.benRequired,false)
+    assert.equal(r.lastRelease?.action,'inbound')
+    assert.equal(r.lastRelease?.player,id)
+    assert.deepEqual(r.stats[id].attempts,[0,0,0])
+    assert.deepEqual(r.score,[0,0])
+    assert.deepEqual(reconcile(r.events),{score:r.score,stats:r.stats})
+  }
+})
+
+test('Quarter subs restore Ben in his original slot, keep his selected partner and unlock both in OT',()=>{
+  for(const side of [0,1] as const)for(const slot of [0,1] as const){
+    const pair:Pair<number>=slot===0?[1,2]:[2,1]
+    const g=createGame({home:side?1:0,away:side?5:1,lineups:[pair,pair],humans:2,benny:true})
+    const r=g.ref,ben=r.config.ben!,partner=side*2+1-slot
+    const [reserve,newPartner]=g.players.filter(p=>p.team===side && !p.active).map(p=>p.id)
+    const advanceToBreak=()=>{
+      const inputs:Pair<Input>=[neutral(),neutral()]
+      inputs[side].pass=true
+      stepGame(g)
+      stepGame(g,inputs)
+      assert.equal(r.phase,'play')
+      assert.ok(command(g,{kind:'injury'}))
+      assert.ok(command(g,{kind:'sub',out:ben,into:reserve}))
+      assert.ok(command(g,{kind:'resume'}))
+      g.tick+=r.clock
+      tickRef(r,g.tick)
+      assert.equal(r.phase,'period')
+    }
+    advanceToBreak()
+    preparePeriodSubs(g)
+    preparePeriodSubs(g)
+    assert.deepEqual(r.active,[0,1,2,3])
+    assert.equal(r.events.filter(e=>e.kind==='sub'&&e.player===ben).length,1)
+    assert.equal(command(g,{kind:'sub',out:ben,into:reserve}),false)
+    assert.ok(command(g,{kind:'sub',out:partner,into:newPartner}))
+    assert.ok(command(g,{kind:'next'}))
+    assert.equal(g.ball.holder,ben)
+    assert.equal(r.active[partner],newPartner)
+    // Skipping the sub screen and doing another quarter must preserve the pair too.
+    advanceToBreak()
+    assert.ok(command(g,{kind:'next'}))
+    assert.equal(g.ball.holder,ben)
+    assert.equal(r.active[partner],newPartner)
+    advanceToBreak()
+    preparePeriodSubs(g)
+    assert.ok(command(g,{kind:'next'}))
+    assert.equal(g.ball.holder,ben)
+    assert.equal(g.players[newPartner].active,true)
+    assert.deepEqual(r.timeouts,[1,1])
+    advanceToBreak()
+    preparePeriodSubs(g)
+    assert.equal(g.players[ben].active,false)
+    assert.ok(command(g,{kind:'sub',out:reserve,into:ben}))
+    assert.ok(command(g,{kind:'sub',out:ben,into:reserve}))
+    assert.ok(command(g,{kind:'next'}))
+    assert.equal(r.phase,'opening')
+    assert.equal(r.period,5)
+    assert.equal(r.benRequired,false)
+    assert.equal(g.players[ben].active,false)
+    assert.deepEqual(reconcile(r.events),{score:r.score,stats:r.stats})
   }
 })
 

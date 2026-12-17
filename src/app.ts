@@ -11,7 +11,7 @@ import { teams } from './fixture.ts'
 import { HZ, TIMING } from './preset.ts'
 import type { Snapshot } from './shared.ts'
 import { openingShow, openingLength } from './ui/opening.ts'
-import { breakShow, breakLength } from './ui/breaks.ts'
+import { breakShow, breakLength, quarterBreak } from './ui/breaks.ts'
 import { onAir, replayWipe } from './ui/onAir.ts'
 import { area } from './ui/view.ts'
 import { Controls } from './ui/input.ts'
@@ -25,7 +25,7 @@ import { Sound } from './audio/index.ts'
 import { createLesson, inspectLesson, lessons } from './practice/index.ts'
 import { createRally, inspectRally, rallyCue, rallyIndex, rallyLesson } from './practice/rally.ts'
 import { drawMenu, nameScreen } from './ui/menu.ts'
-import { choices, defaultReviewTeam, pauseMenu, result, review, stats } from './ui/overlay.ts'
+import { breakMenu, choices, defaultReviewTeam, pauseMenu, result, review, stats } from './ui/overlay.ts'
 import { guide } from './ui/guide.ts'
 import { navigate, bind } from './ui/navigation.ts'
 
@@ -65,6 +65,10 @@ export class App {
   }
   pageChanged() {
     const v=this.v
+    // Reviews and penalty decisions can change whether the horn ends a
+    // quarter. Reconcile the report with the ruling before resuming play.
+    if(v.stack.at(-1)?.page==='interval' && !quarterBreak(v.game))v.stack.pop()
+    if(v.stack.at(-1)?.page==='game' && quarterBreak(v.game))v.stack.push(layer('interval'))
     v.layer=v.stack.at(-1)!
     v.layer.entered=v.now
     if(['pause','result','review','throws','sub','quit'].includes(v.layer.page))
@@ -97,10 +101,11 @@ export class App {
     if(v.prefs.broadcast)v.layer.opening=0
   }
   // The opener owns a presentation clock on the game layer. Pausing
-  // suspends that clock. Period reports share the existing dead ball.
+  // suspends that clock. Exhibition reports use the dead ball clock.
   segment(){
     const {prefs,lesson,game,layer,clip}=this.v
     if(!prefs.broadcast||lesson)return
+    if(layer.page==='interval')return 'interval'
     if(layer.page==='game'){
       if(layer.opening!=null)return 'pregame'
       if(game.ref.phase==='period'&&!game.ref.penalty&&!game.ref.freeThrow)return 'interval'
@@ -111,7 +116,7 @@ export class App {
   skipShow(){
     const part=this.segment()
     if(part==='pregame')this.v.layer.opening=undefined
-    else if(part==='interval')command(this.v.game,{kind:'next'})
+    else if(part==='interval' && this.v.layer.page==='game')command(this.v.game,{kind:'next'})
     else return false
     this.v.input.clear()
     return true
@@ -215,6 +220,7 @@ export class App {
   key(code:string,nav:Nav|undefined,raw:string){
     const v=this.v
     if(v.binding){bind(this,code);return}
+    if(v.layer.page==='interval' && v.input.blocked.has(code))return
     if(v.layer.page==='rename'){
       if(code==='Enter'||code==='Escape')this.nav(code==='Enter'?'ok':'back')
       else if(code==='Backspace'){v.editing=v.editing.slice(0,-1);v.layer.note=''}
@@ -230,7 +236,7 @@ export class App {
     if(code==='KeyR' && ['home','news','courts','tour'].includes(v.layer.page)){this.nav('view');return}
     if(code==='KeyC' && v.layer.page==='matchup'){this.nav('courts');return}
     if(code==='F2' && v.layer.page==='matchup'){this.nav('extra');return}
-    if(code==='F4' && !v.lesson && ['lineup','matchup','game','pause'].includes(v.layer.page)){
+    if(code==='F4' && !v.lesson && ['lineup','matchup','game','interval','pause'].includes(v.layer.page)){
       this.openPlans(v.layer.page==='lineup'?v.layer.tab:v.layer.page==='matchup' && v.layer.row===1?1:0)
       return
     }
@@ -244,6 +250,13 @@ export class App {
       v.prefs.mute=!v.prefs.mute;this.persist()
       this.sound.set(v.prefs.music,v.prefs.effects,v.prefs.mute)
       this.notify(v.prefs.mute?'SOUND OFF':'SOUND ON');return
+    }
+    if(v.layer.page==='interval'){
+      if(code==='KeyT'){this.nav('extra');return}
+      if(code==='KeyR'){this.manualReplay();return}
+      if(code==='KeyC'){this.openReview();return}
+      if(code==='KeyB'){this.go('stats');return}
+      if(code==='F1'){this.openGuide();return}
     }
     if(v.layer.page==='game'){
       if((code==='Enter'||code==='NumpadEnter')&&this.skipShow())return
@@ -263,6 +276,7 @@ export class App {
           const g=v.game
           if(g.ref.freeThrow && g.ref.freeThrow.team<g.setup.humans){this.go('throws');return}
           if(!g.ref.penalty || restartTeam(g)<g.setup.humans) command(g,{kind:'next'})
+          if(quarterBreak(g))this.go('interval')
           return
         }
       }
@@ -303,6 +317,7 @@ export class App {
       if(t<g.setup.humans && inputs[t].toss && !g.inputs[t].toss) {
         command(g,{kind:'decline'})
         v.input.clear()
+        if(quarterBreak(g))this.go('interval')
         return
       }
     }
@@ -323,6 +338,7 @@ export class App {
         lesson.end=v.now
       }
     }else if(g.ref.phase==='final') this.go('result')
+    else if(quarterBreak(g))this.go('interval')
     else if(g.ref.freeThrow && g.ref.freeThrow.team<g.setup.humans && !g.ref.penalty) this.go('throws')
     if(!lesson && v.prefs.highlights && g.stopped===0 && g.ref.review?.callTick===g.tick){
       const play=highlight(g,v.tape)
@@ -350,7 +366,7 @@ export class App {
       }else if(key) this.nav(key)
     },()=>this.pauseOnLoss('GAMEPAD DISCONNECTED'))
     const page=v.layer.page
-    if((page==='crowd'||page==='hustle'||page==='celebrations'||page==='result')&&!v.layer.paused)
+    if((page==='crowd'||page==='hustle'||page==='celebrations'||page==='result'||page==='interval')&&!v.layer.paused)
       v.layer.elapsed=(v.layer.elapsed??0)+dt*HZ
     const music=v.stack[0]?.page==='home' && page!=='replay' && page!=='tour' && page!=='crowd'
       && this.soundStart>=0 && now-this.soundStart>1550
@@ -358,7 +374,7 @@ export class App {
     // The tour previews the same soundscape as the match. Keep it playing
     // over automatic highlights so the scoring reaction can finish.
     const court=page==='tour'?previewId(v):page==='crowd'&&!v.layer.paused?cameras[v.layer.row][0]:
-      page==='game'||v.clip?.highlight?v.game.setup.court:undefined
+      page==='game'||page==='interval'||v.clip?.highlight?v.game.setup.court:undefined
     this.sound.court(document.hidden?undefined:court,v.prefs.ambience)
     if(v.layer.page==='game'){
       let ticks=dt*HZ
@@ -403,18 +419,19 @@ export class App {
     const v=this.v,c=v.ctx,g=v.game,r=g.ref
     v.targets=[]
     const page=v.layer.page,part=this.segment()
-    const time=part==='pregame'?v.layer.opening!:part==='interval'?g.stopped:
+    const time=part==='pregame'?v.layer.opening!:part==='interval'&&page==='game'?g.stopped:
       part==='replay'?(v.clip!.tick-v.clip!.frames[0].tick)/v.clip!.speed:v.layer.elapsed??0
     this.sound.broadcast(document.hidden?undefined:part,time/HZ)
-    const live=!v.lesson&&(page==='game'&&v.layer.opening==null||page==='result'||v.clip?.highlight||
+    const live=!v.lesson&&(page==='game'&&v.layer.opening==null||page==='interval'||page==='result'||v.clip?.highlight||
       page==='review'&&v.layer.note==='done')
     const watching=page==='crowd'&&!v.layer.paused
     this.sound.atmosphere(document.hidden?undefined:watching?crowdFrame(v.layer):live?frame(g):undefined)
     let call:string|undefined
-    if(part==='pregame'||part==='interval'){
+    if(page==='interval'||part==='pregame'||part==='interval'){
       if(part==='pregame')openingShow(v,time)
       else breakShow(v,time*breakLength/(TIMING.periodSeconds*HZ))
-      area(v,-2,0,0,640,480)
+      if(page==='interval')breakMenu(v)
+      else area(v,-2,0,0,640,480)
     }else if(page==='replay'){
       drawReplay(v)
       if(part==='replay')replayWipe(v)

@@ -23,11 +23,14 @@ function run(height:number,...points:[number,number][]):Panel[] {
   return panels
 }
 
-// The yard fences end at the hedge before the dome. Balls can travel
-// through the clear run of grass behind the last post.
-const backyard=run(4.3,[-12.05,-1.83],[-8.03,7],[-5.53,11])
+// Split the straight side at each change in the camera's depth scale.
+// The only visible corner is at (444,17), behind the goal.
+const backyard=run(4.3,[-12.05,-1.83],[-9.815,7],[-8.234,11],[-6.194,19.045],[.48,23.21])
 export const courtWalls:Record<Court,readonly Panel[]>={
-  mice:run(11.7,[-13,-.66],[-10.42,6.54],[-8.17,6.16],[-6.71,9.3],[-7.51,11.37],[-7.33,13.36]),
+  mice:[
+    ...run(11.7,[-13,-.66],[-10.42,6.54],[-8.17,6.16],[-6.71,9.3],[-7.51,11.37],[-7.33,13.36]),
+    ...run(1.6,[-7.246,18.634],[.521,23.160]),
+  ],
   bdt:backyard, cutters:backyard,
   sewer:[
     ...run(10,[-14.12,.73],[-7.79,9.81],[-5.79,12.59]),

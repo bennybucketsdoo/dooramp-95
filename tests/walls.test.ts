@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { courtIds } from '../src/courts.ts'
 import { courtWalls, sweepWalls } from '../src/physics/walls.ts'
-import { stepBall } from '../src/physics/index.ts'
+import { domeBars, stepBall } from '../src/physics/index.ts'
 import { COURT as C, PHYSICS as T } from '../src/preset.ts'
 import { ballAt, openingFixture, stillFeet } from '../src/fixture.ts'
 import { featuredGame, Replay } from '../src/game/replay.ts'
@@ -11,7 +11,7 @@ import { officiate } from '../src/rules/index.ts'
 import { vec } from '../src/shared.ts'
 import { drawBall, landingSpot } from '../src/art/play.ts'
 import { Pixels } from '../src/art/pixels.ts'
-import { projectWorld } from '../src/art/projection.ts'
+import { projectWorld, SX, SY, world } from '../src/art/projection.ts'
 
 const near=(a:number,b:number)=>assert.ok(Math.abs(a-b)<1e-6,`${a} should be near ${b}`)
 const fence=courtWalls.bdt[0]
@@ -42,15 +42,59 @@ test('both faces of each visible wall rebound below the top and clear the ring a
   }
 })
 
-test('the entire projected dome is clear of wall runs, including their top edges',()=>{
+test('the projected dome footprint is clear of wall runs, including their top edges',()=>{
+  const center=world(0,C.domeY)
   for(const court of courtIds){
     for(const panel of courtWalls[court]){
       for(const [a,b] of [[panel.a,panel.b],[panel.topA,panel.topB]]){
         for(let i=0;i<=80;i++){
           const f=i/80
           const {x,y}=projectWorld(vec(a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f,a.z))
-          assert.ok(x<380||y>190,court+' wall crosses the dome at '+x+', '+y)
+          const backyard=court==='mice'||court==='bdt'||court==='cutters'
+          const behind=backyard&&y<center.y&&Math.hypot((x-center.x)/SX,(y-center.y)/SY)>C.domeRadius+1
+          assert.ok(x<380||y>190||behind,court+' wall crosses the dome at '+x+', '+y)
         }
+      }
+    }
+  }
+})
+
+test('both fences wrap without gaps while the garden wall leaves the back door open',()=>{
+  for(const court of ['bdt','cutters','mice'] as const){
+    const panels=courtWalls[court]
+    assert.ok(projectWorld(panels[0].a).x<1)
+    assert.ok(projectWorld(panels.at(-1)!.b).x>=639)
+    for(let i=1;i<panels.length;i++){
+      const prev=panels[i-1].b,next=panels[i].a
+      if(court==='mice'&&i===panels.length-1){
+        assert.ok(projectWorld(next).x-projectWorld(prev).x>75)
+        assert.equal(sweepWalls(court,vec(-6,16,.5),vec(-9,16,.5),0),null)
+      }else{
+        assert.deepEqual(prev,next)
+      }
+    }
+    // A low ball behind the goal hits the far run. A higher arc clears it.
+    assert.ok(sweepWalls(court,vec(-4,19,.5),vec(-4,23,.5),0))
+    assert.equal(sweepWalls(court,vec(-4,19,5),vec(-4,23,5),0),null)
+  }
+})
+
+test('the two yard fences run straight up to a single corner at the back',()=>{
+  for(const court of ['bdt','cutters'] as const){
+    const panels=courtWalls[court]
+    const first=projectWorld(panels[0].a)
+    const corner=projectWorld(panels.at(-1)!.a)
+    const far=projectWorld(panels.at(-1)!.b)
+    assert.ok(corner.x>430&&corner.y<20&&far.y>corner.y)
+    for(const joint of domeBars.flatMap(bar=>[bar.a,bar.b]).map(projectWorld)){
+      assert.ok(Math.hypot(corner.x-joint.x,corner.y-joint.y)>16,court+' corner lines up with a dome joint')
+    }
+    for(const panel of panels.slice(0,-1)){
+      for(let i=0;i<=10;i++){
+        const {a,b}=panel
+        const at=projectWorld(vec(a.x+(b.x-a.x)*i/10,a.y+(b.y-a.y)*i/10))
+        const line=first.y+(corner.y-first.y)*(at.x-first.x)/(corner.x-first.x)
+        assert.ok(Math.abs(line-at.y)<.2,court+' fence bends at '+at.x)
       }
     }
   }

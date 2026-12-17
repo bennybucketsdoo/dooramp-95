@@ -93,6 +93,8 @@ export interface Snapshot {
   controlled: Pair<PlayerId | null>; target: PlayerId | null; ready?: boolean
   phase: Phase; status: Eligibility; possession: TeamId; score: Pair<number>
   clock: number; period: number; // clock in ticks, period 5+ is overtime
+  // The last handler still owns the guide while the ball is loose.
+  linePlayer?: PlayerId | null; linePending?: boolean
   lines: (number | null)[]; events: RuleEvent[]; contacts: Contact[]
 }
 export interface SceneOptions {

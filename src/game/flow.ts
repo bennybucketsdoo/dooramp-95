@@ -3,7 +3,7 @@ import { HZ, TIMING } from '../preset.ts'
 import { bodyPoint } from '../physics/index.ts'
 import { createRef } from '../rules/state.ts'
 import {
-  beginFreeThrow, beginInbound, canChallenge, challenge, closeTimeout, nextPeriod,
+  beginFreeThrow, beginInbound, benReturn, canChallenge, challenge, closeTimeout, nextPeriod,
   officialStop, requestTimeout, resolvePenalty, substitute,
 } from '../rules/book.ts'
 import { neutral, other, vec } from '../shared.ts'
@@ -73,6 +73,14 @@ export function lineUp(g:Game) {
 }
 export const stopped = (g:Game) => ['stoppage','period','final'].includes(g.ref.phase)
 export const restartTeam = (g:Game):TeamId => g.ref.penalty ? other(g.players[g.ref.penalty.player].team) : g.ref.possession
+/** Show any mandatory return before the coach selects the other starter. */
+export function preparePeriodSubs(g:Game) {
+  const r=g.ref
+  if(r.phase!=='period' || r.penalty || r.freeThrow)return
+  const entry=benReturn(r)
+  if(entry)command(g,{kind:'sub',...entry})
+  r.benRequired=r.period<4 && r.config.ben!=null
+}
 export function command(g:Game, cmd:Command):boolean {
   const r=g.ref
   switch(cmd.kind) {
@@ -81,6 +89,9 @@ export function command(g:Game, cmd:Command):boolean {
       if(r.penalty){
         resolvePenalty(r,true)
         if(r.winner!==null) return true
+        // Accepting a whistle at the horn must not skip the team report
+        // and its chance to make changes before the next period.
+        if(r.phase==='period'){g.stopped=0;return true}
         if(r.freeThrow && r.freeThrow.team<g.setup.humans){g.stopped=0;return true}
       }
       if(r.phase==='period'){

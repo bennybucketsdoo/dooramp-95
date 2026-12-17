@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { defaultConfig, stillFeet } from '../src/fixture.ts'
 import { COURT, PRESET } from '../src/preset.ts'
 import {
-  beginFreeThrow, beginInbound, callPenalty, challenge, closeTimeout, createRef, finishAttempt,
+  beginFreeThrow, beginInbound, callPenalty, challenge, closeTimeout, createRef,
   nextPeriod, officiate, reconcile, requestTimeout, resolvePenalty, sideOf, substitute, tickRef,
 } from '../src/rules/index.ts'
 import type { Fact, RefState } from '../src/rules/index.ts'
@@ -168,12 +168,14 @@ test('The visiting fifth player can intercept a home shot and lose a close make 
   checkJournal(r)
 })
 
-test('Ben and a different reserve shooter can start on the same team', () => {
+test('The Ben Rule bypasses a different reserve shooter without losing a starter or roster metadata', () => {
   const r = createRef({...defaultConfig,ben:8},7,[...eight,1])
   assert.ok(r.active.includes(7) && r.active.includes(8))
   assert.equal(r.active.filter(id=>sideOf(r,id)===1).length,2)
-  finishAttempt(r)
-  beginInbound(r)
+  assert.equal(r.phase,'inbound')
+  assert.equal(r.attempt,null)
+  assert.equal(r.shooter,null)
+  assert.deepEqual(r.events[0].sides,r.sides)
   assert.equal(r.holder,8)
   assert.equal(r.possession,1)
   pop(r,8)

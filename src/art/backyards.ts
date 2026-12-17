@@ -169,10 +169,45 @@ function facade(g:Pixels,x:number,y:number,width:number,rise:number) {
   return {wall,panes,line,post,rail,roof}
 }
 
+// The garden starts to the right of the back door. The stonework rises
+// above the far edge of the camera, with a mulched bed on the lawn side.
+function garden(g:Pixels) {
+  const stone=colors('433e46 655f60 867e7a 9c9085 b3a69a c5b9ad d3cbbf e9dfc9 fff4db')
+  const start=417,edge=(x:number)=>Math.round(12+(x-start)*20/(640-start))
+  const noise=field(416),rand=random(2026)
+  for(let i=0;i<4;i++)bush(g,335+i*28,12,32,15,611+i,0)
+  tree(g,361,45,65,summer,81)
+  tree(g,397,38,58,summer,498)
+  for(let x=start;x<g.w;x++){
+    const base=edge(x),top=base-28,u=x-start
+    // Four staggered courses with coping stones and a shaded lower edge.
+    for(let row=4;row<28;row++){
+      const joint=(u+(row%12<6?10:0))%20===0 || (row-4)%6===0
+      const shade=noise(x/19,row/10)+noise(x/8,row/4)*.46+Math.sin(x*.047)*.42
+      const block=stone[clamp(Math.floor(5.3+shade+rand()*.9-(row-14)*.08),2,7)]
+      g.put(x,top+row,joint?tint(block,stone[1],.42):block)
+    }
+    g.rect(x,top,1,4,stone[u%40===0?3:6])
+    g.put(x,top,stone[u%40===0?4:8])
+    g.put(x,top+4,stone[2])
+    // Bark chips in the shadow of the blocks, then a pale stone border.
+    g.rect(x,base,1,9,soil[0])
+    for(let j=2;j<9;j++){
+      const k=rand()+noise(x/12,j/3)*.27
+      g.put(x,base+j,soil[k<.28?0:k<.8?1:k<1?2:3])
+    }
+    g.put(x,base+9,stone[u%22===0?3:7])
+    g.put(x,base+10,stone[3])
+    const shadow=(base+11)*g.w+x
+    g.a[shadow]=tint(g.a[shadow],shade,.31)
+  }
+  bush(g,416,18,16,10,712,0)
+  fir(g,630,40,76,14,8321)
+  bush(g,347,47,20,11,713,0)
+}
+
 function mice(g:Pixels) {
-  // Leave the grass beyond the bay continuous all the way under the dome.
-  fir(g,347,52,119,22,8321)
-  bush(g,341,53,23,13,611,0)
+  garden(g)
   // The pale path follows the brick wall around a narrow flower bed.
   g.poly([point(0,189),point(282,90),point(294,110),point(0,213)],concrete[2])
   g.poly([point(0,197),point(286,97),point(294,108),point(0,210)],concrete[5])
@@ -243,21 +278,22 @@ function mice(g:Pixels) {
 
 const vinyl=colors('394252 526276 798898 98a8af b5c2c3 d2d9d3 e4e6d8 f0f1de')
 const bulb=c('fff5bf'),brightBulb=c('fff9dc'),warmBulb=c('ffdd92')
-const fenceEnd=330
-const fenceY=(x:number)=>Math.round(210-.29*x)
+// One straight side meets the rear fence at the far corner of the yard.
+const corner=444
+const fenceY=(x:number)=>Math.round(x<corner?210-193*x/corner:17+(x-corner)/14)
 
 // Clip the skyline along the top of the boards. The lawn behind each
 // structure was already shaded, including where the goal will cast a shadow.
 function skyline(g:Pixels,paint:(b:Pixels)=>void) {
-  const layer=new Pixels(fenceEnd+1,150)
+  const layer=new Pixels(corner,150)
   paint(layer)
-  for(let x=0;x<=fenceEnd;x++){
+  for(let x=0;x<corner;x++){
     const end=fenceY(x)-68
     for(let y=0;y<end;y++)g.a[y*g.w+x]=layer.a[y*layer.w+x]
   }
 }
 const stringY=(x:number)=>{
-  const t=x<278?((x+13)%97)/97:(x-278)/(fenceEnd-278)
+  const t=((x+13)%97)/97
   return fenceY(x)-70+Math.round(t*(1-t)*85)
 }
 
@@ -286,30 +322,33 @@ function distantHouse(g:Pixels,x:number,y:number,w:number) {
 function bdt(g:Pixels) {
   skyline(g,b=>{
     sky(b,c('6b859f'),c('d3dfdc'),true)
-    distantHouse(b,44,76,110)
-    distantHouse(b,197,48,117)
-    tree(b,156,130,94,cedar,573)
-    tree(b,335,98,114,summer,628)
+    distantHouse(b,44,65,110)
+    distantHouse(b,177,34,117)
+    tree(b,143,116,94,cedar,573)
+    tree(b,296,79,114,summer,628)
     tree(b,5,159,137,plum,365)
+    fir(b,307,85,146,26,546)
   })
-  fir(g,341,103,146,26,546)
   // Shadow under white vinyl slats, highlighted seams and beveled posts.
-  for(let x=0;x<=fenceEnd;x++){
+  const rear=vinyl.map(col=>tint(col,vinyl[2],.23))
+  for(let x=0;x<g.w;x++){
     const y=fenceY(x)
-    g.rect(x,y-73,1,74,vinyl[(x+13)%14===0?3:(x+13)%14===1?6:5])
-    g.put(x,y-75,vinyl[7])
-    g.rect(x,y-74,1,4,vinyl[6])
-    g.put(x,y-70,vinyl[4]);g.put(x,y-69,vinyl[3])
-    g.rect(x,y-5,1,5,vinyl[4]);g.put(x,y-5,vinyl[6])
+    const slat=x<corner?vinyl:rear
+    const seam=x<corner?(x+13)%14:(x-corner)%14
+    g.rect(x,y-73,1,74,slat[seam===0?3:seam===1?6:5])
+    g.put(x,y-75,slat[7])
+    g.rect(x,y-74,1,4,slat[6])
+    g.put(x,y-70,slat[4]);g.put(x,y-69,slat[3])
+    g.rect(x,y-5,1,5,slat[4]);g.put(x,y-5,slat[6])
   }
-  for(const x of [-13,84,181,278,fenceEnd]) {
+  for(const x of [-13,84,181,278,375,corner,486,584]) {
     const y=fenceY(x)
     g.rect(x-4,y-75,11,77,vinyl[2])
     g.rect(x-4,y-75,8,77,vinyl[5]);g.rect(x-4,y-75,2,76,vinyl[7])
     g.rect(x-6,y-79,14,5,vinyl[2]);g.rect(x-6,y-79,12,4,vinyl[6])
     g.rect(x-4,y-81,9,3,vinyl[7])
   }
-  for(let x=0;x<=fenceEnd;x++){
+  for(let x=0;x<=375;x++){
     const y=stringY(x)
     g.put(x,y,vinyl[0])
     if((x+4)%16===0){
@@ -325,8 +364,8 @@ function bdt(g:Pixels) {
     g.rect(x-8,y-h,16,h,concrete[1]);g.rect(x-8,y-h,12,h,concrete[2])
     g.rect(x-7,y-h,14,2,concrete[4]);g.rect(x-6,y-h,7,1,concrete[0])
   }
-  edging(g,0,fenceEnd,fenceY,495)
-  bush(g,344,104,22,14,319,-1);bush(g,639,439,50,47,926,-1)
+  edging(g,0,g.w,fenceY,495)
+  bush(g,344,63,22,14,319,-1);bush(g,639,439,50,47,926,-1)
   bush(g,4,480,27,66,231,-1)
   bush(g,39,501,50,43,675,-1)
 }
@@ -357,16 +396,16 @@ function cutters(g:Pixels) {
     sky(b,c('abbabb'),c('fde1a8'))
     for(let j=0;j<5;j++)fir(b,8+j*75,147,166,47,j*13+4)
     tree(b,105,151,127,cedar,12)
-    tree(b,185,127,101,autumn,23)
-    tree(b,303,93,143,cedar,762)
+    tree(b,185,109,101,autumn,23)
+    tree(b,271,83,143,cedar,762)
+    fir(b,304,80,145,25,851)
   })
-  fir(g,338,91,145,25,851)
   // Sun-bleached timber, water stains, nail heads and darker board ends.
   const rnd=random(57)
   const wood=colors('292331 3a3137 51403d 66504a 7d6759 8a7b6a 9e8b78 bba281 cfbd9b')
-  for(let a=0;a<fenceEnd;a+=12) {
+  for(let a=0;a<g.w;a+=12) {
     const pick=4+(rnd()*3|0),h=74+(rnd()*6|0)
-    for(let j=0;j<12&&a+j<=fenceEnd;j++){
+    for(let j=0;j<12&&a+j<g.w;j++){
       const x=a+j,y=fenceY(x),top=y-h+(j===0||j===11?2:0)
       const col=j===0?0:j===1?pick+2:j===11?pick-2:pick-(rnd()<.37?1:0)
       g.rect(x,top,1,h,wood[col])
@@ -386,18 +425,18 @@ function cutters(g:Pixels) {
   }
   // Scattered shade and sunbleached grain along the old timber.
   const wash=field(517)
-  for(let x=0;x<=fenceEnd;x++){
+  for(let x=0;x<g.w;x++){
     const y=fenceY(x)
-    for(let v=0;v<70;v++){
+    for(let v=0;v<70&&v<=y;v++){
       const k=(y-v)*g.w+x
-      const light=wash(x/17,v/28)+wash(x/2,v/7)*.38
+      const light=wash(x/17,v/28)+wash(x/2,v/7)*.38-(x>=corner?.24:0)
       g.a[k]=tint(g.a[k],light>0?concrete[5]:shade,.07+Math.abs(light)*.47)
     }
   }
-  edging(g,0,fenceEnd,fenceY,705)
+  edging(g,0,g.w,fenceY,705)
   // Tiny dry leaves pool at the base of the fence and edges of the lawn.
   for(let i=0;i<530;i++){
-    const x=rnd()*(i<350?fenceEnd:640)
+    const x=rnd()*(i<350?350:640)
     const y=i<350?fenceY(x)+rnd()**3*48:rnd()*250+212
     if(x>100&&x<560&&y>155&&y<414)continue
     const col=autumn[3+Math.floor(rnd()*4)]
@@ -406,7 +445,7 @@ function cutters(g:Pixels) {
   scooter(g,26,216,-1,c('e2542b'))
   scooter(g,112,187,1,c('54b7a9'))
   bush(g,-7,244,29,64,767,-1)
-  bush(g,339,98,28,21,521,-1)
+  bush(g,339,61,28,21,521,-1)
   bush(g,22,494,91,49,142,-1)
   bush(g,605,493,69,36,731,-1)
 }
@@ -432,7 +471,7 @@ export function paintBackyard(g:Pixels,id:Backyard) {
  * tick alone, so replay scrubbing can't advance or desynchronize the scene. */
 export function animateBackyard(g:Pixels,id:Backyard,tick:number) {
   if(id==='bdt') {
-    for(let x=12;x<fenceEnd;x+=16){
+    for(let x=12;x<375;x+=16){
       const v=Math.sin(x*.3+tick*.025),y=stringY(x)+5
       if(v>0 && g.a[y*g.w+x]===bulb)g.oval(x,y,1,1,v>.8?brightBulb:warmBulb)
     }

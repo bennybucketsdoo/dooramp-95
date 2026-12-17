@@ -167,4 +167,4 @@ Each player keeps one specialty through lineup changes and substitutions. These 
 | Joey Anderson | 10 | 78 | 9 | 7 | 8 | 7 | 7 | 8 | 8 | snap |
 | Jordan Nelson | 5 | 59 | 7 | 5 | 6 | 6 | 5 | 6 | 6 | glide |
 
-**Benny Buckets** gives Ben Martinsen the inbound at the beginning of every regulation quarter. The option applies to either Murray Mice roster. When both teams are the Mice, the home side gets the inbound.
+**Ben Rule** skips the opening shot and gives Ben Martinsen the inbound at the beginning of every regulation quarter. The option applies to either Murray Mice roster. When both teams are the Mice, the home side gets the inbound.

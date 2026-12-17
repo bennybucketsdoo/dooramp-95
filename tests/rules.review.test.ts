@@ -273,7 +273,7 @@ test('A waved-off basket retains its measured launch but neither team can void i
   verify(r)
 })
 
-test('Match commands preserve a pending penalty review and advance only once at the horn', () => {
+test('Accepting a penalty at the horn preserves review and the chance to sub before advancing', () => {
   for (const period of [1,4]) {
     const g = createLesson(2)
     g.practice = null
@@ -289,6 +289,14 @@ test('Match commands preserve a pending penalty review and advance only once at 
     assert.equal(r.personal[2],0)
     assert.ok(command(g,{kind:'next'}))
     assert.equal(r.personal[2],1)
+    assert.equal(r.phase,'period')
+    assert.equal(r.period,period)
+    assert.equal(g.stopped,0)
+    assert.equal(r.review?.callTick,c.tick)
+    assert.ok(command(g,{kind:'sub',out:1,into:4}))
+    assert.deepEqual(r.timeouts,[1,1])
+    assert.ok(command(g,{kind:'next'}))
+    assert.ok(g.players[4].active && !g.players[1].active)
     assert.equal(r.period,period+1)
     assert.equal(r.phase,period===4 ? 'opening' : 'inbound')
     assert.equal(g.ball.holder,r.holder)

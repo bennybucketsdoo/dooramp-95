@@ -159,5 +159,5 @@ export function titleScreen(v:View) {
   area(v,-2,258,450,176,30,'view')
   print(c,'V1.6',506,460,1.5,P.yellow,'right',90,true,true)
   stripe(c,519,457,3,17,P.red)
-  print(c,'BETA 1',616,460,1.5,P.white,'right',87,true,true)
+  print(c,'BETA 2',616,460,1.5,P.white,'right',87,true,true)
 }

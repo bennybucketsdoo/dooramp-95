@@ -106,8 +106,19 @@ export function playHud(c:Ctx,s:Snapshot,g:Game,training:boolean,button:(k:strin
   const r=g.ref
   const status=r.phase==='final'?'FINAL':r.phase==='period'?'BREAK':
     r.phase==='stoppage'?r.penalty?'CALL':r.freeThrow?'FREE THROW':'WHISTLE':ballPrompt(r)
-  if(broadcast)broadcastScore(c,s,g,status)
-  else scoreboard(c,s,status,r.config.mode==='classic')
+  const prompt=status==='BEN RULE'?'INBOUND':status
+  if(broadcast)broadcastScore(c,s,g,prompt)
+  else scoreboard(c,s,prompt,r.config.mode==='classic')
+  // Let the call linger through a quick CPU inbound. Keep the regular
+  // ball status and input hints visible as soon as the ball is in play.
+  if(status==='BEN RULE' || (r.phase==='play' && s.tick-g.start<1.5*HZ &&
+    s.events.some(e=>e.tick===g.start && e.kind==='restart' && e.text==='BEN RULE'))){
+    const x=broadcast?249:262
+    stripe(c,x-2,45,138,28,P.black,.26)
+    stripe(c,x,45,134,25,P.yellow,.26)
+    stripe(c,x,45,6,25,P.red,.26)
+    print(c,'BEN RULE',x+72,49,2.4,P.night,'center',113,true,true)
+  }
   const id=g.controlled[0]
   if(g.practice!=null)return
   if(g.stopped || r.phase==='final' || r.phase==='period' || r.phase==='stoppage') {

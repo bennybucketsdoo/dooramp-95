@@ -4,22 +4,35 @@ import { renderScene } from '../art/scene.ts'
 import { courts } from '../courts.ts'
 import { periodScores, teamLeader } from '../game/broadcastStats.ts'
 import { frame } from '../game/model.ts'
+import type { Game } from '../game/model.ts'
 import { teamLabel } from '../game/roster.ts'
 import type { Player, TeamId } from '../shared.ts'
 import { badge } from './badges.ts'
+import { scoreboard } from './hud.ts'
 import { network, portraitStage, skipPrompt } from './opening.ts'
-import { P, box, print, shadow, stripe, width } from './pixel.ts'
+import { P, box, panel, print, shadow, stripe, width } from './pixel.ts'
 import type { View } from './view.ts'
 
 export const breakLength=360
 const ease=(x:number)=>clamp(x)**2*(3-2*clamp(x))
 
+// A human team gets a decision before the next inbound or OT attempt.
+// Exhibitions keep their normal timed intermission in the simulation.
+export function quarterBreak(g:Game){
+  const r=g.ref
+  return g.setup.humans>0 && g.practice==null && r.config.mode==='league' &&
+    r.phase==='period' && !r.penalty && !r.freeThrow
+}
+function breakTitle(period:number){
+  return period===1?'END OF 1ST':period===2?'HALFTIME':period===3?'END OF 3RD':
+    period===4?'OVERTIME':'OVERTIME '+(period-3)
+}
+
 // The four regulation columns never shift between quarters. After a tie,
 // squeeze in a fifth column showing the combined overtime points.
 function scores(v:View,tick:number){
   const {ctx:c,game:g}=v,r=g.ref,period=r.period
-  const title=period===1?'END OF 1ST':period===2?'HALFTIME':period===3?'END OF 3RD':
-    period===4?'OVERTIME':'OVERTIME '+(period-3)
+  const title=breakTitle(period)
   const points=periodScores(g)
   const cols=period<=4?[358,404,450,496]:[349,387,425,463,501]
   const current=Math.min(4,period-1)
@@ -85,10 +98,17 @@ function leader(v:View,t:TeamId,tick:number){
 
 export function breakShow(v:View,elapsed:number){
   const {ctx:c,game:g}=v,tick=Math.floor(elapsed)
+  const choosing=v.layer.page==='interval'
   // Move the camera independently of the clock or whistle. Keep the
   // frozen players and court animation on their original match timeline.
   const s=frame(g)
   renderScene(c,s,{training:false,debug:false,replay:true,showMarkers:false})
+  if(!v.prefs.broadcast){
+    scoreboard(c,s,'BREAK')
+    panel(c,24,354,592,45,P.night)
+    shadow(c,breakTitle(g.ref.period),320,366,2.7,P.yellow,'center',565,true,true)
+    return
+  }
   c.imageSmoothingEnabled=false
   const drift=ease(tick/breakLength)
   c.drawImage(c.canvas,Math.round(21+95*drift),18,500,375,0,0,640,480)
@@ -98,15 +118,17 @@ export function breakShow(v:View,elapsed:number){
   stripe(c,190,17,w,27,P.black)
   stripe(c,190,15,w,26,P.night)
   print(c,venue.name,208,22,1.8,P.white,'left',w-24,true,true)
-  skipPrompt(v)
+  if(!choosing)skipPrompt(v)
   c.save()
-  c.translate(0,Math.round(16*(1-ease(tick/31))))
+  c.translate(0,choosing?-43:Math.round(16*(1-ease(tick/31))))
   scores(v,tick)
   box(c,24,355,592,86,P.black)
   leader(v,0,tick)
   leader(v,1,tick)
-  box(c,26,437,588,2,P.steel)
-  box(c,26,437,Math.round(588*clamp(elapsed/breakLength)),2,P.yellow)
+  if(!choosing){
+    box(c,26,437,588,2,P.steel)
+    box(c,26,437,Math.round(588*clamp(elapsed/breakLength)),2,P.yellow)
+  }
   c.restore()
 }
 

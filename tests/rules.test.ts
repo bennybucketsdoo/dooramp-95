@@ -167,6 +167,30 @@ describe('§2 formation and enforcement of the forwarding line', () => {
     land(r, 0, [air(4)[0], mat(4)[1]])
     assert.equal(r.lines[0], 2)
   })
+  test('a turnover cancels the previous side’s pending landing even on a direct header', () => {
+    for (const redirect of [true, false]) {
+      const r = lined()
+      launch(r, 1)
+      grab(r, 1)
+      toss(r, 1)
+      assert.ok(r.lineAwait[1])
+      assert.ok(r.lineTick[0] >= 0)
+      launch(r, 2)
+      if (redirect) head(r, 2)
+      else grab(r, 2)
+      assert.equal(r.possession, 1)
+      assert.equal(r.lineAwait[1], false)
+      assert.equal(r.lineTick[0], -1)
+      assert.equal(r.lines[0], null)
+      land(r, 1, mat(2))
+      assert.equal(r.lines[1], null)
+      if (!redirect) {
+        toss(r, 2)
+        land(r, 2, mat(-1))
+        assert.equal(r.lines[2], -1)
+      }
+    }
+  })
   test('own bobble cannot advance, new reception and rebound can move either way', () => {
     const r = lined()
     launch(r, 0, mat(1))
@@ -957,16 +981,27 @@ describe('§10 clock, possession, timeout and challenge decisions', () => {
     beginOpening(r, 1)
     assert.equal(r.shooter, 1)
   })
-  test('Ben personally starts all four quarters but has no OT override', () => {
-    const r = openingShot({ben:3})
-    goal(r)
-    beginInbound(r)
-    assert.equal(r.holder, 3)
-    for (let q=2; q<=4; q++) {
-      advance(r)
+  test('The Ben Rule skips shooting for possession in regulation and leaves the OT shoot-off intact', () => {
+    const r = createRef({...defaultConfig,ben:3})
+    for (let q=1; q<=4; q++) {
+      if(q>1)advance(r)
+      assert.equal(r.period, q)
+      assert.equal(r.phase, 'inbound')
+      assert.equal(r.possession, 1)
       assert.equal(r.holder, 3)
+      assert.equal(r.lastHand, 3)
+      assert.equal(r.hands[3], true)
+      assert.equal(r.attempt, null)
+      assert.equal(r.shooter, null)
+      assert.equal(ballPrompt(r), 'BEN RULE')
+      assert.equal(r.events.at(-1)?.text, 'BEN RULE')
+      assert.equal(r.events.at(-1)?.kind, 'restart')
+      assert.equal(r.events.some(e=>e.kind==='opening'), false)
+      assert.deepEqual(r.score, [0,0])
     }
     advance(r, 0)
+    assert.equal(r.phase, 'opening')
+    assert.equal(ballPrompt(r), 'FOR BALL')
     assert.equal(r.shooter, 0)
     launch(r, 0, mat(-5))
     shoot(r)

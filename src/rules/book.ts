@@ -1,7 +1,7 @@
 import { COURT, HZ, PRESET } from '../preset.ts'
 import { other } from '../shared.ts'
 import type { PlayerId, TeamId } from '../shared.ts'
-import { activePlayer, clearHands, front, log, planted, recordHand, sideOf, stat } from './state.ts'
+import { activePlayer, clearHands, clearLines, front, log, planted, setInbound, sideOf, stat } from './state.ts'
 import type { Fact, Penalty, RefState, Review, Shot } from './state.ts'
 
 function resetPlay(r: RefState, player: PlayerId, tick: number) {
@@ -17,9 +17,7 @@ function resetPlay(r: RefState, player: PlayerId, tick: number) {
   r.penaltyGoal = false
   r.bobbleReleased = r.touchedDown = r.out = r.outsidePass = r.recovery = false
   r.outsideBobbles = 0
-  r.lines.fill(null)
-  r.lineAwait.fill(false)
-  r.lineTick.fill(-1)
+  clearLines(r)
   r.launch.fill(null)
   r.landed.fill(null)
   r.launchTick.fill(-1)
@@ -36,15 +34,12 @@ export function beginInbound(r: RefState, team = r.possession, player?: PlayerId
     team = r.possession
   }
   if (r.freeThrow) return
+  if (r.benRequired && r.config.ben != null) team = sideOf(r, r.config.ben)
   const candidate = r.benRequired ? r.config.ben : player ?? r.restartPlayer
   const id = candidate != null && sideOf(r, candidate) === team && r.active.includes(candidate)
     ? candidate : activePlayer(r, team)
   resetPlay(r, id, tick)
-  r.phase = 'inbound'
-  r.inbound = r.firstJump = true
-  r.restartPlayer = id
-  recordHand(r, id)
-  log(r, {kind: 'restart', team, player: id, text: 'INBOUND', rule: '6.2'})
+  setInbound(r, id)
 }
 
 function setAttempt(r: RefState, id: number, opening: boolean, tick: number) {
@@ -57,7 +52,11 @@ function setAttempt(r: RefState, id: number, opening: boolean, tick: number) {
     text: opening ? 'SHOOT FOR BALL' : 'FREE THROW', rule: opening ? '10.1' : '5'})
 }
 export function beginOpening(r: RefState, shooter: PlayerId, tick = r.tick) {
-  if (r.phase !== 'final' && r.active.includes(shooter)) setAttempt(r, shooter, true, tick)
+  if (r.phase === 'final' || !r.active.includes(shooter)) return
+  if (r.config.ben != null && r.period <= 4) {
+    r.benRequired = true
+    beginInbound(r, sideOf(r, r.config.ben), r.config.ben, tick)
+  } else setAttempt(r, shooter, true, tick)
 }
 export function beginFreeThrow(r: RefState, shooter?: PlayerId, tick = r.tick): boolean {
   if (r.penalty) resolvePenalty(r, true)
@@ -98,20 +97,17 @@ function closePeriod(r: RefState) {
   r.phase = 'period'
   log(r, {kind: 'period', text: r.period < 4 ? 'END OF QUARTER' : 'OVERTIME', rule: '10.2'})
 }
-function forceBen(r: RefState, fallback: TeamId) {
+/** Restore Ben in the slot he started in. The other starter or substitute
+ * keeps their spot. An overtime has its own shoot-off and no locked slot. */
+export function benReturn(r: RefState) {
   const ben = r.config.ben
-  if (ben == null || r.period > 4) return activePlayer(r, fallback)
-  if (!r.active.includes(ben)) {
-    const idx = r.active.findIndex(id => sideOf(r, id) === sideOf(r, ben))
-    if (idx >= 0) {
-      r.active[idx] = ben
-      log(r, {kind: 'sub', team: sideOf(r, ben), player: ben, text: 'MARTINSEN STARTS', rule: '10.2'})
-    }
-  }
-  return ben
+  if (r.phase !== 'period' || r.period >= 4 || ben == null || r.active.includes(ben)) return null
+  return {out: r.active[r.benSlot], into: ben}
 }
 export function nextPeriod(r: RefState, otShooter?: PlayerId) {
   if (r.phase !== 'period') return
+  const entry = benReturn(r)
+  if (entry) substitute(r, entry.out, entry.into)
   r.period++
   const ot = r.period > 4
   r.clock = Math.round(HZ * (ot ? r.config.overtime : r.config.quarter))
@@ -121,7 +117,7 @@ export function nextPeriod(r: RefState, otShooter?: PlayerId) {
     beginOpening(r, otShooter != null && r.active.includes(otShooter)
       ? otShooter : activePlayer(r, alternate))
   } else {
-    const id = forceBen(r, r.period === 4 ? r.openingTeam : other(r.openingTeam))
+    const id = r.config.ben ?? activePlayer(r, r.period === 4 ? r.openingTeam : other(r.openingTeam))
     r.benRequired = r.config.ben != null
     beginInbound(r, sideOf(r, id), id)
   }
@@ -158,14 +154,12 @@ export function endPlay(r: RefState, team: TeamId, text: string, rule = '7', pla
 }
 export function openingResult(r: RefState, made: boolean, reason?: string) {
   if (r.phase !== 'opening') return
-  const id = forceBen(r, made ? r.possession : other(r.possession))
-  const team = sideOf(r, id)
-  const text = r.config.ben != null && r.period <= 4
-    ? 'MARTINSEN INBOUNDS' : reason ?? (made ? 'WON POSSESSION' : 'OTHER SIDE INBOUNDS')
+  const team = made ? r.possession : other(r.possession)
+  const id = activePlayer(r, team)
+  const text = reason ?? (made ? 'WON POSSESSION' : 'OTHER SIDE INBOUNDS')
   if (r.period === 1) r.openingTeam = team
   log(r, {kind: 'opening', team, player: id, text, rule: '10.1', restart: team})
   stop(r, team, text, '10.1', null)
-  r.benRequired = r.config.ben != null && r.period <= 4
   r.restartPlayer = id
 }
 export function finishAttempt(r: RefState) {
@@ -467,10 +461,12 @@ function transferPlay(r: RefState, from: PlayerId, to: PlayerId) {
 
 export function substitute(r: RefState, outId: PlayerId, inId: PlayerId): boolean {
   const idx = r.active.indexOf(outId)
-  if ((r.timeout == null && r.phase !== 'freeThrow' && !r.freeThrow) ||
+  const interval = r.phase === 'period' && !r.penalty && !r.freeThrow
+  const required = r.benRequired || (interval && r.period < 4)
+  if ((!interval && r.timeout == null && r.phase !== 'freeThrow' && !r.freeThrow) ||
       idx < 0 || !Number.isInteger(inId) || inId < 0 || inId >= r.stats.length || r.active.includes(inId) ||
       sideOf(r, outId) !== sideOf(r, inId) || r.freeThrow?.player === outId || r.shooter === outId ||
-      awaitingLanding(r, outId) || (r.benRequired && r.config.ben === outId)) return false
+      awaitingLanding(r, outId) || (required && r.config.ben === outId)) return false
   r.active[idx] = inId
   transferPlay(r, outId, inId)
   log(r, {kind: 'sub', player: inId, team: sideOf(r, inId), text: 'SUBSTITUTION', rule: '10.3'})

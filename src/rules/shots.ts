@@ -3,7 +3,7 @@ import { zoneAt } from '../physics/geometry.ts'
 import { other } from '../shared.ts'
 import type { Action, Body, Feet, V2 } from '../shared.ts'
 import { award, callPenalty, endPlay, finishAttempt, openingResult } from './book.ts'
-import { black, clearHands, footCopy, front, log, meaningful, planted, recordHand, sideOf, stat, towardDome, tramp } from './state.ts'
+import { black, clearHands, clearLines, footCopy, front, log, meaningful, planted, recordHand, sideOf, stat, towardDome, tramp } from './state.ts'
 import type { Fact, RefState, Shot, Value } from './state.ts'
 
 const partFor = (action: Action): Body => {
@@ -53,7 +53,7 @@ export function releaseShot(r: RefState, c: Fact, id: number) {
   }
   if (team !== r.possession) {
     clearHands(r)
-    r.lines.fill(null)
+    clearLines(r)
     r.passer = r.mustBobble = null
     r.possession = team
   }
