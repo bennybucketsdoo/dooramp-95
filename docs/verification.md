@@ -1,8 +1,14 @@
 # Playtest record
 
-These are automated checks of the offline Windows build, version 1.6 Beta 2. The match tests use the game simulation. The end-to-end tests open the production HTML over `file://` with browser networking disabled and drive it with keyboard, pointer and simulated gamepad inputs. No human usability session or physical gamepad test is included.
+These are automated checks of the offline Windows build, version 1.6.0. The match tests use the game simulation. The end-to-end tests open the production HTML over `file://` with browser networking disabled and drive it with keyboard, pointer and simulated gamepad inputs. No human usability session or physical gamepad test is included.
 
-The full browser suite passed in Chrome 159.0.8154.59 and Edge 159.0.4402.55. Edge ran the game extracted from the website ZIP. Neither run made an external request or produced a browser error. The SHA-256 of the tested standalone HTML was `c94d18ca236ef181106c1fb30b98512d6af2de3417ab939dc2f8b6a477479ef3`.
+The full browser suite passed in Chrome 159.0.8154.59 and Edge 159.0.4402.55. Edge ran the game extracted from the website ZIP. Neither run made an external request or produced a browser error. The SHA-256 of the tested standalone HTML was `34f671f01f7853d36ffce12d5378ab07bb6692d82ec94ec236d9a610ef9ad6c1`.
+
+## Stable v1.6.0
+
+- [What’s New](evidence/whats-new.png) covers changes since v1.5 in 15 pages. The [browser suite](../tools/smoke.mjs) visits every page, checks wraparound in both directions, changes venues, toggles [full court](evidence/full-court.png) and returns to the same page. It also reopens the notes with a mouse and simulated controller and checks that saved preferences remain unchanged.
+- [Layout tests](../tests/updates.test.ts) check each heading and story against the 640 × 480 menu, compare the title version with the package version and check the [short update log](Update%20log.txt) against the 2,000-character limit with Windows line endings. Both ZIPs contain the same log.
+- The release keeps the gameplay from Beta 2. The simulations below are labeled by the build on which they ran.
 
 ## Beta 2 checks
 
@@ -102,7 +108,7 @@ The browser suite also tracks active Web Audio loops through all ten venues with
 
 ## Website package
 
-The [website ZIP](../Website/Dooramp95-website.zip) contains the same game as the Play folder. The website check compares the five archived files with their sources, then loads the actual embed and game on a simulated site with networking disabled. At 1280 and 375 pixels wide, it checks the 4:3 fit, canvas scaling, Quick Game, live match progress, Shift + Tab to leave the game, automatic pause and the new-tab link. The narrower test also blocks gamepad access and verifies keyboard play. These are desktop browser tests at two widths. Matches still require a keyboard or supported gamepad.
+The [website ZIP](../Website/Dooramp95-website.zip) contains the same game as the Play folder. The website check compares the six archived files with their sources, then loads the actual embed and game on a simulated site with networking disabled. At 1280 and 375 pixels wide, it checks the 4:3 fit, canvas scaling, Quick Game, live match progress, Shift + Tab to leave the game, automatic pause and the new-tab link. The narrower test also blocks gamepad access and verifies keyboard play. These are desktop browser tests at two widths. Matches still require a keyboard or supported gamepad.
 
 ## Try the evidence
 
@@ -204,7 +210,7 @@ node tools/matchups.mjs 10 6
 node tools/qa-simulation.mjs 7000 225 500000
 ```
 
-- The suite includes 407 tests for court geometry, fixed-step physics, referee decisions, keyboard actions, CPU play, drill outcomes, audio and art. The same recorded possession resolves identically with simulated 30, 60 and 144 Hz render schedules.
+- The suite includes 409 tests for court geometry, fixed-step physics, referee decisions, keyboard actions, CPU play, drill outcomes, audio and art. The same recorded possession resolves identically with simulated 30, 60 and 144 Hz render schedules.
 - Roster checks compare all 71 entries and rating ranges for 58 distinct players, all possible starting pairs on either side, last-reserve substitutions in all 225 matchups and the regulation-only Ben Martinsen rule. The ten individual drills run in 13,500 combinations of team selections, timing buffers and assistance settings, plus 710 runs with each roster entry leading every drill.
 - The CPU tests compare both takeoff feet to the original forwarding line, check legal aerial drift and test a queued redirect converted into a catch. In six v1.5.5 exhibitions with 30-second quarters involving all six new clubs, 104 non-exempt shots had a recorded line and launch. None crossed the line at takeoff. The tests also check that the scores and statistics reconcile with the referee logs.
 - The browser checks verify automatic replay, keyboard and pad skips, the frozen match clock, focus loss during playback, automatic return and disabling highlights. They cover custom assists via mouse, keyboard and simulated pad, settings saved across reload, game plans from the lineup and pause menu, F4, plan persistence, the release meter and independent name and timing preferences. They also include starter selection with a mouse and simulated pad, automatic lineup recall, Ben Martinsen as both a home and visiting inbounder, the original two-on-two rally, all eleven drills and six guided outcomes, team renaming, rebinding, settings reload, a failed drill, two simulated pads, one pad plus keyboard, disconnect pause, focus loss, replay scrubbing, zoom, challenges, substitutions, free throw selection and clean rematches. The suite uses an accelerated rendering clock. The separate performance run uses the browser’s real clock.

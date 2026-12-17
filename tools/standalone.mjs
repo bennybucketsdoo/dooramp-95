@@ -11,4 +11,5 @@ if(/<(script|link|img)\b[^>]*(src|href)="(?!data:)/i.test(html)) throw Error('St
 await mkdir('Release',{recursive:true})
 await writeFile('Release/Dooramp 95.html',html)
 await copyFile('docs/How to play.txt','Release/How to play.txt')
+await copyFile('docs/Update log.txt','Release/Update log.txt')
 console.log('Release/Dooramp 95.html',Buffer.byteLength(html),'bytes • self-contained')

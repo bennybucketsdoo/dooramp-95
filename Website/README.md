@@ -12,6 +12,7 @@ Give Claude **Dooramp95-website.zip** and the message below. The ZIP includes th
 - **embed.txt** contains the HTML to paste into an existing page. For a component framework, translate the iframe attributes and styles to its syntax.
 - **dooramp-95.png** is an optional preview image for a games page.
 - **controls.txt** lists the keys, gamepad controls and scoring rules.
+- **update-log.txt** has the short v1.6 announcement for your site.
 
 ## Installation
 

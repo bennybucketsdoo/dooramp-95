@@ -451,6 +451,7 @@ export class App {
       drawMenu(v)
     }
     if(v.now<v.tipUntil) tip(c,v.tip)
+    c.canvas.dataset.newsPage=page==='news'?String(v.layer.newsPage??0):''
     c.canvas.dataset.court=page==='news'?courtIds[v.layer.row]:page==='crowd'?cameras[v.layer.row][0]:page==='matchup'||page==='courts'||page==='tour'
       ?previewCourt(page==='matchup'?v.prefs.court:courtChoices[v.layer.row],teams[v.prefs.home],teams[v.prefs.away])
       :(v.clip?v.clip.frames[0].court:g.setup.court)??'original'

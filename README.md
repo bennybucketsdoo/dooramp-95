@@ -1,10 +1,54 @@
 # Dooramp ’95
 
-Two teams of two, 15 courts and a single towel-marked goal. Play solo against the computer, share the screen with a friend or watch a CPU exhibition. The game uses a 640 × 480 canvas, a 120 Hz simulation and locally synthesized audio.
+**v1.6.0** · Two teams of two, 15 courts and a single towel-marked goal. Play solo against the computer, share the screen with a friend or watch a CPU exhibition. The game uses a 640 × 480 canvas, a 120 Hz simulation and locally synthesized audio.
+
+[What’s new](#whats-new-in-v160) · [Short update log](docs/Update%20log.txt) · [Control guide](docs/How%20to%20play.txt)
 
 ![Dooramp ’95 title screen](docs/evidence/title.png)
 
-## v1.6 Beta 2 · Backyards and quarter breaks
+## Start playing
+
+**Downloading from GitHub?** Choose **Code → Download ZIP**, then right-click the ZIP and choose **Extract All**. Open the extracted project folder and double-click **index.html**. You can also open **Play → Dooramp 95.html** directly in Chrome or Edge. Press **Enter twice** for Quick Game.
+
+**Sharing the game?** Send just **Dooramp 95.html** from the **Play** folder, or zip it with the [control guide](docs/How%20to%20play.txt). Anyone with that file can play offline without installing anything or logging into GitHub.
+
+**Adding the game to a website?** Download [Dooramp95-website.zip](Website/Dooramp95-website.zip) and send it to your website developer or Claude with the [installation message](Website/README.md). The ZIP has a self-contained HTML game, a responsive embed, artwork, controls and the short update log. For a fresh package from source, run `npm run website` after `npm ci`. Verify it with `npm run test:website` using an installed Chrome.
+
+**Building from source?** Use Node.js 22.18 or later with npm. Run the following commands from the project folder.
+
+```sh
+npm ci
+npm run build
+```
+
+Open **Release/Dooramp 95.html**. Keep this one file to play anywhere. The build also places a [short control guide](docs/How%20to%20play.txt) alongside it. For live development, use `npm run dev` and open the local URL it prints.
+
+## What’s new in v1.6.0
+
+Open **What’s New** on the title screen to read the changes since v1.5. Browse the courts here without changing the venue for your next match.
+
+| Action | Keyboard | Gamepad | Mouse |
+| --- | --- | --- | --- |
+| Open What’s New | R | Y | Click What’s New |
+| Turn the page | ↑ ↓ | D-pad up/down | Click the page arrows |
+| Browse the 15 courts | ← → | D-pad left/right | Click the court arrows |
+| Switch between close-up and full court | Enter | A | Click the picture |
+| Return to the title | Esc | B | Click Back |
+
+![What’s New in Dooramp ’95 v1.6.0](docs/evidence/whats-new.png)
+
+- **Play at home.** All 14 clubs have a home court. Both Murray Mice rosters share The Mouse House. Choose The Original for a neutral match. Low balls rebound off fences and walls, and high shots can clear them.
+- **Build a lineup.** Compare overall ratings across 15 rosters, including six new clubs. Make free substitutions between League quarters and before overtime. With **Ben Rule** on, Ben Martinsen inbounds for the Mice at the start of each regulation quarter.
+- **Time your finish.** Use the shot meter to vary the arc of a one-pointer. Kick a live pass directly for three or time a drop-kick for two. Watch the forwarding line through catches and bobbles, and check the [goaltending rules](docs/rules.md) before chasing a shooter off the trampoline.
+- **Watch the crowd.** The Mice make ears with their hands and the Bobblers roll an imaginary boulder. The NDL ’95 broadcast adds lineup introductions, period reports and Player of the Game. Try **Replay Booth → Crowd Cam** to see how fans react to a home three.
+- **Choose your controls.** Bind mouse buttons alongside the keyboard or gamepad, and tune individual assists in **Options**.
+
+## Playtest history
+
+<details>
+<summary>v1.6 alpha and beta notes, screenshots and drills</summary>
+
+### v1.6 Beta 2 · Backyards and quarter breaks
 
 The white fence in The Backyard and the wooden fence in The Old Yard run straight to the far corner before turning behind the dome. The Mouse House has trees, a taller garden wall and a mulched border along the far right. The approach to the back door stays open. Press **R** at the title screen, then **Enter** and **→** to see the three yards.
 
@@ -22,7 +66,7 @@ With **Training cues** on, white dots preview where an airborne receiver will la
 | --- | --- | --- |
 | ![Ben Martinsen ready to inbound](docs/evidence/ben-rule.png) | ![Start Q2 or make substitutions](docs/evidence/quarter-menu.png) | ![Choosing who comes out](docs/evidence/quarter-bench.png) |
 
-## v1.6 Beta 1 · Dome Cam
+### v1.6 Beta 1 · Dome Cam
 
 Press **R** on the title screen, click **What's New** or press **Y** on a controller. Use **← →** to browse all 15 courts. **Enter** or **A** switches between the close-up and the full court. **Esc** or **B** returns to the title without changing the venue for your next game.
 
@@ -34,7 +78,7 @@ The dome sits on one continuous surface at every venue. Fences, canal edges and 
 
 CPU players chase loose passes and rebounds sooner. When trailing by two late, they can take a tying drop kick if a defender covers the lob. Watch the clock count tenths in the last ten seconds of a period. Replays keep the goal in view as shots arrive.
 
-## v1.6 Alpha 6 · Crowd & Atmosphere
+### v1.6 Alpha 6 · Crowd & Atmosphere
 
 Open **Replay Booth → Crowd Cam** to watch all 15 courts from the sidelines. Press **← →** to change courts, **↑ ↓** to change the play and **Enter** to pause or resume. On a controller, use the D-pad and A. With a mouse, click the arrows, the blue play label or the scene. Esc or B returns to the booth.
 
@@ -46,7 +90,7 @@ Compare a home three with a visiting three, watch a block, overturn a call or li
 
 The **Court audio** slider controls the applause, chants and venue sounds. **Music** controls the short home scoring melodies and the victory theme. **M** mutes the game. All sounds are generated locally. There is no spoken commentary.
 
-## v1.6 Alpha 5 · NDL ’95 Broadcast
+### v1.6 Alpha 5 · NDL ’95 Broadcast
 
 Start **Quick Game** or **Local Versus** for a five-second tour of the selected court and starting lineups. Press **Enter**, tap **A** on a controller or click **Skip** to go straight to the opening attempt. You can also hold your usual shoot button to start immediately.
 
@@ -64,7 +108,7 @@ The winning team’s **Player of the Game** gets a gold marker during the victor
 
 **Options → Broadcast** toggles the TV graphics and original instrumental music. **Auto highlights** is independent. Adjust **Music** for the themes or press **M** to mute everything. Practice keeps the training display. No voice recordings or online services are required.
 
-## v1.6 Alpha 4.4 · Defense and hustle
+### v1.6 Alpha 4.4 · Defense and hustle
 
 Open **Replay Booth → Defense & Hustle** for eight plays at quarter speed. Press **← →** to switch clips, **Enter** to pause or resume and **↑ ↓** to step one frame back or forward. Click the arrows to switch clips or the center to pause. The D-pad, A and B work on a controller.
 
@@ -76,7 +120,7 @@ Defenders raise both hands for a square block or swat a crossing ball with one h
 
 Try **Practice → 05 Block and Bobble** with **J** to intercept and **J** again to bobble. In **06 Edge Save**, hold **I** to keep the ball in play. These animations use the existing controls and leave scoring, collisions and timing unchanged.
 
-## v1.6 Alpha 4.3 · Player personalities and celebrations
+### v1.6 Alpha 4.3 · Player personalities and celebrations
 
 Open **Replay Booth → Celebrations**. Use **← →** to cycle through eight moves, **Enter** to pause and **Esc** to return. On a controller use the D-pad, A and B.
 
@@ -90,7 +134,7 @@ Six hidden personalities change idle stances, running and shooting style. Watch 
 
 Press **R** after a score to see the celebration again. The same input still produces the same contact and score. **K** can still start the next play immediately.
 
-## v1.6 Alpha 4.2 · Shots and ball handling
+### v1.6 Alpha 4.2 · Shots and ball handling
 
 Try **Practice → 11 The Full Rally**. Follow the prompts until the ball is live. Use **K then I** for a header, press **G** to retry and use **K then L** for a one-handed tip. Try **Shift + K then I** to meet a low pass with your foot. Press **R** to replay, **Space** to pause and **Z** to zoom.
 
@@ -98,13 +142,13 @@ Watch the shooting elbow tuck and the wrist follow the height of the shot. Recei
 
 ![The same hand shot from gather to recovery in Alpha 4.1.1 and 4.2](docs/evidence/shot-motion.png)
 
-## v1.6 Alpha 4.1.1 · Kicks, walls and training cues
+### v1.6 Alpha 4.1.1 · Kicks, walls and training cues
 
 - Kick an incoming ball directly for **3**, even if you handled a previous pass. A drop-kick is still **2**. Try **Practice → The Full Rally** and use **Shift + K**, then **I** when prompted.
 - Low balls bounce off the visible walls and fences. High shots can clear them. Rebounds stay playable under normal rules. Press **F3** to see the boundaries.
 - Change **Training cues** in **Options**. **H** is available to bind. Brief alerts now appear beside the meter so you can still read the next action.
 
-## v1.6 Alpha 4.1 · Movement playtest
+### v1.6 Alpha 4.1 · Movement playtest
 
 Press **Enter** twice for Quick Game. Hold **L** and release on the opening shot. Try a sharp change of direction with **WASD**, then tap **Space** as you land on the trampoline. Press **R** to replay, **Space** to pause and **Z** to zoom. Use **← →** to step through the landing.
 
@@ -112,7 +156,7 @@ Watch for the arm swing as players run, shorter steps at the springs and a low s
 
 ![The same jump rendered in Alpha 3 and Alpha 4.1](docs/evidence/movement.png)
 
-## v1.6 Alpha 3 · Every club has a home court
+### v1.6 Alpha 3 · Every club has a home court
 
 Press **Enter → C → R** from the title screen to tour all 15 courts. Browse with **← →**, press **Enter** to choose one, then **Enter** to start. You can also click the court name and the preview, or use **X** from Start Game and **Y** from Select Court on a gamepad.
 
@@ -138,24 +182,7 @@ The Titans play outdoors at **The Summit**. Look for **Freddie J’s** and the l
 
 Use **Options → Court audio** to adjust venue sounds separately from music and game effects. Listen for a fire crackling, a strike scattering the bowling pins or a crane lifting a car. The six new courts and the four added in Alpha 2 have their own soundscapes.
 
-The stable build is [v1.5.6](https://github.com/bennybucketsdoo/dooramp-95/tree/v1.5.6).
-
-## Start playing
-
-**Adding the game to a website?** Download [Dooramp95-website.zip](Website/Dooramp95-website.zip) and send it to your website developer or Claude with the [installation message](Website/README.md). The ZIP has a self-contained HTML game, a responsive embed, artwork and controls. For a fresh package from source, run `npm run website` after `npm ci`. Verify it with `npm run test:website` using an installed Chrome.
-
-**Downloading from GitHub?** Choose **Code → Download ZIP**, then right-click the ZIP and choose **Extract All**. Open the extracted project folder and double-click **index.html**. You can also open **Play → Dooramp 95.html** directly in Chrome or Edge. Press **Enter twice** for Quick Game.
-
-**Sharing the game?** Send just **Dooramp 95.html** from the **Play** folder, or zip it with the [control guide](docs/How%20to%20play.txt). Anyone with that file can play offline without installing anything or logging into GitHub.
-
-**Building from source?** Use Node.js 22.18 or later with npm. Run the following commands from the project folder.
-
-```sh
-npm ci
-npm run build
-```
-
-Open **Release/Dooramp 95.html**. Keep this one file to play anywhere. The build also places a [short control guide](docs/How%20to%20play.txt) alongside it. For live development, use `npm run dev` and open the local URL it prints.
+</details>
 
 ## Previous update · v1.5.6
 
@@ -223,7 +250,7 @@ A clean kick from a low pass earns three if the receiver kicks it directly. Catc
 
 ## Play a match
 
-Press **Enter** twice for Quick Game. Hold **L** to jump, then release at the peak. This first shot decides possession and scores no points. Tap **Space** to enter from the yard or **K** to pass in. Once the ball is live, a teammate raising an arm signals a clean redirect opportunity.
+Press **Enter** twice for Quick Game. Unless the Ben Rule applies, the opening shot decides possession and scores no points. Hold **L** to jump, then release at the peak. Tap **Space** to enter from the yard or **K** to pass in. Once the ball is live, a teammate raising an arm signals a clean redirect opportunity.
 
 League starts with four two-minute quarters and repeat one-minute overtimes. Change the clocks, assistance, input buffer, training cues or Ben Rule option in **Options**. Classic uses the same on-court mechanics in an untimed race to seven, win by two. A clean three-point rear redirect wins instantly, even from behind.
 
@@ -234,6 +261,7 @@ The [15 rosters](docs/rosters.md) include 71 spots for 58 players. Each player h
 1. On **Team Select**, press **Down** from **Start Game** to highlight the home team. Use **Left** and **Right** to change teams, **E** to edit the name and **Enter** to open the lineup. Press **Down** again from the home team to select the visitors.
 2. Select a starter and a teammate to swap their spots. **Done** returns to **Start Game**. The game remembers separate home and away lineups for each club and year. The ten individual practice drills use these starters. The guided rally uses the fixed replay lineup.
 3. Between plays with possession, press **T** for a timeout. Pick the outgoing player and any reserve, then select **End Timeout**. **B** shows the full box score. Gold numbers mark the players on court.
+4. Before Q2, Q3, Q4 and each overtime in League, choose **Substitutions** or press **T** (**X** on a gamepad). Select the outgoing player and a reserve. Use **← →** or click the team header to switch sides in Local Versus. Choose **Done**, then **Start** for the next period. The game waits even with Broadcast off. Break substitutions cost no timeout and leave saved starters unchanged.
 
 | Team Select | Starting lineup |
 | --- | --- |
@@ -273,7 +301,7 @@ Select **Players** to switch between solo, local versus and CPU versus CPU.
 | Modifier | Left Shift | Right Shift | LT |
 | Pause, replay | Esc, R | Esc, R | Start, View |
 
-One connected pad controls player two in Local Versus. Two pads provide one per player. The keyboard remains available. Use **Options → Control Mapping** to remap either keyboard or the pad. **F1** opens the playbook and **Q** cycles device diagrams.
+One connected pad controls player two in Local Versus. Two pads provide one per player. The keyboard remains available. Use **Options → Control Mapping** to remap the keyboard, mouse or gamepad. **F1** opens the playbook and **Q** cycles device diagrams.
 
 - Hold **J** for assisted bobbles. Tap it again on descent after a bobble to release and regrab before landing.
 - Face away from a loose live ball and press **Shift + I** to request a rear redirect.

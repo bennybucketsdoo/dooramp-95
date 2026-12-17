@@ -1,5 +1,5 @@
 DOORAMP '95
-Two on two in the backyard    v1.6 Beta 2
+Two on two in the backyard    v1.6.0
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.
@@ -21,11 +21,13 @@ After a live catch in the air, white dots preview the landing. Gold or
 blue dashes mark the actual forwarding line once a foot plants. Bobbling
 or switching players keeps the line visible. A new possession resets it.
 
-TRY DOME CAM
-Press R on the title screen or click WHAT'S NEW. Use Left and Right to
-visit all 15 courts. Press Enter or click the picture to switch between
-a close-up and the full court. Esc returns to the title screen. On a
-controller use Y, the D-pad, A and B. Your match selection stays put.
+WHAT'S NEW AND DOME CAM
+On the title screen, press R, press Y on a gamepad or click WHAT'S NEW.
+Use Up and Down or click the page arrows to read the updates since v1.5.
+Left and Right cycle through all 15 courts. On a gamepad, use the D-pad.
+Press Enter, press A on a gamepad or click the picture to switch between
+the close-up and the full court. Esc or B returns to the title screen.
+Browsing here leaves your match selection alone.
 
 In a League game, watch the clock change to tenths in the last ten seconds.
 CPU teammates react sooner to missed passes and balls coming off the wall.
@@ -50,7 +52,9 @@ click SKIP. Holding your shoot button also starts the opening attempt.
 The underline beneath a team abbreviation shows who has possession.
 
 Look for short callouts after big plays. In League, quarter reports show
-each team's points and leaders. Enter, A or a click skips the break.
+each team's points and leaders. Choose Start to play the next period or
+Substitutions to change the lineup first. CPU exhibitions resume on
+their own. Press Enter, press A or click SKIP to move on sooner.
 The gold marker at the final score identifies the Player of the Game.
 
 Options > Broadcast turns off the intro, reports, TV graphics and music
@@ -215,11 +219,12 @@ Watch the bar under your player's name. Below 45% energy, movement slows
 and shots and passes are less forgiving. Reserves recover during play.
 CPU teams can make their own changes at timeouts and free throws.
 
-At a quarter break, choose Substitutions or press T (X on a gamepad).
+In League, the game waits for you before Q2, Q3, Q4 and each overtime,
+even with Broadcast off. Choose Substitutions or press T (X on a gamepad).
 Pick the player coming out, then a reserve. In Local Versus, press Left
 or Right or click the team name to switch sides. Choose Done, then Start
-to begin the next period. The clock waits for you. Changes at the break
-use no timeout and leave your saved starting lineup alone.
+to begin the next period. Changes at the break use no timeout and leave
+your saved starting lineup alone.
 
 Between plays with possession, press T to take a timeout. Select the player
 coming out, pick a reserve, then choose End Timeout. Press B for player stats.
@@ -278,12 +283,11 @@ Free throws use L for one. For two, tap I to start, then I on the green.
 For three, hold Shift + I from the start and release I at the top.
 
 MATCH KEYS
-F1       Controls and rules        F3       Physics view
+F1       Controls and rules        F3       Physics and court view
 B        Box score                 C        Review the last whistle
-T        Team timeout              Esc      Pause or go back
+T        Timeout or break subs     Esc      Pause or go back
 M        Mute                      F        Fullscreen
-F3       Contact and court view    G        Retry a practice drill
-F4       Game Plan
+F4       Game Plan                 G        Retry a practice drill
 
 After a whistle, press C before the next play to review. The offended side
 can accept with its pass button or play on with its toss button.

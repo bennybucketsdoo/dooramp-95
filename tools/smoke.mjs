@@ -7,6 +7,7 @@ import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {parseArgs} from 'node:util'
 import {mkdir,writeFile} from 'node:fs/promises'
+import {updates} from '../src/ui/updates.ts'
 
 const {values}=parseArgs({options:{
   browser:{type:'string',default:'chrome'},evidence:{type:'boolean'},full:{type:'boolean'},
@@ -380,34 +381,55 @@ async function mouseControls(){
   assert.equal((await prefs()).bindings.mouse[1][0],-1)
   console.log('Mouse rebinding, capture focus, reload, second seat and unbind passed.')
 }
-async function betaTour(){
+async function newsTour(){
   await home()
   const prefsBefore=await prefs()
+  const last=updates.length-1
+  assert.ok(last>0,"What's New should span multiple pages")
   await key('r')
-  await expect({screen:'news',court:'mice',focus:0,tab:0})
-  await shot('beta-news')
+  await expect({screen:'news',court:'mice',focus:0,tab:0,newsPage:0})
+  await shot('whats-new')
+  for(let i=1;i<=last;i++){
+    await key(next)
+    await expect({screen:'news',court:'mice',focus:0,tab:0,newsPage:i})
+    if(!values.evidence)await shot('whats-new-'+(i+1))
+  }
+  await key(next)
+  await expect({court:'mice',newsPage:0})
+  await key(prev)
+  await expect({court:'mice',newsPage:last})
+  await page.mouse.click(600,103)
+  await expect({court:'mice',newsPage:0})
+  await page.mouse.click(490,103)
+  await expect({court:'mice',newsPage:last})
   await key(left)
-  await expect({screen:'news',court:'original'})
-  await page.mouse.click(374,240)
-  await expect({screen:'news',court:'mice'})
-  await page.mouse.click(230,250)
-  await expect({screen:'news',court:'mice',tab:1})
-  await shot('beta-full')
+  await expect({screen:'news',court:'original',newsPage:last})
+  await page.mouse.click(250,149)
+  await expect({screen:'news',court:'mice',newsPage:last})
+  await page.mouse.click(145,240)
+  await expect({screen:'news',court:'mice',tab:1,newsPage:last})
+  await shot('full-court')
   await key(right,right,right,right)
-  await expect({court:'river',tab:1})
-  await key(ok,back)
+  await expect({court:'river',tab:1,newsPage:last})
+  await key(ok)
+  await expect({court:'river',tab:0,newsPage:last})
+  await key(back)
   await expect({screen:'home',focus:0})
   await page.mouse.click(320,467)
-  await expect({screen:'news',court:'mice',tab:0})
+  await expect({screen:'news',court:'mice',tab:0,newsPage:0})
   await key(back)
   await pads([]);await pads([3]);await pads([])
-  await expect({screen:'news'})
-  await pads([0]);await pads([]);await expect({tab:1})
+  await expect({screen:'news',court:'mice',tab:0,newsPage:0})
+  await pads([13]);await pads([])
+  await expect({court:'mice',tab:0,newsPage:1})
+  await pads([12]);await pads([])
+  await expect({court:'mice',tab:0,newsPage:0})
+  await pads([0]);await pads([]);await expect({tab:1,newsPage:0})
   await pads([1]);await pads([])
   await expect({screen:'home',focus:0})
   await pads()
   assert.deepEqual(await prefs(),prefsBefore)
-  console.log("What's New, dome tour, keyboard, mouse, pad and unchanged court selection passed.")
+  console.log("What's New pages, wraparound, court tour, keyboard, mouse, pad and unchanged court selection passed.")
 }
 async function crowd(){
   await home()
@@ -1039,7 +1061,7 @@ try{
   await throwbacks()
   await expansion()
   await mouseControls()
-  await betaTour()
+  await newsTour()
   await crowd()
   await hustle()
   await celebrations()

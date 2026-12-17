@@ -16,6 +16,7 @@ const expected={
   'dooramp-95.html':'Play/Dooramp 95.html',
   'dooramp-95.png':'docs/evidence/title.png',
   'controls.txt':'docs/How to play.txt',
+  'update-log.txt':'docs/Update log.txt',
   'embed.txt':'Website/embed.txt',
   'README.md':'Website/README.md',
 }

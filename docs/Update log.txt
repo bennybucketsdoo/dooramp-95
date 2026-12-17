@@ -1,0 +1,27 @@
+DOORAMP ’95 v1.6 IS LIVE!
+
+What’s changed since v1.5
+
+COURTS & TEAMS
+• Play on 14 home courts plus The Original. Pick Home, Away, Random or a favorite. Rematches keep the same court.
+• Spot the gators in The Sewer, the fans on inner tubes at King’s Landing and the eagle above Freddie J’s.
+• Six new teams bring the league to 15 rosters and 71 spots. Welcome the Vatos, Centerville Sharks, Midwood Berry Pickers, Green Hollow Grasshoppers, Kruckbuckles and Scooter Cutters!
+
+GAMEPLAY
+• Control the arc of a one-pointer with the shot meter. Green goes highest. Early or late sends it flatter.
+• Direct kicks score 3. Drop kicks and ground Spens score 2. Practice the low pass and kick in The Full Rally.
+• Low balls rebound off walls and fences. High balls can clear them.
+• Goaltending checks both feet at takeoff and landing. You can follow a shooter off the mat. The forwarding line stays visible through passes, switches and bobbles.
+• The CPU respects forwarding, tries fewer risky headers and chases loose balls sooner.
+• Substitute between League quarters and before OT without using a timeout. Ben Rule replaces Benny Buckets and gives Ben Martinsen the inbound every regulation quarter for either Mice team.
+
+GAME DAY
+• NDL ’95 Broadcast adds intros, lineups, big-play captions, quarter reports and Player of the Game.
+• Look for new movement, blocks and saves, six personality styles and eight celebrations including Mouse Ears, Boulder Roll and the Double Pump.
+• Fans and benches react to the action. Hear home chants and scoring tunes. Visit Replay Booth for Crowd Cam, Defense & Hustle and Celebrations.
+
+CONTROLS & MORE
+• Bind mouse buttons for either player. Training cues stay saved and H is free to bind.
+• Play offline or use the website ZIP to embed the game.
+
+Press R on the title screen for the full notes and Dome Cam.
