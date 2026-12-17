@@ -4,6 +4,20 @@ Two teams of two, 15 courts and a single towel-marked goal. Play solo against th
 
 ![Dooramp ’95 title screen](docs/evidence/title.png)
 
+## v1.6 Alpha 4.3 · Player personalities and celebrations
+
+Open **Replay Booth → Celebrations**. Use **← →** to cycle through eight moves, **Enter** to pause and **Esc** to return. On a controller use the D-pad, A and B.
+
+| The Double Pump | Mouse Ears | Boulder Roll |
+| --- | --- | --- |
+| ![Ben Martinsen lifting his bent knees mid-jump](docs/evidence/double-pump.png) | ![Adam Swartzfager with his hands at his ears](docs/evidence/mouse-ears.png) | ![Owen Buckwalter rolling an imaginary boulder](docs/evidence/boulder-roll.png) |
+
+Ben does the Double Pump on both Mice rosters, including when the Benny Buckets option is off. Other players sometimes copy him. Both Mice teams make ears with their hands. The whole Bowling Bobblers roster rolls an imaginary boulder together after a win.
+
+Six hidden personalities change idle stances, running and shooting style. Watch for reactions to blocks, misses, referee calls and fatigue. Reserves lean forward in close games and jump up for big plays. Up to three reserves per side are visible, with longer benches rotating by period.
+
+Press **R** after a score to see the celebration again. The same input still produces the same contact and score. **K** can still start the next play immediately.
+
 ## v1.6 Alpha 4.2 · Shots and ball handling
 
 Try **Practice → 11 The Full Rally**. Follow the prompts until the ball is live. Use **K then I** for a header, press **G** to retry and use **K then L** for a one-handed tip. Try **Shift + K then I** to meet a low pass with your foot. Press **R** to replay, **Space** to pause and **Z** to zoom.
@@ -48,7 +62,7 @@ The Titans play outdoors at **The Summit**. Look for **Freddie J’s** and the l
 | **The Old Yard · Scooter Cutters** | **The Sewer · Freaky Fredholers** |
 | ![Wooden fence and autumn trees](docs/evidence/tour-cutters.png) | ![Mikey graffiti and alligators](docs/evidence/tour-sewer.png) |
 
-**Home Court** and **Away Court** follow the corresponding team. Both Mice rosters share the Mouse House. **The Original** is available as a neutral venue. Choose any named court for a fixed setting, or use **Random** to draw a court once per new match. Rematches and instant replays keep that court. Practice and Replay Booth use the original yard.
+**Home Court** and **Away Court** follow the corresponding team. Both Mice rosters share the Mouse House. **The Original** is available as a neutral venue. Choose any named court for a fixed setting, or use **Random** to draw a court once per new match. Rematches and instant replays keep that court. Practice and the three recorded Replay Booth plays use the original yard. The celebration previews use each featured team's home court.
 
 Use **Options → Court audio** to adjust venue sounds separately from music and game effects. Listen for a fire crackling, a strike scattering the bowling pins or a crane lifting a car. The six new courts and the four added in Alpha 2 have their own soundscapes.
 

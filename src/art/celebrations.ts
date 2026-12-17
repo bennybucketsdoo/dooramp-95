@@ -1,0 +1,117 @@
+import { vec } from '../shared.ts'
+import type { Pair, Vec } from '../shared.ts'
+import { clamp, tau } from './pixels.ts'
+
+export type Celebration='boulder'|'ears'|'doublePump'|'pump'|'spread'|'point'|'cool'|'five'
+
+interface Move {
+  lean:number; tilt:number; twist:number; drop:number; shift:number; lift:number
+  hands:Pair<Vec>; legs:Pair<Vec>; pitch:Pair<number>; poles?:Pair<Vec>
+  weight:number; open:number
+}
+
+const sides=(fn:(s:number)=>Vec):Pair<Vec>=>[fn(-1),fn(1)]
+
+// Targets use the rig's local feet. The hip is at (0, shift, 2.62-drop).
+// Lift moves the whole sprite while the physical soles stay in the replay.
+export function celebration(kind:Celebration,t:number,side=1):Move {
+  const rise=(a:number,b:number)=>{
+    const x=clamp((t-a)/(b-a))
+    return x*x*(3-2*x)
+  }
+  const beat=(start:number,peak:number,end:number)=>rise(start,peak)-rise(peak,end)
+  const weight=rise(0,.12)*(1-rise(.87,1))
+  const width=kind==='boulder'?.79:kind==='doublePump'?.48:.51
+  const legs=sides(s=>vec(s*width,kind==='doublePump'?0:s*.09,.22))
+  const base={legs,weight,pitch:[0,0] as Pair<number>,lift:0,open:0}
+
+  switch(kind){
+    case 'boulder': {
+      // Wrap both hands under the same wide stone. A false start gives
+      // it weight before the legs drive it up against the chest.
+      const dig=rise(.01,.21)-.105*beat(.21,.255,.31)
+      const heft=rise(.29,.51),roll=rise(.55,.75),push=rise(.73,.88)
+      const lean=.18+1.11*dig-1.50*heft+1.55*roll-.17*push
+      const drop=.09+1.26*dig-1.27*heft+1.27*roll-.21*push
+      const shift=-.05-.51*dig+.69*heft-.52*roll+.18*push
+      const shoulder=2.62-drop+Math.sqrt(1.63**2-lean**2)-.05
+      // Roll low, then sweep the hands out along the ground and open
+      // the palms. Keeping the release low distinguishes it from a toss.
+      const carry=heft-roll
+      const y=shift+lean+.59+.61*carry-.12*roll+1.01*push
+      const z=shoulder-1.55+1.18*carry+.91*push
+      const hands=sides(s=>vec(s*(.84+.30*push),y,z))
+      return {...base,lean,drop,shift,hands,tilt:0,twist:0,open:.8*push,
+        poles:sides(s=>vec(s*(.74-.40*carry),-.21-.28*carry,-.88))}
+    }
+    case 'ears': {
+      const bounce=.5+.5*Math.cos(tau*(t-.16)*2.82)
+      const wag=Math.sin(tau*(t-.16)*1.41)
+      const tilt=.19*wag,lean=.22-.25*bounce,drop=.34-.31*bounce,shift=-.4*drop
+      // Keep both thumbs at the temples as the head rocks side to side.
+      const headZ=2.62-drop+Math.sqrt(1.63**2-lean**2)+.79
+      const hands=sides(s=>vec(.95*tilt+s*(.50+.05*bounce),
+        shift+lean+.32,headZ+.16+.065*bounce+s*.38*tilt))
+      return {...base,lean,drop,tilt,shift,hands,twist:.09*wag,open:1,
+        poles:sides(s=>vec(.92*s,.14,-.5))}
+    }
+    case 'doublePump': {
+      const squat=.61*beat(.01,.135,.22)+.55*beat(.79,.875,.995)
+      const flight=clamp((t-.22)/.57)
+      const lift=4*1.41*flight*(1-flight)
+      const tuck=rise(.22,.34)-rise(.67,.79)
+      // Two knee lifts inside one jump. The feet travel mostly vertically
+      // under bent knees, with the toes hanging below the ankles.
+      const kick=tuck*Math.sin(tau*flight)**2
+      const pitch=.26*tuck
+      const drop=squat+.07*tuck
+      const lean=.11+.59*squat+.29*tuck
+      const hands=sides(s=>vec(.095*s,.65+.22*squat+.09*tuck,2.54-drop-.155*tuck))
+      const feet=sides(s=>vec(s*(width+.56*tuck+.06*kick),
+        .26*tuck+.32*kick,.22+.22*tuck+.93*kick))
+      return {...base,lean,tilt:0,twist:0,drop,shift:-.48*squat,lift,hands,
+        legs:feet,pitch:[pitch,pitch],poles:sides(s=>vec(-s*.24,.72,-.48))}
+    }
+    case 'pump': {
+      const punch=beat(.16,.33,.56)+.82*beat(.56,.70,.90)
+      const coil=1-punch
+      const hands=sides(s=>s===side?vec(s*(.83+.18*punch),.83-.66*punch,3.74+2.38*punch):
+        vec(s*(.84+.33*punch),.68-.91*punch,3.05-.38*punch))
+      return {...base,lean:.33-.56*punch,drop:.39*coil,shift:-.12*coil,
+        tilt:side*(.32*punch-.1),twist:side*(.17*punch-.16*coil),hands}
+    }
+    case 'spread': {
+      // Sweep both arms out, close the fists and curl into a double flex.
+      const flex=rise(.44,.68)
+      const bank=Math.sin(tau*(t-.20)*1.3)*(1-flex)
+      const riseUp=beat(.02,.35,.95)
+      const hands=sides(s=>vec((2.3-1.25*flex)*s,.12-.35*riseUp+.27*flex,
+        4.04+riseUp*.63*(1-flex)+s*.51*bank+1.25*flex))
+      return {...base,lean:-.28*riseUp,tilt:.18*bank,twist:.13*bank,
+        shift:0,drop:.12-.09*riseUp,hands,open:1-flex,
+        poles:sides(s=>vec(s*(.25+flex),-.41,-1+.85*flex))}
+    }
+    case 'point': {
+      const aim=rise(.15,.35)-rise(.75,.94)
+      const sweep=Math.sin(tau*(t-.2)*.7)
+      const hands=sides(s=>s===side?vec(s*(.65+(.62+.21*sweep)*aim),.81+1.22*aim,
+        4.11+.89*aim):vec(.68*s,.14,2.82))
+      return {...base,lean:.09+.27*aim,tilt:.15*side,twist:side*.28*aim,
+        drop:.13,shift:-.05,hands}
+    }
+    case 'cool': {
+      const nod=beat(.34,.47,.69),lean=-.15+.34*nod
+      const fold=rise(.02,.26)
+      const hands=sides(s=>vec(s*(.81-1.24*fold),.70+lean+s*.06,2.58+(.92+s*.18)*fold))
+      return {...base,lean,tilt:-.07,twist:.1,drop:.06+.1*nod,
+        shift:0,hands,poles:sides(s=>vec(s*(.75-.83*fold),.64,-.74))}
+    }
+    case 'five': {
+      const slap=rise(.23,.46)-rise(.54,.77)
+      const hands=sides(s=>s===side?vec(s*(.76+1.11*slap),.32*(1-slap),4.62+.87*slap):
+        vec(s*(.88+.39*slap),.36-.68*slap,2.81+.21*slap))
+      return {...base,lean:.16-.26*slap,tilt:side*.19*slap,twist:0,
+        drop:.24-.21*slap,shift:0,hands,open:1}
+    }
+  }
+}

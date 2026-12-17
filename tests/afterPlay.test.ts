@@ -1,0 +1,151 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { crc32 } from 'node:zlib'
+import { afterPlay, scored, signatureMove, withReactions, victoryPoses, lineupWidth } from '../src/art/afterPlay.ts'
+import { Pixels } from '../src/art/pixels.ts'
+import { fromScreen, projectWorld } from '../src/art/projection.ts'
+import { rig } from '../src/art/rig.ts'
+import { renderPixels } from '../src/art/scene.ts'
+import { createGame, place } from '../src/game/flow.ts'
+import { frame, snapshot } from '../src/game/model.ts'
+import { featured } from '../src/game/replay.ts'
+import { stepGame } from '../src/game/step.ts'
+import { teams } from '../src/fixture.ts'
+import type { Snapshot, Team } from '../src/shared.ts'
+
+function teamGame(logo:Team['logo']){
+  return createGame({home:teams.findIndex(t=>t.logo===logo),away:3,benny:false,labels:teams.map(()=> 'CUSTOM')})
+}
+function score(logo:Team['logo'],player=1){
+  const s=snapshot(teamGame(logo))
+  s.phase='stoppage';s.score=[3,0];s.ball.holder=null
+  s.tick=199;s.stopped=99
+  s.events=[{tick:100,team:0,player,value:3,kind:'score',text:'GOAL'}]
+  return s
+}
+function image(s:Snapshot){
+  const g=new Pixels()
+  renderPixels(g,s,{training:false,debug:false,replay:true,showMarkers:false})
+  return crc32(new Uint8Array(g.a.buffer))
+}
+
+test('both Bens own the jump without the inbound option, including a renamed team',()=>{
+  for(const logo of ['mice','mice25'] as const){
+    const s=score(logo),ben=s.players[1],team=s.teams[0]
+    assert.equal(ben.ben,false)
+    assert.equal(ben.name,'Ben Martinsen')
+    const actions=afterPlay(s)!
+    assert.equal(actions.get(1)?.act?.kind,'doublePump')
+    assert.equal(actions.get(0)?.act?.kind,'ears')
+    assert.equal(actions.get(2)?.act,undefined)
+    assert.equal(signatureMove(ben,team,.92),'ears')
+    assert.equal(signatureMove(ben,team,.4),'doublePump')
+    assert.equal(signatureMove(ben,team,.92,false,true),'doublePump')
+  }
+})
+
+test('the Double Pump keeps the hands together and the shoes under the bent knees',()=>{
+  const s=score('mice')
+  for(const t of [.36,.5,.65]){
+    s.tick=123+Math.round(152*t)
+    const {player,act}=afterPlay(s)!.get(1)!
+    const pose=rig(player,s.tick,s.ball,undefined,false,undefined,{act})
+    const palms=pose.arms.map(a=>pose.project(a.palm))
+    assert.ok(Math.abs(palms[0].x-palms[1].x)<5)
+    for(const leg of pose.legs){
+      const knee=pose.project(leg.knee),foot=pose.project(leg.toe)
+      assert.ok(Math.abs(foot.x)<26&&Math.abs(knee.x-foot.x)<7)
+      assert.ok(foot.y>knee.y+22&&foot.y>palms[0].y+21)
+    }
+  }
+})
+
+test('players around the league can copy Ben, while the Bobblers roll together on wins',()=>{
+  let imitators=0,players=0
+  for(const team of teams){
+    const g=teamGame(team.logo)
+    for(const p of g.players.filter(p=>p.team===0&&p.name!=='Ben Martinsen')){
+      const samples=Array.from({length:100},(_,i)=>signatureMove(p,team,i/100))
+      const count=samples.filter(m=>m==='doublePump').length
+      if(count>0)imitators++
+      players++
+      assert.ok(count<40)
+      if(team.logo==='bobblers')assert.equal(signatureMove(p,team,.999,true,true),'boulder')
+    }
+  }
+  assert.ok(imitators>players*.75)
+  const s=score('bobblers')
+  s.phase='final';s.winner=0
+  const actions=afterPlay(s)!
+  assert.deepEqual(actions.get(0)?.act,actions.get(1)?.act)
+  assert.equal(actions.get(1)?.act?.kind,'boulder')
+})
+
+test('the victory line fits every full team in either roster order',()=>{
+  for(const team of teams){
+    const players=teamGame(team.logo).players.filter(p=>p.team===0)
+    for(const roster of [players,players.slice().reverse()]){
+      const poses=victoryPoses(roster,team)
+      assert.equal(poses.length,roster.length)
+      for(const [i,{kind,x}] of poses.entries()){
+        assert.ok(x>15&&x<lineupWidth-15)
+        if(i)assert.ok(x-poses[i-1].x>48)
+        if(team.logo==='bobblers')assert.equal(kind,'boulder')
+        if(roster[i].name==='Ben Martinsen')assert.equal(kind,'doublePump')
+      }
+    }
+  }
+})
+
+test('a nearby teammate meets the high five at the same projected pixel and a distant one stays put',()=>{
+  const s=score('titans')
+  for(const p of s.players.slice(0,2)){
+    const at=fromScreen(232+49*p.id,300+p.id*21)
+    place(p,at.x,at.y)
+  }
+  const source=structuredClone(s),actors=afterPlay(s)!
+  const palms=[0,1].map(id=>{
+    const {player,act}=actors.get(id)!
+    assert.equal(act?.kind,'five')
+    const pose=rig(player,s.tick,s.ball,undefined,false,undefined,{act})
+    const palm=pose.project(pose.arms[id].palm),origin=projectWorld(player.p)
+    return {x:origin.x+palm.x,y:origin.y+palm.y}
+  })
+  assert.ok(Math.hypot(palms[0].x-palms[1].x,palms[0].y-palms[1].y)<.1)
+  assert.deepEqual(s,source)
+  place(s.players[0],-9,-3)
+  assert.notEqual(afterPlay(s)!.get(0)?.act?.kind,'five')
+})
+
+test('a reviewed away score, new inbound and ordinary whistle never start a celebration',()=>{
+  const s=score('mice')
+  s.events.push({tick:170,kind:'review',team:0,player:1,stat:'void',value:-3,text:'OVERTURNED'})
+  s.score=[0,0]
+  assert.equal(scored(s),undefined)
+  assert.ok([...afterPlay(s)!.values()].every(p=>!p.act))
+  assert.equal(withReactions([s]).length,1)
+  s.events.pop();s.phase='inbound'
+  assert.equal(afterPlay(s),undefined)
+  s.phase='stoppage';s.events=[]
+  assert.ok([...afterPlay(s)!.values()].every(p=>!p.act))
+})
+
+test('manual replay and a live header celebration match without changing the ruling or the game',()=>{
+  const {game,frames}=featured()
+  const decision=frames.at(-1)!,tick=game.tick
+  assert.equal(scored(decision)?.value,3)
+  assert.equal(afterPlay(decision),undefined)
+  const frozen=structuredClone(game)
+  const viewer=withReactions(frames)
+  const jump=viewer.find(s=>s.tick===tick+78)!
+  assert.ok(jump)
+  const hash=image(jump)
+  assert.notEqual(image(viewer.at(-1)!),hash)
+  assert.equal(image(jump),hash)
+  assert.equal(frames.at(-1)!.tick,tick)
+  assert.deepEqual(game,frozen)
+  for(let i=0;i<78;i++)stepGame(game)
+  assert.equal(game.ref.clock,decision.clock)
+  assert.deepEqual(game.ref.score,decision.score)
+  assert.equal(image(frame(game)),hash)
+})

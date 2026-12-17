@@ -1,0 +1,151 @@
+import { COURT } from '../preset.ts'
+import { vec } from '../shared.ts'
+import type { Player, RuleEvent, Snapshot, Team, V2 } from '../shared.ts'
+import type { Celebration } from './celebrations.ts'
+import { personality } from './personality.ts'
+import { clamp, mix } from './pixels.ts'
+import { fromScreen, projectWorld, SIDE } from './projection.ts'
+
+export type Act={kind:Celebration;t:number;side?:number}
+export type Performer={player:Player;act?:Act}
+export const danceLength=152
+export const showLength=188
+const smooth=(t:number)=>clamp(t)**2*(3-2*clamp(t))
+const mice=(team:Team)=>team.logo==='mice'||team.logo==='mice25'
+
+// A name follows a player through substitutions, either Mice roster and
+// custom team names. The optional inbound rule is independent of this choice.
+export function signatureMove(p:Player,team:Team,roll:number,big=false,win=false):Celebration {
+  const style=personality(p)
+  if(team.logo==='bobblers'&&(win||big||roll<.76))return 'boulder'
+  if(mice(team)){
+    if(p.name==='Ben Martinsen')return win||big||roll<.80?'doublePump':'ears'
+    if(win||big||roll<.74)return 'ears'
+  }
+  // Players around the league occasionally borrow Ben's jump.
+  if(roll>(style==='goofball'?.68:style==='cool'||style==='veteran'?.94:.86))return 'doublePump'
+  if(style==='cool')return big?'point':'cool'
+  if(style==='veteran')return big?'pump':roll<.52?'cool':'point'
+  if(style==='hype')return big||roll<.52?'spread':'pump'
+  if(style==='competitor')return big||roll<.6?'pump':'point'
+  return roll<.39?'point':big||roll<.59?'spread':'pump'
+}
+
+// Pixel reach through a full cycle in a front-facing victory line.
+// Keep each athlete's hands and shoes clear, even with eight teammates.
+const reach:Record<Celebration,[number,number]>={
+  ears:[33,33],cool:[27,26],boulder:[19,58],pump:[34,27],
+  point:[51,22],spread:[53,53],doublePump:[31,31],five:[45,30],
+}
+export const lineupWidth=588
+export function victoryPoses(roster:Player[],team:Team){
+  const moves=roster.map(p=>signatureMove(p,team,((p.number*31+7)%100)/100,true,true))
+  const span=(kind:Celebration)=>reach[kind][0]+reach[kind][1]+1
+  let occupied=moves.reduce((n,kind)=>n+span(kind),0)
+  // Prefer a narrower fist pump to shrinking the sprites on a full bench.
+  for(const wide of ['spread','point'] as const){
+    for(let i=0;i<moves.length&&occupied+2*moves.length>lineupWidth;i++){
+      if(moves[i]!==wide||roster[i].name==='Ben Martinsen')continue
+      moves[i]='pump'
+      occupied-=span(wide)-span('pump')
+    }
+  }
+  const gap=Math.min(36,(lineupWidth-occupied)/moves.length)
+  let x=(lineupWidth-occupied-gap*(moves.length-1))/2
+  return moves.map(kind=>{
+    const place={kind,x:Math.round(x+reach[kind][0])}
+    x+=span(kind)+gap
+    return place
+  })
+}
+
+// A visual choice never consumes a simulation random number.
+function roll(p:Player,event:RuleEvent){
+  let n=Math.imul(event.tick+1,0x45d9f3b)^Math.imul(p.number+1,0x27d4eb2d)
+  n=Math.imul(n^(n>>>16),0x45d9f3b)
+  return ((n^(n>>>16))>>>0)/4294967296
+}
+
+export function scored(s:Snapshot){
+  if(s.phase!=='stoppage'&&s.phase!=='period'&&s.phase!=='final')return
+  for(let i=s.events.length-1;i>=0;i--){
+    const e=s.events[i]
+    if(e.kind==='restart'||e.stat==='void'||e.kind==='opening')return
+    if(e.kind==='score'&&e.team!=null&&e.tick<=s.tick)return e
+  }
+}
+
+const facing=(angle:number)=>({
+  x:COURT.sin*Math.cos(angle)+COURT.cos*Math.sin(angle),
+  y:-COURT.cos*Math.cos(angle)+COURT.sin*Math.sin(angle),
+})
+export function celebrationFace(kind:Celebration,side=1){
+  return facing(kind==='boulder'?side*1.02:kind==='point'?-side*.43:0)
+}
+function turn(dir:V2,toward:V2,amount:number){
+  const a=Math.atan2(dir.y,dir.x),delta=Math.atan2(toward.y,toward.x)-a
+  const angle=a+Math.atan2(Math.sin(delta),Math.cos(delta))*amount
+  return {x:Math.cos(angle),y:Math.sin(angle)}
+}
+
+// The whistle freezes the referee and the ball. Only the presentation copy
+// comes down to the mat, turns to the crowd or takes a step to meet a hand.
+export function afterPlay(s:Snapshot){
+  if(s.phase!=='stoppage'&&s.phase!=='period'&&s.phase!=='final')return
+  const event=scored(s)
+  const age=event?s.tick-event.tick:s.stopped??0
+  if(!age)return
+  const takeoff=s.exhibition?14:23,duration=s.exhibition?96:danceLength
+  const land=clamp(age/takeoff),blend=smooth(land)
+  const actors=new Map<number,Performer>()
+  for(const p of s.players){
+    if(!p.active||p.id===s.ball.holder)continue
+    const player={...p,p:{...p.p,z:p.p.z*(1-land*land)}}
+    if(land===1){
+      player.v=vec();player.grounded=true;player.compress=0
+      player.pose='idle';player.poseAge=0;player.poseTicks=0
+    }
+    actors.set(p.id,{player})
+  }
+  if(!event)return actors
+  const teammates=s.players.filter(p=>p.active&&p.team===event.team)
+  if(!teammates.length)return actors
+  const lead=teammates.find(p=>p.id===event.player)??teammates[0]
+  const team=s.teams[lead.team],win=s.winner===lead.team,big=win||event.value===3||s.clock===0&&s.mode==='league'
+  const other=teammates.find(p=>p!==lead)
+  const a=projectWorld({...lead.p,z:0}),b=other?projectWorld({...other.p,z:0}):a
+  const center={x:(a.x+b.x)/2,y:(a.y+b.y)/2}
+  // Only pair teammates if each can get there in a short step.
+  const five=!!other&&!mice(team)&&team.logo!=='bobblers'&&Math.abs(a.x-b.x)<135&&
+    Math.abs(a.y-b.y)<49&&center.x>69&&center.x<567&&(big||roll(lead,event)<.45)
+  for(const p of teammates){
+    const player=actors.get(p.id)?.player
+    if(!player)continue
+    const kind=five?'five':signatureMove(p,team,roll(p,event),big,win)
+    const side=five?((a.x<=b.x)===(p===lead)?-1:1):center.x>340?-1:1
+    if(five){
+      const at=fromScreen(center.x+side*1.87*SIDE,center.y)
+      player.p.x=mix(p.p.x,at.x,blend)
+      player.p.y=mix(p.p.y,at.y,blend)
+    }
+    player.face=turn(s.renderFacing?.[p.id]??p.face,celebrationFace(kind,side),blend)
+    const delay=five||win||p===lead?0:s.exhibition?4:9
+    const t=clamp((age-takeoff-delay)/duration)
+    actors.set(p.id,{player,act:{kind,t,side}})
+  }
+  return actors
+}
+
+/** Extend only a viewer's copy. The recorded call, challenge evidence,
+ * automatic highlight and game clock all end at their original tick. */
+export function withReactions(frames:Snapshot[]){
+  const last=frames.at(-1)
+  if(!last||!scored(last)||last.stopped)return frames
+  const out=frames.slice()
+  for(let age=2;age<=showLength;age+=2){
+    const tick=last.tick+age
+    out.push({...last,tick,stopped:age,windup:undefined,
+      contacts:last.contacts.filter(c=>tick-c.tick<=120)})
+  }
+  return out
+}

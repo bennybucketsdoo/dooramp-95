@@ -77,6 +77,10 @@ export type Windup = {kind:'header'|'tip'|'knee'|'rear';amount:number}
 /** Every rendered frame can be reproduced from this record including transient cues. */
 export interface Snapshot {
   court?: import('./courts.ts').Court
+  winner?: TeamId | null
+  mode?: MatchConfig['mode']
+  exhibition?: boolean
+  stopped?: number
   renderFacing?: readonly V2[] // interpolated turns, independent of aim and physical feet
   windup?: readonly (Windup|undefined)[]
   tick: number; players: Player[]; teams: Pair<Team>; ball: Ball

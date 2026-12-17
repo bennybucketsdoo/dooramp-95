@@ -30,7 +30,7 @@ const kits=fans.map(f=>({
 }))
 
 /** A shaded stroke, built with hard stops rather than canvas antialiasing. */
-function pipe(g:Pixels,a:Pt,b:Pt,pal:Color[],r:number) {
+export function pipe(g:Pixels,a:Pt,b:Pt,pal:Color[],r:number) {
   const w=Math.round(r)
   const x=Math.abs(a.y-b.y)>Math.abs(a.x-b.x)?1:0,y=1-x
   g.line(a,b,pal[0],w+2)
@@ -43,7 +43,7 @@ function pipe(g:Pixels,a:Pt,b:Pt,pal:Color[],r:number) {
   if(w>=3)g.line(point(a.x-x*2,a.y-y*2),point(b.x-x*2,b.y-y*2),pal[4])
 }
 
-function chair(g:Pixels,at:(x:number,y:number)=>Pt,web:Color[]) {
+export function chair(g:Pixels,at:(x:number,y:number)=>Pt,web:Color[]) {
   // Crossed aluminum feet, striped canvas back, and the forward edge of the seat.
   for(const side of [-1,1]){
     pipe(g,at(side*12,-1),at(-side*12,-21),metal,2)
@@ -153,9 +153,17 @@ export function drawCrowd(g:Pixels,s:Snapshot,cheer=0) {
     fan(g,fans[1],1,s.tick,score,clatter,mice?83:207,mice?218:173)
     fan(g,fans[2],2,s.tick,score,clatter,mice?52:178,mice?232:187)
   }
-  for(let i=court==='original'?0:4;i<fans.length;i++){
-    const f=fans[i]
-    const grip=court==='vatos' && (i===4 || i===7)?cheer:undefined
-    fan(g,f,i,s.tick,score,clatter,f[0],f[1],court==='christmas',grip)
+  if(court==='original'){
+    for(let i=0;i<4;i++)fan(g,fans[i],i,s.tick,score,clatter)
+  }
+  // Keep spectators behind the two rows of folding chairs. The Summit's
+  // own fan and cooler and the graveyard's lanterns occupy this space.
+  if(court==='vatos'){
+    fan(g,fans[4],4,s.tick,score,clatter,507,266,false,cheer)
+    fan(g,fans[7],7,s.tick,score,clatter,628,392,false,cheer)
+  }else if(court!=='titans' && court!=='graveyard'){
+    fan(g,fans[4],4,s.tick,score,clatter,556,277,court==='christmas')
+    if(court!=='junkyard' && court!=='original')
+      fan(g,fans[6],6,s.tick,score,clatter,601,306,court==='christmas')
   }
 }

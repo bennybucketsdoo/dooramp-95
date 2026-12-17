@@ -4,7 +4,7 @@ import { Pixels, c, colors, clamp, mix, tint, tones, tau, point } from './pixels
 import type { Color, Pt } from './pixels.ts'
 import { projectWorld } from './projection.ts'
 import { between, plus, minus, times, dot, norm, cross, rig } from './rig.ts'
-import type { Rig } from './rig.ts'
+import type { Rig, Expression } from './rig.ts'
 
 const edge=c('0c1225')
 const sneakers=colors('202034 4a5067 888fa1 c6cbd0 efece3 fffce9')
@@ -248,7 +248,18 @@ function arm(s:Rig,kit:Kit,a:Rig['arms'][number],band:boolean) {
     sprite.tube(between(elbow,palm,.62),between(elbow,palm,.66),3,3,kit.trim)
   }
   sprite.tube(wrist,palm,2.02,2.65,kit.skin,near)
+  // Spread the fingers into a fan around the temples for Mouse Ears.
+  if(a.open>.12){
+    for(let i=-1;i<=2;i++){
+      const x=(.03+i*.12)*side
+      const end=plus(palm,times(vec(x,.05,.32-.035*i*i),a.open))
+      sprite.tube(palm,end,1.92,.93,kit.skin,near+i*.037)
+    }
+    sprite.tube(palm,plus(palm,vec(-side*.21*a.open,.06,.09)),1.7,1.1,kit.skin)
+    return
+  }
   const tip=between(norm(minus(palm,wrist)),vec(0,.32,-1),a.curl)
+  if(a.pointing) sprite.tube(palm,plus(palm,times(tip,.38*a.pointing)),1.4,1.02,kit.skin)
   const finger=plus(palm,times(tip,.129+.13*a.curl))
   sprite.tube(palm,finger,2.7,1.83,kit.skin,near)
   sprite.tube(palm,plus(palm,vec(-side*.12,.04,.012)),1.58,1.17,kit.skin,near)
@@ -321,8 +332,8 @@ function head(s:Rig,kit:Kit,p:Player) {
   }
 }
 
-export function drawPlayer(g:Pixels,p:Player,team:Team,tick:number,ball:Ball,hit?:Contact,ready=false,windup?:Windup) {
-  const s=rig(p,tick,ball,hit,ready,windup)
+export function drawPlayer(g:Pixels,p:Player,team:Team,tick:number,ball:Ball,hit?:Contact,ready=false,windup?:Windup,expression?:Expression) {
+  const s=rig(p,tick,ball,hit,ready,windup,expression)
   const kit=wardrobe(p,team)
   sprite.begin(s)
   for(const l of s.legs)leg(s,kit,l)

@@ -10,6 +10,7 @@ import { rallyIndex } from '../practice/rally.ts'
 import { actions, defaultKeys, reserved } from './input.ts'
 import type { Nav } from './input.ts'
 import { bennyTeam, cycle, plans, starters } from './settings.ts'
+import { showcase } from './showcase.ts'
 import { homes } from './brand.ts'
 import { options, selectedTeam, teamName } from './menu.ts'
 import { choices, reviewTeam } from './overlay.ts'
@@ -115,7 +116,7 @@ function dialogAction(app:App,name:string){
     case 'cancel':l.note='';l.row=0;break
     case 'home':v.lesson=null;app.root('home');break
     case 'rematch':app.newGame(g.setup.court);break
-    case 'replay':app.clip(v.tape.available(),'INSTANT REPLAY');break
+    case 'replay':app.manualReplay();break
     case 'guide':app.openGuide();break
     case 'stats':app.go('stats');break
     case 'plans':app.openPlans();break
@@ -192,6 +193,14 @@ export function navigate(app:App,key:Nav){
       const label=v.editing.trim().slice(0,18)
       v.prefs.labels[l.tab]=label
       app.persist();app.back()
+    }
+    return
+  }
+  if(page==='celebrations'){
+    if(ok)l.paused=!l.paused
+    else if(side||tab||key==='up'||key==='down'){
+      l.row=(l.row+delta+showcase.length)%showcase.length
+      l.elapsed=0;l.paused=false
     }
     return
   }
@@ -280,17 +289,20 @@ export function navigate(app:App,key:Nav){
   }
   if(page==='pause' && (key==='start'||key==='view')){
     if(key==='start')app.back()
-    else app.clip(v.tape.available(),'INSTANT REPLAY')
+    else app.manualReplay()
     return
   }
   const items=choices(v)
   const count=page==='home'?homes.length:page==='matchup'?6:page==='options'?options(v).length:
-    page==='remap'?actions.length+1:page==='lessons'?v.lessonNames.length:page==='chooser'?3:items.length
+    page==='remap'?actions.length+1:page==='lessons'?v.lessonNames.length:page==='chooser'?4:items.length
   if(key==='up'||key==='down'||tab||side) l.row=(l.row+delta+count)%count
   if(!ok)return
   if(page==='home')goHomeItem(app,l.row)
   else if(page==='lessons')app.practice(l.row)
-  else if(page==='chooser')app.showFeature(l.row)
+  else if(page==='chooser'){
+    if(l.row===3)app.go('celebrations')
+    else app.showFeature(l.row)
+  }
   else if(page==='remap') {
     if(l.row===10){
       v.prefs.bindings=structuredClone(defaultKeys);v.input.bindings=v.prefs.bindings

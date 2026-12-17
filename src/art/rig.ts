@@ -10,6 +10,12 @@ import { jumpPose } from './jump.ts'
 import { footwork } from './footwork.ts'
 import { redirect } from './redirect.ts'
 import { hands } from './hands.ts'
+import { celebration } from './celebrations.ts'
+import { manner } from './personality.ts'
+import type { Reaction } from './personality.ts'
+import type { Act } from './afterPlay.ts'
+
+export interface Expression { act?: Act; reaction?: Reaction }
 
 // Each pose is built about the center between the soles, in local feet.
 // x = the athlete's right, y = forward, z = height. A slightly steeper
@@ -32,10 +38,12 @@ function joint(a:Vec,b:Vec,pole:Vec,length:number) {
   return plus(between(a,b,.5),times(bend,Math.sqrt(Math.max(.01,length*length-dot(d,d)*.25))))
 }
 
-export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?:Windup) {
+export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?:Windup,expression?:Expression) {
   const holding=ball.holder===p.id,setup=holding&&ball.setupFoot===true
   const pose=setup?'kick':p.pose,dir=p.face
   const hitAge=hit?tick-hit.tick:99
+  const act=expression?.act,reaction=expression?.reaction
+  const dance=act&&!holding?celebration(act.kind,act.t,act.side):undefined
   const orientation=(x:number,y:number)=>Math.atan2(x*COURT.cos+y*COURT.sin,depth(x,y))
   let angle=orientation(dir.x,dir.y)
   // A rear deflection can turn the athlete toward the outgoing ball. Keep
@@ -51,7 +59,7 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?
   const sin=Math.sin(angle),cos=Math.cos(angle)
   const project=(v:Vec)=>{
     const planar=v.x*sin+v.y*cos
-    return vec((v.y*sin-v.x*cos)*SIDE,planar*DOWN-v.z*SZ,planar*SZ+v.z*DOWN)
+    return vec((v.y*sin-v.x*cos)*SIDE,planar*DOWN-(v.z+(dance?.lift??0))*SZ,planar*SZ+v.z*DOWN)
   }
   // An actual swept contact can occur anywhere on the edge of the reach
   // volume. Resolve the contact into sprite space before the follow-through.
@@ -85,6 +93,8 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?
   const hand=foot||body?undefined:hands(p,tick,ball,hit,local,cue)
   const finish=foot??body??hand
   const seat=foot?.seat??0
+  const mood=!holding&&!cue&&!dance&&(!finish||reaction?.stopped||hand&&pose==='shoot')?
+    manner(p,tick,hit,reaction):undefined
   if(finish){
     lean+=finish.lean;hipY+=finish.shift;hipZ-=finish.drop
     tilt+=finish.tilt;twist+=finish.twist
@@ -108,8 +118,17 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?
     lean+=style.lean*styleWeight;tilt+=style.tilt*styleWeight;twist+=style.twist*styleWeight
     hipY+=style.shift*styleWeight;hipZ-=style.drop*styleWeight
   }
+  if(mood){
+    lean+=mood.lean;tilt+=mood.tilt;twist+=mood.twist
+    hipY+=mood.shift;hipZ-=mood.drop
+  }
+  if(dance){
+    const f=dance.weight
+    lean=mix(lean,dance.lean,f);tilt=mix(tilt,dance.tilt,f);twist=mix(twist,dance.twist,f)
+    hipY=mix(hipY,dance.shift,f);hipZ=mix(hipZ,2.62-dance.drop,f)
+  }
   lean=clamp(lean,-1.29,1.38)
-  const hip=vec(root.x,hipY,hipZ)
+  const hip=vec(root.x*(1-(dance?.weight??0)),hipY,hipZ)
   const shoulders=vec(hip.x+.35*tilt,hipY+lean,hipZ+Math.sqrt(Math.max(.15,1.63**2-lean**2)))
   const neck=plus(shoulders,vec(.1*tilt,.04,.19))
   let head=plus(neck,vec(.5*tilt,.05+headReach,.60))
@@ -131,8 +150,10 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?
   const arms=sides(s=>{
     const shoulder=plus(shoulders,vec(s*.565,s*twist,s*tilt-.05))
     const index=s===1?1:0
-    const natural=plus(shoulder,between(base.arms[index],motion.arms[index],weight))
-    let palm=natural
+    const arm=between(base.arms[index],motion.arms[index],weight)
+    if(mood)arm.y*=mood.armSwing
+    const natural=plus(shoulder,arm)
+    let palm=mood?.hands&&!reaction?.stopped?between(natural,mood.hands[index],mood.handWeight):natural
     const place=(x:number,y:number,z:number,t=action)=>{palm=between(natural,vec(x,y,z),t)}
     if(signal&&s===raised){
       const wave=Math.sin(tick*.127+p.id*2.9)
@@ -155,11 +176,19 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?
       const at=vec(clamp(contact.x,-.62,.62)+s*.28,clamp(contact.y,.4,1.37),clamp(contact.z,4.6,6.35))
       palm=between(palm,at,impact)
     }
+    if(mood?.hands&&reaction?.stopped&&(!signal||s!==raised))
+      palm=between(palm,mood.hands[index],mood.handWeight)
+    if(dance)palm=between(palm,dance.hands[index],dance.weight)
     const tuck=hand?.elbow??0
     const pole=vec(s*(.27+tuck*(s===1?-.38:.32)),-.65+.76*tuck,-1)
-    const elbow=joint(shoulder,palm,pole,.94)
+    const bend=dance?.poles?between(pole,dance.poles[index],dance.weight):
+      reaction?.kind==='miss'&&mood?between(pole,vec(s*1.3,-.33,0),mood.emotion):pole
+    const elbow=joint(shoulder,palm,bend,.94)
     const curl=s===1?Math.max(hand?.curl??0,(style?.wrist??0)*styleWeight):0
-    return {shoulder,elbow,palm,side:s,curl}
+    const active=s===(act?.side??1)
+    const open=dance&&(act?.kind!=='five'||active)?dance.open*dance.weight:0
+    const pointing=dance&&act?.kind==='point'&&active?dance.weight:0
+    return {shoulder,elbow,palm,side:s,curl,open,pointing}
   })
 
   // Use the actual contacts while the mat bends, even if the torso turns.
@@ -177,6 +206,7 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?
     const index=s===1?1:0
     let ankle=between(base.legs[index],motion.legs[index],weight)
     let toePitch=mix(base.pitch[index],motion.pitch[index],weight)
+    if(mood&&ankle.z>.22)ankle.z=.22+(ankle.z-.22)*mood.stride
     if(mark){
       const side=mark.x<0?-s:s
       ankle=between(ankle,vec(side*mark.x,side*mark.y,.22),pin*pin*(3-2*pin))
@@ -194,7 +224,13 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?
       ankle=between(ankle,target,style.legWeight*air*styleWeight)
     }
     if(pose==='stumble') ankle=between(ankle,vec(s*.43,-1,.24),action)
-    let knee=joint(upper,ankle,vec(.19*s,1,0),1.24)
+    if(dance){
+      ankle=between(ankle,dance.legs[index],dance.weight)
+      toePitch=mix(toePitch,dance.pitch[index],dance.weight)
+    }
+    // Ben opens his knees to the sides while his shins hang below them.
+    const flare=act?.kind==='doublePump'&&dance?clamp(dance.lift/.76):0
+    let knee=joint(upper,ankle,vec((.19+.62*flare)*s,1,0),1.24)
     if(pose==='dive'&&s===1&&hit?.part==='knee')knee=between(knee,vec(.23,1.21,1.93),impact)
     if(body?.knee&&s===1)knee=between(knee,body.knee,body.kneeWeight??0)
     if(seat)knee=between(knee,vec(.48*s,.34,1.53),seat)

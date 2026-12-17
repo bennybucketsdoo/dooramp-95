@@ -11,6 +11,7 @@ import { assignments, specialties } from '../game/specialties.ts'
 import { bennyTeam, plans, starters } from './settings.ts'
 import type { Team, TeamId } from '../shared.ts'
 import { courtButton, courtPicker, courtTour } from './courtPicker.ts'
+import { gallery } from './showcase.ts'
 import { badge } from './badges.ts'
 import { footer, mast, titleScreen } from './brand.ts'
 import { buttonName, keyName, mouseName } from './input.ts'
@@ -362,8 +363,7 @@ function booth(v:View) {
     chevron(c,591,y+23,1,sel?P.night:P.edge)
     area(v,i,20,y,600,102)
   })
-  print(c,v.input.device==='pad'?'← →  STEP   ↑ ↓  SPEED   A  PAUSE   X  ZOOM':'← →  STEP   ↑ ↓  SPEED   SPACE  PAUSE   Z  ZOOM',
-    320,419,1.45,P.ice,'center',580)
+  button(v,3,'CELEBRATIONS',20,411,600,31)
   footer(v,'↑ ↓  CHOOSE     ENTER  PLAY')
 }
 function listScreen(v:View) {
@@ -398,6 +398,7 @@ export function drawMenu(v:View,page=v.layer.page){
   if(page==='remap')remap(v)
   if(page==='lessons')listScreen(v)
   if(page==='chooser')booth(v)
+  if(page==='celebrations')gallery(v)
 }
 export const selectedTeam=(v:View,id:number)=>id===1?v.prefs.away:v.prefs.home
 export const teamName=(v:View,id:number)=>v.prefs.labels[id]||teams[id].name

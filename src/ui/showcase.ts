@@ -1,0 +1,121 @@
+import { previewPixels } from '../art/scene.ts'
+import { drawPlayer } from '../art/players.ts'
+import { Pixels, c as color, clamp, tint } from '../art/pixels.ts'
+import { fromScreen, SIDE } from '../art/projection.ts'
+import { celebrationFace, danceLength, lineupWidth, victoryPoses } from '../art/afterPlay.ts'
+import type { Celebration } from '../art/celebrations.ts'
+import { teamCourt } from '../courts.ts'
+import { ballAt, playerAt, teams } from '../fixture.ts'
+import { bios, teamLabel } from '../game/roster.ts'
+import { vec } from '../shared.ts'
+import type { Player, Team } from '../shared.ts'
+import { badge } from './badges.ts'
+import { footer, mast } from './brand.ts'
+import { P, box, chevron, panel, print, stripe } from './pixel.ts'
+import type { Ctx } from './pixel.ts'
+import { area } from './view.ts'
+import type { View } from './view.ts'
+
+const moves=[
+  ['doublePump','THE DOUBLE PUMP','mice',1],
+  ['ears','MOUSE EARS','mice25',0],
+  ['boulder','BOULDER ROLL','bobblers',0],
+  ['five','HIGH FIVE','kings',0],
+  ['pump','FIST PUMP','titans',0],
+  ['point','TO THE CROWD','vatos',1],
+  ['spread','WINGS OUT','sharks',0],
+  ['cool','ICE COLD','scooters',1],
+] as const
+
+export const showcase=moves.map(([kind,title,logo,index])=>{
+  const team=teams.find(t=>t.logo===logo)!
+  const members=bios(team)
+  const players=(kind==='five'?[0,1]:[index]).map(i=>playerAt(i,0,0,0,members[i]))
+  return {kind,title,team,players,court:teamCourt(team)}
+})
+
+// A shared pixel stage for the replay booth and the full roster on a win.
+// No match objects are advanced, even when opening it from a paused replay.
+const empty=ballAt(0,0,0)
+function performer(g:Pixels,p:Player,team:Team,tick:number,kind:Celebration,x:number,y:number,side:number){
+  const pos=fromScreen(x,y)
+  const model:Player={...p,p:vec(pos.x,pos.y),face:celebrationFace(kind,side),
+    v:vec(),grounded:true,compress:0,pose:'idle',poseAge:0,poseTicks:0,active:true}
+  const t=clamp(tick/danceLength)
+  g.filterOval(x,y+3,26,6,v=>tint(v,color('020716'),.51))
+  g.filterOval(x,y,15,4,v=>tint(v,color('020716'),.70))
+  drawPlayer(g,model,team,tick,empty,undefined,false,undefined,{act:{kind,side,t}})
+}
+
+let screen:HTMLCanvasElement,paint:Ctx,art:Pixels,image:ImageData
+function stage(){
+  if(!screen){
+    screen=document.createElement('canvas')
+    screen.width=640;screen.height=480
+    paint=screen.getContext('2d')!
+    image=paint.createImageData(640,480)
+    art=new Pixels(640,480,new Uint32Array(image.data.buffer))
+  }
+  return art
+}
+
+export function gallery(v:View) {
+  const c=v.ctx,i=v.layer.row,{kind,title,team,players,court}=showcase[i]
+  const tick=Math.floor(v.layer.elapsed??0)%192
+  mast(c,'CELEBRATIONS')
+  const g=stage()
+  previewPixels(g,court,tick)
+  for(const [j,p] of players.entries()){
+    const side=players.length===1?1:j===0?-1:1
+    performer(g,p,team,tick,kind,264+(players.length===1?0:side*1.87*SIDE),300,side)
+  }
+  paint.putImageData(image,0,0)
+  panel(c,16,83,608,351,P.night)
+  c.imageSmoothingEnabled=false
+  c.drawImage(screen,113,169,302,149,18,85,604,298)
+  stripe(c,23,91,96,25,P.night)
+  stripe(c,119,91,5,25,P.red)
+  print(c,'0'+(i+1)+' / 0'+showcase.length,74,97,1.75,P.white,'center',77,true,true)
+  for(const side of [-1,1]){
+    const x=320+side*278
+    stripe(c,x-21,208,30,43,P.night,.26)
+    chevron(c,x-4*side,229,side,P.yellow,9)
+    area(v,-2,x-23,180,46,100,side===1?'right':'left')
+  }
+  box(c,18,379,604,4,P.steel)
+  box(c,18,379,Math.round(604*clamp(tick/danceLength)),4,P.yellow)
+  badge(c,team,54,408,1.05)
+  print(c,title,89,397,2.6,P.yellow,'left',244,true,true)
+  print(c,players.map(p=>p.name).join(' + '),606,391,1.75,P.white,'right',258,true)
+  print(c,teamLabel(team),606,412,1.55,P.ice,'right',258)
+  area(v,-2,75,85,490,345)
+  footer(v,'← →  MOVE     ENTER  '+(v.layer.paused?'PLAY':'PAUSE'))
+}
+
+export function victoryLine(c:Ctx,roster:Player[],team:Team,elapsed:number){
+  const g=stage(),width=lineupWidth,h=151
+  const base=cTeam(team)
+  // Backlit team stripes with a dark court floor to anchor the feet.
+  for(let y=0;y<h;y++){
+    const row=tint(base,color('07132d'),y<122?.19+.75*(1-y/122):.67+.24*(y-122)/29)
+    g.a.fill(row,y*g.w,y*g.w+width)
+    if(y<122)for(let x=48-y%96;x<width;x+=96){
+      g.span(Math.max(0,x),Math.min(width-1,x+14),y,tint(row,color('081632'),.19))
+    }
+  }
+  g.span(0,width-1,122,tint(base,color('fff8df'),.42))
+  const places=victoryPoses(roster,team)
+  const tick=Math.floor(elapsed)
+  for(const [i,p] of roster.entries()){
+    const {kind:move,x}=places[i]
+    const delay=move==='boulder'||move==='ears'?0:i*3
+    const t=Math.max(0,tick-delay)%210
+    performer(g,p,team,t,move,x,134,1)
+  }
+  paint.putImageData(image,0,0,0,0,width,h)
+  c.drawImage(screen,0,0,width,h,26,92,width,h)
+}
+
+function cTeam(team:Team){
+  return tint(color(team.color),color('142950'),.52)
+}

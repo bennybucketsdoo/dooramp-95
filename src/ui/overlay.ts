@@ -10,6 +10,7 @@ import { projectWorld, renderScene } from '../art/scene.ts'
 import type { Review } from '../rules/state.ts'
 import { footer, mast } from './brand.ts'
 import { P, bevel, box, clockText, dim, panel, periodText, print, shadow, stripe } from './pixel.ts'
+import { victoryLine } from './showcase.ts'
 import { badge } from './badges.ts'
 import { button, tabs } from './menu.ts'
 import { area } from './view.ts'
@@ -136,18 +137,22 @@ export function pauseMenu(v:View) {
 export function result(v:View){
   const g=v.game,r=g.ref,c=v.ctx,winning=r.winner??0,team=g.teams[winning]
   dim(c,.8)
-  panel(c,78,34,484,403)
-  stripe(c,98,44,433,39,team.color)
-  print(c,teamLabel(team),318,54,2.8,team.ink,'center',403,true,true)
-  badge(c,team,176,142,2.4)
+  panel(c,20,13,600,453,P.night)
+  stripe(c,109,23,300,30,team.color)
+  print(c,teamLabel(team),264,30,2.15,team.ink,'center',275,true,true)
+  badge(c,team,69,53,1.66)
   const special=r.stats.some(row=>row.specials>0)
-  shadow(c,special?'INSTANT WIN':'VICTORY',372,109,3.6,P.yellow,'center',258,true,true)
-  print(c,r.score[winning]+' - '+r.score[other(winning)],378,148,4,P.white,'center',247,true)
-  const mvp=g.players.filter(p=>p.team===winning).sort((a,b)=>r.stats[b.id].points-r.stats[a.id].points)[0]
+  shadow(c,special?'INSTANT WIN':'VICTORY',116,60,2.7,P.yellow,'left',258,true,true)
+  print(c,r.score[winning]+' - '+r.score[other(winning)],592,39,3.8,P.white,'right',169,true)
+  const roster=g.players.filter(p=>p.team===winning)
+  victoryLine(c,roster,team,v.layer.elapsed??0)
+  const mvp=roster.reduce((a,b)=>r.stats[a.id].points>=r.stats[b.id].points?a:b)
   const stats=r.stats[mvp.id]
   print(c,'#'+mvp.number+' '+mvp.name+'    '+stats.points+' PTS    '+stats.assists+' AST    '+stats.steals+' STL',
-    320,200,1.6,P.ice,'center',426)
-  choices(v).forEach(([,label],i)=>button(v,i,label,138,231+i*37,364,34))
+    320,254,1.7,P.ice,'center',557)
+  const items=choices(v)
+  const y=280+(5-items.length)*17
+  items.forEach(([,label],i)=>button(v,i,label,138,y+i*36,364,33))
 }
 const totals=(rows:LineScore[])=>{
   const t=structuredClone(rows[0])

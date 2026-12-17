@@ -1,4 +1,5 @@
 import { createGame, command, restartTeam } from './game/flow.ts'
+import { withReactions } from './art/afterPlay.ts'
 import { stepGame } from './game/step.ts'
 import { Replay, featured, highlight, nearest } from './game/replay.ts'
 import { closeCall } from './game/closecall.ts'
@@ -124,6 +125,10 @@ export class App {
     this.sound.cue('whistle')
     this.go('sub',0,r.possession)
   }
+  manualReplay(){
+    const v=this.v,frames=v.tape.available()
+    this.clip(v.game.ref.review?.result==='overturned'?frames:withReactions(frames),'INSTANT REPLAY')
+  }
   clip(frames:Snapshot[],name:string,repeat=false,pauseAt?:number){
     if(frames.length<3){this.notify('PLAY A FEW SECONDS FIRST');return}
     const v=this.v
@@ -142,7 +147,7 @@ export class App {
       return
     }
     const bar=index===1,{frames}=featured(bar)
-    this.clip(frames,bar?'BAR REBOUND':'CLEAN HEADER',true)
+    this.clip(withReactions(frames),bar?'BAR REBOUND':'CLEAN HEADER',true)
   }
   nav(key:Nav){
     const v=this.v, {layer:l,clip}=v
@@ -152,7 +157,7 @@ export class App {
         this.practice(v.game.practice!+(v.lesson.result==='success'?1:0));return
       }
       if(key==='back'||key==='start')this.go('pause')
-      if(key==='view')this.clip(v.tape.available(),'INSTANT REPLAY')
+      if(key==='view')this.manualReplay()
       return
     }
     if(l.page==='replay' && clip){
@@ -279,7 +284,10 @@ export class App {
         this.previous=undefined
         v.input.clear()
       }
-      if(lesson.result!=='playing')this.previous=undefined
+      if(lesson.result!=='playing'){
+        this.previous=undefined
+        lesson.end=v.now
+      }
     }else if(g.ref.phase==='final') this.go('result')
     else if(g.ref.freeThrow && g.ref.freeThrow.team<g.setup.humans && !g.ref.penalty) this.go('throws')
     if(!lesson && v.prefs.highlights && g.stopped===0 && g.ref.review?.callTick===g.tick){
@@ -306,6 +314,8 @@ export class App {
       }else if(key) this.nav(key)
     },()=>this.pauseOnLoss('GAMEPAD DISCONNECTED'))
     const page=v.layer.page
+    if((page==='celebrations'||page==='result')&&!v.layer.paused)
+      v.layer.elapsed=(v.layer.elapsed??0)+dt*HZ
     const music=v.stack[0]?.page==='home' && page!=='replay' && page!=='tour'
       && this.soundStart>=0 && now-this.soundStart>1550
     if(music!==this.menuOn){this.sound.menu(music);this.menuOn=music}

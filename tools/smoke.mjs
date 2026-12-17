@@ -332,6 +332,39 @@ async function mouseControls(){
   assert.equal((await prefs()).bindings.mouse[1][0],-1)
   console.log('Mouse rebinding, capture focus, reload, second seat and unbind passed.')
 }
+async function celebrations(){
+  await home()
+  await key(next,next,next,ok,prev,ok)
+  const start=await expect({screen:'celebrations',focus:0})
+  const pixels=()=>page.evaluate(()=>document.querySelector('canvas').toDataURL())
+  const idle=await pixels()
+  await clock(55)
+  const jumped=await pixels()
+  assert.ok(jumped!==idle,'the jump should animate')
+  await shot('double-pump')
+  await key(ok)
+  const paused=await pixels()
+  await clock(51)
+  assert.ok((await pixels())===paused,'the pose should hold while paused')
+  await page.mouse.click(596,231)
+  await clock(78)
+  await expect({screen:'celebrations',focus:1})
+  await shot('mouse-ears')
+  await key(right);await clock(118)
+  await expect({focus:2})
+  await shot('boulder-roll')
+  await pads([]);await pads([15]);await pads([]);await clock(76)
+  await expect({focus:3})
+  await shot('high-five')
+  await pads()
+  for(let i=4;i<8;i++){
+    await key(right);await clock(55)
+    await expect({screen:'celebrations',focus:i,tick:start.tick})
+  }
+  await key(right,back)
+  await expect({screen:'chooser',focus:3})
+  console.log('All eight celebrations, pause, keyboard, mouse, gamepad and returning to the booth passed.')
+}
 async function replays(){
   await home()
   await key(next,next,next,ok)
@@ -524,6 +557,17 @@ async function signature(){
       }
     }
     if(bar || run==='skip')await shot(bar?'quick-bar':'quick-goal')
+    if(run==='skip'&&!bar){
+      const scored=await clock()
+      await clock(78)
+      await expect({screen:'game',phase:'stoppage',score:'3-0',clock:scored.clock})
+      await shot('celebration-match')
+      await key('r')
+      await page.mouse.click(553,454)
+      await expect({screen:'replay',clock:scored.clock})
+      await shot('celebration-replay')
+      await key(back)
+    }
   }
   console.log('Quick Game keyboard header and bar finish, half-speed replay, skip, pad, focus loss, auto-return and disabled highlights passed.')
 }
@@ -708,6 +752,7 @@ try{
   await throwbacks()
   await expansion()
   await mouseControls()
+  await celebrations()
   await replays()
   await practice()
   await signature()

@@ -6,9 +6,10 @@ import type { Preferences } from './settings.ts'
 import type { Ctx } from './pixel.ts'
 
 export type Page='home'|'matchup'|'courts'|'tour'|'options'|'controls'|'lessons'|'game'|'replay'|'pause'|'result'|
-  'stats'|'remap'|'rename'|'lineup'|'plans'|'sub'|'review'|'quit'|'chooser'|'throws'|'assists'
+  'stats'|'remap'|'rename'|'lineup'|'plans'|'sub'|'review'|'quit'|'chooser'|'celebrations'|'throws'|'assists'
 export interface Layer {
   page:Page; row:number; tab:number; note:string
+  elapsed?:number; paused?:boolean
 }
 export interface HitArea {x:number;y:number;w:number;h:number;row:number;action?:Nav}
 export interface Clip {
@@ -18,6 +19,7 @@ export interface Clip {
 }
 export interface LessonState {
   name:string; goal:string; keys:string; hint:string; message:string; result:'playing'|'success'|'miss'
+  end?:number
   waiting:boolean
 }
 export interface View {

@@ -21,6 +21,9 @@ import { drawBall, drawImpacts, drawSurfaceCues, locate, chevron } from './play.
 import { projectWorld, depth } from './projection.ts'
 import { Pixels } from './pixels.ts'
 import { drawCrowd } from './crowd.ts'
+import { drawBench } from './bench.ts'
+import { afterPlay } from './afterPlay.ts'
+import { reactionFor } from './personality.ts'
 
 export {projectWorld}
 
@@ -92,8 +95,10 @@ export function renderPixels(g:Pixels,s:Snapshot,options:SceneOptions) {
   const cheer=scoreReaction(s)
   const base=venue(g,court,s.tick,cheer)
   drawCrowd(g,s,cheer)
+  drawBench(g,s,court)
   if(court==='vatos')patioFence(g,s.tick,cheer)
-  const players=s.players.filter(p=>p.active)
+  const actors=options.debug?undefined:afterPlay(s)
+  const players=s.players.filter(p=>p.active).map(p=>actors?.get(p.id)?.player??p)
   players.sort((a,b)=>depth(a.p.x,a.p.y)-depth(b.p.x,b.p.y)||a.id-b.id)
   for(const p of players)compressMat(g,base,p,s.tick,court)
   drawSurfaceCues(g,s,options,players)
@@ -109,9 +114,11 @@ export function renderPixels(g:Pixels,s:Snapshot,options:SceneOptions) {
       if(hit.tick<s.tick-48)break
       if(hit.player===p.id&&hit.part&&hit.kind!=='collision'){bodyHit=hit;break}
     }
-    const face=s.renderFacing?.[p.id]
+    const act=actors?.get(p.id)?.act
+    const face=act?undefined:s.renderFacing?.[p.id]
     const head=drawPlayer(g,face?{...p,face}:p,s.teams[p.team],s.tick,s.ball,bodyHit,
-      s.ready&&s.target===p.id,s.windup?.[p.id])
+      !actors&&s.ready&&s.target===p.id,actors?undefined:s.windup?.[p.id],
+      {act,reaction:act?undefined:reactionFor(s,p)})
     if(options.showMarkers)chevron(g,s,p,head)
   }
   if(!crossed)drawBall(g,s)

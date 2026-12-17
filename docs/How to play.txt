@@ -1,5 +1,5 @@
 DOORAMP '95
-Two on two in the backyard    v1.6 Alpha 4.2
+Two on two in the backyard    v1.6 Alpha 4.3
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.
@@ -17,7 +17,18 @@ In Options, switch Shot timing and Player names on or off separately.
 Choose Options > Training cues to show or hide hints and the forwarding
 line. H is free to bind to a control. Practice always shows the prompts.
 
-TRY THE NEW SHOT ANIMATIONS
+TRY THE CELEBRATIONS
+From the title, choose Replay Booth. Press Up once and Enter to open
+Celebrations. Left and Right change moves. Enter pauses and resumes.
+Esc returns to the booth. On a controller, use the D-pad, A and B.
+
+Ben Martinsen does the Double Pump on both Mice rosters, even with the
+Benny Buckets option off. Other players sometimes borrow it. Watch for
+Mouse Ears and for all the Bowling Bobblers rolling an imaginary boulder
+on the victory screen. In a match, press R after a score to see the
+celebration again. K still moves directly to the next play.
+
+SHOT ANIMATIONS
 In Practice, press Up once for 11 The Full Rally and press Enter.
 Follow the Space, J and I prompts. Once the ball is LIVE, try K then I
 for a header. Press G to retry and use K then L for a one-handed tip.

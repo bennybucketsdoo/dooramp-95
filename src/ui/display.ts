@@ -1,4 +1,5 @@
 import { projectWorld, renderScene } from '../art/scene.ts'
+import { afterPlay, scored, showLength } from '../art/afterPlay.ts'
 import { frame } from '../game/model.ts'
 import { nearest } from '../game/replay.ts'
 import { restartTeam } from '../game/flow.ts'
@@ -12,6 +13,7 @@ import { playerCues } from './onCourt.ts'
 import { P, box, panel, print, shadow, stripe } from './pixel.ts'
 import type { Ctx } from './pixel.ts'
 import type { View } from './view.ts'
+import { showcase } from './showcase.ts'
 import { badge } from './badges.ts'
 import { area } from './view.ts'
 
@@ -30,9 +32,14 @@ export function between(g:Game,from:Positions|undefined,t:number) {
   return s
 }
 function replayCaption(s:Snapshot,now:number) {
-  const event=s.events.slice().reverse().find(e=>['score','call','penalty','review'].includes(e.kind) && now-e.tick<180)
+  const event=s.events.slice().reverse().find(e=>['score','call','penalty','review'].includes(e.kind) && now-e.tick<=showLength)
   if(event) {
     if(event.kind!=='score')return event.text
+    if(event.player!=null&&now-event.tick>24){
+      const act=afterPlay(s)?.get(event.player)?.act
+      const move=act&&showcase.find(m=>m.kind===act.kind)
+      if(move)return move.title
+    }
     const finish=s.contacts.slice().reverse().find(c=>c.player===event.player && (c.kind==='touch'||c.kind==='release'))
     const name=finish?.action==='shot'?'HAND SHOT':finish?.action==='tip'?'HAND TIP':finish?.action
     return '+'+event.value+'   '+(name?.toUpperCase()??'GOOD')
@@ -85,8 +92,17 @@ export function drawReplay(v:View) {
   if(clip.highlight)return drawHighlight(v,s)
   renderScene(c,s,{training:v.prefs.training || !!v.lesson,replay:true,debug:v.debug,showMarkers:true})
   if(clip.zoom){
-    // Stay on the same contact frame and magnify its original pixels.
+    // Follow the ball through the call, then pan to the scorer.
     const focus=projectWorld(s.ball.p)
+    const event=scored(s)
+    if(event?.player!=null&&s.tick>event.tick){
+      const player=afterPlay(s)?.get(event.player)?.player
+      if(player){
+        const target=projectWorld(player.p),pan=Math.min(1,(s.tick-event.tick)/28)
+        focus.x+=(target.x-focus.x)*pan
+        focus.y+=(target.y-43-focus.y)*pan
+      }
+    }
     const x=Math.max(0,Math.min(240,Math.round(focus.x-200)))
     const y=Math.max(0,Math.min(180,Math.round(focus.y-135)))
     c.imageSmoothingEnabled=false
@@ -148,6 +164,10 @@ function usesPad(v:View,side:0|1) {
 }
 export function gameView(v:View,from?:Positions,fraction=1){
   const g=v.game,s=v.tape.present(between(g,from,fraction))
+  if(v.lesson?.end!=null&&scored(s)){
+    const age=Math.min(showLength,Math.floor((v.now-v.lesson.end)*HZ/1000))
+    s.tick+=age;s.stopped=age
+  }
   const training=v.prefs.training || g.practice!=null
   renderScene(v.ctx,s,{training,replay:false,debug:v.debug,showMarkers:true,landing:v.prefs.landing})
   if(!v.lesson || v.lesson.result==='playing')playerCues(v.ctx,s,g,v.prefs.nameplates,v.prefs.meter)
