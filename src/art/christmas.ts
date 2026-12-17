@@ -78,7 +78,26 @@ const strands=[[0,42,128,32,12,10],[119,99,296,50,7,15],[293,29,395,20,26,10],
 function strandY(span:number[],t:number){
   return span[1]+t*(span[3]-span[1])+span[4]*4*t*(1-t)
 }
+// One soft sweep along the wiring. Each bulb brightens as the wave
+// passes and the stars on the two firs catch the same traveling glint.
+function twinkle(g:Pixels,x:number,y:number,hue:Color,peak:number){
+  if(peak<=.04)return
+  const r=Math.round(8+peak*10)
+  glow(g,x,y,r,r,hue,peak*.96)
+  if(peak<.35)return
+  const ray=2+Math.round(peak*6)
+  g.span(x-ray+1,x+ray-1,y,ivory)
+  g.rect(x,y-ray,1,ray*2+1,ivory)
+  if(peak>.8){
+    for(const dx of [-3,3])for(const dy of [-3,3])g.put(x+dx,y+dy,ivory)
+  }
+}
 function lights(g:Pixels,tick:number,cheer:number,staticPass:boolean){
+  const pulse=(x:number)=>cheer*(.5+.5*Math.cos((tick-x)*.062))**2
+  if(cheer){
+    twinkle(g,63,66,gold[4],pulse(63))
+    twinkle(g,349,15,gold[4],pulse(349))
+  }
   for(const span of strands) {
     const [from,,to,,,count]=span
     if(staticPass){
@@ -90,12 +109,12 @@ function lights(g:Pixels,tick:number,cheer:number,staticPass:boolean){
     for(let i=0;i<count;i++){
       const t=(i+.5)/count,x=Math.round(from+(to-from)*t),y=Math.round(strandY(span,t))+5
       const hue=light[(i+from)%light.length]
-      const chase=.5+.5*Math.cos(tick*.093-i*1.23)
-      const power=.74+.12*Math.sin(tick*.025+i*3.2)+cheer*(chase-.3)*.5
+      const chase=y<186&&x>361?0:pulse(x)
+      const power=clamp(.74+.12*Math.sin(tick*.025+i*3.2)+chase*.6)
       if(staticPass){
         g.rect(x-1,y-5,3,4,ink)
         glow(g,x,y,9,9,hue,.41)
-      }else if(cheer>0)glow(g,x,y,10,10,hue,.65*cheer*chase)
+      }else twinkle(g,x,y,hue,chase)
       g.oval(x,y,2,3,tint(ink,hue,power))
       g.rect(x-1,y-2,2,3,tint(hue,ivory,clamp(power*.91)))
       g.put(x,y+1,ivory)

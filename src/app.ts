@@ -1,4 +1,6 @@
 import { createGame, command, restartTeam } from './game/flow.ts'
+import { frame } from './game/model.ts'
+import { cameras, crowdFrame } from './ui/crowdCam.ts'
 import { withReactions } from './art/afterPlay.ts'
 import { stepGame } from './game/step.ts'
 import { Replay, featured, highlight, nearest } from './game/replay.ts'
@@ -276,6 +278,7 @@ export class App {
     if(this.v.clip?.highlight)this.back()
     if(this.v.layer.page==='game' && this.v.game.ref.phase!=='final') {this.go('pause');this.notify(text,4000)}
     this.sound.broadcast()
+    this.sound.atmosphere()
     this.sound.court(undefined,this.v.prefs.ambience)
     this.v.input.blur()
   }
@@ -346,14 +349,15 @@ export class App {
       }else if(key) this.nav(key)
     },()=>this.pauseOnLoss('GAMEPAD DISCONNECTED'))
     const page=v.layer.page
-    if((page==='hustle'||page==='celebrations'||page==='result')&&!v.layer.paused)
+    if((page==='crowd'||page==='hustle'||page==='celebrations'||page==='result')&&!v.layer.paused)
       v.layer.elapsed=(v.layer.elapsed??0)+dt*HZ
-    const music=v.stack[0]?.page==='home' && page!=='replay' && page!=='tour'
+    const music=v.stack[0]?.page==='home' && page!=='replay' && page!=='tour' && page!=='crowd'
       && this.soundStart>=0 && now-this.soundStart>1550
     if(music!==this.menuOn){this.sound.menu(music);this.menuOn=music}
     // The tour previews the same soundscape as the match. Keep it playing
     // over automatic highlights so the scoring reaction can finish.
-    const court=page==='tour'?previewId(v):page==='game'||v.clip?.highlight?v.game.setup.court:undefined
+    const court=page==='tour'?previewId(v):page==='crowd'&&!v.layer.paused?cameras[v.layer.row][0]:
+      page==='game'||v.clip?.highlight?v.game.setup.court:undefined
     this.sound.court(document.hidden?undefined:court,v.prefs.ambience)
     if(v.layer.page==='game'){
       let ticks=dt*HZ
@@ -401,6 +405,10 @@ export class App {
     const time=part==='pregame'?v.layer.opening!:part==='interval'?g.stopped:
       part==='replay'?(v.clip!.tick-v.clip!.frames[0].tick)/v.clip!.speed:v.layer.elapsed??0
     this.sound.broadcast(document.hidden?undefined:part,time/HZ)
+    const live=!v.lesson&&(page==='game'&&v.layer.opening==null||page==='result'||v.clip?.highlight||
+      page==='review'&&v.layer.note==='done')
+    const watching=page==='crowd'&&!v.layer.paused
+    this.sound.atmosphere(document.hidden?undefined:watching?crowdFrame(v.layer):live?frame(g):undefined)
     let call:string|undefined
     if(part==='pregame'||part==='interval'){
       if(part==='pregame')openingShow(v,time)
@@ -425,7 +433,7 @@ export class App {
       drawMenu(v)
     }
     if(v.now<v.tipUntil) tip(c,v.tip)
-    c.canvas.dataset.court=page==='matchup'||page==='courts'||page==='tour'
+    c.canvas.dataset.court=page==='crowd'?cameras[v.layer.row][0]:page==='matchup'||page==='courts'||page==='tour'
       ?previewCourt(page==='matchup'?v.prefs.court:courtChoices[v.layer.row],teams[v.prefs.home],teams[v.prefs.away])
       :(v.clip?v.clip.frames[0].court:g.setup.court)??'original'
     c.canvas.dataset.broadcast=part??''

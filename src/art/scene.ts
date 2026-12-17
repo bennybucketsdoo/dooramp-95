@@ -1,5 +1,6 @@
 import type { SceneOptions, Snapshot } from '../shared.ts'
 import { drawPhysicsDebug } from '../physics/index.ts'
+import { venueCheer } from '../game/atmosphere.ts'
 import { COURT } from '../preset.ts'
 import { gatherBall } from './reception.ts'
 import { drawPlayer } from './players.ts'
@@ -78,15 +79,13 @@ export function previewPixels(g:Pixels,court:Court,tick:number){
   drawTowels(g,tick,0,court)
 }
 
-function scoreReaction(s:Snapshot){
-  const threeOnly=s.court==='sewer'||s.court==='christmas'
-  for(let i=s.events.length-1;i>=0;i--){
-    const e=s.events[i],age=s.tick-e.tick
-    if(age>166)break
-    if(age>=0 && e.kind==='score' && (!threeOnly || e.value===3))
-      return Math.min(1,age/16,(166-age)/40)
-  }
-  return 0
+function stands(g:Pixels,s:Snapshot,court:Court) {
+  const cheer=venueCheer(s)
+  const base=venue(g,court,s.tick,cheer)
+  drawCrowd(g,s,cheer)
+  drawBench(g,s,court)
+  if(court==='vatos')patioFence(g,s.tick,cheer)
+  return base
 }
 
 /** No playback clock or mutable pose state: an isolated replay snapshot
@@ -97,11 +96,7 @@ export function renderPixels(g:Pixels,s:Snapshot,options:SceneOptions) {
     if(ball!==s.ball)s={...s,ball}
   }
   const court=s.court??'original'
-  const cheer=scoreReaction(s)
-  const base=venue(g,court,s.tick,cheer)
-  drawCrowd(g,s,cheer)
-  drawBench(g,s,court)
-  if(court==='vatos')patioFence(g,s.tick,cheer)
+  const base=stands(g,s,court)
   const actors=options.debug?undefined:afterPlay(s)
   const players=s.players.filter(p=>p.active).map(p=>actors?.get(p.id)?.player??p)
   players.sort((a,b)=>depth(a.p.x,a.p.y)-depth(b.p.x,b.p.y)||a.id-b.id)
@@ -137,13 +132,27 @@ export function renderPixels(g:Pixels,s:Snapshot,options:SceneOptions) {
 }
 
 const buffers=new WeakMap<CanvasRenderingContext2D,{image:ImageData; pixels:Pixels}>()
-export function renderScene(ctx:CanvasRenderingContext2D,s:Snapshot,options:SceneOptions) {
+function sceneBuffer(ctx:CanvasRenderingContext2D) {
   let buffer=buffers.get(ctx)
   if(!buffer){
     const image=ctx.createImageData(640,480)
     buffer={image,pixels:new Pixels(640,480,new Uint32Array(image.data.buffer))}
     buffers.set(ctx,buffer)
   }
+  return buffer
+}
+
+// A TV cutaway uses the match's actual scenery and stands, omitting the
+// foreground players, ball and HUD so each fan stays visible in close-up.
+export function renderStands(ctx:CanvasRenderingContext2D,s:Snapshot) {
+  const buffer=sceneBuffer(ctx),court=s.court??'original'
+  stands(buffer.pixels,s,court)
+  drawTowels(buffer.pixels,s.tick,0,court)
+  ctx.putImageData(buffer.image,0,0)
+}
+
+export function renderScene(ctx:CanvasRenderingContext2D,s:Snapshot,options:SceneOptions) {
+  const buffer=sceneBuffer(ctx)
   renderPixels(buffer.pixels,s,options)
   ctx.putImageData(buffer.image,0,0)
   if(options.debug)drawPhysicsDebug(ctx,s,projectWorld)

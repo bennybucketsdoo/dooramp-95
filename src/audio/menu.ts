@@ -1,5 +1,6 @@
 import { decay, fit, hz, limit, noise, rate, tau, wave } from './wave.ts'
 import type { AudioData } from './wave.ts'
+import type { Team } from '../shared.ts'
 
 // “Over the Fence” • an original 16-bar, 112.5 BPM tracker loop in E.
 // Voices are short synthesized notes. Patterns mix into a seamless stereo
@@ -185,13 +186,47 @@ export function renderSting():AudioData {
   return track.finish(false)
 }
 
+// Home calls answer the E minor score chime in less than a second. Keep a
+// separate arrangement for each vintage, even when a team changes its name.
+type Hook=['brass'|'keys'|'lead'|'bass',number[],number[]]
+const hooks:Record<Team['logo'],Hook>={
+  mice:       ['keys', [83,83,86,88], [0,.62,1.8,2.6]],
+  mice25:     ['keys', [76,76,79,83], [0,.62,2,3.5]],
+  kings:      ['brass',[67,71,74,79], [0,1.5,2.2,3]],
+  titans:     ['brass',[52,59,64],    [0,1.6,3.4]],
+  bdt:        ['lead', [71,67,71,76], [0,1,2.5,3.5]],
+  fredholers: ['bass', [40,52,50,47], [0,1.5,2.4,3.5]],
+  reapers:    ['brass',[64,62,59,52], [0,1,2,3.5]],
+  jackracker: ['keys', [79,83,86,83], [0,1.5,2.5,3.5]],
+  bobblers:   ['bass', [52,47,43,40], [0,1.5,2.5,3]],
+  vatos:      ['brass',[71,76,79,78,76],[0,1.5,2,2.5,3.5]],
+  sharks:     ['bass', [40,41,40,47], [0,1,2,3]],
+  berries:    ['keys', [76,79,81,83], [0,1,2.5,3.5]],
+  hoppers:    ['lead', [64,76,71,83], [0,.8,2.5,3.3]],
+  kruck:      ['lead', [59,62,64],    [0,1.5,3]],
+  scooters:   ['lead', [64,67,69,71,76],[0,.75,1.5,2.25,3]]
+}
+export function renderClub(id:Team['logo']):AudioData{
+  const track=new Track(7)
+  const [voice,notes,beats]=hooks[id]
+  notes.forEach((note,i)=>{
+    const t=beats[i],length=(beats[i+1]??6.7)-t
+    track.add(voice,t,note,length,.37,i%2?.25:-.25)
+    if(id==='kings')track.add('brass',t,note-12,length,.25,-.22)
+    if(id==='titans')track.add('brass',t+.91,note,Math.min(length,2),.14,.65)
+  })
+  if(id==='bobblers')for(let i=0;i<4;i++)track.add('tom',beats[i],54-i*5,1,.36)
+  else track.add('kick',beats.at(-1)!,0,2,.36)
+  return track.finish(false)
+}
+
 export type BroadcastCue='pregame'|'interval'|'victory'|'replay'
 export function isBroadcastCue(s:string):s is BroadcastCue{
   return s==='pregame'||s==='interval'||s==='victory'||s==='replay'
 }
 
 // A short original theme in E minor. The second downbeat lines up with
-// the wipe to the starters. The wrap at the horn answers the same motif.
+// the wipe to the starters. The final horn answers it in E major.
 export function renderBroadcast(cue:BroadcastCue):AudioData {
   const opening=cue==='pregame',win=cue==='victory'
   const track=new Track(opening?37:win?24:cue==='interval'?21:3)
@@ -209,10 +244,11 @@ export function renderBroadcast(cue:BroadcastCue):AudioData {
   }
   const start=opening?0:win?1:2
   const pattern=win?[0,3,6,8,12,16]:opening?[0,3,6,10,14,17,20,24,27,30]:[0,3,6,10,13]
-  const notes=win?[64,67,71,74,71,76]:opening?[64,67,71,69,74,71,67,69,71,76]:[71,67,64,62,64]
+  const notes=win?[64,68,71,76,75,76]:opening?[64,67,71,69,74,71,67,69,71,76]:[71,67,64,62,64]
+  const fanfare=[[40,59,64,68],[45,57,64,69],[35,59,63,66],[40,59,64,68]]
   for(const [i,at] of pattern.entries()){
     const pos=start+at,final=i===pattern.length-1,lead=notes[i]
-    const [root,...parts]=chords[final?0:lead===69?1:lead===74||lead===62?3:0]
+    const [root,...parts]=win?fanfare[Math.max(0,i-2)]:chords[final?0:lead===69?1:lead===74||lead===62?3:0]
     const hold=final?5.6:i%3===2?2.6:1.5
     hit(pos,root,parts.slice(0,3),hold,opening||win?1:.73)
     track.add('lead',pos,lead,hold,win?.31:.23,.16)
@@ -225,6 +261,12 @@ export function renderBroadcast(cue:BroadcastCue):AudioData {
   if(opening){
     for(const [i,key] of [55,50,45].entries())track.add('tom',11+i,key,1.4,.5,(i-1)*.5)
     for(const t of [4,12,18,26,29])track.add('snare',t,0,1.4,.37)
+  }
+  if(win){
+    for(const [i,n] of [52,47,43].entries())track.add('tom',6+i*.45,n,1.3,.4,(i-1)*.46)
+    for(let i=0;i<8;i++)track.add('snare',13+i*.49,0,.55,.12+i*.036,i%2?.3:-.3)
+    track.add('brass',17,52,5.7,.27,-.31)
+    for(const [i,n] of [76,80,83,88].entries())track.add('keys',17+i*.69,n,2.5,.21,(i-1.5)*.38)
   }
   return track.finish(false)
 }

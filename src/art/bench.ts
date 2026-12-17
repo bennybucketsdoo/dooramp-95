@@ -1,7 +1,7 @@
 import type { Court } from '../courts.ts'
-import { HZ, PRESET } from '../preset.ts'
+import { crowdState } from '../game/atmosphere.ts'
 import type { Player, Snapshot, Team, TeamId } from '../shared.ts'
-import { chair, pipe } from './crowd.ts'
+import { chair, mouseEar, pipe, reaction } from './crowd.ts'
 import { c, clamp, colors, lerp, point, tint, tones } from './pixels.ts'
 import type { Pixels } from './pixels.ts'
 import { projectWorld } from './projection.ts'
@@ -17,50 +17,42 @@ const profile=[
 
 /** The camera shows three chairs per team. On a long bench change who's in
  * view between periods. Reserve identity always comes from that exact frame. */
-export function benchState(s:Snapshot,team:TeamId){
+export function benchState(s:Snapshot,team:TeamId,crowd=crowdState(s)){
   const reserves=s.players.filter(p=>!p.active&&p.team===team)
   const start=reserves.length>3?((s.period-1)*3)%reserves.length:0
   const seats=reserves.length<=3?reserves:reserves.slice(start).concat(reserves.slice(0,start)).slice(0,3)
-  const final=s.phase==='final',won=final&&s.winner===team
-  const late=s.mode==='classic'?Number(Math.max(...s.score)>=PRESET.classicTarget-1):
-    s.period>=4?clamp((15*HZ-s.clock)/24):0
-  const stand=!final && Math.abs(s.score[0]-s.score[1])<=3?late:0
-  let since=Infinity,big=won
-  if(!final)for(let i=s.events.length-1;i>=0;i--){
-    const e=s.events[i],age=s.tick-e.tick
-    if(age<0)continue
-    if(age>=176 || e.stat==='void'||e.kind==='restart')break
-    if(e.kind!=='score')continue
-    if(e.team===team){
-      since=age
-      big=e.value===3 || (s.mode!=='classic'&&s.clock===0)
-    }
-    break
-  }
-  return {seats,stand,since,big,won}
+  const won=crowd.kind==='win'&&crowd.team===team
+  const since=crowd.kind==='score'&&crowd.team===team?crowd.age:Infinity
+  const big=crowd.big&&crowd.team===team
+  const stand=clamp((crowd.tension-.35)*10)
+  return {seats,stand,since,big,won,crowd}
 }
 
 function reserve(g:Pixels,p:Player,team:Team,state:ReturnType<typeof benchState>,
     x:number,y:number,scale:number,tick:number,seat:number,look:number){
-  const {since,big,stand,won}=state
-  const t=since-6-seat*5
-  const reaction=won?1:clamp(t/18)*clamp((156-t)/34)
-  const rise=Math.max(stand,big?reaction:0)
-  const rest=1-rise,cheer=big?reaction:0
+  const {crowd,stand,won}=state
+  const {cheer,shock,burst,whistle,tension}=reaction(crowd,p.team,seat)
+  // The middle reserve springs up first on routine plays. The rest clap
+  // from their seats until the game gets close or the whole bench erupts.
+  const leap=burst||seat===1?cheer:0
+  const rise=Math.max(clamp(stand*1.4-seat*.2),leap,whistle&&seat===1?shock:0)
+  const rest=1-rise
   const beat=tick*.11+p.number
   const bounce=Math.abs(Math.sin(beat*.77))
   const ears=team.logo==='mice'||team.logo==='mice25'
   const roll=team.logo==='bobblers'
-  const jump=roll?0:cheer*6*bounce
+  const jump=roll?0:leap*(burst?6:2)*bounce
   const at=(u:number,v:number)=>point(x-scale*u,y+scale*v)
   const jersey=tones(c(team.color)),trim=tones(c(team.trim)),ink=c(team.ink)
   const skin=tones(c(p.skin),c('371b2a'),c('ffdfb4'))
   const hair=tones(c(p.hair),c('0d0c1c'),c('b09874'))
   // Give the Bobblers a slower, shared lift than the other teams' jumps.
-  const scoop=roll&&cheer?cheer*(won?.8:.5+.5*Math.cos((t-20)*.069)):0
+  const scoop=roll&&leap?leap*(.5+.5*Math.cos((crowd.age-36-seat*4)*.069)):0
+  const worry=shock*(whistle?1:.75)
+  const sway=ears?leap*Math.sin(beat*.7)*1.6:0
   const hip=-19-15*rise-jump+6*scoop
-  const h=hip-18+Math.sin(tick*.049+p.number)+scoop*7
-  const lean=4*rest+2*rise+8*scoop
+  const h=hip-18+Math.sin(tick*.049+p.number)+scoop*7+worry*3
+  const lean=4*rest+2*rise+8*scoop+sway+worry*3+tension*(1-leap)*2
   g.filterOval(x-2,y+1,12,4,col=>tint(col,shadow,.38))
   chair(g,at,trim)
   for(const side of [-1,1]){
@@ -91,21 +83,26 @@ function reserve(g:Pixels,p:Player,team:Team,state:ReturnType<typeof benchState>
     if(key!=='.')g.put(head.x+col-4,head.y+row-4,palette[key]??skin[Number(key)])
   }
   if(p.number%4===1||p.ben)g.span(head.x-4,head.x+4,head.y-1,shoe[4])
-  const clap=reaction*(.5+.5*Math.cos(beat*1.6))
+  if(worry>.5||cheer>.6)g.rect(head.x-3,head.y+3,2,1,cheer>.6?shoe[5]:shadow)
+  const clap=cheer*(.5+.5*Math.cos(beat*1.6))
   for(const side of [-1,1]){
     const shoulder=at(side*8+lean,h)
-    const elbow=at(side*(10+cheer*3)+lean,h+11-10*(roll?0:cheer)-4*reaction)
-    const idle=at(side*(7-6*clap)+6*rest+lean*.4,hip+2-14*reaction)
-    const high=ears?at(lean+side*9,h-12):roll?at(lean+side*4+7,hip+16*scoop-10):
+    const pump=seat===1&&side===-1&&!won&&!ears
+    const elbow=at(side*(10+leap*3)+lean,h+11-(roll||pump?0:12*leap)-4*cheer-7*worry)
+    const idle=at(side*(7-6*clap)+6*rest+lean*.4,hip+2-14*cheer-5*tension)
+    const high=ears?point(head.x-side*7,head.y-3+side*sway):
+      roll?at(lean+side*4+7,hip+16*scoop-10):pump?at(-6,hip-8):
       at(side*(10+Math.cos(beat+side)*4),h-14-4*bounce)
-    const palm=lerp(idle,high,cheer)
+    const alarm=seat===1&&whistle?at(lean+side*16,h-4):
+      seat===2?point(head.x-4-side*2,head.y+6):point(head.x-side*4,head.y-3)
+    const palm=lerp(lerp(idle,high,leap),alarm,shock)
     pipe(g,shoulder,elbow,skin,3)
     pipe(g,elbow,palm,skin,3)
     if(side===1||p.number%2===0){
       const cuff=lerp(elbow,palm,.74)
       g.oval(cuff.x,cuff.y,1.5,1,shoe[4])
     }
-    if(ears&&cheer>.8)g.oval(palm.x,palm.y-1,2,3,skin[4])
+    if(ears&&leap>.7)mouseEar(g,palm,-side,skin,scale>.7?3:2)
   }
 }
 
@@ -113,8 +110,9 @@ function reserve(g:Pixels,p:Player,team:Team,state:ReturnType<typeof benchState>
 export function drawBench(g:Pixels,s:Snapshot,court:Court){
   const patio=court==='vatos'
   const ball=projectWorld(s.ball.p)
+  const crowd=crowdState(s)
   for(const team of [0,1] as const){
-    const state=benchState(s,team)
+    const state=benchState(s,team,crowd)
     for(let i=0;i<state.seats.length;i++){
       const j=i-(state.seats.length-1)/2
       const x=patio?542+52*team+j*16:509+80*team+j*25

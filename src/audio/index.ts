@@ -1,13 +1,17 @@
-import type { Contact, RuleEvent } from '../shared.ts'
+import type { Contact, RuleEvent, Snapshot } from '../shared.ts'
 import type { Court } from '../courts.ts'
-import { COURT } from '../preset.ts'
+import { COURT, HZ } from '../preset.ts'
+import { crowdState } from '../game/atmosphere.ts'
+import { renderCrowd } from './crowd.ts'
+import type { CrowdClip } from './crowd.ts'
 import { renderEffect } from './effects.ts'
 import type { Effect } from './effects.ts'
 import type { BroadcastCue } from './menu.ts'
-import { isBroadcastCue, renderBroadcast, renderMenu, renderSting } from './menu.ts'
+import { isBroadcastCue, renderBroadcast, renderClub, renderMenu, renderSting } from './menu.ts'
 import { isVenue, renderVenue } from './venues.ts'
 import type { Venue } from './venues.ts'
 import { fit, rate } from './wave.ts'
+import type { AudioData } from './wave.ts'
 
 type Cue='sting'|'move'|'confirm'|'back'|'buzzer'|'whistle'|'score'
 type Clip=Effect|'sting'|'menu'|Venue|BroadcastCue
@@ -25,6 +29,12 @@ export class Sound {
   private venue?:Venue
   private loop?:AudioBufferSourceNode
   private reaction?:AudioBufferSourceNode
+  private live=false
+  private match?:{teams:Snapshot['teams'];court?:Court;tick:number;points:number;heard?:string}
+  private audience?:AudioBufferSourceNode
+  private rally?:{source:AudioBufferSourceNode;gain:GainNode;level:number}
+  private club?:AudioBufferSourceNode
+  private chime?:AudioBufferSourceNode
   private muted=false
   private inMenu=false
   private pendingSting=false
@@ -79,11 +89,13 @@ export class Sound {
     set(this.musicBus.gain,this.music*.69);set(this.fxBus.gain,this.sfx*.82)
     set(this.courtBus.gain,this.ambience)
     if(this.muted||!this.sfx)this.stopEffects()
+    if(this.muted||!this.ambience)this.stopAudience()
+    if(this.muted||!this.music)this.stopClub()
   }
 
   menu(active:boolean) {
     this.inMenu=active
-    if(active)this.pendingSting=false
+    if(active){this.pendingSting=false;this.atmosphere()}
     this.sync()
   }
 
@@ -106,6 +118,93 @@ export class Sound {
   private stopCourt(){
     this.loop?.stop();this.loop=undefined
     this.reaction?.stop();this.reaction=undefined
+  }
+
+  private stopAudience(){
+    this.audience?.stop();this.audience=undefined
+    this.rally?.source.stop();this.rally=undefined
+  }
+
+  private stopClub(){
+    this.club?.stop();this.club=undefined
+  }
+
+  private stopScore(){
+    this.chime?.stop();this.chime=undefined
+    this.stopClub()
+    this.reaction?.stop();this.reaction=undefined
+  }
+
+  private pressure(level:number){
+    if(!level||!this.ambience||!this.courtBus){
+      this.rally?.source.stop();this.rally=undefined
+      return
+    }
+    const ctx=this.ctx!
+    if(!this.rally){
+      const source=this.bufferSource('chant',()=>renderCrowd('chant'))
+      const gain=ctx.createGain()
+      gain.gain.value=0
+      source.loop=true
+      source.connect(gain);gain.connect(this.courtBus);source.start()
+      this.rally={source,gain,level:0}
+    }
+    // Let the chant swell smoothly under the play without scheduling
+    // another ramp every animation frame, or on a frozen replay frame.
+    if(Math.abs(this.rally.level-level)>.025){
+      this.rally.level=level
+      this.rally.gain.gain.setTargetAtTime(level*1.65,ctx.currentTime,.15)
+    }
+  }
+
+  // Live frames and automatic highlights share one journal. Pausing cuts
+  // the sound but remembers which play was heard, even after a review.
+  atmosphere(s?:Snapshot){
+    if(!s||this.ended||this.inMenu){
+      if(this.live){this.stopAudience();this.stopScore()}
+      this.live=false
+      return
+    }
+    this.live=true
+    const points=s.score[0]+s.score[1]
+    if(!this.match||this.match.teams!==s.teams||this.match.court!==s.court||s.tick<this.match.tick){
+      this.stopAudience()
+      this.stopScore()
+      this.match={teams:s.teams,court:s.court,tick:s.tick,points}
+    }
+    const match=this.match,c=crowdState(s)
+    if(points<match.points){this.stopScore();this.stopAudience()}
+    match.tick=s.tick;match.points=points
+    const key=c.kind==='idle'?undefined:c.kind==='win'?'win':
+      c.kind+':'+(s.tick-c.age)+':'+c.team+':'+c.overturned
+    const fresh=key!==undefined&&key!==match.heard
+    if(fresh)match.heard=key
+    const ctx=this.ctx
+    if(!ctx||ctx.state!=='running'||this.muted)return
+    this.pressure(c.tension)
+    if(!fresh)return
+    if(c.kind==='review'||c.kind==='win')this.stopScore()
+    else if(c.kind==='score')this.stopClub()
+    this.audience?.stop();this.audience=undefined
+    if(c.age>HZ/4)return
+    const call=c.kind==='call'||c.kind==='review'
+    if(this.courtBus&&this.ambience){
+      const clip:CrowdClip=call?'gasp':c.big||c.kind==='steal'?'roar':'applause'
+      const source=this.bufferSource(clip,()=>renderCrowd(clip)),gain=ctx.createGain()
+      gain.gain.value=c.level*(call?1.55:1.85)
+      source.playbackRate.value=c.kind==='steal'?1.18:c.kind==='win'?.86:1
+      source.connect(gain);gain.connect(this.courtBus)
+      source.onended=()=>{if(this.audience===source)this.audience=undefined}
+      this.audience=source;source.start()
+    }
+    if(c.kind==='score'&&c.team===0&&this.musicBus&&this.music){
+      const logo=s.teams[0].logo
+      const source=this.bufferSource('club:'+logo,()=>renderClub(logo))
+      this.club=source
+      source.connect(this.musicBus)
+      source.onended=()=>{if(this.club===source)this.club=undefined}
+      source.start(ctx.currentTime+.22)
+    }
   }
 
   private syncCourt(){
@@ -161,12 +260,16 @@ export class Sound {
   }
 
   private source(name:Clip,point=false) {
-    const ctx=this.ctx!
     const key=point?'point:'+name:name
+    return this.bufferSource(key,()=>isVenue(name)?renderVenue(name,point):isBroadcastCue(name)?renderBroadcast(name):
+      name==='menu'?renderMenu():name==='sting'?renderSting():renderEffect(name))
+  }
+
+  private bufferSource(key:string,render:()=>AudioData) {
+    const ctx=this.ctx!
     let buffer=this.buffers.get(key)
     if(!buffer){
-      const pcm=isVenue(name)?renderVenue(name,point):isBroadcastCue(name)?renderBroadcast(name):
-        name==='menu'?renderMenu():name==='sting'?renderSting():renderEffect(name)
+      const pcm=render()
       buffer=ctx.createBuffer(pcm.length,pcm[0].length,rate)
       for(let ch=0;ch<pcm.length;ch++){
         const data=pcm[ch]
@@ -198,8 +301,12 @@ export class Sound {
       stereo.pan.value=pan;gain.connect(stereo);stereo.connect(this.fxBus)
     }else gain.connect(this.fxBus)
     this.effects.add(source)
-    source.onended=()=>this.effects.delete(source)
+    source.onended=()=>{
+      this.effects.delete(source)
+      if(this.chime===source)this.chime=undefined
+    }
     source.start(ctx.currentTime+delay)
+    return source
   }
 
   cue(name:Cue) {
@@ -218,8 +325,9 @@ export class Sound {
         reaction.onended=()=>{if(this.reaction===reaction)this.reaction=undefined}
         reaction.start()
       }
-      this.fx('score',.83)
-      this.fx('crowd',1,1,0,.14)
+      this.chime=this.fx('score',this.live?.52:.83)
+      // Practice and manual replays have no live journal driving the stands.
+      if(!this.live&&this.ambience)this.fx('crowd',this.ambience,1,0,.14)
     }else this.fx(name,name==='whistle'?.61:name==='buzzer'?.67:.75)
   }
 
@@ -275,6 +383,7 @@ export class Sound {
   destroy() {
     if(this.ended)return
     this.ended=true;this.pendingSting=false
+    this.atmosphere()
     this.stopEffects();this.sync();this.buffers.clear()
     if(this.ctx)void this.ctx.close().catch(()=>{})
     this.ctx=undefined

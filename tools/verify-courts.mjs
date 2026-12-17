@@ -29,17 +29,19 @@ await page.addInitScript(()=>{
   const pending=new Map()
   // Observe real looped Web Audio sources without replacing the sound device.
   // A leaked menu loop can otherwise mask the venue while the art looks fine.
-  const loops=new Set()
+  const loops=new Set(),played=[]
   const proto=AudioBufferSourceNode.prototype
   const {start,stop}=proto
   proto.start=function(...args){
     start.apply(this,args)
     if(this.loop)loops.add(this)
+    else played.push(this.buffer.duration)
   }
   proto.stop=function(...args){
     stop.apply(this,args)
     loops.delete(this)
   }
+  window.clips=()=>played.splice(0)
   window.activeLoops=()=>[...loops].map(s=>s.buffer.duration)
   window.button=-1
   Object.defineProperty(navigator,'getGamepads',{value:()=>[{
@@ -228,6 +230,49 @@ async function courtAudio(){
   console.log('Court sound in the tour and game, menu handoff, mute, pause and focus loss passed.')
 }
 
+async function crowdAudio(){
+  await home()
+  await key(down,down,down,ok)
+  await clock(240)
+  const active=()=>page.evaluate(()=>window.activeLoops())
+  const clips=()=>page.evaluate(()=>window.clips())
+  await page.waitForFunction(()=>window.activeLoops().length===1,null,{polling:20,timeout:3500})
+  const menu=await active()
+  await key(up,up,up,ok)
+  await expect({screen:'crowd',court:'mice'})
+  assert.deepEqual(await active(),[])
+  await clips()
+  await clock(80)
+  const homeScore=await clips()
+  assert.equal(homeScore.length,2,'Home roar and team melody')
+  await clock(80)
+  assert.deepEqual(await clips(),[],'A frozen score should not start a second cheer')
+  await key(down)
+  await clips()
+  await clock(80)
+  const awayScore=await clips()
+  assert.deepEqual(awayScore,[Math.max(...homeScore)],'Away roar without a home melody')
+  await key(up,up,right)
+  await expect({screen:'crowd',court:'river',tab:4})
+  await clock(88)
+  const pressure=await active()
+  assert.equal(pressure.length,2,'One chant and the river')
+  assert.ok(pressure.includes(8))
+  await clock(110)
+  assert.deepEqual(await active(),pressure)
+  await key(ok)
+  assert.deepEqual(await active(),[],'Pausing the preview should silence both loops')
+  await key(ok)
+  assert.deepEqual(await active(),pressure)
+  await key('m')
+  assert.deepEqual(await active(),[])
+  await key('m')
+  assert.deepEqual(await active(),pressure)
+  await key(back)
+  assert.deepEqual(await active(),menu)
+  console.log('Crowd Cam scoring music, chant, background, pause, mute and menu return passed.')
+}
+
 async function teamDefaults(){
   await home()
   await key(ok,down)
@@ -317,6 +362,7 @@ try{
   await tour()
   await pointAtCourt()
   await courtAudio()
+  await crowdAudio()
   await teamDefaults()
   await legacySettings()
   await local()

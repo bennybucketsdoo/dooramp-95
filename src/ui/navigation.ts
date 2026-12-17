@@ -10,6 +10,7 @@ import { rallyIndex } from '../practice/rally.ts'
 import { actions, defaultKeys, reserved } from './input.ts'
 import type { Nav } from './input.ts'
 import { bennyTeam, cycle, plans, starters } from './settings.ts'
+import { cameras, moments } from './crowdCam.ts'
 import { hustlePlays, stepHustle } from '../game/hustleReels.ts'
 import { showcase } from './showcase.ts'
 import { homes } from './brand.ts'
@@ -198,6 +199,15 @@ export function navigate(app:App,key:Nav){
     }
     return
   }
+  if(page==='crowd'){
+    if(ok)l.paused=!l.paused
+    else if(side||tab||key==='up'||key==='down'){
+      if(side||tab)l.row=(l.row+delta+cameras.length)%cameras.length
+      else l.tab=(l.tab+delta+moments.length)%moments.length
+      l.elapsed=0;l.paused=false
+    }
+    return
+  }
   if(page==='hustle'){
     if(ok)l.paused=!l.paused
     else if(side||tab){
@@ -306,14 +316,15 @@ export function navigate(app:App,key:Nav){
   }
   const items=choices(v)
   const count=page==='home'?homes.length:page==='matchup'?6:page==='options'?options(v).length:
-    page==='remap'?actions.length+1:page==='lessons'?v.lessonNames.length:page==='chooser'?5:items.length
+    page==='remap'?actions.length+1:page==='lessons'?v.lessonNames.length:page==='chooser'?6:items.length
   if(key==='up'||key==='down'||tab||side) l.row=(l.row+delta+count)%count
   if(!ok)return
   if(page==='home')goHomeItem(app,l.row)
   else if(page==='lessons')app.practice(l.row)
   else if(page==='chooser'){
-    if(l.row===3)app.go('hustle')
-    else if(l.row===4)app.go('celebrations')
+    if(l.row===3)app.go('crowd')
+    else if(l.row===4)app.go('hustle')
+    else if(l.row===5)app.go('celebrations')
     else app.showFeature(l.row)
   }
   else if(page==='remap') {

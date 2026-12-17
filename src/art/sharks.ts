@@ -106,8 +106,17 @@ function reef(g:Pixels){
       g.oval(t,v,4,2,amber[4]);g.oval(t,v,2,1,amber[0])
     }
   }
-  for(const [x,y] of [[43,162],[68,154],[221,139],[248,132],[261,142],[323,117]]){
-    g.poly([p(x-5,y),p(x-13,y-5),p(x-13,y+5)],amber[2])
+}
+
+// A blast from the jets scatters the striped school above the coral.
+function school(g:Pixels,tick:number,cheer:number) {
+  const fish=[[43,162,-12],[68,154,10],[221,139,-16],[248,132,-3],[261,142,17],[323,117,4]]
+  for(const [i,[u,v,drift]] of fish.entries()){
+    const phase=tick*.068+i*3.8
+    const x=u+cheer*(drift+4*Math.cos(phase))
+    const y=v-cheer*(17+i%3*10+7*Math.sin(phase))
+    const tail=13+cheer*3*Math.sin(phase*2)
+    g.poly([p(x-5,y),p(x-tail,y-5),p(x-tail,y+5)],amber[2])
     g.oval(x,y,8,5,amber[1]);g.oval(x+1,y-1,7,4,amber[3])
     g.rect(x-3,y-4,2,9,ink);g.rect(x+1,y-4,2,9,ink)
     g.oval(x+5,y-1,1,1,ink)
@@ -270,5 +279,6 @@ export function animateSharks(g:Pixels,tick:number,cheer:number){
       if(value)g.a[out+x]=value
     }
   }
+  school(g,tick,cheer)
   bubbles(g,tick,cheer)
 }

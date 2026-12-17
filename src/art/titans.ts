@@ -285,7 +285,7 @@ const flakes=(()=>{
 })()
 export function animateTitans(g:Pixels,tick:number,cheer:number){
   const t=tick/120
-  summitFan(g,tick)
+  summitFan(g,tick,cheer)
   // Wisps of mist moving through the mountain passes behind the pines.
   for(let i=0;i<11;i++){
     const xx=93+((t*4+71*i)%208),yy=83+16*Math.cos(i*83+t*.2)

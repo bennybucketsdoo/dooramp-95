@@ -290,13 +290,42 @@ function limb(g:Pixels,a:Pt,b:Pt,pal:Color[],size:number){
   g.line(p(a.x+1,a.y),p(b.x+1,b.y),pal[4],Math.max(1,w-2))
 }
 
-function splash(g:Pixels,x:number,y:number,s:number,tick:number,cheer:number) {
+function splash(g:Pixels,x:number,y:number,s:number,tick:number,cheer:number,beat:number) {
   const a=.25+.75*cheer
   for(let i=0;i<6;i++){
     const f=(tick/55+i*.38)%1,side=i%2?1:-1
     const u=x+side*(18+f*14)*s,v=y-(1-f)*f*a*(i*8+22)*s
     g.line(p(u,v),p(u-f*2*side,v+s*a*2),river[10],cheer>.5?2:1)
     if(f>.68)g.span(u-4,u+4,y+1,river[9])
+  }
+  if(!cheer)return
+  // A foot slaps the river just as its side of the tube drops back.
+  // Fast spray breaks into separate drops, then little landing rings.
+  for(const side of [-1,1]){
+    const phase=(beat+.93+side*.055)%1
+    const foam=Math.sin(Math.PI*clamp((phase-.04)/.73))*s*cheer
+    if(foam>.15){
+      const u=x+side*23*s
+      g.oval(u,y,9*foam,3*foam,river[6])
+      g.oval(u+2*side,y-foam,6*foam,1.8*foam,river[10])
+      g.oval(u-2*side,y-3*foam,2.2*foam,1.9*foam,white)
+    }
+    for(let i=0;i<6;i++){
+      const f=(phase+i*.057)%1
+      const u=x+side*s*(20+f*(10+i*2))
+      const h=(11+(i*17)%25)*cheer*s
+      const v=y-4*f*(1-f)*h
+      if(f>.8){
+        const r=(f-.8)*34*s*cheer
+        g.arc(u,y,r,r*.25,river[9])
+        continue
+      }
+      const size=s*cheer*(1-f*.85)
+      const tail=p(u-side*4*size,v+size*(8-17*f))
+      g.line(tail,p(u,v),river[5],Math.round(5*size))
+      g.line(tail,p(u,v),river[9],Math.round(3*size))
+      g.oval(u,v,1.8*size,2.5*size,white)
+    }
   }
 }
 
@@ -309,27 +338,42 @@ function tube(g:Pixels,x:number,y:number,s:number,i:number,tick:number,cheer:num
   }
   const {tube,shirt,skin,hair}=kits[i]
   const wave=Math.sin(tick*.068+i)
+  // Follow position, not the tube index, so the wave always travels
+  // upstream even when the first fan wraps around the bend on a replay.
+  const beat=(1+(tick*.011-x*.003)%1)%1
+  const surge=.5+.5*Math.cos(beat*tau)
+  const join=clamp(cheer/.55)
+  const big=clamp((cheer-.55)/.45)
+  const waterline=y+9*s
   dot(3,5,28,10,river[2])
   for(let j=0;j<5;j++){
     const t=wave*2+j*1.8
     g.span(x-(21-j*3)*s+t,x+(18-j*4)*s+t,y+(14+j)*s,j%2?river[5]:river[4])
   }
+  y-=s*cheer*(surge*7-2)
   dot(0,1,26,12,dark)
   dot(0,0,25,12,tube[1])
   dot(0,-3,25,10,tube[3])
   dot(0,-5,23,8,tube[4])
   dot(0,-4,16,6,tube[1])
   dot(0,-3,14,5,dark)
-  // Vary the pose on the slow float. Every fan raises both hands on a score.
-  const lift=cheer*(3+Math.sin(tick*.16)*1.4)
+  const lift=join*(1+surge*(4+big*3))
   const shoulder=-17-lift
   for(const side of [-1,1]){
     const idle=clamp((Math.cos(tick*.013+i*2+side*.28)-.65)*3)
-    const up=Math.max(cheer,idle)
-    const elbow=at(side*(13+up*2),shoulder+7-17*up)
-    const hand=at(side*(20+wave*4*up),-5-31*up-lift)
+    // Crowns raise a wide V, two fans punch one fist up and the green
+    // shirt in the violet tube claps both palms above their head.
+    const pump=(i===1||i===2)&&side===(i===1?1:-1)
+    const up=idle*(1-join)+join*(pump?.18+.32*surge:.34+.66*surge)
+    const clap=i===4?clamp((up-.67)*4)*join:0
+    const elbow=at(side*(13+up*2-4*clap),shoulder+7-17*up)
+    const hand=at(side*(20+wave*4*up)*(1-.93*clap),-5-31*up-lift-up*(3*big+5*clap))
     limb(g,elbow,hand,skin,3.4*s)
     limb(g,at(side*7,shoulder+1),elbow,shirt,4*s)
+    if(up>.7&&join>.5){
+      g.oval(hand.x,hand.y,3*s,3*s,dark)
+      g.oval(hand.x,hand.y,2*s,2*s,skin[4])
+    }
   }
   g.poly([at(-11,shoulder),at(7,shoulder-3),at(10,-3),at(-7,1)],dark)
   g.poly([at(-9,shoulder+1),at(6,shoulder-1),at(8,-2),at(-6,0)],shirt[3])
@@ -371,13 +415,14 @@ function tube(g:Pixels,x:number,y:number,s:number,i:number,tick:number,cheer:num
     arc(19,-4,white,5,a-.13,a+.13)
   }
   for(const side of [-1,1]){
-    const knee=at(6+6*side,-4)
-    const foot=at(10+7*side,11+side*wave*2)
+    const kick=cheer*(.5+.5*Math.cos((beat+side*.12)*tau))
+    const knee=at(6+6*side,-4-5*kick)
+    const foot=at(10+7*side+8*kick,11+side*wave*2-12*kick)
     limb(g,at(3+4*side,1),knee,shirt,5*s)
     limb(g,knee,foot,skin,3.5*s)
-    dot(12+7*side,11+side*wave*2,3,2,skin[3])
+    g.oval(foot.x+2*s,foot.y,3*s,2*s,skin[3])
   }
-  splash(g,x,y+9*s,s,tick+i*27,cheer)
+  splash(g,x,waterline,s,tick+i*27,cheer,beat)
 }
 
 function kayak(g:Pixels,x:number,y:number,tick:number) {

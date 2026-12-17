@@ -41,7 +41,7 @@ function dew(g:Pixels,rim:Pt,tilt:number){
   const co=Math.cos(tilt),si=Math.sin(tilt)
   const at=(u:number,v:number)=>p(rim.x+co*u-si*v,rim.y+co*v+si*u)
   const stripe=(v:number,col:Color,w=5)=>g.line(at(-w,v),at(w,v),col,2)
-  g.line(rim,at(0,15),ink,13)
+  g.poly([at(-6,0),at(6,0),at(6,16),at(-6,16)],ink)
   for(let i=0;i<=15;i++)stripe(i,i===0||i===15?white[2]:soda[2])
   g.line(at(-4,1),at(-4,13),soda[4],2)
   g.line(at(4,1),at(4,14),soda[1],2)
@@ -68,13 +68,18 @@ function smooth(x:number){
   return v*v*(3-2*v)
 }
 
-export function summitFan(g:Pixels,tick:number){
+export function summitFan(g:Pixels,tick:number,cheer=0){
   // Take a sip every six seconds. First lift the can, then tip it back.
   const phase=(tick+92)%720
   const lift=smooth(phase/76)*smooth((300-phase)/75)
-  const tip=smooth((phase-67)/41)*smooth((227-phase)/45)
+  const sipTip=smooth((phase-67)/41)*smooth((227-phase)/45)
+  // A home score interrupts even a mid-sip. On a three he pumps the
+  // can above his hat. Keep the rim below the dome and its shadow.
+  const toast=smooth(cheer/.65)
+  const pump=smooth((cheer-.55)/.45)*(.5+.5*Math.sin(tick*.098))
+  const tip=sipTip*(1-toast)
   const swallow=tip*Math.sin(tick*.15)
-  const tilt=lift*.57+tip*(1.22+.08*swallow)
+  const tilt=(lift*.57+sipTip*(1.22+.08*swallow))*(1-smooth(toast/.9))
   const breath=Math.sin(tick*.033)
   const at=(x:number,y:number)=>p(605+x,274+y)
   g.filterOval(610,274,20,4,col=>tint(col,navy[3],.49))
@@ -105,7 +110,7 @@ export function summitFan(g:Pixels,tick:number){
   g.line(at(-9,-52),at(8,-51),white[3],3)
   g.line(at(6,-38),at(3,-35),navy[1],2)
   // A warm knit cap and beard, in profile toward the trampoline.
-  const head=at(-4+tip*1.6,shoulderY-9-tip*2)
+  const head=at(-4+tip*1.6+toast*2,shoulderY-9-tip*2+toast)
   const face=(x:number,y:number)=>p(head.x+x,head.y+y+tip*x*.19)
   g.oval(head.x,head.y,8,9,ink)
   g.oval(head.x-1,head.y,7,8,skin[3])
@@ -119,6 +124,10 @@ export function summitFan(g:Pixels,tick:number){
   g.line(face(3,4),face(-4,6),skin[0],3)
   g.line(face(-7,4),face(-4,4),skin[0],2)
   g.line(face(-6,5),face(-4,5),skin[5])
+  if(toast>.7){
+    g.line(face(-6,4),face(-3,3),ink,3)
+    g.line(face(-7,3),face(-3,2),white[4])
+  }
   const crown=face(1,-8)
   g.oval(crown.x,crown.y,9,7,ink);g.oval(crown.x,crown.y,8,6,wool[2])
   g.line(face(-7,-7),face(7,-7),wool[4],2)
@@ -126,13 +135,24 @@ export function summitFan(g:Pixels,tick:number){
   g.line(face(-8,-5),face(8,-5),wool[3],2)
   g.line(face(-7,-8),face(-3,-11),wool[4],2)
   const lips=face(-7,4)
-  const rim=lerp(at(-19,-51+.7*breath),lips,lift)
+  const sip=lerp(at(-19,-51+.7*breath),lips,lift)
+  const rim=lerp(sip,at(-26+2*pump,-81-3*pump),toast)
+  // Swing clear of the face as the can rotates upright.
+  rim.x-=5*Math.sin(toast*Math.PI)
   const wrist=p(rim.x+4*Math.cos(tilt)-11*Math.sin(tilt),rim.y+11*Math.cos(tilt)+4*Math.sin(tilt))
-  const elbow=at(4-16*lift,-38-6*lift-7*tip+swallow)
-  const shoulder=at(6,shoulderY+2)
+  const elbow=lerp(at(4-16*lift,-38-6*lift-7*tip+swallow),at(-17,-54-2*pump),toast)
+  const shoulder=at(6-4*toast,shoulderY+2)
   sleeve(g,shoulder,elbow,coat,9)
   g.line(lerp(shoulder,elbow,.22),lerp(shoulder,elbow,.37),white[2],9)
   sleeve(g,elbow,wrist,coat,8)
   g.oval(wrist.x,wrist.y,4,4,navy[1])
   dew(g,rim,tilt)
+  if(pump>.24){
+    const x=rim.x-9,y=rim.y+4
+    const r=1+Math.round(pump*3)
+    g.oval(x,y,2,2,wool[1])
+    g.rect(x-r,y,2*r+1,1,wool[3])
+    g.rect(x,y-r,1,2*r+1,wool[3])
+    g.oval(x,y,1,1,white[4])
+  }
 }

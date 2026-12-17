@@ -144,5 +144,5 @@ export function titleScreen(v:View) {
   else print(c,'↑ ↓  MOVE     ENTER  SELECT',22,461,1.4,P.ice)
   print(c,'V1.6',506,460,1.5,P.yellow,'right',90,true,true)
   stripe(c,519,457,3,17,P.red)
-  print(c,'ALPHA 5',616,460,1.5,P.white,'right',87,true,true)
+  print(c,'ALPHA 6',616,460,1.5,P.white,'right',87,true,true)
 }

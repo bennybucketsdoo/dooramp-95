@@ -295,6 +295,49 @@ function bat(g:Pixels,x:number,y:number,w:number,phase:number){
   g.oval(x,y,w*.115,w*.26,night[0])
 }
 
+// A row of spectral fans rises out of the fog. Their glow and their
+// trailing hems fade together when the lanterns return to amber.
+function spirits(g:Pixels,t:number,cheer:number) {
+  for(const [i,cx] of [103,143,207,247].entries()){
+    const wave=t*5+i*1.93
+    const x=Math.round(cx+Math.sin(wave)*3),y=Math.round(148-i*4-cheer*(31+5*Math.cos(wave)))
+    const r=10-i%2*2
+    g.filterOval(x,y+3,23,31,(col,u,v)=>{
+      const a=1-((u-x)/23)**2-((v-y-3)/31)**2
+      return tint(col,witch[2],a*a*cheer*.65)
+    })
+    const at=(u:number,v:number)=>p(x+u,y+v)
+    const before=new Uint32Array(41*39)
+    for(let j=0;j<39;j++){
+      const k=(y-16+j)*g.w+x-20
+      before.set(g.a.subarray(k,k+41),j*41)
+    }
+    const glow=witch[4],body=witch[3]
+    for(const d of [-1,1]){
+      const hand=at(d*(r+4+Math.cos(wave+d)*2),-6+4*Math.sin(wave+d))
+      g.line(at(d*4,6),hand,witch[1],6)
+      g.line(at(d*4,5),hand,body,4)
+      g.oval(hand.x,hand.y,2,3,glow)
+    }
+    g.oval(x,y,r+1,r+1,witch[1])
+    g.oval(x,y,r,r,glow)
+    for(let j=0;j<=21;j++){
+      const dx=Math.round(Math.sin(wave-j*.25)*j*.16)
+      const w=Math.round(r*(1-j*j/490))
+      const tone=tint(glow,witch[1],j/24)
+      g.span(x+dx-w,x+dx+w,y+j,tone)
+    }
+    for(const d of [-1,1])g.oval(x+3*d,y-1,1,3,night[1])
+    g.oval(x,y+5,2,2+Math.sin(wave),night[1])
+    // Blend the translucent silhouette back into the plate as it sinks.
+    for(let j=y-16;j<=y+22;j++)for(let u=x-20;u<=x+20;u++){
+      const k=j*g.w+u
+      const fade=clamp((cheer-.12)*2)*clamp((y+22-j)/13)
+      g.a[k]=tint(before[(j-y+16)*41+u-x+20],g.a[k],fade*.85)
+    }
+  }
+}
+
 export function animateGraveyard(g:Pixels,tick:number,cheer:number){
   const t=tick/120
   // The flock fans out when the lanterns turn ghostly green.
@@ -323,6 +366,7 @@ export function animateGraveyard(g:Pixels,tick:number,cheer:number){
       return tint(col,moon[1],Math.floor((1-d)*6)*.029)
     })
   }
+  if(cheer>.12)spirits(g,t,cheer)
   for(const [i,[x,y]] of lanterns.entries()){
     const phase=t*7+i*3,k=Math.sin(phase)+Math.sin(phase*3)*.65
     const shell=tint(flame[2],witch[2],cheer),core=tint(flame[5],witch[4],cheer)

@@ -363,6 +363,32 @@ function rat(g:Pixels,tick:number){
   g.put(x+d*11,y-4,pink)
 }
 
+// The two swimmers answer one another. Wind up slowly, snap in a
+// handful of ticks, then let the spray land while the other one winds up.
+function chomp(g:Pixels,x:number,y:number,s:number,dir:number,blink:boolean,tick:number,cheer:number){
+  const beat=(tick/82+(dir>0?.08:.58))%1
+  const open=clamp(beat/.33)*clamp((.6-beat)/.085)
+  const strike=clamp((beat-.5)/.1)*clamp((1-beat)/.4)
+  const rest=.18+.05*Math.sin(tick/80)
+  const jaw=rest+cheer*(open-rest)
+  const push=cheer*s*strike
+  gator(g,x+dir*push*8,y+push*2,s,dir,jaw,blink)
+  if(!cheer||beat<.56)return
+  const f=(beat-.56)/.44
+  const nose=x+dir*60*s,waterY=y+9*s
+  for(let i=0;i<8;i++){
+    const t=clamp(f*1.5-i*.068)
+    const u=nose+dir*s*t*(6+(i*11)%16)
+    const v=waterY-4*t*(1-t)*s*cheer*(9+(i*7)%17)
+    if(t===1){
+      g.span(u-3*s,u+3*s,waterY+i%2,water[6])
+    }else if(t>0){
+      g.line(p(u-2*s*dir,v+(1-2*t)*5*s*cheer),p(u,v),water[6],2*s)
+      g.oval(u,v,1.3*s*cheer,1.5*s*cheer,water[8])
+    }
+  }
+}
+
 export function animateSewer(g:Pixels,tick:number,cheer:number){
   const t=tick/120
   for(let i=0;i<55;i++){
@@ -375,9 +401,8 @@ export function animateSewer(g:Pixels,tick:number,cheer:number){
   if(f<.75)g.rect(251,110+f*f*47,2,4,water[7])
   else g.arc(251,137,(f-.75)*38,(f-.75)*11,water[6])
   const bob=Math.round(Math.sin(t*2))
-  const jaw=.18+.05*Math.sin(t*1.5)+cheer*.8
-  gator(g,44+Math.round(Math.sin(t*.6)*3),174+bob,.98,1,jaw,(tick+38)%377<10)
-  gator(g,195+Math.round(Math.sin(t*.72)*4),137-bob,.49,-1,jaw,(tick+121)%423<13)
+  chomp(g,44+Math.round(Math.sin(t*.6)*3),174+bob,.98,1,(tick+38)%377<10,tick,cheer)
+  chomp(g,195+Math.round(Math.sin(t*.72)*4),137-bob,.49,-1,(tick+121)%423<13,tick,cheer)
   for(let i=0;i<10;i++){
     const age=(i*.39+t*.44)%1
     const x=40+i%4*9+Math.sin(i+age*5)*7

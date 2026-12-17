@@ -341,6 +341,18 @@ export function animateJunkyard(g:Pixels,tick:number,cheer:number){
     const a=x+d*(12+u*(22+i%21)),b=y+1+u*(42*u-4-i%18)
     g.line(p(a,b),p(a+3*d,b+4*u),u<.4?glint:amber[u>.8?2:4])
   }
+  if(cheer>0){
+    // The suspended wreck and the old headlights below answer in sequence.
+    for(const [i,[u,v]] of [[x+41,y+20+swing*2],[92,93],[89,145],[102,174]].entries()){
+      const light=cheer*(.5+.5*Math.cos(tick*.104-i*1.4))**2
+      g.filterOval(u,v,15,13,(col,a,b)=>
+        tint(col,amber[5],light*(1-((a-u)/15)**2-((b-v)/13)**2)**2))
+      if(light>.55){
+        g.rect(u-4,v,10,1,glint)
+        g.rect(u,v-3,1,7,glint)
+      }
+    }
+  }
   const light=Math.sin(tick*.054)>.82 || cheer>.05
   if(light){
     g.filterOval(249,55,12,12,(col,u,v)=>tint(col,amber[3],clamp(1-Math.hypot(u-249,v-55)/12)*.62))

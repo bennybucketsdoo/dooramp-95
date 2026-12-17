@@ -4,6 +4,20 @@ Two teams of two, 15 courts and a single towel-marked goal. Play solo against th
 
 ![Dooramp ’95 title screen](docs/evidence/title.png)
 
+## v1.6 Alpha 6 · Crowd & Atmosphere
+
+Open **Replay Booth → Crowd Cam** to watch all 15 courts from the sidelines. Press **← →** to change courts, **↑ ↓** to change the play and **Enter** to pause or resume. On a controller, use the D-pad and A. With a mouse, click the arrows, the blue play label or the scene. Esc or B returns to the booth.
+
+| Mouse Ears | Tube Wave | Mountain Doo Toast |
+| --- | --- | --- |
+| ![Two Mice fans cup their hands by their ears](docs/evidence/crowd-mice.png) | ![Fans throw their arms up on the river](docs/evidence/crowd-river.png) | ![A Titans fan toasts the home crowd](docs/evidence/crowd-titans.png) |
+
+Compare a home three with a visiting three, watch a block, overturn a call or listen as the clock runs down. These are staged previews that use the game's crowd and sound effects. In matches, the stands follow the actual calls. The benches get up in a close fourth quarter or overtime, and near game point in Classic.
+
+The **Court audio** slider controls the applause, chants and venue sounds. **Music** controls the short home scoring melodies and the victory theme. **M** mutes the game. All sounds are generated locally. There is no spoken commentary.
+
+This is the last alpha for v1.6. Playtesting comes next, followed by Beta 1.
+
 ## v1.6 Alpha 5 · NDL ’95 Broadcast
 
 Start **Quick Game** or **Local Versus** for a five-second tour of the selected court and starting lineups. Press **Enter**, tap **A** on a controller or click **Skip** to go straight to the opening attempt. You can also hold your usual shoot button to start immediately.

@@ -390,7 +390,19 @@ export function animateFarm(g:Pixels,tick:number,cheer:number){
     g.filterOval(x,y,r,r*.79,v=>tint(v,cream[6],(.48+cheer*.23)*(1-u)))
   }
   if(cheer>0){
-    const flash=cheer*(.74+.26*Math.sin(21*t))
+    // The exhaust makes two smoke rings. They expand and drift apart as
+    // the tractor's headlamp comes on.
+    for(let j=0;j<2;j++){
+      const u=(t*1.2+j*.5)%1
+      const x=72+u*cheer*30,y=149-u*cheer*64
+      const r=(5+u*13)*cheer
+      for(let i=0;i<15;i++){
+        const a=tau*i/15+u*.72
+        g.filterOval(x+r*Math.cos(a),y+r*.42*Math.sin(a),2+u*2,1+u*2,
+          col=>tint(col,cream[7],.47*(1-u)*cheer))
+      }
+    }
+    const flash=cheer*(.74+.26*Math.sin(12*t))
     g.filterOval(96,182,16,16,(col,x,y)=>{
       const d=((x-96)**2+(y-182)**2)/256
       return tint(col,light,flash*(1-d)**2)

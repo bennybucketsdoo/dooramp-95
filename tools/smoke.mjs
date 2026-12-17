@@ -379,6 +379,47 @@ async function mouseControls(){
   assert.equal((await prefs()).bindings.mouse[1][0],-1)
   console.log('Mouse rebinding, capture focus, reload, second seat and unbind passed.')
 }
+async function crowd(){
+  await home()
+  const before=await prefs()
+  await key(next,next,next,ok,prev,prev,prev)
+  await shot('booth-crowd')
+  await key(ok)
+  const start=await expect({screen:'crowd',focus:0,court:'mice'})
+  const pixels=()=>page.evaluate(()=>document.querySelector('canvas').toDataURL())
+  const venues=['mice','river','titans','sewer','alley','christmas','bdt','cutters','vatos','mill',
+    'graveyard','sharks','farm','junkyard','original']
+  for(const [i,court] of venues.entries()){
+    if(i===1)await page.mouse.click(598,223)
+    else if(i===2){await pads([]);await pads([15]);await pads([]);await pads()}
+    else if(i>0)await key(right)
+    await expect({screen:'crowd',focus:i,court,tick:start.tick})
+    const idle=await pixels()
+    await clock(110)
+    await shot('crowd-'+court)
+    assert.ok((await pixels())!==idle,court+' should animate')
+    if(!i){
+      await key(ok)
+      const still=await pixels()
+      await clock(100)
+      assert.ok((await pixels())===still,'the paused crowd should hold')
+    }
+  }
+  await key(right)
+  await expect({court:'mice',focus:0})
+  for(const name of ['away','block','overturned','finish']){
+    if(name==='away')await page.mouse.click(450,385)
+    else await key(next)
+    await clock(name==='finish'?230:name==='overturned'?72:110)
+    await shot('crowd-'+name)
+  }
+  await key(next)
+  await expect({screen:'crowd',focus:0,court:'mice',tick:start.tick,score:start.score})
+  await key(back)
+  await expect({screen:'chooser',focus:3})
+  assert.deepEqual(await prefs(),before)
+  console.log('15 Crowd Cam venues, five moments, pause, keyboard, mouse and pad passed.')
+}
 async function hustle(){
   await home()
   await key(next,next,next,ok,prev,prev,ok)
@@ -409,7 +450,7 @@ async function hustle(){
   await key(right)
   await expect({screen:'hustle',focus:0})
   await key(back)
-  await expect({screen:'chooser',focus:3})
+  await expect({screen:'chooser',focus:4})
   console.log('Eight defense previews, pause, exact frame stepping, keyboard, mouse and pad passed.')
 }
 async function celebrations(){
@@ -442,7 +483,7 @@ async function celebrations(){
     await expect({screen:'celebrations',focus:i,tick:start.tick})
   }
   await key(right,back)
-  await expect({screen:'chooser',focus:4})
+  await expect({screen:'chooser',focus:5})
   console.log('All eight celebrations, pause, keyboard, mouse, gamepad and returning to the booth passed.')
 }
 async function replays(){
@@ -855,6 +896,7 @@ try{
   await throwbacks()
   await expansion()
   await mouseControls()
+  await crowd()
   await hustle()
   await celebrations()
   await replays()

@@ -170,20 +170,20 @@ test('the same timed rally and recorded three play identically at every court',(
 
 // Read only the animated feature. General crowd reactions and player poses
 // elsewhere on the court should never count as evidence for these effects.
-for(const [court,feature,x,y,w,h,threesOnly] of [
-  ['sewer','gators',0,150,104,40,true],
-  ['christmas','festoon lights',454,414,186,40,true],
-  ['river','floating fans',0,56,310,100,false],
-  ['mill','suspension chains',0,52,38,220,false],
-  ['vatos','shaking fence',527,266,79,91,false],
-  ['titans','campfire embers',27,170,50,71,false],
-  ['graveyard','moonlit bats',120,25,250,85,false],
-  ['alley','bowling pins',16,72,290,72,false],
-  ['sharks','bubble jets',12,55,332,94,false],
-  ['farm','tractor',5,130,87,95,false],
-  ['junkyard','magnetic crane',160,55,118,90,false],
+for(const [court,feature,x,y,w,h] of [
+  ['sewer','gators',0,150,104,40],
+  ['christmas','festoon lights',454,414,186,40],
+  ['river','floating fans',0,56,310,100],
+  ['mill','suspension chains',0,52,38,220],
+  ['vatos','shaking fence',527,266,79,91],
+  ['titans','campfire embers',27,170,50,71],
+  ['graveyard','moonlit bats',120,25,250,85],
+  ['alley','bowling pins',16,72,290,72],
+  ['sharks','bubble jets',12,55,332,94],
+  ['farm','tractor',5,130,87,95],
+  ['junkyard','magnetic crane',160,55,118,90],
 ] as const){
-  test(court+' '+feature+' react to '+(threesOnly?'threes only':'all goals')+' and settle',()=>{
+  test(court+' '+feature+' react to all goals and settle',()=>{
     const g=new Pixels(),s=openingFixture()
     s.court=court
     s.tick=300
@@ -195,7 +195,7 @@ for(const [court,feature,x,y,w,h,threesOnly] of [
     }
     const idle=crop(0,0),cheer=crop(36,3)
     assert.notDeepEqual(cheer,idle)
-    for(const value of [1,2])assert.deepEqual(crop(36,value),threesOnly?idle:cheer)
+    for(const value of [1,2])assert.notDeepEqual(crop(36,value),idle)
     assert.deepEqual(crop(180,3),idle)
     assert.deepEqual(crop(-1,3),idle)
   })

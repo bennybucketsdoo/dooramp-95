@@ -385,7 +385,15 @@ export function animateMill(g:Pixels,tick:number,cheer:number) {
     if(bright>.92 && i%3===0)g.put(x+1,y,timber[8])
   }
   if(cheer>0){
-    for(let i=0;i<28;i++){
+    // Daylight catches the sawdust shaken loose above the drive.
+    for(let i=0;i<72*cheer;i++){
+      const u=(tick*(.005+.0013*(i%5))+i*.618)%1
+      const x=26+(i*37%112)+u*10+6*Math.sin(tau*u+i)
+      const y=35+104*u*u
+      const chip=timber[i%3===0?9:i%3===1?7:8]
+      g.line(p(x,y),p(x+1.8*Math.sin(i+u*11),y+1+i%2),chip)
+    }
+    for(let i=0;i<28*cheer;i++){
       const t=(tick*.012+i*.31)%1
       const {x,y}=anchors[i%3]
       g.put(x-15+i%6*6+Math.sin(i+t*4)*4,y-48+44*t*t,timber[t<.5?9:7])

@@ -1,5 +1,5 @@
 DOORAMP '95
-Two on two in the backyard    v1.6 Alpha 5
+Two on two in the backyard    v1.6 Alpha 6
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.
@@ -16,6 +16,19 @@ The meter shows EARLY, ON TIME or LATE when the ball leaves your hand.
 In Options, switch Shot timing and Player names on or off separately.
 Choose Options > Training cues to show or hide hints and the forwarding
 line. H is free to bind to a control. Practice always shows the prompts.
+
+TRY CROWD CAM
+Choose Replay Booth, then press Up three times and Enter for Crowd Cam.
+Left and Right switch courts. Up and Down switch between a home three,
+an away three, a block, a reversed call and a close finish. Enter pauses
+and resumes. Esc takes you back. On a controller use the D-pad, A and B.
+With a mouse, click an arrow, the blue play label or the scene.
+
+The previews leave your game and team settings alone. In matches, watch
+the bench rise in the last 15 seconds of a close fourth quarter or
+overtime. Listen for the chant near game point in Classic.
+Court audio adjusts the crowd. Music adjusts the home scoring melodies
+and the victory theme. M mutes all audio.
 
 NDL '95 BROADCAST
 Quick Game and Local Versus open with your court and starting lineups.
@@ -82,21 +95,23 @@ Choose Start Game to play.
 Home Court follows the home team. Away Court follows the visitors. All
 14 clubs have a home court. Both Mice rosters share The Mouse House.
 
-Trampoline Titans           The Summit          Campfire at Freddie J's
-Reno Reapers                The Graveyard       Bats and glowing lanterns
-Bowling Bobblers            The Bowling Alley   Pins fall after a goal
-Centerville Sharks          The Shark Tank      Sharks and bubble jets
-Midwood Berry Pickers       The Berry Farm      Sunset over the berry fields
-Kruckbuckles                The Junkyard        A crane lifts a wreck
-River Kings                 King's Landing      Fans float on inner tubes
-Vatos                       El Patio            The fence shakes on a goal
-Green Hollow Grasshoppers   The Lumber Mill     Chains swing over the deck
-Jolly Jackracker            Christmas Court     Lights flash on threes
+Murray Mice                 The Mouse House     Mouse Ears
+River Kings                 King's Landing      Inner tube wave
+Trampoline Titans           The Summit          Mountain Doo toast
+Freaky Fredholers           The Sewer           Alligators snap
+Bowling Bobblers            The Bowling Alley   Boulder Roll
+Jolly Jackracker            Christmas Court     Lights chase after goals
+BDT's                       The Backyard        Overhead claps
+Scooter Cutters             The Old Yard        Waving towels
+Vatos                       El Patio            Fence rattles and streamers
+Green Hollow Grasshoppers   The Lumber Mill     Sawdust and swinging chains
+Reno Reapers                The Graveyard       Ghosts rise by the lanterns
+Centerville Sharks          The Shark Tank      Reef fish scatter
+Midwood Berry Pickers       The Berry Farm      Tractor blows smoke rings
+Kruckbuckles                The Junkyard        Crane sparks and headlights
+Neutral                     The Original        Foam finger
 
-Options > Court audio controls these ten venues in the full-size tour and
-in matches. M mutes all sound. You can also play at The Mouse House,
-The Backyard (BDT's), The Old Yard (Scooter Cutters), The Sewer (Freaky
-Fredholers) and The Original (neutral).
+Options > Court audio also controls background sounds in the tour.
 Picking a named court keeps it selected when changing teams. Random picks
 once per new game. Rematches and replays keep the same court.
 

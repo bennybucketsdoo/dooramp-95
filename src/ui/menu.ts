@@ -11,6 +11,7 @@ import { assignments, specialties } from '../game/specialties.ts'
 import { bennyTeam, plans, starters } from './settings.ts'
 import type { Team, TeamId } from '../shared.ts'
 import { courtButton, courtPicker, courtTour } from './courtPicker.ts'
+import { crowdCam } from './crowdCam.ts'
 import { hustleGallery } from './hustle.ts'
 import { gallery } from './showcase.ts'
 import { badge } from './badges.ts'
@@ -365,8 +366,9 @@ function booth(v:View) {
     chevron(c,591,y+23,1,sel?P.night:P.edge)
     area(v,i,20,y,600,102)
   })
-  button(v,3,'DEFENSE & HUSTLE',20,411,297,31)
-  button(v,4,'CELEBRATIONS',323,411,297,31)
+  button(v,3,'CROWD CAM',20,411,171,31)
+  button(v,4,'DEFENSE & HUSTLE',197,411,225,31)
+  button(v,5,'CELEBRATIONS',428,411,192,31)
   footer(v,'↑ ↓  CHOOSE     ENTER  PLAY')
 }
 function listScreen(v:View) {
@@ -401,6 +403,7 @@ export function drawMenu(v:View,page=v.layer.page){
   if(page==='remap')remap(v)
   if(page==='lessons')listScreen(v)
   if(page==='chooser')booth(v)
+  if(page==='crowd')crowdCam(v)
   if(page==='hustle')hustleGallery(v)
   if(page==='celebrations')gallery(v)
 }

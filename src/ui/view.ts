@@ -6,7 +6,7 @@ import type { Preferences } from './settings.ts'
 import type { Ctx } from './pixel.ts'
 
 export type Page='home'|'matchup'|'courts'|'tour'|'options'|'controls'|'lessons'|'game'|'replay'|'pause'|'result'|
-  'stats'|'remap'|'rename'|'lineup'|'plans'|'sub'|'review'|'quit'|'chooser'|'hustle'|'celebrations'|'throws'|'assists'
+  'stats'|'remap'|'rename'|'lineup'|'plans'|'sub'|'review'|'quit'|'chooser'|'crowd'|'hustle'|'celebrations'|'throws'|'assists'
 export interface Layer {
   page:Page; row:number; tab:number; note:string
   elapsed?:number; paused?:boolean; opening?:number

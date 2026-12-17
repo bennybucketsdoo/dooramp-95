@@ -264,4 +264,15 @@ export function patioFence(g:Pixels,tick:number,cheer:number){
   const rattle=Math.sin(tick*.6)*cheer
   fence(g,497,640,290,1.05,290-patioRail(497,tick,cheer),1.9*rattle,true)
   tags(g,497,640,290,1.05)
+  // Paper streamers fly up from behind the rail in the flag's colours.
+  const strips=[c('18c789'),wire[6],rose]
+  for(let i=0;i<36*cheer;i++){
+    const u=(tick*(.01+.001*(i%5))+.618*i)%1
+    const x=502+i*31%119+Math.sin(13*u+i)*7
+    const rail=patioRail(x,tick,cheer)
+    const y=rail-4*u*(1-u)*Math.min(rail-196,45+29*(i%3))*cheer
+    const tip=p(x+3*Math.sin(u*14+i),y+5*Math.cos(u*9+i))
+    g.line(p(x,y),tip,navy,3)
+    g.line(p(x,y),tip,strips[i%3],2)
+  }
 }
