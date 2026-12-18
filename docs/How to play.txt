@@ -1,5 +1,5 @@
 DOORAMP '95
-Two on two in the backyard    v1.6.0
+Two on two in the backyard    v1.7 Alpha 1
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.
@@ -23,10 +23,12 @@ or switching players keeps the line visible. A new possession resets it.
 
 WHAT'S NEW AND DOME CAM
 On the title screen, press R, press Y on a gamepad or click WHAT'S NEW.
-Use Up and Down or click the page arrows to read the updates since v1.5.
+The first page shows the 2026 Murray Mice. Use Left and Right or click
+the View arrows to turn all five players. Enter or A opens Dome Cam.
+Use Up and Down to browse the earlier updates since v1.5. On these pages,
 Left and Right cycle through all 15 courts. On a gamepad, use the D-pad.
-Press Enter, press A on a gamepad or click the picture to switch between
-the close-up and the full court. Esc or B returns to the title screen.
+Press Enter, press A on a gamepad or click the court picture to switch
+views. Esc or B returns to the title screen.
 Browsing here leaves your match selection alone.
 
 In a League game, watch the clock change to tenths in the last ten seconds.

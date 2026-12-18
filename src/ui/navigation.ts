@@ -4,7 +4,7 @@ import { assistKeys, preset, setAll, toggleAssist } from '../game/assists.ts'
 import { benIndex, bios } from '../game/roster.ts'
 import type { TeamId } from '../shared.ts'
 import { previewId } from './courtPicker.ts'
-import { updates } from './updates.ts'
+import { newsPages } from './updates.ts'
 import { courtChoices, courtIds } from '../courts.ts'
 import { teams } from '../fixture.ts'
 import { rallyIndex } from '../practice/rally.ts'
@@ -218,8 +218,10 @@ export function navigate(app:App,key:Nav){
   if(page==='home'&&key==='view'){app.go('news');return}
   if(page==='news'){
     if(ok||key==='view')l.tab=1-l.tab
-    else if(!l.tab&&(tab||key==='up'||key==='down')){
-      l.newsPage=((l.newsPage??0)+delta+updates.length)%updates.length
+    else if(!l.tab&&!l.newsPage&&side){
+      l.portraitAngle=((l.portraitAngle??0)+delta+8)%8
+    }else if(!l.tab&&(tab||key==='up'||key==='down')){
+      l.newsPage=((l.newsPage??0)+delta+newsPages)%newsPages
     }else if(side||tab||key==='up'||key==='down')l.row=(l.row+delta+courtIds.length)%courtIds.length
     return
   }

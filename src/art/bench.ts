@@ -1,8 +1,9 @@
 import type { Court } from '../courts.ts'
 import { crowdState } from '../game/atmosphere.ts'
 import type { Player, Snapshot, Team, TeamId } from '../shared.ts'
+import { appearance } from './appearance.ts'
 import { chair, mouseEar, pipe, reaction } from './crowd.ts'
-import { c, clamp, colors, lerp, point, tint, tones } from './pixels.ts'
+import { c, clamp, colors, lerp, point, tau, tint, tones } from './pixels.ts'
 import type { Pixels } from './pixels.ts'
 import { projectWorld } from './projection.ts'
 
@@ -14,6 +15,17 @@ const profile=[
   '454433hhH','3e3432HHH','43432232H','.3232211.',
   '.212211..','..111....',
 ]
+// The reserves face left. These small silhouettes sit over the same profile
+// as the original bench, even as a player stands or looks up at a lob.
+const cuts={
+  short:[],
+  tousled:['....j...j..','.h.hjh.hh..','..hjhjhhhjH','hjhhjjhhhH.','.hjhhhhHhHH','hh.h.hhHHH.','...H....HH.'],
+  crop:['..j..jh.h..','.hhjjhjhh..','.hjjhHhhhH.','..hHj.hHHH.','...H...HHH.','.......HHH.'],
+  fringe:['....hhhhhh.','..hjjhhhhhh','.hjhhhhhhHH','hhhhhhhhhHH','.hhhhhhHHHH','hhHhHhHHHH.','.H.H.HHHHH.'],
+  swept:['..j.kj.j...','..hkjjkjjhh','.hjkjjhhjh.','.jjjhhhHhhH','..hh..hHHH.','......HHHH.'],
+}
+const cap=colors('eb3849 ffd744 2672db 26bf69')
+const rotor=colors('fff49a ffb51b')
 
 /** The camera shows three chairs per team. On a long bench change who's in
  * view between periods. Reserve identity always comes from that exact frame. */
@@ -44,8 +56,9 @@ function reserve(g:Pixels,p:Player,team:Team,state:ReturnType<typeof benchState>
   const jump=roll?0:leap*(burst?6:2)*bounce
   const at=(u:number,v:number)=>point(x-scale*u,y+scale*v)
   const jersey=tones(c(team.color)),trim=tones(c(team.trim)),ink=c(team.ink)
-  const skin=tones(c(p.skin),c('371b2a'),c('ffdfb4'))
-  const hair=tones(c(p.hair),c('0d0c1c'),c('b09874'))
+  const style=appearance(p,team)
+  const skin=tones(c(style?.skin??p.skin),c('371b2a'),c('ffdfb4'))
+  const hair=tones(c(style?.hair??p.hair),c('0d0c1c'),c('b09874'))
   // Give the Bobblers a slower, shared lift than the other teams' jumps.
   const scoop=roll&&leap?leap*(.5+.5*Math.cos((crowd.age-36-seat*4)*.069)):0
   const worry=shock*(whistle?1:.75)
@@ -77,12 +90,42 @@ function reserve(g:Pixels,p:Player,team:Team,state:ReturnType<typeof benchState>
   }
   // Track the ball with a small head turn and look up on high lobs.
   const head=at(lean+2,h-9+look)
-  const palette:Record<string,number>={h:hair[3],H:hair[1],j:hair[4],e:shadow}
-  for(let row=0;row<profile.length;row++)for(let col=0;col<9;col++){
-    const key=profile[row][col]
-    if(key!=='.')g.put(head.x+col-4,head.y+row-4,palette[key]??skin[Number(key)])
+  const palette:Record<string,number>={h:hair[3],H:hair[1],j:hair[4],k:hair[5],e:shadow}
+  const stamp=(rows:string[],u:number,v:number)=>{
+    for(let row=0;row<rows.length;row++)for(let col=0;col<rows[row].length;col++){
+      const key=rows[row][col]
+      if(key!=='.')g.put(head.x+u+col,head.y+v+row,palette[key]??skin[Number(key)])
+    }
   }
-  if(p.number%4===1||p.ben)g.span(head.x-4,head.x+4,head.y-1,shoe[4])
+  stamp(profile,-4,-4)
+  if(style){
+    const {x,y}=head
+    const cut=cuts[style.cut]
+    stamp(cut,-5,1-cut.length)
+    if(style.glasses){
+      const dark=style.glasses==='dark'
+      const frame=dark?shadow:shoe[1]
+      g.span(x-5,x+2,y,frame)
+      g.rect(x-5,y+1,4,2,frame)
+      g.put(x-4,y+1,dark?shoe[2]:shoe[5])
+      if(!dark)g.put(x-3,y+1,shadow)
+    }
+    if(style.hat==='propeller'){
+      g.oval(x,y-4,5,2.75,cap[0])
+      for(let i=1;i<4;i++)g.rect(x-4+i*2,y-6,2,4,cap[i])
+      g.span(x-6,x+4,y-2,shadow)
+      g.span(x-6,x-1,y-3,cap[0])
+      g.rect(x,y-9,1,3,shoe[2])
+      const angle=(tick%48)*tau/48
+      const dx=5*Math.cos(angle),dy=1.4*Math.sin(angle)
+      const hub=point(x,y-9)
+      g.line(hub,point(x-dx,hub.y-dy),rotor[0])
+      g.line(hub,point(x+dx,hub.y+dy),rotor[1])
+      g.put(hub.x,hub.y,cap[0])
+    }
+  }else if(p.number%4===1||p.ben){
+    g.span(head.x-4,head.x+4,head.y-1,shoe[4])
+  }
   if(worry>.5||cheer>.6)g.rect(head.x-3,head.y+3,2,1,cheer>.6?shoe[5]:shadow)
   const clap=cheer*(.5+.5*Math.cos(beat*1.6))
   for(const side of [-1,1]){

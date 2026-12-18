@@ -1,4 +1,5 @@
-export const version='V1.6.0'
+export const version='V1.7.0-alpha.1'
+export const releaseLabel=version.replace('.0-alpha.',' ALPHA ')
 
 // At native resolution each story has space for three 34-character lines.
 type Story=readonly [title:string,...lines:string[]]
@@ -80,3 +81,6 @@ export const updates:readonly Page[]=[
     ["On your website","The website ZIP adds a responsive","embed and keyboard fallback.","Shift + Tab returns to the page."],
   ],
 ]
+
+// The first page is the interactive team photo, followed by the v1.6 notes.
+export const newsPages=1+updates.length

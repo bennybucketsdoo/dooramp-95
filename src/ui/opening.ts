@@ -76,24 +76,25 @@ function liveCourt(v:View,tick:number){
 // Reuse the match rig and uniforms on a transparent portrait stage. Keep
 // the same belt line when a reserve takes a starting spot.
 const empty=ballAt(0,0,0)
-export function portraitStage(){
+export function portraitStage(centerHead=false){
   const canvas=document.createElement('canvas')
   canvas.width=128;canvas.height=166
   const painter=canvas.getContext('2d')!
   const image=painter.createImageData(128,166)
   const art=new Pixels(128,166,new Uint32Array(image.data.buffer))
   const pos=fromScreen(64,138)
-  return (p:Player,team:Team,tick:number,direction:number,inside:boolean)=>{
-    const angle=direction*(inside?.11:.43)
+  return (p:Player,team:Team,tick:number,direction:number,inside:boolean,angle=direction*(inside?.11:.43))=>{
     const face={x:COURT.sin*Math.cos(angle)+COURT.cos*Math.sin(angle),
       y:-COURT.cos*Math.cos(angle)+COURT.sin*Math.sin(angle)}
     const model:Player={...p,p:vec(pos.x,pos.y),face,v:vec(),pose:'idle',poseTicks:0,poseAge:0,
       grounded:true,compress:0,active:true,launchTick:-120,landTick:0}
     art.a.fill(0)
     const t=clamp((tick-209-p.team*49)/335,0,.86)
-    drawPlayer(art,model,team,tick,empty,undefined,false,undefined,
+    const head=drawPlayer(art,model,team,tick,empty,undefined,false,undefined,
       inside?{act:{kind:'cool',t}}:undefined)
-    painter.putImageData(image,0,0)
+    // Keep the rotating close-up centered even when the player's stance leans.
+    if(centerHead)painter.putImageData(image,64-Math.round(head.x),50-Math.round(head.y))
+    else painter.putImageData(image,0,0)
     return canvas
   }
 }

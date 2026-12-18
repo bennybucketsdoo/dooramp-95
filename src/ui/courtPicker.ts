@@ -9,7 +9,8 @@ import { footer, mast } from './brand.ts'
 import { bevel, box, chevron, panel, print, stripe, P } from './pixel.ts'
 import type { View } from './view.ts'
 import { area } from './view.ts'
-import { updates, version } from './updates.ts'
+import { updates, newsPages, releaseLabel } from './updates.ts'
+import { teamPhoto } from './teamPhoto.ts'
 
 function selected(v:View,choice:CourtChoice){
   const {home,away}=v.prefs
@@ -86,11 +87,10 @@ export function news(v:View){
   const id=courtIds[row],venue=courts[id]
   const host=teams.find(t=>t.logo===venue.club)?.name??'Neutral court'
   const count=(i:number,n:number)=>String(i+1).padStart(2,'0')+'/'+n
-  preview??=createPreview()
-  const shot=preview(id,v.now)
   c.imageSmoothingEnabled=false
   if(tab){
-    c.drawImage(shot,0,0)
+    preview??=createPreview()
+    c.drawImage(preview(id,v.now),0,0)
     panel(c,15,410,610,34,P.night)
     stripe(c,57,415,78,24,P.red)
     print(c,count(row,courtIds.length),101,420,1.83,P.white,'center',69,true,true)
@@ -105,14 +105,14 @@ export function news(v:View){
     return
   }
 
-  const [heading,...stories]=updates[newsPage]
+  const [heading,...stories]=newsPage===0?["MURRAY MICE '26"]:updates[newsPage-1]
   mast(c,"WHAT'S NEW")
-  print(c,'SINCE V1.5',204,31,1.75,P.ice,'left',155,true,true)
+  print(c,newsPage?'SINCE V1.5':releaseLabel,211,31,1.75,P.ice,'left',155,true,true)
   panel(c,15,81,610,43,P.night)
   stripe(c,19,85,94,34,P.red)
-  print(c,version,71,94,2.1,P.white,'center',80,true,true)
+  print(c,newsPage?'V1.6.0':'V1.7',71,94,2.1,P.white,'center',80,true,true)
   print(c,heading,138,93,2.45,P.white,'left',319,true,true)
-  print(c,count(newsPage,updates.length),545,95,2,P.yellow,'center',62,true)
+  print(c,count(newsPage,newsPages),545,95,2,P.yellow,'center',62,true)
   for(const side of [-1,1]){
     const x=545+side*55
     bevel(c,x-18,87,36,31)
@@ -120,6 +120,9 @@ export function news(v:View){
     area(v,-2,x-22,82,44,40,side<0?'prev':'next')
   }
 
+  if(!newsPage)return teamPhoto(v)
+  preview??=createPreview()
+  const shot=preview(id,v.now)
   panel(c,15,130,255,307,P.night)
   box(c,18,133,248,32,P.steel)
   print(c,'DOME CAM',142,142,2,P.white,'center',156,true,true)

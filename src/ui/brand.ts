@@ -1,7 +1,7 @@
 import { P, box, chevron, print, shadow, stripe } from './pixel.ts'
 import type { Ctx } from './pixel.ts'
 import { area } from './view.ts'
-import { version } from './updates.ts'
+import { releaseLabel } from './updates.ts'
 import type { View } from './view.ts'
 
 // Cut lettering and a two-tone enamel finish for the front of the box.
@@ -158,7 +158,7 @@ export function titleScreen(v:View) {
   print(c,v.input.device==='pad'?'Y':'R',282,458,1.75,P.white,'center',20,true)
   print(c,"WHAT'S NEW",359,458,1.72,P.white,'center',116,true,true)
   area(v,-2,258,450,176,30,'view')
-  stripe(c,526,457,4,16,P.red)
-  stripe(c,534,457,2,16,P.red)
-  print(c,version,616,458,1.95,P.yellow,'right',72,true,true)
+  stripe(c,454,457,4,16,P.red)
+  stripe(c,462,457,2,16,P.red)
+  print(c,releaseLabel,616,458,1.95,P.yellow,'right',140,true,true)
 }

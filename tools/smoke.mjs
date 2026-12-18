@@ -7,7 +7,7 @@ import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {parseArgs} from 'node:util'
 import {mkdir,writeFile} from 'node:fs/promises'
-import {updates} from '../src/ui/updates.ts'
+import {newsPages} from '../src/ui/updates.ts'
 
 const {values}=parseArgs({options:{
   browser:{type:'string',default:'chrome'},evidence:{type:'boolean'},full:{type:'boolean'},
@@ -384,15 +384,32 @@ async function mouseControls(){
 async function newsTour(){
   await home()
   const prefsBefore=await prefs()
-  const last=updates.length-1
+  const last=newsPages-1
   assert.ok(last>0,"What's New should span multiple pages")
   await key('r')
   await expect({screen:'news',court:'mice',focus:0,tab:0,newsPage:0})
-  await shot('whats-new')
+  await shot('mice-photo')
+  const view=()=>page.evaluate(()=>document.querySelector('canvas').toDataURL())
+  const front=await view(), angles=new Set([front])
+  for(let i=1;i<8;i++){
+    await key(right)
+    angles.add(await view())
+    await expect({court:'mice',newsPage:0})
+    if(i===2)await shot('mice-side')
+  }
+  assert.equal(angles.size,8)
+  await page.mouse.click(325,415)
+  await clock()
+  assert.ok(await view()===front,'Turning through eight angles must return to the same portrait')
+  await page.mouse.click(500,415)
+  await expect({court:'mice',tab:1})
+  await key(ok)
+  await expect({court:'mice',tab:0})
   for(let i=1;i<=last;i++){
     await key(next)
     await expect({screen:'news',court:'mice',focus:0,tab:0,newsPage:i})
-    if(!values.evidence)await shot('whats-new-'+(i+1))
+    if(i===1)await shot('whats-new')
+    else if(!values.evidence)await shot('whats-new-'+i)
   }
   await key(next)
   await expect({court:'mice',newsPage:0})
@@ -420,6 +437,7 @@ async function newsTour(){
   await key(back)
   await pads([]);await pads([3]);await pads([])
   await expect({screen:'news',court:'mice',tab:0,newsPage:0})
+  await pads([15]);await pads([]);await expect({court:'mice',tab:0,newsPage:0})
   await pads([13]);await pads([])
   await expect({court:'mice',tab:0,newsPage:1})
   await pads([12]);await pads([])

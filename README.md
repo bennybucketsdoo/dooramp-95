@@ -1,10 +1,18 @@
 # Dooramp ’95
 
-**v1.6.0** · Two teams of two, 15 courts and a single towel-marked goal. Play solo against the computer, share the screen with a friend or watch a CPU exhibition. The game uses a 640 × 480 canvas, a 120 Hz simulation and locally synthesized audio.
+**v1.7 Alpha 1** · [Stable v1.6.0](https://github.com/bennybucketsdoo/dooramp-95/releases/tag/v1.6.0) · Two teams of two, 15 courts and a single towel-marked goal. Play solo against the computer, share the screen with a friend or watch a CPU exhibition. The game uses a 640 × 480 canvas, a 120 Hz simulation and locally synthesized audio.
 
-[What’s new](#whats-new-in-v160) · [Short update log](docs/Update%20log.txt) · [Control guide](docs/How%20to%20play.txt)
+[What’s new](#2026-murray-mice) · [Short update log](docs/Update%20log.txt) · [Control guide](docs/How%20to%20play.txt)
 
 ![Dooramp ’95 title screen](docs/evidence/title.png)
+
+## 2026 Murray Mice
+
+Press **R**, press **Y** on a controller or click **What’s New** on the title screen. Use **← →** or the View arrows to see the five players from eight angles. **Enter** opens Dome Cam. Press **↓** to browse the updates from v1.6.
+
+![The five 2026 Murray Mice in the lineup viewer](docs/evidence/mice-photo.png)
+
+The new hairstyles, glasses and Ben’s spinning propeller cap follow the 2026 players through substitutions, the bench, replays and celebrations. Heights, builds and gameplay stay the same. See the [lineup](docs/evidence/mice-lineup.png) or generate the front, full-body and eight-angle previews with `node tools/mice-preview.mjs`.
 
 ## Start playing
 
@@ -25,7 +33,7 @@ Open **Release/Dooramp 95.html**. Keep this one file to play anywhere. The build
 
 ## What’s new in v1.6.0
 
-Open **What’s New** on the title screen to read the changes since v1.5. Browse the courts here without changing the venue for your next match.
+Open **What’s New** on the title screen and press **↓** to read the changes since v1.5. Browse the courts here without changing the venue for your next match.
 
 | Action | Keyboard | Gamepad | Mouse |
 | --- | --- | --- | --- |

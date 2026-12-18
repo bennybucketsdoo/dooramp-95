@@ -6,6 +6,8 @@ import type { Color, Pt } from './pixels.ts'
 import { CY, DOWN, SZ, depth, projectWorld } from './projection.ts'
 import { between, plus, minus, times, dot, norm, cross, rig } from './rig.ts'
 import type { Rig, Expression } from './rig.ts'
+import { appearance } from './appearance.ts'
+import { details } from './headwear.ts'
 
 const edge=c('0c1225')
 const sneakers=colors('202034 4a5067 888fa1 c6cbd0 efece3 fffce9')
@@ -129,10 +131,12 @@ class BodyBuffer {
 const sprite=new BodyBuffer()
 
 function wardrobe(player:Player,team:Team) {
+  const look=appearance(player,team)
   return {
+    look,
     jersey:tones(c(team.color)),trim:tones(c(team.trim)),ink:tones(c(team.ink)),
-    hair:tones(c(player.hair),hairShade,hairLight),
-    skin:tones(c(player.skin),skinShade,skinLight),
+    hair:tones(c(look?.hair??player.hair),hairShade,look?.cut==='swept'?c('fff4b1'):hairLight),
+    skin:tones(c(look?.skin??player.skin),skinShade,skinLight),
   }
 }
 type Kit=ReturnType<typeof wardrobe>
@@ -325,19 +329,23 @@ const heads=[
     '...222211...','....2221....',
   ],
 ]
-function head(s:Rig,kit:Kit,p:Player) {
+function head(s:Rig,kit:Kit,p:Player,tick:number) {
   const h=s.project(s.head),dir=Math.min(s.octant,8-s.octant)
   const face=heads[dir]
   const map:Record<string,Color>={h:kit.hair[3],H:kit.hair[1],k:kit.hair[5],j:kit.hair[4],e:edge}
-  const put=(u:number,v:number,col:Color)=>{
+  const put=(u:number,v:number,col:Color,layer=0)=>{
     const x=(u-5.5)*(s.octant>4?-1:1)
     const y=v-6.5
-    sprite.paint(h.x+x,h.y+y,h.z+6.6-.045*(x*x+y*y),col)
+    sprite.paint(h.x+x,h.y+y,h.z+6.6-.045*(x*x+y*y)+.1*layer,col)
   }
   for(let j=0;j<face.length;j++)for(let i=0;i<face[j].length;i++){
     const key=face[j][i]
     if(key==='.')continue
     put(i,j,map[key]??kit.skin[Number(key)])
+  }
+  if(kit.look){
+    details(put,kit.look,kit.hair,dir,tick)
+    return
   }
   // A player's look follows the jersey even when the starting order changes.
   const style=p.number%4
@@ -369,7 +377,7 @@ export function drawPlayer(g:Pixels,p:Player,team:Team,tick:number,ball:Ball,hit
   for(const l of s.legs)leg(s,kit,l)
   tank(s,kit,p.number)
   for(const a of s.arms)arm(s,kit,a,a.side===1||p.number%2===0)
-  head(s,kit,p)
+  head(s,kit,p,tick)
   const origin=projectWorld(p.p),headPosition=s.project(s.head)
   sprite.stamp(g,origin,p,layer)
   return point(origin.x+headPosition.x,origin.y+headPosition.y)

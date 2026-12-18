@@ -1,5 +1,15 @@
 # Playtest record
 
+## v1.7 Alpha 1
+
+The 2026 Murray Mice have [front](evidence/mice-photo.png) and [side](evidence/mice-side.png) views in What’s New. The offline game and the copy in the website ZIP share SHA-256 `ffd69eefe4a0ded3a16a9934a80d3a11dea204ec1cc88b5800e612feba2742c0`.
+
+- All 412 tests passed. The [appearance checks](../tests/appearance.test.ts) cover the five named players on both sides, alternate lineups, fallback to the earlier artwork for other teams, propeller timing, the jump marker, unchanged player data and body outlines at eight angles.
+- Chrome and Edge checked eight distinct views, a full turn back to the opening frame, mouse and simulated gamepad navigation, Dome Cam and unchanged match preferences. Both exercised the lineup intro, Double Pump, quarter breaks and substitutions. Edge used the HTML extracted from the website ZIP.
+- To inspect art, run `node tools/mice-preview.mjs`. The front, full-body and eight-angle views use the game renderer.
+
+## v1.6 testing history
+
 These are automated checks of the offline Windows build, version 1.6.0. The match tests use the game simulation. The end-to-end tests open the production HTML over `file://` with browser networking disabled and drive it with keyboard, pointer and simulated gamepad inputs. No human usability session or physical gamepad test is included.
 
 The full browser suite passed in Chrome 159.0.8154.59 and Edge 159.0.4402.55. Edge ran the game extracted from the website ZIP. Neither run made an external request or produced a browser error. The SHA-256 of the tested standalone HTML was `34f671f01f7853d36ffce12d5378ab07bb6692d82ec94ec236d9a610ef9ad6c1`.
