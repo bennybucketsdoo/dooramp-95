@@ -5,7 +5,7 @@ import {details} from '../src/art/headwear.ts'
 import {Pixels,c,tones} from '../src/art/pixels.ts'
 import {drawPlayer} from '../src/art/players.ts'
 import {chevron} from '../src/art/play.ts'
-import {rig} from '../src/art/rig.ts'
+import {between,rig} from '../src/art/rig.ts'
 import {projectWorld} from '../src/art/projection.ts'
 import {ballAt,openingFixture,playerAt,teams} from '../src/fixture.ts'
 import {matchup,roster} from '../src/game/roster.ts'
@@ -137,5 +137,34 @@ test('custom builds keep foot placement, catches and headers aligned with the re
       return Math.hypot(root.x+at.x-target.x,root.y+at.y-target.y)
     })
     assert.ok(Math.min(...distances)<(header?12.5:9))
+  }
+})
+
+test('both jersey straps reach the shoulders across every roster and build',()=>{
+  const g=new Pixels(),ball=ballAt(8,8,0)
+  for(const team of teams){
+    const cloth=new Set([...tones(c(team.color)),...tones(c(team.trim))])
+    for(const [slot,bio] of ROSTER[team.logo].entries()){
+      const p=playerAt(slot,0,0,0,bio)
+      const size=proportions[appearance(p,team)?.build??'standard']
+      const origin=projectWorld(p.p)
+      for(const facing of [1,-1])for(const pose of ['idle','block'] as const){
+        p.face={x:facing*COURT.sin,y:-facing*COURT.cos}
+        p.pose=pose;p.poseAge=8;p.poseTicks=34
+        const s=rig(p,72,ball,undefined,false,undefined,undefined,size)
+        g.a.fill(0)
+        drawPlayer(g,p,team,72,ball)
+        for(const arm of s.arms){
+          // Sample the shoulder between the neck and arm, above the chest.
+          const point=s.project(between(s.shoulders,arm.shoulder,.55))
+          const x=Math.round(origin.x+point.x),y=Math.round(origin.y+point.y)
+          let covered=0
+          for(let j=y-1;j<=y+1;j++)for(let i=x-1;i<=x+1;i++){
+            if(cloth.has(g.a[j*g.w+i]))covered++
+          }
+          assert.ok(covered>=5,`${p.name} ${pose} facing ${facing} side ${arm.side} has ${covered} jersey pixels`)
+        }
+      }
+    }
   }
 })

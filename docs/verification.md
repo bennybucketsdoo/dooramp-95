@@ -2,7 +2,13 @@
 
 ## v1.7 Alpha 2
 
-The [Bowling Bobblers](evidence/roster-bobblers.png) show Owen Buckwalter and Owen Simmons on the same floor. See [Orion](evidence/roster-mice25.png), [Copper](evidence/roster-jackracker.png) and [Zachary](evidence/roster-bdt.png) in their teams’ full-body views. The offline game and both ZIPs contain the same HTML with SHA-256 `d776c2c429506474e2056baca7b4cc467614a092b0cef716456bd1b7a7ed3b76`.
+The [Murray Mice](evidence/roster-mice.png) show the raised neckline and shoulder straps. TypeScript and all 416 tests passed after the jersey change. The new test checks both shoulders on all 71 roster entries facing forward and backward while idle and blocking. All 568 samples passed. The play ZIP, website ZIP and standalone game now share SHA-256 `062d2f8298f138d70d5b068e2463682b2c03afa7600e19228d5bf2e468f74352`.
+
+The full Chrome suite ran offline against the updated play ZIP. Edge checked lineups, rotation, celebrations and quarter substitutions using the website ZIP. Both passed without external requests or browser errors.
+
+### Original Alpha 2 build
+
+The [Bowling Bobblers](evidence/roster-bobblers.png) show Owen Buckwalter and Owen Simmons on the same floor. See [Orion](evidence/roster-mice25.png), [Copper](evidence/roster-jackracker.png) and [Zachary](evidence/roster-bdt.png) in their teams’ full-body views. The original offline game and both ZIPs contained the same HTML with SHA-256 `d776c2c429506474e2056baca7b4cc467614a092b0cef716456bd1b7a7ed3b76`.
 
 - TypeScript and all 415 tests passed. The [appearance tests](../tests/appearance.test.ts) check the 27 named looks, all four build overrides, returning players, relative size on screen, foot placement, catches and headers.
 - Chrome 159.0.8154.59 ran the full offline suite against the extracted play ZIP, including League and Classic matches, replays, substitutions and rematches. Additional lineup checks put both shorter players on the same court and matched Copper against Zachary.

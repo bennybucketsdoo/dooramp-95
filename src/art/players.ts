@@ -184,51 +184,68 @@ function tank(s:Rig,kit:Kit,n:number) {
   const {shoulders:span,waist,hips,limbs}=kit.size
   const circles=[
     [-.02,.465,.345],[.045,.47,.34],[.075,.47,.35],[.16,.47,.33],
-    [.4,.47,.33],[.72,.55,.356],[.9,.56,.34],[1,.50,.23],[1.052,.34,.16],
+    [.4,.47,.33],[.72,.55,.356],[.9,.56,.34],[1,.54,.29],
   ]
   const count=16
+  const ring=(at:(x:number,y:number,angle:number)=>Vec)=>Array.from({length:count},(_,i)=>{
+    const angle=i*tau/count
+    return s.project(at(Math.sin(angle),Math.cos(angle),angle))
+  })
   const rings=circles.map(([t,w,d])=>{
     const center=between(hip,shoulders,t)
     // Round out the front of the lower jersey and taper toward the
     // collar. The hem meets the shorts even when the player turns.
     const girth=t<.16?mix(hips,waist,clamp(t/.16)):mix(span,waist,clamp((.91-t)/.42))
     const round=Math.max(0,waist-1)*clamp(1-Math.abs(t-.4)*2)
-    return Array.from({length:count},(_,i)=>{
-      const a=i*tau/count,x=Math.sin(a),y=Math.cos(a)
+    return ring((x,y,a)=>{
       const fold=t===.075?Math.cos(a*3)*.023:0
-      return s.project(plus(center,vec((w*girth+round*.045)*x,
-        (d*girth+round*.13)*y+round*.085+s.twist*x*t,fold+s.tilt*t*x)))
+      return plus(center,vec((w*girth+round*.045)*x,
+        (d*girth+round*.13)*y+round*.085+s.twist*x*t,fold+s.tilt*t*x))
     })
   })
+  // Carry the fabric over each shoulder and close it around the base of the
+  // neck. Follow the shoulder joints so the straps turn with the arms.
+  const shoulder=(x:number,y:number,z:number)=>{
+    const joint=s.arms[x<0?0:1].shoulder
+    return plus(between(shoulders,joint,Math.abs(x)),vec(0,y,z))
+  }
+  const seam=(x:number,y:number)=>shoulder(.805*x,.245*span*y,.212*limbs)
+  rings.push(ring(seam),ring((x,y)=>plus(s.neck,vec(.17*limbs*x,.15*limbs*y,0))))
   sprite.rings(rings,(i,j)=>{
     const a=(i+.5)*tau/count,x=Math.sin(a),y=Math.cos(a)
     const tone=ringLight(s,x,y,j>=6?1:j===3?-.55:0)
     const side=Math.abs(x)>.92
-    const pal=side||j===1||j===7?kit.trim:kit.jersey
+    const pal=side||j===1?kit.trim:kit.jersey
     return pal[j===0?Math.max(0,tone-1):tone]
   })
   const sideWidth=mix(span,waist,.4)
+  sprite.tube(s.neck,between(s.neck,s.head,.48),3.5*limbs,3.15*limbs,kit.skin,-.23)
   // Contrasting armhole piping and the folded V at the neckline.
+  const v=plus(shoulders,vec(0,.341*span,-.03))
+  const nape=plus(shoulders,vec(0,-.27*span,.12*limbs))
   for(const side of [-1,1]){
-    const strap=plus(shoulders,vec(side*.445*span,side*s.twist,.02+s.tilt*side))
+    const top=seam(side,0)
     const under=plus(between(hip,shoulders,.736),vec(side*.5*sideWidth,.18*sideWidth+side*s.twist,-.04))
     const back=plus(under,vec(0,-.39*sideWidth,0))
-    sprite.strip(under,strap,1.15,kit.trim[4]);sprite.strip(back,strap,1.1,kit.trim[3])
-    const v=plus(shoulders,vec(0,.34*span,-.155))
-    const end=plus(shoulders,vec(.22*side*span,.16*span,.055))
-    sprite.strip(v,end,1.35,kit.trim[2])
-    const butt=plus(shoulders,vec(0,-.25*span,-.02))
-    sprite.strip(butt,plus(shoulders,vec(.21*side*span,-.19*span,.04)),1,kit.trim[3])
-  }
-  sprite.tube(plus(shoulders,vec(0,0,-.02)),between(s.neck,s.head,.48),3.7*limbs,3.15*limbs,kit.skin,-.23)
-  for(const side of [-1,1]){
-    sprite.tube(plus(shoulders,vec(.44*side*span,s.twist*side,s.tilt*side-.041)),s.neck,2.5*limbs,2.72*limbs,kit.skin,-.16)
+    const frontRim=shoulder(.71*side,.223*span,.115*limbs)
+    const backRim=shoulder(.71*side,-.223*span,.115*limbs)
+    sprite.strip(under,frontRim,.89,kit.trim[3])
+    sprite.strip(frontRim,top,.9,kit.trim[4])
+    sprite.strip(back,backRim,.89,kit.trim[2])
+    sprite.strip(backRim,top,.9,kit.trim[3])
+    const collar=plus(s.neck,vec(.217*side*limbs,0,.036))
+    const front=shoulder(.365*side,.24*span,.175*limbs)
+    const rear=shoulder(.365*side,-.232*span,.155*limbs)
+    sprite.strip(v,front,1.17,kit.trim[2])
+    sprite.strip(front,collar,1.03,kit.trim[3])
+    sprite.strip(collar,rear,1,kit.trim[3])
+    sprite.strip(rear,nape,1.05,kit.trim[3])
     if(kit.look?.necklace){
       const start=plus(s.neck,vec(.21*side*limbs,.145*limbs,-.02))
-      const collar=plus(shoulders,vec(.23*side*span,.385*span+.36*side*s.twist,-.07))
+      const chain=plus(shoulders,vec(.23*side*span,.385*span+.36*side*s.twist,-.07))
       const end=plus(between(hip,shoulders,.78),vec(0,.45*sideWidth,0))
-      sprite.strip(start,collar,.78,edge)
-      sprite.strip(collar,end,.81,edge)
+      sprite.strip(start,chain,.78,edge)
+      sprite.strip(chain,end,.81,edge)
       if(side===1)sprite.strip(end,plus(end,vec(0,.02,-.055)),.95,sneakers[4])
     }
   }
