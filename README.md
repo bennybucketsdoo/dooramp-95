@@ -1,10 +1,19 @@
 # Dooramp ’95
 
-**v1.7 Alpha 4** · [Stable v1.6.0](https://github.com/bennybucketsdoo/dooramp-95/releases/tag/v1.6.0) · Two teams of two, 15 courts and a single towel-marked goal. Play solo against the computer, share the screen with a friend or watch a CPU exhibition. The game uses a 640 × 480 canvas, a 120 Hz simulation and locally synthesized audio.
+**v1.7 Alpha 5** · [Stable v1.6.0](https://github.com/bennybucketsdoo/dooramp-95/releases/tag/v1.6.0) · Two teams of two, 15 courts and a single towel-marked goal. Play solo against the computer, share the screen with a friend or watch a CPU exhibition. The game uses a 640 × 480 canvas, a 120 Hz simulation and locally synthesized audio.
 
-[What’s new](#match-reactions) · [Short update log](docs/Update%20log.txt) · [Control guide](docs/How%20to%20play.txt)
+[What’s new](#david-anderegg-on-the-cover) · [Short update log](docs/Update%20log.txt) · [Control guide](docs/How%20to%20play.txt)
 
 ![Dooramp ’95 title screen](docs/evidence/title.png)
+
+## David Anderegg on the cover
+
+David Anderegg wears No. 9 for the BDT’s and goes up for a scissor kick. [Download the cover without the menu](docs/evidence/david-anderegg.png).
+
+Press **R → ↑ → Enter** from the title screen to open Dome Cam. From The Mouse House, try either view.
+
+- **→ once** shows [The Backyard](docs/evidence/lower-triangles.png). The rebuilt dome has a five-sided crown, ten feet and a full row of triangles around the base. Two towel corners hang below the V. All 15 courts keep the same scoring opening and ball physics.
+- **← three times** shows [The Berry Farm](docs/evidence/money-down-the-drain.png). Follow the bills below the tractor for the Midwood Berry Pickers’ nod to *Money Down the Drain*.
 
 ## Match reactions
 
@@ -22,7 +31,7 @@ Press **Enter** to pause. In **Defense & Hustle**, use **↑ ↓** to step throu
 
 ## Team photos
 
-From the title screen, press **R** on the keyboard, **Y** on a controller or click **What’s New**. Use **↑ ↓** to browse all 15 rosters. The Scooter Cutters come first. Press **↓** once for the [Kruckbuckles](docs/evidence/portrait-kruck.png). **← →** turns the lineup through eight angles. Press **Enter** or **A**, or click the players to switch between full body and close-up. Press **↑** from the first photo to read the Alpha 4 notes. All 16 update pages offer Dome Cam.
+From the title screen, press **R** on the keyboard, **Y** on a controller or click **What’s New**. Use **↑ ↓** to browse all 15 rosters. The Scooter Cutters come first. Press **↓** once for the [Kruckbuckles](docs/evidence/portrait-kruck.png). **← →** turns the lineup through eight angles. Press **Enter** or **A**, or click the players to switch between full body and close-up. Press **↑** from the first photo to read the Alpha 5 notes. All 17 update pages offer Dome Cam.
 
 ![All eight Scooter Cutters in the close-up view](docs/evidence/portrait-scooters.png)
 

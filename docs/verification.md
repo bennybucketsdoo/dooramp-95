@@ -1,5 +1,14 @@
 # Playtest record
 
+## v1.7 Alpha 5
+
+The standalone game, play ZIP and website ZIP contain identical game HTML with SHA-256 `e3d59d4dbe2f6488d2132bd6de601eb432e1215b41c8699c630ccd8a9d202749`.
+
+- TypeScript and all 438 tests passed. The [dome tests](../tests/dome.art.test.ts) check the outward slope of the left support, ten grounded feet, 65 connected rails, all three scoring bars and ball visibility across the 15 courts. [The Backyard](evidence/lower-triangles.png) shows the corrected left corner.
+- The same 255 plays ran for 88,087 ticks in Alpha 4 and Alpha 5. The game states, events and stats matched. A further 1,786 ball flights produced the same contacts and final states. The new struts are visual only. The original scoring and collision geometry remains in use.
+- The [Berry Farm tests](../tests/farm.test.ts) follow each bill through the [drain](evidence/money-down-the-drain.png) and compare previews, gameplay and replay frames. The [title screen](evidence/title.png) uses the new [David Anderegg cover](evidence/david-anderegg.png).
+- Chrome 159.0.8154.59 ran the play ZIP offline through both exhibition formats and clean rematches with no external requests or browser errors. Edge 159.0.4402.55 tested the website ZIP offline, including court selection, timed shots, pauses and replay backgrounds at all 15 venues. The embed passed desktop and phone viewport checks.
+
 ## v1.7 Alpha 4
 
 The standalone game, play ZIP and website ZIP all contain the same HTML. Its SHA-256 is `ce6ed2f079d77bf2d3a6531088507461d884558c4efab49b4d7381fc068aec4b`.

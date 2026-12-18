@@ -1,7 +1,8 @@
 import { COURT, HZ } from '../preset.ts'
-import { domeBars, goalBars } from '../physics/index.ts'
+import { goalBars } from '../physics/index.ts'
+import { dome } from './dome.ts'
 import type { Court } from '../courts.ts'
-import type { Player, Vec } from '../shared.ts'
+import type { Player } from '../shared.ts'
 import { CX, CY, SX, SY, SZ, depth, world, projectWorld } from './projection.ts'
 import { Pixels, c, colors, lerp, random, clamp, mix, tint, point, tau } from './pixels.ts'
 import type { Color, Pt } from './pixels.ts'
@@ -156,58 +157,99 @@ function joint(g:Pixels,p:Pt,r:number) {
   g.put(p.x-1,p.y-2,steel[6]);g.rect(p.x,p.y,2,2,steel[1])
 }
 
-function gym(g:Pixels,court:Court) {
-  const p=world(0,COURT.domeY)
-  const r=COURT.domeRadius
-  const cast=(v:Vec)=> {
-    const b=world(v.x,v.y)
-    return point(b.x+v.z*5,b.y+v.z*3.5)
+// The two towel corners hang below the knot, one either side of the
+// little triangular gap. Sew the folds toward the hub and leave a dark
+// underside along the free edge so they read even on a matching court.
+function flap(g:Pixels,top:Pt,hub:Pt,end:Pt,palette:Color[],side:number){
+  const seam=lerp(top,end,.68)
+  const edge=point(seam.x+2*side,seam.y)
+  const hem=lerp(end,hub,.55)
+  const fold=point(hem.x,hem.y-3)
+  const at=(t:number)=>t<.68?lerp(top,edge,t/.68):lerp(edge,end,(t-.68)/.32)
+  const ridge=lerp(top,hub,.68)
+  g.poly([top,edge,end,fold,hub],palette[2])
+  g.line(top,edge,ink,3)
+  g.line(edge,end,ink,3)
+  g.line(end,fold,ink,3)
+  g.line(fold,hub,ink,3)
+  // Broad planes of color with tighter creases at each tie.
+  g.poly([top,at(.86),end,ridge],palette[3])
+  g.poly([top,at(.74),lerp(end,hub,.26)],palette[2])
+  g.poly([top,at(.47),at(.8)],palette[1])
+  g.line(lerp(top,edge,.17),at(.68),palette[3])
+  g.poly([top,lerp(top,hub,.32),lerp(end,ridge,.45)],palette[4])
+  g.line(lerp(top,ridge,.23),lerp(end,ridge,.62),palette[5])
+  g.line(lerp(top,at(.84),.32),lerp(end,ridge,.23),palette[1])
+  g.line(lerp(top,at(.91),.45),lerp(end,ridge,.18),palette[3])
+  for(const t of [.54,.7,.86]){
+    const start=lerp(hub,at(t),t-.14)
+    g.line(start,hub,palette[1])
+    g.line(point(start.x,start.y-2),hub,palette[4])
   }
-  // Keep the court texture continuous under the open frame. A feathered
-  // shadow and eight small contact shadows seat the feet on that surface.
-  const shade=c('121930'),rx=r*SX,ry=r*SY
-  g.filterOval(p.x,p.y+3,rx,ry,(col,x,y)=>{
-    const d=((x-p.x)/rx)**2+((y-p.y-3)/ry)**2
-    return tint(col,shade,.26*clamp((1-d)*2.4))
+  g.line(lerp(end,fold,.2),fold,palette[1])
+  g.line(lerp(edge,end,.38),end,palette[4])
+}
+
+// Cast the actual truss onto the ground, including the open triangles
+// between feet. The ground texture and venue lighting show through.
+export function paintDome(g:Pixels,court:Court) {
+  const {origin:p,radius,feet,belt,crown,top,rails:edges}=dome
+  const {rails,wraps,back}=frames[court]
+  const shade=c('121930')
+  g.filterOval(p.x,p.y,radius.x,radius.y,(col,x,y)=>{
+    const d=((x-p.x)/radius.x)**2+((y-p.y)/radius.y)**2
+    return tint(col,shade,.30*clamp((1-d)*2.4))
   })
-  const feet=new Set(domeBars.flatMap(bar=>[bar.a,bar.b]).filter(v=>v.z===COURT.tip))
-  for(const foot of feet){
-    const {x,y}=world(foot.x,foot.y)
-    g.filterOval(x,y,10,4,(col,u,v)=>tint(col,ink,.74*clamp(1-((u-x)/10)**2-((v-y)/4)**2)))
-  }
   const shadows=new Pixels(g.w,g.h)
-  for(const bar of [...domeBars,...goalBars]) {
-    shadows.line(cast(bar.a),cast(bar.b),1,bar.tag==='bar'?6:3)
-  }
-  for(let y=Math.floor(p.y-ry);y<=p.y+ry+15;y++){
-    for(let x=Math.floor(p.x-rx)-6;x<g.w;x++){
+  for(const {a,b,wrapped} of edges)shadows.line(a.shadow,b.shadow,1,wrapped?5:2)
+  for(let y=p.y-radius.y;y<=p.y+radius.y+3;y++){
+    for(let x=p.x-radius.x-2;x<g.w;x++){
       const i=y*g.w+x
-      if(shadows.a[i])g.a[i]=tint(g.a[i],ink,.36)
+      if(shadows.a[i])g.a[i]=tint(g.a[i],ink,.32)
     }
   }
-  const {rails,back}=frames[court]
+  for(const foot of feet){
+    const {x,y}=foot
+    g.filterOval(x,y,10,4,(col,u,v)=>tint(col,ink,.74*clamp(1-((u-x)/10)**2-((v-y)/4)**2)))
+  }
+  const l=crown[4],r=crown[0],low=belt[0]
+  // Dim the far tubes and draw them before the near tubes.
+  // This keeps the overlapping triangles legible against the lawn.
+  const far=rails.map(palette=>palette.map(col=>tint(col,shade,.37)))
+  const hubs=[...feet,...belt,...crown,top]
+  for(const near of [false,true]){
+    for(const {a,b,depth,wrapped,hoop} of edges){
+      if(wrapped||(depth>=0)!==near||a===low||b===low)continue
+      const palette=(near?rails:far)[hoop?0:rails.length-1]
+      pole(g,a,b,near,palette)
+    }
+  }
+  // Draw all of the fasteners after the struts so the joints on
+  // the silhouette stay visible even at a shallow viewing angle.
+  for(const node of hubs){
+    if(node!==l&&node!==r&&node!==low)joint(g,node,node.depth<-.42?3:5)
+  }
   if(back){
-    const [l,r,low]=[goalBars[0].a,goalBars[0].b,goalBars[1].b].map(projectWorld)
     const high=lerp(l,r,.5)
     g.poly([l,r,low],back[0])
-    // Narrow vertical folds, as on fabric tied to the two top corners.
     for(let j=0;j<91;j++){
       const along=j/90, start=lerp(l,r,along)
       const end=lerp(start,low,.88+.06*Math.cos(j*.28))
-      const shade=1+Math.floor(1.45+.8*Math.cos(j*.52)+.42*Math.cos(j*1.3))
-      g.line(start,end,tint(back[shade],ink,.42))
+      const tone=1+Math.floor(1.45+.8*Math.cos(j*.52)+.42*Math.cos(j*1.3))
+      g.line(start,end,tint(back[tone],ink,.42))
     }
     g.line(lerp(high,low,.2),low,back[1])
   }
-  const order=(a:Vec)=>depth(a.x,a.y)+a.z*.46
-  const bars=[...domeBars].sort((u,v)=>order(u.a)+order(u.b)-order(v.a)-order(v.b))
-  const nodes=new Set<Vec>()
-  for(const {a,b} of bars){
-    const bright=(order(a)+order(b))*.5>depth(0,COURT.domeY)+1.35
-    pole(g,projectWorld(a),projectWorld(b),bright,rails[a.z===b.z?0:rails.length-1])
-    nodes.add(a);nodes.add(b)
+  flap(g,l,low,point(l.x+17,low.y+10),wraps[0],-1)
+  flap(g,r,low,point(r.x-9,low.y+29),wraps[1],1)
+  // The front belt passes over both towel folds. Leave the underside
+  // open, between the two diagonals descending from the center joint.
+  for(const {a,b,hoop,wrapped} of edges){
+    if(wrapped||a!==low&&b!==low)continue
+    const end=a===low?b:a
+    pole(g,low,end,true,rails[hoop?0:rails.length-1])
+    joint(g,end,5)
   }
-  for(const a of nodes)joint(g,projectWorld(a),order(a)>depth(0,COURT.domeY)+1?5:3)
 }
 
 function wrap(g:Pixels,a:Pt,b:Pt,color:Color[]) {
@@ -234,11 +276,11 @@ function wrap(g:Pixels,a:Pt,b:Pt,color:Color[]) {
 }
 
 function tassel(g:Pixels,a:Pt,color:Color[],wave:number,dir:number){
-  const knot=point(a.x+2*dir,a.y+2)
-  const end=point(a.x+dir*(7+wave*4),a.y+16+wave)
-  g.line(knot,end,ink,7);g.line(knot,end,color[1],5)
-  g.line(point(knot.x-1,knot.y),point(end.x-2,end.y),color[4],2)
-  g.line(point(end.x-2,end.y-3),point(end.x+2,end.y-4),color[6])
+  // Keep each loose end inside its folded towel.
+  const knot=point(a.x,a.y+2)
+  const end=point(a.x-dir*(3+wave),a.y+12+wave)
+  g.line(knot,end,ink,5);g.line(knot,end,color[2],3)
+  g.line(point(knot.x-1,knot.y),point(end.x-1,end.y),color[5])
   g.oval(a.x,a.y,6,5,ink);g.oval(a.x,a.y,5,4,color[1])
   g.oval(a.x-1,a.y-1,4,3,color[4]);g.line(point(a.x-2,a.y+1),point(a.x+1,a.y-2),color[2])
   g.put(a.x-3,a.y-2,color[6])
@@ -255,7 +297,7 @@ export function drawTowels(g:Pixels,tick:number,shake=0,court:Court='original') 
 }
 
 export function paintEquipment(g:Pixels,court:Court='original') {
-  gym(g,court);trampoline(g,frames[court].rim,court==='titans'?pine:cloth)
+  paintDome(g,court);trampoline(g,frames[court].rim,court==='titans'?pine:cloth)
 }
 
 // Leave the double stitched edge and steel spring tips fixed.

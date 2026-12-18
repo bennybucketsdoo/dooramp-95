@@ -390,7 +390,7 @@ export function animateChristmas(g:Pixels,tick:number,cheer:number){
     const y=(f.y+tick*f.s)%500
     const x=(f.x+tick*f.s*.3+Math.sin(y*.07+f.x)*4+10)%680-20
     // The active mat and goal mouth stay clear of distracting white flecks.
-    if(((x-264)/186)**2+((y-300)/112)**2<1 || x>377&&y<205)continue
+    if(((x-264)/186)**2+((y-300)/112)**2<1 || x>359&&y<225)continue
     g.put(x,y,snow[f.s>.26?10:8])
     if(f.s>.29)g.span(x-1,x,y+1,snow[9])
   }

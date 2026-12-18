@@ -110,8 +110,10 @@ test('moving scenery stays outside the dome on all courts, even during celebrati
       const tick=i*193
       animate(g,tick,i%3*.5)
       for(let y=0;y<=188;y++){
-        const start=y*g.w+380
-        assert.deepEqual(g.a.subarray(start,start+260),original.a.subarray(start,start+260),
+        // The left edge slopes outward from the upper shoulder to the foot.
+        const x=y<72?380:y<115?373:361
+        const start=y*g.w+x, end=(y+1)*g.w
+        assert.deepEqual(g.a.subarray(start,end),original.a.subarray(start,end),
           key+' scenery near the dome, row '+y+' at tick '+tick)
       }
       g.a.set(original.a)
@@ -145,7 +147,7 @@ test('the Summit spectator raises his drink and restores his pose when rewinding
     g.a.fill(0)
     summitFan(g,tick)
     let ySum=0,count=0
-    for(let y=189;y<252;y++)for(let x=559;x<629;x++){
+    for(let y=208;y<271;y++)for(let x=565;x<635;x++){
       const pixel=g.a[y*g.w+x],red=pixel&255,green=pixel>>8&255,blue=pixel>>16&255
       if(green>red+40&&green>blue+40){count++;ySum+=y}
     }

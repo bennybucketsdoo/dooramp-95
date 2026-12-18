@@ -1,14 +1,20 @@
-export const version='V1.7.0-alpha.4'
+export const version='V1.7.0-alpha.5'
 export const releaseLabel=version.replace('.0-alpha.',' ALPHA ')
 
 // At native resolution each story has space for three 34-character lines.
 type Story=readonly [title:string,...lines:string[]]
 type Page=readonly [heading:string,first:Story,second:Story,third:Story]
-export const reactions:Page=['Alpha 4 • Reactions',
+const reactions:Page=['Alpha 4 • Reactions',
   ["Watch the players","Hair swings with each landing.","Players blink, grit their teeth","and grin after a score."],
   ["The Huntsman","Both hands down, legs out wide.","See Eli's edge save in Defense","& Hustle, clip 9."],
   ["In Replay Booth","Find Los Vatos and Frank's FNPHTW","in Celebrations. Open Crowd Cam","to watch a wave cross the court."],
 ]
+const cover:Page=['Alpha 5 • The dome',
+  ["Cover athlete","David Anderegg goes airborne in","his No. 9 jersey for the BDT's.","Catch his scissor kick at home."],
+  ["Money Down the Drain","Go to The Berry Farm, court 13.","Look below the tractor to see","where the money goes."],
+  ["Rebuilt domes","Ten feet and a full lower row of","triangles on every court. Aim and","shoot just like before."],
+]
+export const updateVersion=(page:Page)=>page===reactions||page===cover?'V1.7':'V1.6.0'
 export const updates:readonly Page[]=[
   ['Home courts',
     ["15 places to play","Pick from 14 team courts and The","Original. Both Mice teams share","The Mouse House."],
@@ -85,7 +91,7 @@ export const updates:readonly Page[]=[
     ["Training cues","Change Training cues in Options. H","is free to bind. Alerts leave the","next drill cue visible."],
     ["On your website","The website ZIP adds a responsive","embed and keyboard fallback.","Shift + Tab returns to the page."],
   ],
-  reactions,
+  reactions,cover,
 ]
 
 // Show the six newly illustrated rosters before the dated teams and v1.6 notes.

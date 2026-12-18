@@ -11,10 +11,11 @@ const wool=colors('872331 b83d21 e6601e ff9025 ffcb4f')
 const red=colors('551932 8d2030 b92c33 ed4139 ff7958')
 const soda=colors('052920 086436 099d35 57c622 a7ed20 dffa62')
 const ink=navy[0]
+const fanX=611,fanY=293
 
 export function sideline(g:Pixels){
   // Packed snow and contact shadows, shared by the tour and live court.
-  g.oval(606,274,23,5,white[2])
+  g.oval(fanX+1,fanY,23,5,white[2])
   g.oval(570,255,23,5,white[2])
   g.oval(566,254,21,4,white[1])
   const left=544,at=(x:number,y:number)=>p(left+x,235+y)
@@ -89,8 +90,8 @@ export function summitFan(g:Pixels,tick:number,cheer=0,state?:CrowdState){
   const swallow=tip*Math.sin(tick*.15)
   const tilt=(lift*.57+sipTip*(1.22+.08*swallow))*(1-smooth(toast/.9))
   const breath=Math.sin(tick*.033)
-  const at=(x:number,y:number)=>p(605+x,274+y)
-  g.filterOval(610,274,20,4,col=>tint(col,navy[3],.49))
+  const at=(x:number,y:number)=>p(fanX+x,fanY+y)
+  g.filterOval(fanX+5,fanY,20,4,col=>tint(col,navy[3],.49))
   for(const dir of [-1,1]){
     const ankle=dir*8
     sleeve(g,at(dir*5,-34),at(ankle,-5),navy,8)
@@ -119,7 +120,7 @@ export function summitFan(g:Pixels,tick:number,cheer=0,state?:CrowdState){
   g.poly([at(-10,-55),at(3,-57),at(10,-52),at(9,-33),at(-11,-33)],coat[2])
   for(let i=0;i<3;i++){
     const y=-46+i*5
-    g.oval(604,274+y,10,3,coat[3])
+    g.oval(fanX-1,fanY+y,10,3,coat[3])
     g.line(at(-10,y+2),at(7,y+2),coat[1])
     g.line(at(-8,y-1),at(1,y-1),coat[4])
   }

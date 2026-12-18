@@ -276,7 +276,7 @@ export function patioFence(g:Pixels,tick:number,cheer:number){
     const u=(tick*(.01+.001*(i%5))+.618*i)%1
     const x=502+i*31%119+Math.sin(13*u+i)*7
     const rail=patioRail(x,tick,cheer)
-    const y=rail-4*u*(1-u)*Math.min(rail-196,45+29*(i%3))*cheer
+    const y=rail-4*u*(1-u)*Math.min(rail-227,45+29*(i%3))*cheer
     const tip=p(x+3*Math.sin(u*14+i),y+5*Math.cos(u*9+i))
     g.line(p(x,y),tip,navy,3)
     g.line(p(x,y),tip,strips[i%3],2)

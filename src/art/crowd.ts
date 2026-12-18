@@ -163,7 +163,9 @@ export function chair(g:Pixels,at:(x:number,y:number)=>Pt,web:Color[]) {
 
 function fan(g:Pixels,s:Snapshot,state:Crowd,index:number,x:number=fans[index][0],y:number=fans[index][1],rail?:number) {
   const f:Fan=fans[index],{tick}=s
-  const [,,seated,,,,scale]=f
+  const seated=rail==null&&f[2]
+  // The home spectator stands a little farther back between the benches.
+  const scale=rail!=null?(index===4?.64:.76):index===4?.74:f[6]
   const roll=s.court==='alley'
   const team=index>=6&&!roll?1:0
   const club=s.teams[team]
@@ -195,7 +197,7 @@ function fan(g:Pixels,s:Snapshot,state:Crowd,index:number,x:number=fans[index][0
   const push=roll?cheer*smooth((time-67)/30)*smooth((139-time)/20):0
   const shift=sit*3+lean+sway+7*scoop+5*push
   const waist=-35+16*sit-rise+10*scoop+4*push
-  g.filterOval(x+6,y+2,19,6,col=>tint(col,ink,.52))
+  g.filterOval(x+3,y+2,Math.round(18*scale),5,col=>tint(col,ink,.52))
   if(seated)chair(g,at,index%2?tones(c('9d4643')):tones(c('4f8891')))
   for(const side of [-1,1]){
     const hip=at(side*4,waist),knee=at(side*7+sit*7+8*scoop,waist+15-15*sit-6*scoop)
@@ -351,11 +353,11 @@ export function drawCrowd(g:Pixels,s:Snapshot,cheer=0,state=crowdState(s)) {
   // Keep spectators behind the two rows of folding chairs. The Summit's
   // own fan and cooler and the graveyard's lanterns occupy this space.
   if(court==='vatos'){
-    fan(g,s,state,4,507,266,cheer)
-    fan(g,s,state,7,628,392,cheer)
+    fan(g,s,state,4,502,275,cheer)
+    fan(g,s,state,7,627,392,cheer)
   }else if(court!=='titans' && court!=='graveyard'){
-    fan(g,s,state,4,556,277)
+    fan(g,s,state,4,court==='alley'?565:558,289)
     if(court!=='junkyard' && court!=='original')
-      fan(g,s,state,6,601,306)
+      fan(g,s,state,6,602,309)
   }
 }

@@ -11,14 +11,14 @@ test('the Summit toast interrupts a sip, raises the can above the hat and rewind
     g.a.fill(0)
     summitFan(g,tick,cheer)
     const y=Math.floor(g.a.findIndex(green)/g.w)
-    assert.ok(y>=189,'drink visible below the dome')
+    assert.ok(y>=208,'drink visible below the dome')
     return y
   }
   for(const tick of [15,45,180,250,390,612]){
     const rest=can(tick,0),idle=g.a.slice()
     const visitor=can(tick,.35),home=can(tick,.55),three=can(tick,1)
     assert.ok(rest>visitor&&visitor>home&&home>three)
-    assert.ok(three<196,'the rim clears the knit cap')
+    assert.ok(three<215,'the rim clears the knit cap')
     can(tick,0)
     assert.deepEqual(g.a,idle)
   }

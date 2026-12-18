@@ -9,7 +9,7 @@ import { footer, mast } from './brand.ts'
 import { bevel, box, chevron, panel, print, stripe, P } from './pixel.ts'
 import type { View } from './view.ts'
 import { area } from './view.ts'
-import { updates, newsPages, reactions, releaseLabel } from './updates.ts'
+import { updates, newsPages, updateVersion, releaseLabel } from './updates.ts'
 import { photoTeams, teamPhoto } from './teamPhoto.ts'
 
 function selected(v:View,choice:CourtChoice){
@@ -114,7 +114,7 @@ export function news(v:View){
   if(team){
     badge(c,team,44,y,.72)
     print(c,team.year??team.short,88,y-7,1.9,team.ink,'center',48,true,true)
-  }else print(c,note===reactions?'V1.7':'V1.6.0',71,y-8,2.1,P.white,'center',80,true,true)
+  }else print(c,updateVersion(note),71,y-8,2.1,P.white,'center',80,true,true)
   print(c,team?.name??note[0],138,y-9,2.45,P.white,'left',319,true,true)
   print(c,count(newsPage,newsPages),545,y-7,2,P.yellow,'center',62,true)
   for(const side of [-1,1]){

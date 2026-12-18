@@ -1,10 +1,8 @@
-DOORAMP ’95 v1.7 ALPHA 4
-The Huntsman, two celebrations and a livelier crowd
+DOORAMP ’95 v1.7 ALPHA 5
+David Anderegg takes the cover
 
-• All 58 players blink and react to the action. Watch them focus on a shot, grimace after a miss or smile after a score. Hair and durag tails follow turns, jumps and landings.
-• Fans on all 15 courts follow the ball. Look for a lean before a close save, reactions to rebounds and a second wave of cheering when the score ties or the lead changes.
-• The Huntsman is Eli Huntsman’s new edge save. Get him near the rim on the River Kings or Reno Reapers. When a live loose ball drops just outside, Eli plants both hands on the mat and spreads his legs sideways. His shoe has to touch the ball to keep it in play.
-• Los Vatos brings both teammates together after a score. They pull pixel knives from their pockets, wave them outward and put them away.
-• FNPHTW is Frank Patrone’s signature celebration on both Murray Mice teams. He raises a pixel pistol and fires three bursts into the air. The props have no effect on play.
+• David wears No. 9 for the BDT’s and hits a scissor kick above the trampoline in new cover art.
+• All 15 courts have a rebuilt dome with ten feet, a full row of lower triangles, a five-sided crown and two hanging towel corners. We moved nearby spectators back to make room. The scoring opening, shot arcs, release timing and ball collisions stay the same.
+• Find the Midwood Berry Pickers’ nod to Money Down the Drain. Watch the bills flutter past the tractor and slip through the grate with a splash.
 
-Try them in Replay Booth. In Defense & Hustle, press Left once for The Huntsman. In Celebrations, press Left once for FNPHTW or twice for Los Vatos. Enter pauses either preview. Open Crowd Cam to see fans react on each court.
+Try it from the title screen. Press R, Up and Enter for Dome Cam. From The Mouse House, press Right once to see the BDT’s dome or Left three times to visit The Berry Farm.

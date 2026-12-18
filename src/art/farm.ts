@@ -310,6 +310,75 @@ function vines(g:Pixels,cx:number,cy:number,w:number,h:number,seed:number){
   }
 }
 
+// Money Down the Drain, tucked in among the canes below the tractor.
+const drainX=50,drainY=338
+const iron=colors('101126 27304b 425674 6a87a0 a0bfd1 ffe8b5')
+function drain(g:Pixels){
+  const x=drainX,y=drainY
+  g.filterOval(x,y+3,32,16,v=>tint(v,ink,.52))
+  g.oval(x,y+2,28,14,ink)
+  g.oval(x,y+2,27,13,iron[1])
+  g.oval(x,y,27,13,iron[4])
+  g.oval(x,y,26,12,iron[2])
+  g.arc(x,y,26,12,iron[5],1,3.5,5.3)
+  g.oval(x,y,22,10,iron[1])
+  g.oval(x,y+1,21,9,iron[0])
+  // The middle slot is wider. The bills disappear behind its front lip.
+  for(const j of [-6,-3,3,6]){
+    const w=Math.abs(j)===6?16:20
+    g.span(x-w,x+w,y+j+1,iron[2])
+    g.span(x-w,x+w,y+j,j<0?iron[3]:iron[4])
+  }
+  for(let i=0;i<8;i++){
+    const a=i*tau/8,u=x+Math.cos(a)*24,v=y+Math.sin(a)*11
+    g.oval(u,v,1,1,iron[0])
+    g.put(u,v-1,iron[5])
+  }
+}
+
+const cash=colors('0a2929 117351 35b764 78e188 d2ffa2 fff8ad')
+const dollar=[
+  '000000000000000000000000000',
+  '044444444444444444444444440',
+  '041111111110000011111111140',
+  '041433333100050001333334140',
+  '041332331005555500133233140',
+  '041321231005000000132123140',
+  '041211112005555000211112140',
+  '041321231000005000132123140',
+  '041332331055555000133233140',
+  '041433333100050001333334140',
+  '041111111110000011111111140',
+  '033333333333333333333333330',
+  '000000000000000000000000000',
+].map(row=>Array.from(row,Number))
+
+function fallingCash(g:Pixels,tick:number){
+  for(let i=0;i<3;i++){
+    const t=(tick+i*120)%360/360
+    const a=tau*(t*1.55+i/3),pull=clamp((t-.61)/.35)
+    const x=drainX+(1-pull)*Math.sin(a)*17-90*(1-clamp(t/.23))**2
+    const y=266+64*t+23*pull*pull
+    // Curl the paper as it spins. Keep the center stamp facing the camera.
+    for(let u=-13;u<=13;u++){
+      const curl=clamp((Math.abs(u)-2)/8)*(Math.sin(u*.23+a*1.7)*1.9+u*.31*Math.cos(a))
+      const v=Math.round(y+curl*(1-pull)-6)
+      for(let j=0;j<dollar.length&&v+j<drainY+3;j++)
+        g.put(x+u,v+j,cash[dollar[j][u+13]])
+    }
+    // A short splash just as the trailing edge slips through the grate.
+    const fall=(t-.90)*10
+    if(fall>0&&fall<1){
+      for(const side of [-1,1]){
+        const dx=side*(3+fall*14),dy=4*fall*(1-fall)*(side===1?10:7)
+        g.oval(drainX+dx,drainY-dy,1,1,iron[4])
+        g.put(drainX+dx,drainY-dy-1,cream[7])
+        g.span(drainX+dx-2,drainX+dx+2,drainY+1,iron[3])
+      }
+    }
+  }
+}
+
 function crate(g:Pixels,x:number,y:number){
   const rand=random(118)
   g.filterOval(x-2,y+1,48,8,v=>tint(v,ink,.57))
@@ -357,10 +426,12 @@ export function paintFarm(g:Pixels){
   vines(g,10,417,66,65,963)
   vines(g,76,477,78,31,472)
   vines(g,581,468,100,48,182)
+  drain(g)
   crate(g,574,464);crate(g,33,413)
 }
 
 export function animateFarm(g:Pixels,tick:number,cheer:number){
+  fallingCash(g,tick)
   const t=tick/120
   for(let j=0;j<12;j++){
     const a=t*.6+j*tau/12

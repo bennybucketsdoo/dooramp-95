@@ -3,6 +3,9 @@ import { test } from 'node:test'
 import { crc32 } from 'node:zlib'
 import { drawCrowd, reaction } from '../src/art/crowd.ts'
 import { drawBench } from '../src/art/bench.ts'
+import { animateChristmas } from '../src/art/christmas.ts'
+import { patioFence } from '../src/art/patio.ts'
+import { summitFan } from '../src/art/summitFan.ts'
 import { Pixels } from '../src/art/pixels.ts'
 import { CX, CY, SX, SY } from '../src/art/projection.ts'
 import { courtIds } from '../src/courts.ts'
@@ -84,6 +87,40 @@ test('crowd props and spectators keep clear of the dome, the mat and bottom prom
         for(let y=0;y<g.h;y++){
           const [start,end]=spans[y]
           assert.equal(g.a.subarray(y*g.w+start,y*g.w+end).some(Boolean),false,court+' row '+y)
+        }
+      }
+    }
+  }
+})
+
+test('both full benches clear the fans and the lower tier through a lead change',()=>{
+  const s=snapshot(createGame({home:14,away:11}))
+  const fans=new Pixels(),seats=new Pixels(),effects=new Pixels()
+  // Follow the lower rim with space for the joints and their contact shadows.
+  const edge=(x:number)=>x<400?190:x<460?Math.ceil(192+.41*(x-400)):
+    x<547?218:x<609?Math.ceil(218-.4*(x-547)):190
+  s.phase='stoppage'
+  for(const court of courtIds){
+    s.court=court
+    for(const side of [0,1] as const){
+      s.events=[{kind:'score',tick:0,team:side,text:'Goal',value:3}]
+      s.score=side===0?[43,42]:[42,43]
+      for(s.tick=0;s.tick<178;s.tick+=11){
+        const state=crowdState(s),cheer=venueCheer(s,state)
+        fans.a.fill(0);seats.a.fill(0);effects.a.fill(0)
+        drawCrowd(fans,s,cheer,state)
+        drawBench(seats,s,court,state)
+        if(court==='titans')summitFan(fans,s.tick,cheer,state)
+        if(court==='christmas')animateChristmas(effects,s.tick,cheer)
+        if(court==='vatos')patioFence(effects,s.tick,cheer)
+        for(let x=380;x<640;x++){
+          const floor=edge(x)
+          for(let y=188;y<404;y++){
+            const i=y*640+x
+            if(y<floor&&(fans.a[i]||seats.a[i]||effects.a[i]))
+              assert.fail(court+' crossed the dome at '+[x,y,s.tick])
+            if(fans.a[i]&&seats.a[i])assert.fail(court+' bench covered a fan at '+[x,y,s.tick])
+          }
         }
       }
     }

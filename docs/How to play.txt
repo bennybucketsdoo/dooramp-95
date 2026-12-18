@@ -1,5 +1,5 @@
 DOORAMP '95
-Two on two in the backyard    v1.7 Alpha 4
+Two on two in the backyard    v1.7 Alpha 5
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.
@@ -27,10 +27,16 @@ The first page shows all eight Scooter Cutters. Press Down once for
 the Kruckbuckles. Use Up and Down to browse all 15 teams. Left and Right
 rotate the lineup through eight angles. Press Enter or A, or click the
 players to switch between full body and close-up.
-Press Up from the first team for the Alpha 4 notes. Left and Right
+Press Up from the first team for the Alpha 5 notes. Left and Right
 switch courts. Press Enter or A, or click the court to open Dome Cam.
 Use the D-pad on a gamepad. Esc or B returns to the title screen.
 Browsing here leaves your match selection alone.
+
+From the title screen, press R, Up and Enter. Right once shows The
+Backyard. Look for triangles all the way around the base of the dome.
+The bars and shot timing are unchanged. From the first court, press Left
+three times to see the money disappear down the drain below the tractor
+on The Berry Farm (13/15).
 
 In a League game, watch the clock change to tenths in the last ten seconds.
 CPU teammates react sooner to missed passes and balls coming off the wall.

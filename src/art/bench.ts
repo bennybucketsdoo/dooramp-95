@@ -268,8 +268,10 @@ export function drawBench(g:Pixels,s:Snapshot,court:Court,crowd=crowdState(s)){
     const state=benchState(s,team,crowd)
     for(let i=0;i<state.seats.length;i++){
       const j=i-(state.seats.length-1)/2
-      const x=patio?542+52*team+j*16:509+80*team+j*25
-      const y=patio?282+(x-542)*1.05:301+68*team+j*21
+      // The uphill end of each row starts below the nearest dome foot.
+      // Keep the downhill end fixed above the score and replay prompts.
+      const x=patio?546+45*team+j*15:506+83*team+j*22
+      const y=patio?282+(x-542)*1.05:team===0?307+j*17:382+j*14
       const look=clamp((ball.y-y+47)/65,-2,2)
       reserve(g,state.seats[i],s.teams[team],state,x,y,patio?.60:.81,s.tick,i,look)
     }
