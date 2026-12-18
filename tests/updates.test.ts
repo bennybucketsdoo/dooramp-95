@@ -15,13 +15,14 @@ test('release notes fit the native menu without clipping or squeezing',()=>{
   }
 })
 
-test('What’s New opens on Beta 2 and keeps photos separate from the changes since 1.6',()=>{
-  assert.equal(releaseLabel,'V1.7 BETA 2')
+test('What’s New opens on v1.7.0 and keeps photos separate from the changes since 1.6',()=>{
+  assert.equal(releaseLabel,'V1.7.0')
   assert.equal(newsPages,updates.length)
   assert.equal(photoClubs.length,15)
-  assert.match(updates[0][0],/Beta 2/)
+  assert.equal(updates[0][0],'Game day highlights')
+  assert.doesNotMatch(updates.flat(2).join(' '),/\b(alpha|beta)\b/i)
   const text=updates.flat(2).join(' ')
-  for(const item of ['Touch size','Team play','Close finishes','Mobile controls','League clock','CPU changes','58 players','The Huntsman','Rebuilt domes'])
+  for(const item of ['Green means go','Touch size','Team play','Close finishes','Mobile controls','League clock','CPU changes','58 players','The Huntsman','Rebuilt domes'])
     assert.ok(text.includes(item),item)
   for(const retired of ['Home courts','The v1.5 rosters','Six new teams','Quarter breaks'])
     assert.ok(!text.includes(retired),retired)
@@ -31,6 +32,7 @@ test('the title matches the release and the update log fits a 2000-character pos
   const manifest=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8'))
   assert.equal(version,'V'+manifest.version)
   const log=readFileSync(new URL('../docs/Update log.txt',import.meta.url),'utf8')
-  assert.ok(log.trim().length>0)
+  assert.ok(log.includes('v'+manifest.version))
+  assert.doesNotMatch(log,/\b(alpha|beta)\b/i)
   assert.ok(log.replace(/\r?\n/g,'\r\n').length<2000)
 })

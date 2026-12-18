@@ -1,5 +1,13 @@
 # Playtest record
 
+## v1.7.0 stable
+
+The version label and [What’s New](evidence/v17-news.png) are the only game source changes since the approved Beta 2 build. The HTML in Play, the player ZIP and the website ZIP has SHA-256 `a2a1e23def1cdbc4d18cdaefa901ea66993f30760bc2fe02a83b053192bc51b9`. The v1.6.0 and v1.7 test archives remain separate.
+
+- TypeScript and all 468 automated tests passed. The full Chrome playthrough completed League and Classic exhibitions, stats and rematches with no external requests or browser errors. The forwarding line stayed visible across the 27 loose-ball frames of the CPU pass.
+- The [mobile checks](../tools/verify-touch.mjs) ran on the game extracted from the play ZIP. They covered the [portrait reminder](evidence/v17-portrait-menu.png), rotation, all three control sizes, green timing indicators, disabling the meter, defense, a two-finger header and the continuous Drop to Pop Up hold.
+- The browser suite checked all five pages of release notes, all 15 team photos, 15 Crowd Cam venues, nine defense clips, ten celebrations, all eleven practice drills and the on-court controls.
+
 ## v1.7 Beta 2
 
 The standalone game, play ZIP, website ZIP and phone preview contain identical game HTML. SHA-256 is `461020b6f6006a3716919bc2fbf7e7de77d1a13102b1b7f7e3d6bf2f2c84808a`. TypeScript and all 468 automated tests passed.

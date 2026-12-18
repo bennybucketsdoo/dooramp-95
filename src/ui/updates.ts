@@ -1,12 +1,12 @@
-export const version='V1.7.0-beta.2'
-export const releaseLabel=version.replace('.0-beta.',' BETA ')
+export const version='V1.7.0'
+export const releaseLabel=version
 
 // At native resolution each story has space for three 34-character lines.
 type Story=readonly [title:string,...lines:string[]]
 type Page=readonly [heading:string,first:Story,second:Story,third:Story]
 export const updates:readonly Page[]=[
-  ['Beta 2 • Game day',
-    ['Green means go','On mobile, tap Kick or let go of','Release when it glows green. Set','Touch size in Options.'],
+  ['Game day highlights',
+    ['Green means go','On green, tap Kick or lift your','thumb from Release. On mobile,','choose Touch size in Options.'],
     ['Team play','CPU defenders cover passing lanes.','Teammates spread out to give','the ball carrier more room.'],
     ['Close finishes','Look for reactions to misses and','calls. Fans clap more in close','fourth quarters and overtime.'],
   ],

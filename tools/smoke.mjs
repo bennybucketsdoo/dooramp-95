@@ -412,7 +412,7 @@ async function newsTour(){
   }
   await key('r')
   await expect({screen:'news',court:'mice',focus:0,tab:0,newsPage:0})
-  await shot('v17-beta-news')
+  await shot('v17-news')
   await key('e')
   for(const [i,logo] of photoClubs.entries()){
     if(i)await key(next)
@@ -440,7 +440,7 @@ async function newsTour(){
   for(let i=0;i<=last;i++){
     if(i)await key(next)
     await expect({screen:'news',court:'mice',focus:0,tab:0,newsPage:i})
-    if(i&&!values.evidence)await shot('v17-beta-news-'+(i+1))
+    if(i&&!values.evidence)await shot('v17-news-'+(i+1))
   }
   await page.mouse.click(120,410)
   await expect({tab:2,newsPage:0})

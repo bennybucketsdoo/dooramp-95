@@ -1,5 +1,5 @@
 DOORAMP '95
-Two on two in the backyard    v1.7 Beta 2
+Two on two in the backyard    v1.7.0
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.

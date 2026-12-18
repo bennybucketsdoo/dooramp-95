@@ -1,17 +1,22 @@
-DOORAMP ’95 v1.7 BETA 2
+DOORAMP ’95 v1.7.0
 
-• On mobile, tap Kick or lift your thumb from Release when the button turns green. Choose Small, Medium or Large in Options > Touch size. Turn Shot timing off to hide the meter and glow.
-• CPU teammates give the ball carrier more room. Defenders cover passing lanes.
-• Watch players react to missed shots and calls. Fans clap more when the score is close in the fourth quarter or overtime.
-• Touch controls are here. Turn your phone sideways to move with your left thumb and play the ball with your right. In portrait, the controls sit below the court. Desktop controls stay the same.
-• Buttons change names as you play. Hold Drop through Pop Up before the ball is live. Once it's live, tap Drop and then Kick on green. On defense, look for Block, Steal and Switch.
-• The League clock starts when the ball first touches the trampoline each play. Ground contact outside pauses it. Airborne saves and wall rebounds keep time running.
-• CPU teams go for fewer three-point headers. Easy opponents react later, challenge fewer shots and miss more often.
-• What’s New opens on Beta 2 and covers only changes since v1.6. Tap Team Photos to see all 15 rosters, turn the lineup or zoom in.
+What’s new since v1.6
 
-Also in v1.7
+MOBILE CONTROLS
+• Turn your phone sideways to put the controls beside the court. In portrait they sit below it. Pick Small, Medium or Large in Options > Touch size.
+• Buttons change names as you play. Hold Drop through Pop Up to make the ball live. On defense, look for Block, Steal and Switch.
+• Tap Kick or lift your thumb from Release when the button turns green. Turn Shot timing off to hide the meter and glow.
 
-• All 58 players have individual looks, higher jersey collars, moving hair and new expressions. Watch the crowd react to lead changes and close saves.
+GAMEPLAY
+• Each play starts the League clock when the ball first touches the mat or springs. Ground contact outside pauses it. Airborne saves and wall rebounds keep time running.
+• CPU teammates give the ball carrier more room. Defenders spread out to cover passing lanes. Three-point headers are rarer, and Easy opponents react later and miss more often.
+
+PLAYERS AND CROWDS
+• All 58 players have individual looks, higher jersey collars, moving hair and new expressions. Watch their reactions to misses and calls. Open Team Photos to rotate or zoom in on any of the 15 rosters.
 • Eli Huntsman plants both hands for a last-second save at the edge of the mat. Find The Huntsman, Los Vatos and Frank’s FNPHTW in Replay Booth.
-• All 15 domes have a full lower row of triangles. The goal opening and shot physics stay the same. Look below the tractor on The Berry Farm for Money Down the Drain.
+• Fans react to lead changes and close saves. Listen for bigger cheers when the score is close in the fourth quarter or overtime.
+
+COVER AND COURTS
 • David Anderegg takes the cover in his No. 9 BDT’s jersey.
+• All 15 domes have a full lower row of triangles. The goal opening and shot physics stay the same.
+• Look below the tractor on The Berry Farm for Money Down the Drain.
