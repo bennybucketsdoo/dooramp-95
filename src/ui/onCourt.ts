@@ -17,8 +17,10 @@ const overlap=(a:Rect,b:Rect)=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x
 export function namePositions(s:Snapshot,bottom:number){
   const occupied:Rect[]=s.players.filter(p=>p.active).map(p=>{
     const {x,y}=projectWorld(p.p)
-    const extra=appearance(p,s.teams[p.team])?.hat?11:0
-    return {x:x-20,y:y-95-extra,w:40,h:101+extra}
+    const look=appearance(p,s.teams[p.team])
+    const extra=look?.hat?11:0
+    const halfWidth=look?.build==='extraHeavy'?26:look?.build==='heavy'?23:20
+    return {x:x-halfWidth,y:y-95-extra,w:halfWidth*2,h:101+extra}
   })
   const ball=projectWorld(s.ball.p)
   occupied.push({x:ball.x-13,y:ball.y-13,w:26,h:26})

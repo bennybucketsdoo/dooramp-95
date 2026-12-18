@@ -7,6 +7,7 @@ import { CY, DOWN, SZ, depth, projectWorld } from './projection.ts'
 import { between, plus, minus, times, dot, norm, cross, rig } from './rig.ts'
 import type { Rig, Expression } from './rig.ts'
 import { appearance } from './appearance.ts'
+import { proportions } from './proportions.ts'
 import { details } from './headwear.ts'
 
 const edge=c('0c1225')
@@ -133,7 +134,7 @@ const sprite=new BodyBuffer()
 function wardrobe(player:Player,team:Team) {
   const look=appearance(player,team)
   return {
-    look,
+    look,size:proportions[look?.build??'standard'],
     jersey:tones(c(team.color)),trim:tones(c(team.trim)),ink:tones(c(team.ink)),
     hair:tones(c(look?.hair??player.hair),hairShade,look?.cut==='swept'?c('fff4b1'):hairLight),
     skin:tones(c(look?.skin??player.skin),skinShade,skinLight),
@@ -153,7 +154,7 @@ function number(s:Rig,kit:Kit,n:number) {
   const text=String(n).slice(-2)
   const w=(oblique?4:5)+(text.length===1?1:0),h=oblique?8:9
   const width=text.length*(w+1)-1
-  const center=plus(between(s.hip,s.shoulders,.58),vec(0,.355*front,0))
+  const center=plus(between(s.hip,s.shoulders,.58),vec(0,.355*front*kit.size.waist,0))
   const p=s.project(center)
   const dots=(x:number,y:number,col:Color,bias=0)=>{
     const shift=Math.round(-x*s.sin*front*.32)
@@ -180,6 +181,7 @@ function ringLight(s:Rig,x:number,y:number,top=0){
 
 function tank(s:Rig,kit:Kit,n:number) {
   const {hip,shoulders}=s
+  const {shoulders:span,waist,hips,limbs}=kit.size
   const circles=[
     [-.02,.465,.345],[.045,.47,.34],[.075,.47,.35],[.16,.47,.33],
     [.4,.47,.33],[.72,.55,.356],[.9,.56,.34],[1,.50,.23],[1.052,.34,.16],
@@ -187,10 +189,15 @@ function tank(s:Rig,kit:Kit,n:number) {
   const count=16
   const rings=circles.map(([t,w,d])=>{
     const center=between(hip,shoulders,t)
+    // Round out the front of the lower jersey and taper toward the
+    // collar. The hem meets the shorts even when the player turns.
+    const girth=t<.16?mix(hips,waist,clamp(t/.16)):mix(span,waist,clamp((.91-t)/.42))
+    const round=Math.max(0,waist-1)*clamp(1-Math.abs(t-.4)*2)
     return Array.from({length:count},(_,i)=>{
       const a=i*tau/count,x=Math.sin(a),y=Math.cos(a)
       const fold=t===.075?Math.cos(a*3)*.023:0
-      return s.project(plus(center,vec(w*x,d*y+s.twist*x*t,fold+s.tilt*t*x)))
+      return s.project(plus(center,vec((w*girth+round*.045)*x,
+        (d*girth+round*.13)*y+round*.085+s.twist*x*t,fold+s.tilt*t*x)))
     })
   })
   sprite.rings(rings,(i,j)=>{
@@ -200,21 +207,30 @@ function tank(s:Rig,kit:Kit,n:number) {
     const pal=side||j===1||j===7?kit.trim:kit.jersey
     return pal[j===0?Math.max(0,tone-1):tone]
   })
+  const sideWidth=mix(span,waist,.4)
   // Contrasting armhole piping and the folded V at the neckline.
   for(const side of [-1,1]){
-    const strap=plus(shoulders,vec(side*.445,side*s.twist,.02+s.tilt*side))
-    const under=plus(between(hip,shoulders,.736),vec(side*.5,.18+side*s.twist,-.04))
-    const back=plus(under,vec(0,-.39,0))
+    const strap=plus(shoulders,vec(side*.445*span,side*s.twist,.02+s.tilt*side))
+    const under=plus(between(hip,shoulders,.736),vec(side*.5*sideWidth,.18*sideWidth+side*s.twist,-.04))
+    const back=plus(under,vec(0,-.39*sideWidth,0))
     sprite.strip(under,strap,1.15,kit.trim[4]);sprite.strip(back,strap,1.1,kit.trim[3])
-    const v=plus(shoulders,vec(0,.34,-.155))
-    const end=plus(shoulders,vec(.22*side,.16,.055))
+    const v=plus(shoulders,vec(0,.34*span,-.155))
+    const end=plus(shoulders,vec(.22*side*span,.16*span,.055))
     sprite.strip(v,end,1.35,kit.trim[2])
-    const butt=plus(shoulders,vec(0,-.25,-.02))
-    sprite.strip(butt,plus(shoulders,vec(.21*side,-.19,.04)),1,kit.trim[3])
+    const butt=plus(shoulders,vec(0,-.25*span,-.02))
+    sprite.strip(butt,plus(shoulders,vec(.21*side*span,-.19*span,.04)),1,kit.trim[3])
   }
-  sprite.tube(plus(shoulders,vec(0,0,-.02)),between(s.neck,s.head,.48),3.7,3.15,kit.skin,-.23)
+  sprite.tube(plus(shoulders,vec(0,0,-.02)),between(s.neck,s.head,.48),3.7*limbs,3.15*limbs,kit.skin,-.23)
   for(const side of [-1,1]){
-    sprite.tube(plus(shoulders,vec(.44*side,s.twist*side,s.tilt*side-.041)),s.neck,2.5,2.72,kit.skin,-.16)
+    sprite.tube(plus(shoulders,vec(.44*side*span,s.twist*side,s.tilt*side-.041)),s.neck,2.5*limbs,2.72*limbs,kit.skin,-.16)
+    if(kit.look?.necklace){
+      const start=plus(s.neck,vec(.21*side*limbs,.145*limbs,-.02))
+      const collar=plus(shoulders,vec(.23*side*span,.385*span+.36*side*s.twist,-.07))
+      const end=plus(between(hip,shoulders,.78),vec(0,.45*sideWidth,0))
+      sprite.strip(start,collar,.78,edge)
+      sprite.strip(collar,end,.81,edge)
+      if(side===1)sprite.strip(end,plus(end,vec(0,.02,-.055)),.95,sneakers[4])
+    }
   }
   number(s,kit,n)
 }
@@ -229,7 +245,8 @@ function shorts(s:Rig,kit:Kit,leg:Rig['legs'][number]) {
   const rings=rows.map(([t,r])=>Array.from({length:count},(_,i)=>{
     const a=i*tau/count,dx=Math.sin(a),dy=Math.cos(a)
     const center=between(upper,knee,t)
-    const offset=plus(times(lateral,dx*r),times(forward,dy*r*1.05))
+    const radius=r*mix(kit.size.hips,kit.size.limbs,clamp(t/.72))
+    const offset=plus(times(lateral,dx*radius),times(forward,dy*radius*1.05))
     return s.project(plus(center,offset))
   }))
   sprite.rings(rings,(i,j)=>{
@@ -245,12 +262,13 @@ function shorts(s:Rig,kit:Kit,leg:Rig['legs'][number]) {
 function leg(s:Rig,kit:Kit,l:Rig['legs'][number]) {
   const {upper,knee,ankle,toe}=l
   const calf=between(knee,ankle,.31),sock=between(knee,ankle,.56)
-  sprite.tube(upper,knee,5.7,4.25,kit.skin,-.21)
-  sprite.tube(knee,calf,3.8,4.17,kit.skin)
-  sprite.tube(calf,ankle,4.15,2.05,kit.skin)
-  sprite.tube(ankle,sock,3.03,3.74,sneakers,.08)
-  sprite.tube(sock,between(knee,ankle,.49),3.81,3.7,kit.trim)
-  sprite.tube(between(knee,ankle,.49),between(knee,ankle,.445),3.92,3.87,sneakers,.03)
+  const r=kit.size.limbs,ank=mix(1,r,.6)
+  sprite.tube(upper,knee,5.7*r,4.25*r,kit.skin,-.21)
+  sprite.tube(knee,calf,3.8*r,4.17*r,kit.skin)
+  sprite.tube(calf,ankle,4.15*r,2.05*ank,kit.skin)
+  sprite.tube(ankle,sock,3.03*ank,3.74*r,sneakers,.08)
+  sprite.tube(sock,between(knee,ankle,.49),3.81*r,3.7*r,kit.trim)
+  sprite.tube(between(knee,ankle,.49),between(knee,ankle,.445),3.92*r,3.87*r,sneakers,.03)
   const heel=plus(ankle,vec(0,-.07,-.09))
   sprite.tube(heel,toe,3.8,3.55,kit.trim,-.28)
   sprite.tube(plus(heel,vec(0,0,.11)),plus(toe,vec(0,0,.105)),3.66,3.2,sneakers,.04)
@@ -268,13 +286,14 @@ function arm(s:Rig,kit:Kit,a:Rig['arms'][number],band:boolean) {
   const biceps=between(shoulder,elbow,.42),wrist=between(elbow,palm,.81)
   const forearm=between(elbow,palm,.28)
   const near=s.sin*side>0?.04:-.07
-  sprite.tube(shoulder,biceps,4.19,3.96,kit.skin,near+.095)
-  sprite.tube(biceps,elbow,4,2.95,kit.skin,near)
-  sprite.tube(elbow,forearm,3.05,3.36,kit.skin,near)
-  sprite.tube(forearm,wrist,3.36,2.08,kit.skin,near)
+  const r=kit.size.limbs,cuff=mix(1,r,.53)
+  sprite.tube(shoulder,biceps,4.19*r,3.96*r,kit.skin,near+.095)
+  sprite.tube(biceps,elbow,4*r,2.95*r,kit.skin,near)
+  sprite.tube(elbow,forearm,3.05*r,3.36*r,kit.skin,near)
+  sprite.tube(forearm,wrist,3.36*r,2.08*cuff,kit.skin,near)
   if(band){
-    sprite.tube(between(elbow,palm,.68),wrist,2.95,2.65,sneakers,-.08)
-    sprite.tube(between(elbow,palm,.62),between(elbow,palm,.66),3,3,kit.trim)
+    sprite.tube(between(elbow,palm,.68),wrist,2.95*cuff,2.65*cuff,sneakers,-.08)
+    sprite.tube(between(elbow,palm,.62),between(elbow,palm,.66),3*cuff,3*cuff,kit.trim)
   }
   sprite.tube(wrist,palm,2.02,2.65,kit.skin,near)
   // Keep the palms upright for celebrations. A reach fans the fingers
@@ -371,8 +390,8 @@ function head(s:Rig,kit:Kit,p:Player,tick:number) {
 }
 
 export function drawPlayer(g:Pixels,p:Player,team:Team,tick:number,ball:Ball,hit?:Contact,ready=false,windup?:Windup,expression?:Expression,layer?:Float32Array) {
-  const s=rig(p,tick,ball,hit,ready,windup,expression)
   const kit=wardrobe(p,team)
+  const s=rig(p,tick,ball,hit,ready,windup,expression,kit.size)
   sprite.begin(s)
   for(const l of s.legs)leg(s,kit,l)
   tank(s,kit,p.number)

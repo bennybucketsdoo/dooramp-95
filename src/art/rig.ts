@@ -1,4 +1,6 @@
 import { COURT, HZ } from '../preset.ts'
+import { proportions } from './proportions.ts'
+import type { Proportions } from './proportions.ts'
 import { vec } from '../shared.ts'
 import { timeToLand } from '../physics/motion.ts'
 import type { Player, Pair, Ball, Contact, Vec, Windup } from '../shared.ts'
@@ -55,7 +57,8 @@ function strikePoint(hit:Contact,age:number){
   return plus(hit.p,times(hit.after,dt))
 }
 
-export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?:Windup,expression?:Expression) {
+export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?:Windup,expression?:Expression,
+    size:Proportions=proportions.standard) {
   const holding=ball.holder===p.id,setup=holding&&ball.setupFoot===true
   const pose=setup?'kick':p.pose,dir=p.face
   const hitAge=hit?tick-hit.tick:99
@@ -159,8 +162,13 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?
     hipY=mix(hipY,dance.shift,f);hipZ=mix(hipZ,2.62-dance.drop,f)
   }
   lean=clamp(lean,-1.29,1.38)
+  // Shorten the frame before solving the joints. Sole positions and absolute
+  // ball targets stay in world units. Let small players stretch up for headers.
+  const stretch=Math.max(body?.headWeight??0,gesture?.headWeight??0,hit?.part==='head'?impact:0)
+  const length=mix(size.length,1,stretch)
+  if(length!==1)hipZ=.22+(hipZ-.22)*length
   const hip=vec(root.x*(1-(dance?.weight??0)),hipY,hipZ)
-  const shoulders=vec(hip.x+.35*tilt,hipY+lean,hipZ+Math.sqrt(Math.max(.15,1.63**2-lean**2)))
+  const shoulders=vec(hip.x+.35*tilt,hipY+lean*length,hipZ+length*Math.sqrt(Math.max(.15,1.63**2-lean**2)))
   const neck=plus(shoulders,vec(.1*tilt,.04,.19))
   let head=plus(neck,vec(.5*tilt,.05+headReach,.60))
   if(gesture?.head)head=between(head,gesture.head,gesture.headWeight??0)
@@ -199,12 +207,16 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?
     raised=Math.abs(cos)<.4?-Math.sign(sin):-Math.sign(cos)*away
   }
   const arms=sides(s=>{
-    const shoulder=plus(shoulders,vec(s*.565,s*twist,s*tilt-.05))
+    const shoulder=plus(shoulders,vec(s*.565*size.shoulders,s*twist,s*tilt-.05))
     const index=s===1?1:0
     const arm=between(base.arms[index],motion.arms[index],weight)
     if(mood)arm.y*=mood.armSwing
-    const natural=plus(shoulder,arm)
-    let palm=mood?.hands&&!reaction?.stopped?between(natural,mood.hands[index],mood.handWeight):natural
+    const natural=plus(shoulder,length===1?arm:times(arm,length))
+    // Poses scale with the wearer. A pass, a save or a shared high five
+    // still uses its original target so the hands meet the intended point.
+    const idle=mood?.hands?.[index]
+    const relaxed=idle&&length!==1?times(idle,length):idle
+    let palm=relaxed&&mood&&!reaction?.stopped?between(natural,relaxed,mood.handWeight):natural
     const place=(x:number,y:number,z:number,t=action)=>{palm=between(natural,vec(x,y,z),t)}
     if(signal&&s===raised){
       const wave=Math.sin(tick*.127+p.id*2.9)
@@ -225,15 +237,19 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?
       const reach=dot(delta,delta)>1.88**2?plus(shoulder,times(norm(delta),1.88)):target
       palm=between(palm,reach,gesture.handWeight*(play?1:balance))
     }
-    if(mood?.hands&&reaction?.stopped&&(!signal||s!==raised))
-      palm=between(palm,mood.hands[index],mood.handWeight)
-    if(dance)palm=between(palm,dance.hands[index],dance.weight)
+    if(relaxed&&mood&&reaction?.stopped&&(!signal||s!==raised))
+      palm=between(palm,relaxed,mood.handWeight)
+    if(dance){
+      const hands=dance.hands[index]
+      const target=length===1||act?.kind==='five'?hands:vec(hands.x*length,hands.y,hands.z*length)
+      palm=between(palm,target,dance.weight)
+    }
     const tuck=hand?.elbow??0
     const pole=vec(s*(.27+tuck*(s===1?-.38:.32)),-.65+.76*tuck,-1)
     const bend=gesture?.poles?between(pole,gesture.poles[index],gesture.handWeight):
       dance?.poles?between(pole,dance.poles[index],dance.weight):
       reaction?.kind==='miss'&&mood?between(pole,vec(s*1.3,-.33,0),mood.emotion):pole
-    const elbow=joint(shoulder,palm,bend,.94)
+    const elbow=joint(shoulder,palm,bend,.94*length)
     const curl=gesture?.curl?.[index]??(s===1?Math.max(hand?.curl??0,(style?.wrist??0)*styleWeight):0)
     const active=s===(act?.side??1)
     const open=gesture?.open?.[index]??(dance&&(act?.kind!=='five'||active)?dance.open*dance.weight:0)
@@ -252,7 +268,7 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?
   // turned past them, put each leg on the nearer mark to avoid crossing.
   const mark=pin?local(plus(p.p,times(minus(soles[1],soles[0]),.5))):undefined
   const legs=sides(s=>{
-    const upper=plus(hip,vec(.241*s,-twist*s*.7,0))
+    const upper=plus(hip,vec(.241*s*size.hips,-twist*s*.7,0))
     const index=s===1?1:0
     let ankle=between(base.legs[index],motion.legs[index],weight)
     let toePitch=mix(base.pitch[index],motion.pitch[index],weight)
@@ -285,7 +301,7 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?
     const flare=act?.kind==='doublePump'&&dance?clamp(dance.lift/.76):0
     const pole=vec((.19+.62*flare)*s,1,0)
     const bend=gesture?.kneePoles?between(pole,gesture.kneePoles[index],effort):pole
-    let knee=joint(upper,ankle,bend,1.24)
+    let knee=joint(upper,ankle,bend,1.24*length)
     if(gesture?.knee&&s===1)knee=between(knee,gesture.knee,gesture.kneeWeight??0)
     if(body?.knee&&s===1)knee=between(knee,body.knee,body.kneeWeight??0)
     if(seat)knee=between(knee,vec(.48*s,.34,1.53),seat)

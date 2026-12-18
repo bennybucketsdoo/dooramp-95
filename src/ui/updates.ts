@@ -1,4 +1,4 @@
-export const version='V1.7.0-alpha.1'
+export const version='V1.7.0-alpha.2'
 export const releaseLabel=version.replace('.0-alpha.',' ALPHA ')
 
 // At native resolution each story has space for three 34-character lines.
@@ -82,5 +82,6 @@ export const updates:readonly Page[]=[
   ],
 ]
 
-// The first page is the interactive team photo, followed by the v1.6 notes.
-export const newsPages=1+updates.length
+// Put the new 2025 players first and keep the v1.6 notes after the team photos.
+export const photoClubs=['mice25','jackracker','bobblers','titans','kings','fredholers','bdt','reapers','mice'] as const
+export const newsPages=photoClubs.length+updates.length

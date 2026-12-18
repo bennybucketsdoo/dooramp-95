@@ -1,18 +1,18 @@
 # Dooramp ’95
 
-**v1.7 Alpha 1** · [Stable v1.6.0](https://github.com/bennybucketsdoo/dooramp-95/releases/tag/v1.6.0) · Two teams of two, 15 courts and a single towel-marked goal. Play solo against the computer, share the screen with a friend or watch a CPU exhibition. The game uses a 640 × 480 canvas, a 120 Hz simulation and locally synthesized audio.
+**v1.7 Alpha 2** · [Stable v1.6.0](https://github.com/bennybucketsdoo/dooramp-95/releases/tag/v1.6.0) · Two teams of two, 15 courts and a single towel-marked goal. Play solo against the computer, share the screen with a friend or watch a CPU exhibition. The game uses a 640 × 480 canvas, a 120 Hz simulation and locally synthesized audio.
 
-[What’s new](#2026-murray-mice) · [Short update log](docs/Update%20log.txt) · [Control guide](docs/How%20to%20play.txt)
+[What’s new](#team-photos) · [Short update log](docs/Update%20log.txt) · [Control guide](docs/How%20to%20play.txt)
 
 ![Dooramp ’95 title screen](docs/evidence/title.png)
 
-## 2026 Murray Mice
+## Team photos
 
-Press **R**, press **Y** on a controller or click **What’s New** on the title screen. Use **← →** or the View arrows to see the five players from eight angles. **Enter** opens Dome Cam. Press **↓** to browse the updates from v1.6.
+From the title screen, press **R** on the keyboard, **Y** on a controller or click **What’s New**. Use **↑ ↓** to browse nine 2025 and 2026 rosters. **← →** turns the lineup through eight angles. Press **Enter** or **A**, or click the players to switch between full body and close-up. The 15 update pages after the teams still open Dome Cam.
 
-![The five 2026 Murray Mice in the lineup viewer](docs/evidence/mice-photo.png)
+![Owen Simmons in the middle of the Bowling Bobblers lineup](docs/evidence/roster-bobblers.png)
 
-The new hairstyles, glasses and Ben’s spinning propeller cap follow the 2026 players through substitutions, the bench, replays and celebrations. Heights, builds and gameplay stay the same. See the [lineup](docs/evidence/mice-lineup.png) or generate the front, full-body and eight-angle previews with `node tools/mice-preview.mjs`.
+All 27 players have individual pixel art. Returning players keep their look across teams, on the bench and in replays. Owen Simmons (#11) and [Orion Anderegg](docs/evidence/roster-mice25.png) have smaller frames. [Copper Armijo](docs/evidence/roster-jackracker.png) and [Zachary Armijo](docs/evidence/roster-bdt.png) have wider builds. The changes are cosmetic. Ratings, reach, collisions and timing stay the same.
 
 ## Start playing
 

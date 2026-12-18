@@ -1,5 +1,14 @@
 # Playtest record
 
+## v1.7 Alpha 2
+
+The [Bowling Bobblers](evidence/roster-bobblers.png) show Owen Buckwalter and Owen Simmons on the same floor. See [Orion](evidence/roster-mice25.png), [Copper](evidence/roster-jackracker.png) and [Zachary](evidence/roster-bdt.png) in their teams’ full-body views. The offline game and both ZIPs contain the same HTML with SHA-256 `d776c2c429506474e2056baca7b4cc467614a092b0cef716456bd1b7a7ed3b76`.
+
+- TypeScript and all 415 tests passed. The [appearance tests](../tests/appearance.test.ts) check the 27 named looks, all four build overrides, returning players, relative size on screen, foot placement, catches and headers.
+- Chrome 159.0.8154.59 ran the full offline suite against the extracted play ZIP, including League and Classic matches, replays, substitutions and rematches. Additional lineup checks put both shorter players on the same court and matched Copper against Zachary.
+- Edge 159.0.4402.55 ran the website ZIP’s HTML offline. Both browsers checked nine lineups and close-ups, rotation, keyboard, mouse, simulated controller, earlier notes and Dome Cam. Neither reported external requests or browser errors.
+- The website embed passed desktop and phone viewport checks. Both ways to start a source download opened Quick Game and Game Plan offline.
+
 ## v1.7 Alpha 1
 
 The 2026 Murray Mice have [front](evidence/mice-photo.png) and [side](evidence/mice-side.png) views in What’s New. The offline game and the copy in the website ZIP share SHA-256 `ffd69eefe4a0ded3a16a9934a80d3a11dea204ec1cc88b5800e612feba2742c0`.

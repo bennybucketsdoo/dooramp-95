@@ -23,9 +23,36 @@ const cuts={
   crop:['..j..jh.h..','.hhjjhjhh..','.hjjhHhhhH.','..hHj.hHHH.','...H...HHH.','.......HHH.'],
   fringe:['....hhhhhh.','..hjjhhhhhh','.hjhhhhhhHH','hhhhhhhhhHH','.hhhhhhHHHH','hhHhHhHHHH.','.H.H.HHHHH.'],
   swept:['..j.kj.j...','..hkjjkjjhh','.hjkjjhhjh.','.jjjhhhHhhH','..hh..hHHH.','......HHHH.'],
+  curly:['...jh..j...','.hkjjhjhhj.','hjhhkjhhjhh','.hjhhhhhhHH','hHhjhHhhHhH','h.hhHhHHHH.','..H..H.HHH.'],
+  bangs:['..jjjjh....','.jjjhhhhhh.','.jhhhhhhhH.','.hhHhhHhHH.','.h.H.hHHHH.','......HHHH.'],
+  waves:['...h..jh...','..jhj.hhh..','.jjh.jjhhh.','.hh.hjhhhH.','hh...hhhHHH','H....HHhHH.','....HH.HHH.'],
+  side:['....jjhh...','..jjjjhhh..','.jjhhhhhHH.','.hhhHHHhHH.','.HH....HHH.','.......HHH.'],
+  shag:['.....jj....','..jjhjjjh..','.jjjhhhjjh.','kjhhhhhhhHH','jjhhHHhhHHH','hhHHhhhHHHH','.HH.H.HHHH.'],
+  long:['....jjjj...','..jjh.jjhh.','.jjh..jjhhH','.hh..jjhhhH','hh...jhhHHh','h...hjhHHHh'],
+  coils:['...jjhh....','..jjhjhhH..','.jhjhhhhhH.','.hhhhhHhHH.','.hH...HHHH.','......HHHH.'],
+  bushy:['...jh.jjh..','.jhjhjhjjh.','hjjhhjjhhjh','jjhhjjhhHhh','hjhhHhHhhHH','hHhjhhHhHHH','HhHjHhhHHhH','.H.H.HhHHHH'],
+  mullet:['..jhjhh....','.jjjhhjhhh.','hjhhhhhhhhH','.hhhHhhHhhH','.hHhHHHhHHH','..H..HHHHHH'],
+  brush:['..j.jjjjh..','.kjjjhhhhh.','.jjhhhhhHH.','..hhhHHHHH.','.......HHH.'],
+  spikes:['.....j..j..','..j.jhj.hj.','hjkjjjhjhhH','.jjjhhjhHH.','jjhhhHhhHH.','.hhhh.HHHH.','h..H...HHH.','.......HHH.'],
+  curtains:['...jjjj....','..jh..jjhh.','.jh..hjjhhH','.h...jhhhHH','.h..hjhhhHH'],
+}
+// Side locks extending below eye level sit in front of the near shoulder.
+const locks:Partial<Record<keyof typeof cuts,string[]>>={
+  long:['h...hjhhhHH','H...hjhhhHH','H...hhhHHhH','h....hHHhhH','hh...hhHhH.','.H...hhHhH.','.....hHHhhH','......HHhH.','.......H..H'],
+  curtains:['h...hjhhhHH','h...hjhhhHH','H...hhhHHHH','.....hhHHH.','.....hHHHH.','......HHH..'],
+  bushy:['H.....HhHHh','......hHHhH','.......HHH.','........H..'],
+  mullet:['......HhhhH','......hHhHH','......HHhHH','......HHhH.','.......HHhH','.......H.H.'],
+  waves:['......HHHH.','.......HHhH','........H..'],
+  shag:['......hhHH.','.......HHH.','.......HH..'],
 }
 const cap=colors('eb3849 ffd744 2672db 26bf69')
 const rotor=colors('fff49a ffb51b')
+const builds={
+  small:{span:.84,height:.82,chest:9,limb:2},
+  standard:{span:1,height:1,chest:11,limb:3},
+  heavy:{span:1.22,height:1,chest:14,limb:4},
+  extraHeavy:{span:1.42,height:1,chest:17,limb:5},
+}
 
 /** The camera shows three chairs per team. On a long bench change who's in
  * view between periods. Reserve identity always comes from that exact frame. */
@@ -54,9 +81,13 @@ function reserve(g:Pixels,p:Player,team:Team,state:ReturnType<typeof benchState>
   const ears=team.logo==='mice'||team.logo==='mice25'
   const roll=team.logo==='bobblers'
   const jump=roll?0:leap*(burst?6:2)*bounce
-  const at=(u:number,v:number)=>point(x-scale*u,y+scale*v)
-  const jersey=tones(c(team.color)),trim=tones(c(team.trim)),ink=c(team.ink)
   const style=appearance(p,team)
+  const {span,height,chest,limb}=builds[style?.build??'standard']
+  // The chair stays fixed. Scale around the seat while sitting, then around
+  // the feet as the reserve stands. Keep jumps and lateral lean independent.
+  const seatAt=(u:number,v:number)=>point(x-scale*u,y+scale*v)
+  const at=(u:number,v:number)=>seatAt(u*span,v*height-(19*rest+jump)*(1-height))
+  const jersey=tones(c(team.color)),trim=tones(c(team.trim)),ink=c(team.ink)
   const skin=tones(c(style?.skin??p.skin),c('371b2a'),c('ffdfb4'))
   const hair=tones(c(style?.hair??p.hair),c('0d0c1c'),c('b09874'))
   // Give the Bobblers a slower, shared lift than the other teams' jumps.
@@ -65,22 +96,30 @@ function reserve(g:Pixels,p:Player,team:Team,state:ReturnType<typeof benchState>
   const sway=ears?leap*Math.sin(beat*.7)*1.6:0
   const hip=-19-15*rise-jump+6*scoop
   const h=hip-18+Math.sin(tick*.049+p.number)+scoop*7+worry*3
-  const lean=4*rest+2*rise+8*scoop+sway+worry*3+tension*(1-leap)*2
+  const lean=(4*rest+2*rise+8*scoop+sway+worry*3+tension*(1-leap)*2)/span
   g.filterOval(x-2,y+1,12,4,col=>tint(col,shadow,.38))
-  chair(g,at,trim)
+  chair(g,seatAt,trim)
   for(const side of [-1,1]){
     const thigh=at(4*side,hip)
     const knee=at(6*side+9*rest+5*scoop,hip+15*rise-5*scoop)
     const ankle=at(7*side+8*rest,-3-jump)
-    pipe(g,knee,ankle,skin,3)
+    pipe(g,knee,ankle,skin,limb)
     pipe(g,lerp(knee,ankle,.6),ankle,shoe,3)
     pipe(g,ankle,at(7*side+8*rest+5,-2-jump),shoe,3)
-    pipe(g,thigh,lerp(thigh,knee,.74),trim,5)
-    pipe(g,thigh,lerp(thigh,knee,.60),jersey,5)
+    pipe(g,thigh,lerp(thigh,knee,.74),trim,limb+2)
+    pipe(g,thigh,lerp(thigh,knee,.60),jersey,limb+2)
   }
-  pipe(g,at(0,hip),at(lean,h),jersey,11)
+  // Widen the jersey without letting the rounded stroke reach above the neck.
+  const inset=Math.max(0,chest-builds.standard.chest)/(2*scale)
+  pipe(g,at(0,hip-inset),at(lean,h+inset),jersey,chest)
   g.line(at(-7,hip),at(7,hip),trim[3],2)
   g.line(at(lean-5,h-4),at(lean+4,h-4),trim[3],2)
+  if(style?.necklace){
+    const chain=at(lean+2,h+3)
+    g.line(at(lean+5,h-3),chain,shadow)
+    g.line(at(lean-4,h-3),chain,shadow)
+    g.put(chain.x,chain.y,shoe[4])
+  }
   const num=String(p.number)
   const center=at(lean*.6,(hip+h)*.5)
   for(let i=0;i<num.length;i++){
@@ -102,11 +141,20 @@ function reserve(g:Pixels,p:Player,team:Team,state:ReturnType<typeof benchState>
     const {x,y}=head
     const cut=cuts[style.cut]
     stamp(cut,-5,1-cut.length)
+    const strands=locks[style.cut]
+    if(strands)stamp(strands,-5,1)
+    if(style.beard==='salt'){
+      g.span(x-3,x-1,y+3,hair[1])
+      g.span(x-3,x+2,y+4,shoe[1])
+      g.span(x-2,x+1,y+5,shoe[2])
+      g.put(x-2,y+4,shoe[3]);g.put(x+1,y+3,shoe[2])
+    }else if(style.beard==='shadow')g.span(x-3,x-1,y+3,skin[0])
     if(style.glasses){
       const dark=style.glasses==='dark'
-      const frame=dark?shadow:shoe[1]
+      const frame=dark?shadow:style.glasses==='clear'?shoe[3]:shoe[1]
       g.span(x-5,x+2,y,frame)
       g.rect(x-5,y+1,4,2,frame)
+      if(style.glasses==='clear')g.put(x-2,y+1,skin[3])
       g.put(x-4,y+1,dark?shoe[2]:shoe[5])
       if(!dark)g.put(x-3,y+1,shadow)
     }
@@ -139,8 +187,8 @@ function reserve(g:Pixels,p:Player,team:Team,state:ReturnType<typeof benchState>
     const alarm=seat===1&&whistle?at(lean+side*16,h-4):
       seat===2?point(head.x-4-side*2,head.y+6):point(head.x-side*4,head.y-3)
     const palm=lerp(lerp(idle,high,leap),alarm,shock)
-    pipe(g,shoulder,elbow,skin,3)
-    pipe(g,elbow,palm,skin,3)
+    pipe(g,shoulder,elbow,skin,limb)
+    pipe(g,elbow,palm,skin,limb)
     if(side===1||p.number%2===0){
       const cuff=lerp(elbow,palm,.74)
       g.oval(cuff.x,cuff.y,1.5,1,shoe[4])

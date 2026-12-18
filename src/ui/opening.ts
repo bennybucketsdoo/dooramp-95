@@ -1,4 +1,5 @@
 import { clamp, Pixels } from '../art/pixels.ts'
+import { appearance } from '../art/appearance.ts'
 import { fromScreen } from '../art/projection.ts'
 import { renderScene } from '../art/scene.ts'
 import { drawPlayer } from '../art/players.ts'
@@ -123,7 +124,8 @@ function club(c:Ctx,team:Team,players:Player[],away:boolean,tick:number){
     const img=portrait(p,team,tick,sign,inside)
     const scale=inside?3:2.65
     const left=x+160+sign*(inside?57:-66)
-    c.drawImage(img,24,26,80,80,Math.round(left-40*scale),inside?54:80,80*scale,80*scale)
+    const top=appearance(p,team)?.build==='small'?33:26
+    c.drawImage(img,24,top,80,80,Math.round(left-40*scale),inside?54:80,80*scale,80*scale)
   }
   c.restore()
   badge(c,team,x+160,232,2)

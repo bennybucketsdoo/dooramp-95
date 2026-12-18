@@ -10,7 +10,7 @@ import { bevel, box, chevron, panel, print, stripe, P } from './pixel.ts'
 import type { View } from './view.ts'
 import { area } from './view.ts'
 import { updates, newsPages, releaseLabel } from './updates.ts'
-import { teamPhoto } from './teamPhoto.ts'
+import { photoTeams, teamPhoto } from './teamPhoto.ts'
 
 function selected(v:View,choice:CourtChoice){
   const {home,away}=v.prefs
@@ -105,22 +105,27 @@ export function news(v:View){
     return
   }
 
-  const [heading,...stories]=newsPage===0?["MURRAY MICE '26"]:updates[newsPage-1]
+  const team=photoTeams[newsPage],note=updates[newsPage-photoTeams.length]
   mast(c,"WHAT'S NEW")
-  print(c,newsPage?'SINCE V1.5':releaseLabel,211,31,1.75,P.ice,'left',155,true,true)
-  panel(c,15,81,610,43,P.night)
-  stripe(c,19,85,94,34,P.red)
-  print(c,newsPage?'V1.6.0':'V1.7',71,94,2.1,P.white,'center',80,true,true)
-  print(c,heading,138,93,2.45,P.white,'left',319,true,true)
-  print(c,count(newsPage,newsPages),545,95,2,P.yellow,'center',62,true)
+  print(c,team?releaseLabel:'SINCE V1.5',211,31,1.75,P.ice,'left',155,true,true)
+  const y=team?96:102
+  panel(c,15,y-19,610,39,P.night)
+  stripe(c,19,y-15,94,30,team?.color??P.red)
+  if(team){
+    badge(c,team,44,y,.72)
+    print(c,String(team.year),88,y-7,1.9,team.ink,'center',48,true,true)
+  }else print(c,'V1.6.0',71,y-8,2.1,P.white,'center',80,true,true)
+  print(c,team?.name??note[0],138,y-9,2.45,P.white,'left',319,true,true)
+  print(c,count(newsPage,newsPages),545,y-7,2,P.yellow,'center',62,true)
   for(const side of [-1,1]){
     const x=545+side*55
-    bevel(c,x-18,87,36,31)
-    chevron(c,x+side*3,102,side,P.yellow,6)
-    area(v,-2,x-22,82,44,40,side<0?'prev':'next')
+    bevel(c,x-18,y-15,36,31)
+    chevron(c,x+side*3,y,side,P.yellow,6)
+    area(v,-2,x-22,y-20,44,40,side<0?'prev':'next')
   }
 
-  if(!newsPage)return teamPhoto(v)
+  if(team)return teamPhoto(v,newsPage)
+  const [,...stories]=note
   preview??=createPreview()
   const shot=preview(id,v.now)
   panel(c,15,130,255,307,P.night)

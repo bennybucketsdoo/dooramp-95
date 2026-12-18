@@ -7,7 +7,7 @@ import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {parseArgs} from 'node:util'
 import {mkdir,writeFile} from 'node:fs/promises'
-import {newsPages} from '../src/ui/updates.ts'
+import {newsPages,photoClubs} from '../src/ui/updates.ts'
 
 const {values}=parseArgs({options:{
   browser:{type:'string',default:'chrome'},evidence:{type:'boolean'},full:{type:'boolean'},
@@ -385,31 +385,58 @@ async function newsTour(){
   await home()
   const prefsBefore=await prefs()
   const last=newsPages-1
-  assert.ok(last>0,"What's New should span multiple pages")
-  await key('r')
-  await expect({screen:'news',court:'mice',focus:0,tab:0,newsPage:0})
-  await shot('mice-photo')
-  const view=()=>page.evaluate(()=>document.querySelector('canvas').toDataURL())
-  const front=await view(), angles=new Set([front])
-  for(let i=1;i<8;i++){
-    await key(right)
-    angles.add(await view())
-    await expect({court:'mice',newsPage:0})
-    if(i===2)await shot('mice-side')
+  assert.equal(photoClubs.length,9)
+  assert.ok(last>photoClubs.length,"What's New should include earlier updates")
+  // Compare the players themselves, independent of the controls and page title.
+  const view=()=>page.evaluate(()=>{
+    const c=document.querySelector('canvas').getContext('2d')
+    const rgba=c.getImageData(18,120,603,242).data
+    let hash=0
+    for(const ch of rgba)hash=(Math.imul(hash,31)+ch)>>>0
+    return hash
+  })
+  const shots=new Set()
+  const turn=async(i,front)=>{
+    const angles=new Set([front])
+    for(let j=1;j<8;j++){
+      await key(right)
+      await expect({court:'mice',newsPage:i})
+      angles.add(await view())
+      if(j===2&&photoClubs[i]==='mice')await shot('mice-side')
+    }
+    assert.equal(angles.size,8)
+    await page.mouse.click(325,424)
+    await clock()
+    assert.equal(await view(),front,'Eight turns restore the original view')
   }
-  assert.equal(angles.size,8)
-  await page.mouse.click(325,415)
-  await clock()
-  assert.ok(await view()===front,'Turning through eight angles must return to the same portrait')
-  await page.mouse.click(500,415)
-  await expect({court:'mice',tab:1})
-  await key(ok)
-  await expect({court:'mice',tab:0})
-  for(let i=1;i<=last;i++){
+  await key('r')
+  for(const [i,logo] of photoClubs.entries()){
+    if(i)await key(next)
+    await expect({screen:'news',court:'mice',focus:0,tab:0,newsPage:i})
+    const body=await view()
+    shots.add(body)
+    await shot('roster-'+logo)
+    if(!i)await turn(i,body)
+    if(i===0)await page.mouse.click(155,235)
+    else await key(ok)
+    await expect({screen:'news',court:'mice',tab:0,newsPage:i})
+    const portrait=await view()
+    shots.add(portrait)
+    await shot('portrait-'+logo)
+    if(logo==='mice'){
+      await shot('mice-photo')
+      await turn(i,portrait)
+    }
+    await page.mouse.click(500,424)
+    await clock()
+    assert.equal(await view(),body,'Zooming out restores the whole lineup')
+  }
+  assert.equal(shots.size,2*photoClubs.length)
+  for(let i=photoClubs.length;i<=last;i++){
     await key(next)
     await expect({screen:'news',court:'mice',focus:0,tab:0,newsPage:i})
-    if(i===1)await shot('whats-new')
-    else if(!values.evidence)await shot('whats-new-'+i)
+    if(i===photoClubs.length)await shot('whats-new')
+    else if(!values.evidence)await shot('whats-new-'+(i-photoClubs.length+1))
   }
   await key(next)
   await expect({court:'mice',newsPage:0})
@@ -442,12 +469,15 @@ async function newsTour(){
   await expect({court:'mice',tab:0,newsPage:1})
   await pads([12]);await pads([])
   await expect({court:'mice',tab:0,newsPage:0})
-  await pads([0]);await pads([]);await expect({tab:1,newsPage:0})
+  const wide=await view()
+  await pads([0]);await pads([]);await expect({tab:0,newsPage:0})
+  assert.notEqual(await view(),wide)
+  await pads([0]);await pads([]);assert.equal(await view(),wide)
   await pads([1]);await pads([])
   await expect({screen:'home',focus:0})
   await pads()
   assert.deepEqual(await prefs(),prefsBefore)
-  console.log("What's New pages, wraparound, court tour, keyboard, mouse, pad and unchanged court selection passed.")
+  console.log("Nine full teams and close-ups, rotation, What's New, Dome Cam, keyboard, mouse and pad passed without changing settings.")
 }
 async function crowd(){
   await home()

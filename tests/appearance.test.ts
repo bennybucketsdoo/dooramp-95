@@ -9,7 +9,10 @@ import {rig} from '../src/art/rig.ts'
 import {projectWorld} from '../src/art/projection.ts'
 import {ballAt,openingFixture,playerAt,teams} from '../src/fixture.ts'
 import {matchup,roster} from '../src/game/roster.ts'
-import {ROSTER} from '../src/preset.ts'
+import {proportions} from '../src/art/proportions.ts'
+import {vec} from '../src/shared.ts'
+import type {Contact} from '../src/shared.ts'
+import {COURT,ROSTER} from '../src/preset.ts'
 
 test('2026 looks follow players through a new starting pair, team rename and both sides',()=>{
   const clubs=matchup(0,0,['Renamed'])
@@ -22,7 +25,10 @@ test('2026 looks follow players through a new starting pair, team rename and bot
       assert.equal(appearance(p,clubs[p.team])?.cut,cuts[i])
       assert.equal(appearance(p,clubs[p.team])?.hat,p.number===95?'propeller':undefined)
       assert.equal(appearance(p,clubs[p.team])?.glasses,p.number===95?'wire':p.number===24?'dark':undefined)
-      for(const team of teams.slice(1))assert.equal(appearance(p,team),undefined)
+      for(const team of teams.slice(1)){
+        const returning=ROSTER[team.logo].some(([name])=>name===p.name)
+        assert.equal(appearance(p,team),returning?appearance(p,clubs[p.team]):undefined)
+      }
     }
   }
 })
@@ -63,5 +69,73 @@ test('all five looks keep the exact same head position and body silhouette at ev
     for(let k=offset;k<Math.floor(head.y+104)*a.w;k++){
       if(Boolean(a.a[k])!==Boolean(b.a[k]))assert.fail(p.name+' changed shape below the head')
     }
+  }
+})
+
+test('all nine dated rosters share the same art for returning players with four size overrides',()=>{
+  const sizes=new Map([['Orion Anderegg','small'],['Owen Simmons','small'],
+    ['Zachary Armijo','heavy'],['Copper Armijo','extraHeavy']])
+  const seen=new Map<string,ReturnType<typeof appearance>>()
+  for(const team of teams)for(const [name] of ROSTER[team.logo]){
+    const look=appearance({name},team)
+    if(!team.year&&name!=='David Anderegg'){
+      assert.equal(look,undefined,name)
+      continue
+    }
+    assert.ok(look,name)
+    if(seen.has(name))assert.equal(look,seen.get(name),name)
+    assert.equal(look.build,sizes.get(name),name)
+    seen.set(name,look)
+  }
+  assert.equal(seen.size,27)
+  assert.ok(seen.has('Owen Buckwalter'))
+  for(const name of sizes.keys())assert.ok(seen.has(name))
+})
+
+test('the two shorter players stand lower while both wider builds retain their height',()=>{
+  const ball=ballAt(8,8,0)
+  const area=(g:Pixels)=>g.a.reduce((count,pixel)=>count+Number(!!pixel),0)
+  const ratios=new Map<string,number>()
+  for(const team of teams)for(const bio of ROSTER[team.logo]){
+    const p=playerAt(0,0,0,0,bio)
+    const build=appearance(p,team)?.build
+    if(!build)continue
+    p.face={x:COURT.sin,y:-COURT.cos}
+    const before=structuredClone(p)
+    const a=new Pixels(),b=new Pixels()
+    const head=drawPlayer(a,p,team,36,ball)
+    const plain=drawPlayer(b,p,{...team,logo:'vatos'},36,ball)
+    const ratio=area(a)/area(b)
+    if(build==='small'){
+      assert.ok(head.y>plain.y+10,p.name)
+      assert.ok(ratio<.85,p.name)
+    }else{
+      assert.equal(head.y,plain.y,p.name)
+      assert.ok(ratio>1.1,p.name)
+    }
+    ratios.set(build,ratio)
+    assert.deepEqual(p,before)
+  }
+  assert.ok(ratios.get('extraHeavy')!>ratios.get('heavy')!)
+})
+
+test('custom builds keep foot placement, catches and headers aligned with the recorded play',()=>{
+  for(const size of Object.values(proportions))for(const header of [true,false]){
+    const p=playerAt(0,0,0)
+    p.pose=header?'header':'catch'
+    p.face={x:.6,y:-.8}
+    p.poseTicks=header?37:24;p.poseAge=1
+    const ball=header?ballAt(.432,-.576,6):ballAt(2.61*.6,-2.61*.8,3.58,p.id)
+    const hit:Contact={kind:header?'touch':'catch',part:header?'head':'hands',player:p.id,
+      action:header?'header':'steal',tick:100,p:ball.p,before:vec(2,-15,0),after:vec()}
+    const pose=rig(p,100,ball,hit,false,undefined,undefined,size)
+    const standard=rig(p,100,ball,hit)
+    assert.deepEqual(pose.legs.map(l=>l.toe),standard.legs.map(l=>l.toe))
+    const root=projectWorld(p.p),target=projectWorld(ball.p)
+    const distances=(header?[pose.head]:pose.arms.map(a=>a.palm)).map(point=>{
+      const at=pose.project(point)
+      return Math.hypot(root.x+at.x-target.x,root.y+at.y-target.y)
+    })
+    assert.ok(Math.min(...distances)<(header?12.5:9))
   }
 })
