@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {readFile, mkdir} from 'node:fs/promises'
 import {resolve} from 'node:path'
-import {chromium} from 'playwright-core'
+import {chromium,devices} from 'playwright-core'
 
 const root=resolve(process.argv[2]??'.')
 const zip=resolve(root,'Website/Dooramp95-website.zip')
@@ -31,8 +31,12 @@ const browser=await chromium.launch({channel:process.env.DOORAMP_BROWSER??'chrom
 try{
   const out='test-results/website'
   await mkdir(out,{recursive:true})
-  for(const [label,width,restricted] of [['desktop',1280,false],['phone',375,true]]){
-    const ctx=await browser.newContext({viewport:{width,height:900},offline:true})
+  for(const [label,width,height,mobile] of [
+    ['desktop',1280,900,false],['narrow-desktop',375,900,false],
+    ['phone',375,812,true],['landscape',844,390,true],
+  ]){
+    const restricted=label!=='desktop'
+    const ctx=await browser.newContext({...(mobile?devices['Pixel 5']:{}),deviceScaleFactor:1,viewport:{width,height},offline:true})
     const errors=[],base='https://dooramp.test'
     ctx.on('page',page=>page.on('pageerror',e=>errors.push(e.message)))
     await ctx.route('**/*',route=>{
@@ -40,7 +44,7 @@ try{
       if(url===base+'/dooramp-95.html')return route.fulfill({contentType:'text/html',body:contents['dooramp-95.html']})
       if(url===base+'/club/play/')return route.fulfill({
         contentType:'text/html',headers:restricted?{'Permissions-Policy':'gamepad=()'}:{},
-        body:'<!doctype html><meta charset="utf-8"><title>Embed test</title><button id="before">Before</button>'+
+        body:'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Embed test</title><button id="before">Before</button>'+
           contents['embed.txt'].toString()+'<button>After</button>',
       })
       errors.push(url)
@@ -53,28 +57,43 @@ try{
     await screen('home')
     assert.deepEqual(errors,[])
     const size=await page.locator('iframe').boundingBox()
-    assert.ok(size.width<=width && Math.abs(size.height-size.width*.75)<=1)
+    const ratio=mobile ? (width>height ? .5 : 14/9) : .75
+    assert.ok(size.width<=width && Math.abs(size.height-Math.min(size.width*ratio,mobile?height*.96:Infinity))<=1)
+    const canvas=await frame.locator('#game').boundingBox()
+    assert.ok(Math.abs(canvas.height-.75*canvas.width)<=1)
+    assert.equal(await frame.locator('#touch').count(),mobile?1:0,label+' touch visibility')
     const rendering=await frame.locator('canvas').evaluate(c=>getComputedStyle(c).imageRendering)
-    assert.equal(rendering,size.width<640?'auto':'pixelated')
+    assert.equal(rendering,canvas.width<640?'auto':'pixelated')
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
-    await frame.locator('canvas').click()
-    await page.keyboard.press('Enter')
+    const touch=key=>frame.locator('#touch [data-action="'+key+'"]').tap({timeout:5000})
+    const confirm=()=>mobile?touch('ok'):page.keyboard.press('Enter')
+    if(!mobile)await frame.locator('canvas').click()
+    await confirm()
     await screen('matchup')
-    await page.keyboard.press('Enter')
+    await confirm()
     await screen('game')
     await frame.locator('canvas[data-broadcast="pregame"]').waitFor({timeout:3000})
-    await page.keyboard.press('Enter')
+    await confirm()
     const tick=await frame.locator('canvas').getAttribute('data-tick')
     await frame.locator('canvas[data-screen="game"]:not([data-tick="'+tick+'"])').waitFor({timeout:3000})
     await page.locator('iframe').screenshot({path:out+'/'+label+'.png'})
-    await page.keyboard.press('Shift+Tab')
-    await page.locator('#before:focus').waitFor({timeout:3000})
+    if(mobile){
+      const court=await frame.locator('#game').boundingBox()
+      const shot=await frame.locator('#touch [data-action="shoot"]').boundingBox()
+      const pad=await frame.locator('#touch [data-stick]').boundingBox()
+      if(width>height)assert.ok(pad.x+pad.width<=court.x+1&&shot.x>=court.x+court.width-1)
+      else assert.ok(Math.min(shot.y,pad.y)>=court.y+court.height-1)
+      await touch('pause')
+    }else{
+      await page.keyboard.press('Shift+Tab')
+      await page.locator('#before:focus').waitFor({timeout:3000})
+    }
     await screen('pause')
     const [direct]=await Promise.all([ctx.waitForEvent('page'),page.locator('a').click()])
     await direct.locator('canvas[data-screen="home"]').waitFor({timeout:6000})
     assert.deepEqual(errors,[])
     console.log(label,size.width+'x'+size.height,restricted?'gamepad blocked':'gamepad allowed',
-      'Quick Game, focus return, pause and direct link passed')
+      mobile?'Touch Quick Game, pause and direct link passed':'Quick Game, focus return, pause and direct link passed')
     await ctx.close()
   }
 }finally{await browser.close()}

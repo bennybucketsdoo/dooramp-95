@@ -58,10 +58,14 @@ export const STYLES: Record<Team['style'], {
   pressure: { spread: 4.0, lead: 2.4, entryPass: .26, pass: .28, kick: .33, shade: -.12 },
   aerial:   { spread: 4.6, lead: 3.6, entryPass: .32, pass: .39, kick: .44, shade: .03 },
 }
+// Keep an Easy player's teammate responsive to cuts and defensive switches.
+export const EASY_TEAMMATE = {
+  delay: 24, look: .23, error: .54, shade: 1.85, pick: .22, contest: .33, heading: .03, gamble: 0,
+}
 export const DIFFICULTY = {
-  rookie:  { delay: 24, look: .23, error: .54, shade: 1.85, pick: .22, contest: .33, heading: .31, gamble: 0 },
-  pro:     { delay: 14, look: .38, error: .35, shade: 1.56, pick: .46, contest: .54, heading: .58, gamble: .16 },
-  allstar: { delay: 8,  look: .53, error: .22, shade: 1.20, pick: .68, contest: .81, heading: .76, gamble: .28 },
+  rookie:  { delay: 32, look: .17, error: .84, shade: 2.35, pick: .10, contest: .16, heading: .03, gamble: 0 },
+  pro:     { delay: 14, look: .38, error: .35, shade: 1.56, pick: .46, contest: .54, heading: .06, gamble: .16 },
+  allstar: { delay: 8,  look: .53, error: .22, shade: 1.20, pick: .68, contest: .81, heading: .09, gamble: .28 },
 }
 
 /** Names in roster order. Jerseys, 1–10 game ratings and sprite palettes are game design choices. */

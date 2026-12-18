@@ -315,6 +315,8 @@ test('A final-tick accepted call can be overturned after the final without anoth
   beginInbound(r,0)
   r.period = 4
   r.clock = 1
+  officiate(r,fact(r,'release',{player:0,part:'hands',action:'mat'}))
+  officiate(r,fact(r,'bounce',{surface:'mat'}))
   const launch = fact(r,'launch',{player:0,feet:stillFeet(0,-4)})
   officiate(r,launch)
   callPenalty(r,{kind:'screen',player:0,victim:2},{...screen(r),tick:r.tick,forced:true})

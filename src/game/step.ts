@@ -1,5 +1,5 @@
 import { COURT, HZ, PRESET } from '../preset.ts'
-import { stepBall, stepPlayers } from '../physics/index.ts'
+import { matHeight, stepBall, stepPlayers, surfaceAt } from '../physics/index.ts'
 import { callPenalty, endPlay, finishAttempt, tickRef } from '../rules/index.ts'
 import { neutral, other, vec } from '../shared.ts'
 import type { Input, Pair } from '../shared.ts'
@@ -85,7 +85,10 @@ export function stepGame(g:Game, inputs:Pair<Input>=[neutral(),neutral()]) {
     g.ball.v=vec(0,0,1)
   }
   recovery(g)
-  tickRef(r,t)
+  // A loose ball can roll off the ring or back onto the bed without a bounce.
+  const {p,v}=g.ball
+  const rolling=g.ball.holder==null && v.z===0 && p.z<=COURT.ball+matHeight(g.players,p.x,p.y)
+  tickRef(r,t,rolling?surfaceAt(p.x,p.y):undefined)
   for(const p of g.players) if(p.active){
     const a=g.agents[p.id]
     const ended=a.stealAt+27===t && g.ball.holder!==p.id

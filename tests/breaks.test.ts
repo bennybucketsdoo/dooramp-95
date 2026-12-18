@@ -24,7 +24,8 @@ test('the line score leaves a 0:00 correction in the reviewed quarter',()=>{
 })
 
 test('a CPU double overtime preserves regulation and combines both extra periods',()=>{
-  const g=createGame({humans:0,seed:2001,config:{...defaultConfig,quarter:5,overtime:5}})
+  // Regulation ends 3–3, OT1 ends 5–5 and OT2 finishes 5–8.
+  const g=createGame({humans:0,seed:2036,config:{...defaultConfig,quarter:5,overtime:5}})
   const r=g.ref,breaks:number[]=[]
   let regulation:number[][]=[]
   for(let i=0;i<16000&&r.winner==null;i++){

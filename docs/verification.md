@@ -1,5 +1,34 @@
 # Playtest record
 
+## v1.7 Beta 1
+
+The standalone game, play ZIP and website ZIP contain the same game HTML. Its SHA-256 is `fe6afa2c9a29941229883e6c61150e697c4eaa68f317452f907b75051829f167`. TypeScript and all 450 tests passed.
+
+### Touch and menus
+
+- [Touch checks](../tools/verify-touch.mjs) ran in Chrome and Edge with phone and tablet emulation. They cover [landscape](evidence/mobile-landscape.png), [portrait](evidence/mobile-portrait.png), orientation changes, moving diagonally while charging a shot, a two-finger header in Practice, pause, and the team gallery. No physical phone was used.
+- The [website ZIP](../tools/verify-website.mjs) passed launch, game input, pause and direct-link checks in both phone orientations. The controls remained hidden on desktop at widths of 375 and 1280 pixels, including an embed with controller access blocked.
+- [What’s New](evidence/v17-beta-news.png) opens on Beta 1. The desktop browser checks cover four pages of notes since v1.6, all 15 team photos and both Dome Cam views.
+
+### Match timing
+
+The [recorded miss](../tests/rules.integration.test.ts) kept the full time through the first mat contact at tick 185. The clock ran during the flight over the edge and the bar hit, then paused on the ground at tick 448. Rolling off and back onto the trampoline also passed. [Rule tests](../tests/rules.test.ts) cover fresh inbounds, whistles, free throws and buzzer shots.
+
+Chrome 159.0.8154.59 completed the offline suite, including League, Classic and both rematches. Edge 159.0.4402.55 checked timed shots and replays at every court. The CPU’s shorter pass kept the forwarding line for 30 loose-ball frames, followed by the receiver’s landing dots.
+
+### CPU balance
+
+Each difficulty used the same 15 League matchups with two-minute quarters in both versions. Match `i` uses seed `1995 + 101 * i`, team `i` at home and the next team away, wrapping to team zero.
+
+| Three-point headers scored | Alpha 5 | Beta 1 |
+| --- | ---: | ---: |
+| Easy | 54 | 7 |
+| Normal | 116 | 11 |
+| Hard | 170 | 31 |
+| Share of all goals | 340 / 3,689 (9.2%) | 49 / 4,961 (1.0%) |
+
+The count also fell from 100 to 21 over 135 Classic games. In 60 games with the two Easy versions switching sides, the new CPU averaged 10.9 points against 19.8 for the previous CPU and recorded 131 blocks against 384. These are simulated games. [Strategy tests](../tests/cpu.strategy.test.ts) also check the open lane, covered receivers and teammate response.
+
 ## v1.7 Alpha 5
 
 The standalone game, play ZIP and website ZIP contain identical game HTML with SHA-256 `e3d59d4dbe2f6488d2132bd6de601eb432e1215b41c8699c630ccd8a9d202749`.

@@ -38,7 +38,7 @@ export function skipPrompt(v:View){
   const c=v.ctx
   stripe(c,513,17,103,26,P.black)
   stripe(c,513,15,103,25,P.night)
-  print(c,v.input.device==='pad'?'A  SKIP':'ENTER SKIP',567,22,1.55,P.yellow,'center',90,true)
+  print(c,v.input.device==='touch'?'TAP SKIP':v.input.device==='pad'?'A  SKIP':'ENTER SKIP',567,22,1.55,P.yellow,'center',90,true)
 }
 
 const ease=(t:number)=>clamp(t)**2*(3-2*clamp(t))

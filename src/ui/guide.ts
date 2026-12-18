@@ -8,7 +8,7 @@ export function guideDevice(v:View) {
   if(v.layer.note==='p1')return 0
   if(v.layer.note==='p2')return 1
   if(v.layer.note==='pad')return 2
-  return v.input.device==='pad'?2:0
+  return v.input.device==='pad'?2:v.input.device==='touch'?3:0
 }
 
 const plays=[
@@ -49,6 +49,7 @@ const rules=[
   ['OPENING','Shoot for possession. The shot adds no points.'],
   ['BEN RULE','Skip that shot. Martinsen inbounds for the Mice.'],
   ['SUBS','Change players for free between quarters.'],
+  ['CLOCK','Ball hits mat or springs to start. Ground pauses.'],
   ['MAKE IT LIVE','Touch mat or springs, then pop a falling ball upward.'],
   ['SCORING','Hand shot 1, drop-kick 2, clean body redirect 3.'],
   ['SPENS','Leg catch to leg shot scores two without a pop.'],
@@ -67,20 +68,32 @@ const system=[
   ['F3','Toggle physics view. Change training cues in Options.'],
   ['M / F','Toggle mute or fullscreen.'],
 ]
+const touchSystem=[
+  ['D-PAD','Slide to move. Release to aim at the center.'],
+  ['SHOOT','Hold and release for a shot. Hold on defense to block.'],
+  ['KICK','Tap for a mat bounce or redirect. Hold for a header.'],
+  ['SHIFT','Hold with Pass for a low pass or Kick for Spens.'],
+  ['NEXT','Continue after a whistle. Pause to review the call.'],
+  ['REPLAY','Use left or right to step and up or down for speed.'],
+  ['RESET','Restart a practice drill.'],
+  ['PAUSE','Resume, change players or open the game plan.'],
+]
 function binding(v:View,combo:string) {
   const device=guideDevice(v),pad=device===2,seat=device===1?1:0
   if(combo==='MOVE'){
     if(pad)return 'L STICK'
+    if(device===3)return 'D-PAD'
     return v.prefs.bindings.keys[seat].slice(0,4).map(keyName).join('')
   }
-  return combo.split('+').map(k=>v.input.label(k,seat,pad)).join('+')
+  return combo.split('+').map(k=>v.input.label(k,seat,pad,device===3)).join('+')
 }
 export function guide(v:View) {
   const c=v.ctx, n=v.layer.tab
   mast(c,'PLAYBOOK')
   tabs(v,['ATTACK','DEFEND','MOVES','RULES','SYSTEM'])
   panel(c,20,130,600,256)
-  const lines=n===3?rules:n===4?system:plays[n]
+  const touch=guideDevice(v)===3
+  const lines=n===3?rules:n===4?(touch?touchSystem:system):plays[n]
   const height=Math.floor(243/lines.length)
   lines.forEach(([key,help],i)=>{
     const y=136+i*height
@@ -95,11 +108,11 @@ export function guide(v:View) {
   })
   if(n<3){
     const pad=v.input.device==='pad'
-    const name=['KEYBOARD 1','KEYBOARD 2','GAMEPAD'][guideDevice(v)]
+    const name=['KEYBOARD 1','KEYBOARD 2','GAMEPAD','TOUCH'][guideDevice(v)]
     stripe(c,27,401,125,25,P.steel)
     print(c,name,94,408,1.45,P.ice,'center',110,true)
-    print(c,pad?buttonName(4)+'  DEVICE':'Q  DEVICE',173,409,1.45,P.white)
-  } else print(c,n===3?'NDL RULES  /  OCT 2026':'DESKTOP SHORTCUTS',28,405,1.6,P.ice)
-  button(v,0,'REMAP',401,395,212,35)
-  footer(v,'← →  PAGE     ENTER  REMAP')
+    print(c,pad?buttonName(4)+'  DEVICE':v.input.device==='touch'?'TAP DEVICE TO SWITCH':'Q  DEVICE',173,409,1.45,P.white)
+  } else print(c,n===3?'NDL RULES  /  OCT 2026':touch?'TOUCH CONTROLS':'DESKTOP SHORTCUTS',28,405,1.6,P.ice)
+  button(v,0,touch?'KEY BINDINGS':'REMAP',401,395,212,35)
+  footer(v,touch?'← →  PAGE     TOUCH BUTTONS ARE FIXED':'← →  PAGE     ENTER  REMAP')
 }

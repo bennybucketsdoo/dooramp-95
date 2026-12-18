@@ -161,6 +161,7 @@ test('Ben Rule follows Ben Martinsen through both seasons, team renames, lineup 
       for(let q=2;q<=5;q++){
         officiate(r,{kind:'release',player:id,part:'hands',action:'mat',tick:r.tick+1,
           p:vec(0,-3,4),before:vec(),after:vec(0,0,-8)})
+        officiate(r,{kind:'bounce',surface:'mat',tick:r.tick+1,p:vec(),before:vec(0,0,-8),after:vec(0,0,6)})
         tickRef(r,r.tick+r.clock)
         assert.equal(r.phase,'period')
         if(q===5){nextPeriod(r,id===0?2:0);break}
@@ -213,6 +214,7 @@ test('Quarter subs restore Ben in his original slot, keep his selected partner a
       assert.ok(command(g,{kind:'injury'}))
       assert.ok(command(g,{kind:'sub',out:ben,into:reserve}))
       assert.ok(command(g,{kind:'resume'}))
+      officiate(r,{kind:'bounce',surface:'mat',tick:++g.tick,p:vec(),before:vec(0,0,-8),after:vec(0,0,6)})
       g.tick+=r.clock
       tickRef(r,g.tick)
       assert.equal(r.phase,'period')

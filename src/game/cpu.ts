@@ -1,4 +1,4 @@
-import { COURT as C, HZ, PRESET, TIMING, STYLES as styles, DIFFICULTY as difficulty } from '../preset.ts'
+import { COURT as C, EASY_TEAMMATE, HZ, PRESET, TIMING, STYLES as styles, DIFFICULTY as difficulty } from '../preset.ts'
 import { insidePlane, PHYSICS, projectBall, surfaceAt, timeToLand } from '../physics/index.ts'
 import { neutral, vec } from '../shared.ts'
 import type { Ball, Input, Player, Tactic, V2, Vec } from '../shared.ts'
@@ -163,7 +163,6 @@ function plan(g: Game, p: Player, m: Mind, tune: Tune) {
   const lead = r.score[p.team] - r.score[1 - p.team]
   const protect = lead > 0 && (r.config.mode === 'classic' ? r.score[p.team] >= PRESET.classicTarget - 1 : r.clock < 22*HZ)
   const hurry = r.config.mode === 'league' && r.clock < HZ*1.3
-  // A deficit early in a match doesn't warrant forcing a three on each trip.
   const crunch = r.config.mode==='classic' ? r.score[1-p.team]>=PRESET.classicTarget-2 :
     r.period>=4 && r.clock<25*HZ
   const needThree = lead<=-2 && crunch
@@ -201,10 +200,14 @@ function plan(g: Game, p: Player, m: Mind, tune: Tune) {
   const kick = clamp(style.kick + (attack ? .24 : 0) + (p.control-7)*.035 - tired*.22 +
     (role==='kicker'?.12:role==='shooter'?-.09:0) - (pressure?.08:0), .08, .88)
   const clock = r.config.mode === 'classic' ? Infinity : r.clock/HZ
+  // Only force a header for a late tie or lead. In untimed Classic a
+  // drop kick is still in play until the opponent reaches match point.
+  const forceHeader = needThree && (r.config.mode==='classic' ?
+    lead===-3 && r.score[1-p.team]>=PRESET.classicTarget-1 : lead>=-3 && clock<=20)
   if (r.mustBobble === p.id) {
     m.action = lane && (forcedPass || roll < passChance) ? 'pass' : 'bobble'
     m.start = g.tick + 4
-  } else if (needThree && clean && clock > .8 && r.passer === null && (!marked || lead<=-3)) {
+  } else if (forceHeader && clean && clock > .8 && r.passer === null && (!marked || lead<=-3)) {
     // With a tie available, prefer a drop kick to a lob into coverage.
     // Down three, take the chance if the passing lane is still open.
     m.action = 'lob'
@@ -213,10 +216,11 @@ function plan(g: Game, p: Player, m: Mind, tune: Tune) {
   } else if (hurry || protect || g.tick - g.start > HZ*8) {
     m.action = 'one'
   } else if (lane && r.passer === null && roll < passChance) {
-    const lob = tune.heading + (passing ? .17 : 0) + (friend.control-7)*.025 + (specialty(friend)==='aerial'?.1:0)
-    // Prefer a regular pass if a defender is waiting in the receiver's lane.
-    // Desperation lobs above keep their own late-game priority.
-    m.action = clean && random(g) < lob*(marked?.76:1) ? 'lob' :
+    // An open specialist gets a few more looks. Scale the small base chance
+    // so the Passing plan still tends to set up catches and ordinary shots.
+    const lob = tune.heading * (1 + (passing ? .35 : 0) + (friend.control-7)*.06 +
+      (specialty(friend)==='aerial'?.5:0))
+    m.action = clean && !marked && random(g) < lob ? 'lob' :
       pressure && p.control >= 5 && timeToLand(p) > .36 ? 'fake' : 'pass'
   } else if (roll < Math.min(.94, (lane && r.passer === null ? passChance : 0) + kick) && legal(p)) {
     m.action = roll < (role==='spens'?.24:.075) && p.control >= 6 && tired < .5 ? 'clamp' : 'two'
@@ -542,7 +546,8 @@ function offBall(g: Game, p: Player, m: Mind, tune: Tune): Input {
 }
 
 export function cpuInput(g: Game, p: Player): Input {
-  const a = g.agents[p.id], tune = difficulty[g.ref.config.difficulty]
+  const a = g.agents[p.id], level = g.ref.config.difficulty
+  const tune = level==='rookie' && p.team<g.setup.humans ? EASY_TEAMMATE : difficulty[level]
   const m = a.mind ??= prepare(g,p,tune)
   if (m.order !== g.tactics[p.team]) {
     m.order = g.tactics[p.team]

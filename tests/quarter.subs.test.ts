@@ -24,7 +24,7 @@ function match(humans:1|2,broadcast=true,ben=false){
 }
 function horn(app:App){
   const r=app.v.game.ref
-  Object.assign(r,{phase:'play',clock:1,attempt:null,shooter:null,benRequired:false})
+  Object.assign(r,{phase:'play',clock:1,clockTick:r.tick,attempt:null,shooter:null,benRequired:false})
   app.tick()
   assert.equal(r.phase,'period')
   assert.equal(app.v.layer.page,'interval')

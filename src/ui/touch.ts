@@ -1,0 +1,270 @@
+import type { App } from '../app.ts'
+import { actions, touchCode } from './input.ts'
+import type { Controls, Key, Nav } from './input.ts'
+import { glyphPath } from './pixel.ts'
+import type { View } from './view.ts'
+
+// A small desktop window alone should never bring up a second controller.
+// iPadOS may identify itself as a Mac, even with a keyboard connected.
+export function mobileDevice(){
+  return navigator.maxTouchPoints>0 && (/Android|iPhone|iPod|iPad/i.test(navigator.userAgent)
+    || navigator.platform==='MacIntel' && navigator.maxTouchPoints>1
+    || matchMedia('(pointer: coarse) and (hover: none)').matches && !matchMedia('(any-pointer: fine)').matches)
+}
+
+export function touchSize(w:number,h:number){
+  const stacked=w<=h
+  const room=stacked?Math.min(w,h*.72):Math.min(w*.212,Math.max(122,w*.179),178)
+  const fit=Math.floor(stacked?room:Math.min(h*4/3,w-room*2))
+  const width=fit>=640 && fit%640<83?fit-fit%640:fit
+  const height=Math.round(width*.75)
+  const space=stacked?w/2:(w-width)/2
+  const gap=Math.max(3,Math.min(10,Math.floor(space*.049)))
+  const rail=Math.min(184,Math.floor(space-gap*2))
+  const depth=Math.floor(Math.min((stacked?h-height-gap*2:h)-gap*2,rail*2.05,364))
+  const bar=Math.min(44,Math.floor(depth*.176))
+  const key=Math.min(65,Math.floor(depth*.219))
+  const pad=Math.min(rail,depth-bar-key-gap*2)
+  return {stacked,width,height,gap,rail,depth,bar,key,pad}
+}
+
+type Direction=Extract<Key,'up'|'down'|'left'|'right'>
+// Centered normalized coordinates, with a neutral region and eight sectors.
+export function directions(x:number,y:number,menu:boolean):Direction[]{
+  if(x*x+y*y<.22**2)return []
+  const a=Math.abs(x),b=Math.abs(y),hor=x>0?'right':'left',ver=y>0?'down':'up'
+  if(menu)return [a>b?hor:ver]
+  return b<a*.414?[hor]:a<b*.414?[ver]:[hor,ver]
+}
+
+// A single button can have more than one owner. Releasing a thumb or sliding
+// through the D-pad center must not drop another finger's charged shot.
+export class TouchHolds {
+  private pointers=new Map<number,Key[]>()
+  private keys=new Set<Key>()
+  private input:Controls
+  constructor(input:Controls){this.input=input}
+  set(id:number,keys:Key[]){
+    if(keys.length)this.pointers.set(id,keys)
+    else this.pointers.delete(id)
+    const next=new Set([...this.pointers.values()].flat())
+    for(const k of this.keys)if(!next.has(k))this.input.release(touchCode(k))
+    for(const k of next)if(!this.keys.has(k))this.input.press(touchCode(k))
+    this.keys=next
+  }
+  clear(){
+    this.pointers.clear()
+    for(const k of this.keys)this.input.release(touchCode(k))
+    this.keys.clear()
+  }
+}
+
+type Command=Key|Nav|'pause'|'mute'|'full'|'reset'|'review'|'injury'
+const icons:Record<string,string>={
+  '↑':'M1 11L8 4l7 7v2H1z',
+  '↓':'M1 5l7 7 7-7V3H1z',
+  '←':'M11 1L4 8l7 7h2V1z',
+  '→':'M5 1l7 7-7 7H3V1z',
+  FULL:'M0 0h6v2H2v4H0z M10 0h6v6h-2V2h-4z M0 10h2v4h4v2H0z M10 14h4v-4h2v6h-6z',
+  SOUND:'M0 5h3L8 1v14l-5-4H0z M10 5h2v6h-2z M13 2h1v2h1v8h-1v2h-1z',
+  MUTE:'M0 5h3L8 1v14l-5-4H0z M10 5h2v2h2V5h2v2h-2v2h2v2h-2V9h-2v2h-2V9h2V7h-2z',
+}
+function button(id:Command,text:string,label=text){
+  const icon=icons[text],d=icon||glyphPath(text)
+  const width=icon?16:text.length*6-1
+  const size=icon?19:width*(id==='ok'||id==='shoot'?2.45:1.92)
+  return '<button type="button" data-action="'+id+'" aria-label="'+label+'" style="--label:'+size+'px">'+
+    '<svg viewBox="0 0 '+width+' '+(icon?16:7)+'" aria-hidden="true"><path d="'+d+'"/></svg></button>'
+}
+const stick=button('up','↑','Up')+button('left','←','Left')+button('right','→','Right')+button('down','↓','Down')
+const gameKeys=button('toss','TOSS','Toss, catch or steal')+button('pump','JUMP','Jump')+
+  button('pass','PASS','Pass or switch')+button('redirect','KICK','Kick or redirect')
+
+function menuButtons(v:View){
+  const {page,row,tab}=v.layer
+  let extra='',back=page==='home'?'':button('back','BACK'),confirm='SELECT'
+  if(page==='home')extra=button('view','NEWS')
+  if(page==='news'){
+    if(tab===0)extra=button('extra','PHOTOS')
+    confirm=tab===2?'ZOOM':tab?'NOTES':'COURT'
+  }
+  if(page==='matchup'){
+    extra=button('view','PLAN')+button(row<2?'extra':'courts',row<2?'RENAME':'COURT')
+    if(row===5)confirm='START'
+  }
+  if(page==='rename')confirm='SAVE'
+  if(page==='courts')extra=button('view','TOUR')
+  if(page==='controls' && tab!==3)extra=button('extra','DEVICE')
+  if(page==='interval')extra=button('extra','SUBS')+button('view','REPLAY')
+  if(page==='review' && v.game.setup.humans===2)extra=button('next','TEAM')
+  if(page==='sub' && v.game.ref.timeout==='injury')extra=button('injury','FALSE')
+  if(page==='replay'){
+    if(v.clip?.highlight){confirm='SKIP';back=''}
+    else{
+      extra=button('extra','ZOOM')+(v.clip?.challenge?button('review','REVIEW'):'')
+      confirm=v.clip?.paused?'PLAY':'PAUSE'
+    }
+  }
+  if(page==='hustle'||page==='crowd'||page==='celebrations')confirm=v.layer.paused?'PLAY':'PAUSE'
+  if(page==='game'){
+    back=button('pause','PAUSE')
+    if(v.lesson?.result==='success')extra=button('reset','RETRY')
+    confirm=v.lesson?.result==='success'?'NEXT':'RETRY'
+  }
+  if(v.binding)return {bar:'',middle:button('back','CANCEL'),bottom:''}
+  return {bar:extra,middle:back,bottom:button('ok',confirm)}
+}
+
+export function touchPanel(app:App,canvas:HTMLCanvasElement){
+  const v=app.v, input=v.input
+  input.device='touch'
+  canvas.setAttribute('aria-label','Dooramp 95. Tap an option or use the direction pad and Select.')
+  const panel=document.createElement('div')
+  panel.id='touch'
+  panel.innerHTML='<section class="rail left" aria-label="Movement"><div class="row"></div>'+
+    '<div data-stick>'+stick+'</div><div class="bottom"></div></section>'+
+    '<section class="rail right" aria-label="Actions"><div class="row"></div>'+
+    '<div class="middle"></div><div class="bottom"></div></section>'
+  const find=(s:string)=>panel.querySelector<HTMLElement>(s)!
+  canvas.replaceWith(panel)
+  panel.insertBefore(canvas,find('.right'))
+  const audio=find('.left .row'),shift=find('.left .bottom'),pad=find('[data-stick]')
+  const bar=find('.right .row'),middle=find('.middle'),bottom=find('.right .bottom')
+  const holds=new TouchHolds(input)
+  const fingers=new Map<number,string[]>()
+  let layer=v.layer,last='',stickID:number|undefined
+  function clear(){
+    holds.clear()
+    fingers.clear()
+    stickID=undefined
+    paint()
+  }
+  function paint(){
+    const pressed=new Set([...fingers.values()].flat())
+    for(const el of panel.querySelectorAll('button'))el.toggleAttribute('data-held',pressed.has(el.dataset.action!))
+  }
+  function layout(){
+    clear()
+    const size=touchSize(panel.clientWidth,panel.clientHeight)
+    panel.classList.toggle('stacked',size.stacked)
+    canvas.style.width=size.width+'px'
+    canvas.style.height=size.height+'px'
+    canvas.style.imageRendering=size.width<640?'auto':'pixelated'
+    for(const [name,value] of Object.entries({w:size.rail,h:size.depth,bar:size.bar,key:size.key,pad:size.pad,gap:size.gap}))
+      panel.style.setProperty('--'+name,value+'px')
+    if(!editor.hidden)placeEditor()
+  }
+
+  // Present a real input for software keyboards only while editing a name.
+  const editor=document.createElement('input')
+  editor.hidden=true
+  editor.maxLength=18
+  editor.setAttribute('aria-label','Team name')
+  editor.enterKeyHint='done'
+  panel.append(editor)
+  function placeEditor(){
+    editor.style.left=canvas.offsetLeft+canvas.clientWidth*.5+'px'
+    editor.style.top=canvas.offsetTop+canvas.clientHeight*.485+'px'
+    editor.style.width=canvas.clientWidth*.67+'px'
+    editor.style.height=Math.max(26,canvas.clientHeight*.108)+'px'
+  }
+  editor.addEventListener('input',()=>{v.editing=editor.value=editor.value.replace(/[^a-z0-9 .'&-]/ig,'')})
+  editor.addEventListener('keydown',e=>{
+    e.stopPropagation()
+    if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();app.nav(e.key==='Enter'?'ok':'back')}
+  })
+  function update(){
+    const {game,lesson,clip,prefs}=v,l=v.layer
+    if(layer!==l){
+      clear()
+      layer=l
+      if(l.page==='rename'){
+        editor.hidden=false;editor.value=v.editing;placeEditor()
+        editor.focus();editor.select()
+      }else editor.hidden=true
+    }
+    const play=l.page==='game'&&(!lesson||lesson.result==='playing')
+    const skip=play && app.segment()!=null
+    const state=[l.page,l.row,l.tab,play,skip,game.ref.timeout,game.ref.phase,l.paused,clip?.paused,prefs.mute,v.binding].join('|')
+    if(state===last)return
+    last=state
+    const sound=button('mute',prefs.mute?'MUTE':'SOUND',prefs.mute?'Unmute':'Mute')
+    audio.innerHTML=sound+(document.fullscreenEnabled?button('full','FULL','Toggle fullscreen'):'')
+    shift.innerHTML=play?button('mod','SHIFT'):''
+    middle.classList.toggle('menu',!play)
+    if(play){
+      bar.innerHTML=button('pause','PAUSE')+(skip?button('ok','SKIP'):lesson?button('reset','RESET'):
+        game.ref.phase==='stoppage'?button('ok','NEXT'):button('view','REPLAY'))
+      middle.innerHTML=gameKeys
+      bottom.innerHTML=button('shoot','SHOOT','Shoot or block')
+    }else{
+      const buttons=menuButtons(v)
+      bar.innerHTML=buttons.bar
+      middle.innerHTML=buttons.middle
+      bottom.innerHTML=buttons.bottom
+    }
+    paint()
+  }
+  function command(id:Command){
+    if(v.binding){
+      if(id==='back')app.key('Escape','back','')
+      return
+    }
+    if(id==='full')app.fullscreen()
+    else if(id==='mute')app.key('KeyM',undefined,'')
+    else if(id==='review')app.key('KeyC',undefined,'')
+    else if(id==='pause')app.nav('start')
+    else if(id==='injury')app.key('F2',undefined,'')
+    else if(id==='reset')app.key('KeyG',undefined,'')
+    else if(id==='ok' && v.layer.page==='game')app.key('Enter','ok','')
+    else app.nav(id as Nav)
+  }
+  function move(e:PointerEvent){
+    const r=pad.getBoundingClientRect()
+    const menu=v.layer.page!=='game'
+    const dirs=directions((e.clientX-r.left)*2/r.width-1,(e.clientY-r.top)*2/r.height-1,menu)
+    const prev=fingers.get(e.pointerId)
+    if(prev?.join()===dirs.join())return
+    fingers.set(e.pointerId,dirs)
+    if(menu){
+      if(dirs.length)command(dirs[0])
+    }else holds.set(e.pointerId,dirs)
+    paint()
+  }
+  panel.addEventListener('pointerdown',e=>{
+    if(e.button!==0 || !(e.target instanceof Element) || !e.target.closest('.rail'))return
+    const id=e.target.closest('button')?.dataset.action as Command|undefined
+    const onPad=pad.contains(e.target)
+    if(onPad?stickID!=null:!id)return
+    e.preventDefault()
+    panel.setPointerCapture(e.pointerId)
+    input.device='touch'
+    app.unlock()
+    if(onPad){
+      stickID=e.pointerId;move(e)
+    }else if(id){
+      fingers.set(e.pointerId,[id])
+      if(actions.includes(id as Key)){
+        if(v.layer.opening!=null)v.layer.opening=undefined
+        holds.set(e.pointerId,[id as Key])
+      }else command(id)
+      paint()
+    }
+    update()
+  })
+  panel.addEventListener('pointermove',e=>{if(e.pointerId===stickID)move(e)})
+  function end(e:PointerEvent){
+    if(!fingers.delete(e.pointerId))return
+    if(stickID===e.pointerId)stickID=undefined
+    holds.set(e.pointerId,[])
+    paint()
+  }
+  panel.addEventListener('pointerup',end)
+  panel.addEventListener('pointercancel',end)
+  panel.addEventListener('lostpointercapture',end)
+  panel.addEventListener('contextmenu',e=>{if(e.target!==editor)e.preventDefault()})
+  window.addEventListener('blur',clear)
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)clear()})
+  update()
+  return {layout,update}
+}

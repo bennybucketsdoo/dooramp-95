@@ -53,7 +53,9 @@ export interface RefState {
 
   // Administration outlives individual plays.
   openingTeam: TeamId; benRequired: boolean; benSlot: number; personal: number[]; teamInfractions: Pair<number>
-  penaltyPhase: Phase; penaltyGoal: boolean; stoppedAt: number; startTick: number; clockTick: number
+  penaltyPhase: Phase; penaltyGoal: boolean; stoppedAt: number; startTick: number
+  // Last accounted tick, or null while waiting for the ball to touch the trampoline.
+  clockTick: number | null
 
   // Individual facts retained only until a new play or change of control.
   launch: (Feet | null)[]; landed: (Feet | null)[]; launchTick: number[]
@@ -209,7 +211,7 @@ export function createRef(config: MatchConfig, openingShooter = 0, sides: TeamId
     wrong: [0, 0], review: null, penalty: null, timeout: null, openingTeam: team,
     benRequired: config.ben != null, benSlot: active.indexOf(config.ben ?? -1),
     personal: slots(0), teamInfractions: [0, 0], penaltyPhase: 'play', penaltyGoal: false, stoppedAt: 0,
-    startTick: 0, clockTick: 0,
+    startTick: 0, clockTick: null,
     launch: slots(null), landed: slots(null), launchTick: slots(-1), lineAwait: slots(false),
     lineTick: slots(-1), firstJump: false, lastRelease: null, passer: null, explosion: null,
     clamp: null, groundDeadline: null, bobbleReleased: false, touchedDown: false,

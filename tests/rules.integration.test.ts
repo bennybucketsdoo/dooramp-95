@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { ballAt } from '../src/fixture.ts'
 import { command, defaultSetup, stopped } from '../src/game/flow.ts'
 import type { Game } from '../src/game/model.ts'
+import { featured, featuredGame } from '../src/game/replay.ts'
 import { stepGame } from '../src/game/step.ts'
 import { createLesson } from '../src/practice/index.ts'
-import { HZ, PRESET } from '../src/preset.ts'
+import { COURT, HZ, PRESET } from '../src/preset.ts'
 import { beginInbound, callPenalty, canChallenge, endPlay, officiate, reconcile, tickRef } from '../src/rules/index.ts'
 import { neutral, vec } from '../src/shared.ts'
 import type { Input } from '../src/shared.ts'
@@ -17,6 +19,37 @@ function audit(g: Game) {
   assert.deepEqual(reconcile(r.events), {score:r.score,stats:r.stats})
   if (!stopped(g)) assert.equal(g.ball.holder,r.holder)
 }
+
+test('the recorded bar miss times only the interval from first mat impact to first ground contact', () => {
+  const {frames,game} = featured(true)
+  const hit = (surface:string) => frames.find(f=>f.contacts.some(c=>
+    c.tick===f.tick && c.kind==='bounce' && c.surface===surface))!.tick
+  const start=hit('mat'), ground=hit('ground')
+  assert.ok(start>0 && hit('bar')>start && ground>hit('bar') && game.tick>ground)
+  for (const f of frames) {
+    const elapsed = Math.max(0,Math.min(f.tick,ground)-start)
+    assert.equal(f.clock,frames[0].clock-elapsed,'replay tick '+f.tick)
+  }
+  assert.equal(game.ref.clock,frames[0].clock-(ground-start))
+})
+test('a rolling ball can leave the trampoline and return without another bounce', () => {
+  const g=featuredGame()
+  g.freeze=[...g.ref.active]
+  officiate(g.ref,{kind:'release',action:'mat',part:'hands',tick:0,player:0,p:vec(),before:vec(),after:vec()})
+  g.ball=ballAt(COURT.springs-.1,0,COURT.ball)
+  g.ball.v.x=6
+  const start=g.ref.clock
+  for(let t=0;t<10;t++)frame(g)
+  assert.ok(g.ball.p.x>COURT.ring)
+  const paused=g.ref.clock
+  assert.ok(paused<start)
+  frame(g)
+  assert.equal(g.ref.clock,paused)
+  g.ball.v.x=-10
+  for(let t=0;t<12;t++)frame(g)
+  assert.ok(g.ball.p.x<COURT.springs && g.ref.clock<paused)
+  assert.ok(!g.recent.some(c=>c.kind==='bounce'))
+})
 
 test('Control transfers at a secured reception and stays with the passer for a queued header', () => {
   for (const redirect of [false,true]) {

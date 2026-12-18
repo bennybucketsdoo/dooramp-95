@@ -100,10 +100,13 @@ export function footer(v:View,text:string,back=true){
   const c=v.ctx
   box(c,0,447,640,33,P.black);box(c,0,447,640,1,P.edge)
   const pad=v.input.device==='pad'
-  const str=pad?text.replaceAll('ENTER','A').replaceAll('ESC','B').replaceAll('TAB','RB').replaceAll('ARROWS','D-PAD'):text
+  const touch=v.input.device==='touch'
+  const str=touch?text.replace(/CLICK OR ENTER|ENTER/g,'TAP').replace(/F4 PLAN/,'PLAN').replace(/R  FULL VIEW/,'TOUR')
+    .replace(/TAB  DEVICE/,'← →  DEVICE').replace(/ESC  CANCEL/,'BACK  CANCEL'):
+    pad?text.replaceAll('ENTER','A').replaceAll('ESC','B').replaceAll('TAB','RB').replaceAll('ARROWS','D-PAD'):text
   print(c,str,back?21:320,459,1.5,P.ice,back?'left':'center',back?490:600)
   if(back){
-    print(c,pad?'B BACK':'ESC BACK',615,459,1.5,P.yellow,'right',112,true)
+    print(c,touch?'BACK':pad?'B BACK':'ESC BACK',615,459,1.5,P.yellow,'right',112,true)
     area(v,-1,515,448,125,32,'back')
   }
 }
@@ -151,11 +154,12 @@ export function titleScreen(v:View) {
     area(v,i,xx-5,y-3,w+17,36)
   }
   box(c,0,449,640,31,P.black);box(c,0,449,640,1,P.edge)
-  if(v.input.device==='pad')print(c,'D-PAD  MOVE      A  SELECT',22,461,1.4,P.ice)
+  if(v.input.device==='touch')print(c,'TAP TO PLAY    •    D-PAD',22,461,1.4,P.ice)
+  else if(v.input.device==='pad')print(c,'D-PAD  MOVE      A  SELECT',22,461,1.4,P.ice)
   else print(c,'↑ ↓  MOVE     ENTER  SELECT',22,461,1.4,P.ice)
   stripe(c,262,454,161,21,P.blue)
   stripe(c,263,454,29,21,P.red)
-  print(c,v.input.device==='pad'?'Y':'R',282,458,1.75,P.white,'center',20,true)
+  print(c,v.input.device==='touch'?'→':v.input.device==='pad'?'Y':'R',282,458,1.75,P.white,'center',20,true)
   print(c,"WHAT'S NEW",359,458,1.72,P.white,'center',116,true,true)
   area(v,-2,258,450,176,30,'view')
   stripe(c,454,457,4,16,P.red)

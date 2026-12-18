@@ -224,8 +224,11 @@ function matchupScreen(v:View) {
   row(v,4,'PLAYERS',sides[v.humans===0?2:v.humans-1],19,381,198,39)
   courtButton(v)
   button(v,5,'START GAME',437,381,184,39)
-  const note=v.layer.row<=1?(v.input.device==='pad'?'A  SET STARTERS   •   X':'ENTER  SET STARTERS   •   E')+'  RENAME TEAM':
-    v.humans===2?(v.input.pads.length===0?'P1 WASD   •   P2 ARROWS + NUMPAD':v.input.pads.length===1?'P1 KEYBOARD    P2 GAMEPAD':'P1 GAMEPAD 1    P2 GAMEPAD 2'):
+  const touch=v.input.device==='touch'
+  const note=v.layer.row<=1?(touch?'TAP TEAM TO SET STARTERS   •   RENAME FOR A NEW NAME':
+    (v.input.device==='pad'?'A  SET STARTERS   •   X':'ENTER  SET STARTERS   •   E')+'  RENAME TEAM'):
+    v.humans===2?(touch?'P1 TOUCH    •    P2 GAMEPAD OR KEYBOARD':
+      v.input.pads.length===0?'P1 WASD   •   P2 ARROWS + NUMPAD':v.input.pads.length===1?'P1 KEYBOARD    P2 GAMEPAD':'P1 GAMEPAD 1    P2 GAMEPAD 2'):
     (p.config.mode==='classic'?'FIRST TO 7   •   WIN BY 2':'4 X '+clockText(p.config.quarter*HZ)+'   •   '+clockText(p.config.overtime*HZ)+' OT')+'     /     SELECT A TEAM TO SET STARTERS'
   print(c,note,320,429,1.35,P.silver,'center',560)
   footer(v,'↑ ↓ FOCUS   ← → CHANGE   ENTER SELECT   '+(v.input.device==='pad'?'Y':'F4')+' PLAN')
@@ -237,7 +240,7 @@ export function nameScreen(v:View){
   box(c,107,209,426,49,P.black)
   print(c,v.editing+(v.now%1000<560?'_':''),120,224,2.6,P.yellow,'left',398,true)
   print(c,'TYPE UP TO 18 CHARACTERS',320,271,1.4,P.ice,'center')
-  print(c,'ENTER SAVE     ESC CANCEL',320,294,1.5,P.white,'center')
+  print(c,v.input.device==='touch'?'SAVE          CANCEL':'ENTER SAVE     ESC CANCEL',320,294,1.5,P.white,'center')
   area(v,0,101,286,190,30)
   area(v,1,300,286,248,30,'back')
 }
@@ -249,7 +252,7 @@ export function options(v:View){
   return [
     ['Quarter length',clockText(c.quarter*HZ),timing],
     ['Overtime',clockText(c.overtime*HZ),timing],
-    ['Assistance',preset(c),'Enter to edit each assist. Left or right changes them all.'],
+    ['Assistance',preset(c),v.input.device==='touch'?'Tap to edit each assist. Left or right changes them all.':'Enter to edit each assist. Left or right changes them all.'],
     ['Input buffer',Math.round(c.buffer*1000/HZ)+' MS','How long a button press waits for a legal contact.'],
     ['Training cues',toggle(p.training),'Show the forwarding line and hints for your next move.'],
     ['Ben Rule',toggle(p.benny),future?timing:'Skip the opening shot. Ben Martinsen inbounds each quarter for the Mice.'],

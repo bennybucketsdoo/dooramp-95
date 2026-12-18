@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { updates, version } from '../src/ui/updates.ts'
+import { newsPages, photoClubs, releaseLabel, updates, version } from '../src/ui/updates.ts'
 import { width } from '../src/ui/pixel.ts'
 
 test('release notes fit the native menu without clipping or squeezing',()=>{
@@ -13,6 +13,18 @@ test('release notes fit the native menu without clipping or squeezing',()=>{
       for(const line of lines)assert.ok(width(line,1.58)<=321,line)
     }
   }
+})
+
+test('What’s New opens on Beta 1 and keeps photos separate from the changes since 1.6',()=>{
+  assert.equal(releaseLabel,'V1.7 BETA 1')
+  assert.equal(newsPages,updates.length)
+  assert.equal(photoClubs.length,15)
+  assert.match(updates[0][0],/Beta 1/)
+  const text=updates.flat(2).join(' ')
+  for(const item of ['Mobile controls','League clock','CPU changes','58 players','The Huntsman','Rebuilt domes'])
+    assert.ok(text.includes(item),item)
+  for(const retired of ['Home courts','The v1.5 rosters','Six new teams','Quarter breaks'])
+    assert.ok(!text.includes(retired),retired)
 })
 
 test('the title matches the release and the update log fits a 2000-character post',()=>{

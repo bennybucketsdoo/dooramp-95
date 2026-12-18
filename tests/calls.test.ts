@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { fromScreen } from '../src/art/projection.ts'
+import { defaultConfig } from '../src/fixture.ts'
 import { broadcastCall } from '../src/game/calls.ts'
 import { closeCall } from '../src/game/closecall.ts'
 import { command, createGame } from '../src/game/flow.ts'
 import { frame } from '../src/game/model.ts'
-import { featured, highlight, Replay } from '../src/game/replay.ts'
+import { featured, featuredGame, featuredKeys, highlight, Replay } from '../src/game/replay.ts'
 import { stepGame } from '../src/game/step.ts'
 import { HZ } from '../src/preset.ts'
 import { reconcile } from '../src/rules/state.ts'
@@ -68,9 +69,10 @@ test('a three can tie, flip the lead, cross ten, or bring a Classic team to game
 })
 
 test('a rapid exchange holds one confirmed defensive stat and leaves a quiet interval',()=>{
-  const g=createGame({humans:0})
+  // Titans score first, defend a shot, then complete a five-point run.
+  const g=createGame({humans:0,seed:795,config:{...defaultConfig,difficulty:'rookie'}})
   const calls:string[]=[]
-  for(let i=0;i<2320;i++){
+  for(let i=0;i<50*HZ && calls.length<3;i++){
     stepGame(g)
     const call=broadcastCall(g)
     if(call&&call.tick===g.tick)calls.push(call.title)
@@ -113,9 +115,15 @@ test('the sideline graphic yields to an athlete, a moving ball and a shifted nam
 })
 
 test('the NDL wipe clears before the actual release and skips a short approach',()=>{
-  const g=createGame({humans:0}),tape=new Replay()
-  while(g.ref.score[0]+g.ref.score[1]===0&&g.tick<1500){stepGame(g);tape.record(g)}
-  const play=highlight(g,tape)!
+  // Replay a deliberate header instead of relying on a CPU three to open the game.
+  const g=featuredGame(),tape=new Replay()
+  for(let t=1;t<=500&&g.ref.phase!=='stoppage';t++){
+    stepGame(g,featuredKeys(t,false))
+    tape.record(g)
+  }
+  const play=highlight(g,tape)
+  assert.ok(play)
+  assert.equal(play.value,3)
   const shot=g.ref.review!.shot!.tick,first=play.frames[0].tick
   assert.equal(wipeLength(first,shot),28)
   assert.ok(first+wipeLength(first,shot)<shot)

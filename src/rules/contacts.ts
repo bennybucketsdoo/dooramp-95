@@ -1,7 +1,7 @@
 import { COURT, PRESET } from '../preset.ts'
 import { other } from '../shared.ts'
 import type { Feet } from '../shared.ts'
-import { award, callPenalty, endPlay, openingResult, resolvePenalty, through } from './book.ts'
+import { award, callPenalty, clockSurface, endPlay, openingResult, resolvePenalty, through } from './book.ts'
 import { attemptLanding, blockLanding, defendShot, inGoalArea, miss, releaseShot } from './shots.ts'
 import { black, clearHands, clearLines, footCopy, front, log, planted, recordHand, sideOf, stat, towardDome, tramp } from './state.ts'
 import type { Fact, RefState } from './state.ts'
@@ -126,6 +126,7 @@ function bounce(r: RefState, c: Fact) {
       return
     case 'mat': case 'springs':
       enter(r)
+      clockSurface(r, c.surface)
       r.inbound = false
       r.shot = r.kicker = r.groundTick = r.entitled = null
       if (!r.mat && r.status !== 'live') log(r, {kind:'status', text:'POP UP', rule:'1.1'})
@@ -136,6 +137,7 @@ function bounce(r: RefState, c: Fact) {
       r.recovery = false
       return
     case 'ground': {
+      clockSurface(r, c.surface)
       if (r.inbound) {
         if (r.outsidePass && r.crossed)
           endPlay(r, other(r.possession), 'DROPPED INBOUND', '6.3', r.lastTouch ?? undefined)

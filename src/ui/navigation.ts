@@ -217,14 +217,16 @@ export function navigate(app:App,key:Nav){
   }
   if(page==='home'&&key==='view'){app.go('news');return}
   if(page==='news'){
-    const index=l.newsPage??0, photo=index<photoClubs.length
+    const index=l.newsPage??0, photo=l.tab===2
+    if(!l.tab&&key==='extra'){app.go('news',l.row,2);return}
     if(ok||key==='view'){
       if(photo)l.closeUp=!l.closeUp
       else l.tab=1-l.tab
     }else if(photo&&side){
       l.portraitAngle=((l.portraitAngle??0)+delta+8)%8
-    }else if(!l.tab&&(tab||key==='up'||key==='down')){
-      l.newsPage=(index+delta+newsPages)%newsPages
+    }else if(l.tab!==1&&(tab||key==='up'||key==='down')){
+      const count=photo?photoClubs.length:newsPages
+      l.newsPage=(index+delta+count)%count
     }else if(side||tab||key==='up'||key==='down')l.row=(l.row+delta+courtIds.length)%courtIds.length
     return
   }
@@ -277,8 +279,12 @@ export function navigate(app:App,key:Nav){
     return
   }
   if(page==='controls'){
-    if(ok)app.go('remap',0,guideDevice(v))
-    if(key==='prev'||key==='extra') l.note=['p1','p2','pad'][(guideDevice(v)+1)%3]
+    const device=guideDevice(v)
+    if(ok)app.go('remap',0,device===3?0:device)
+    if(key==='prev'||key==='extra'){
+      const devices=v.input.device==='touch'?['p1','p2','pad','']:['p1','p2','pad']
+      l.note=devices[(device+1)%devices.length]
+    }
     if(side||key==='next'||key==='up'||key==='down')l.tab=(l.tab+delta+5)%5
     return
   }

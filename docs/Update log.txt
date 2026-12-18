@@ -1,8 +1,13 @@
-DOORAMP ’95 v1.7 ALPHA 5
-David Anderegg takes the cover
+DOORAMP ’95 v1.7 BETA 1
 
-• David wears No. 9 for the BDT’s and hits a scissor kick above the trampoline in new cover art.
-• All 15 courts have a rebuilt dome with ten feet, a full row of lower triangles, a five-sided crown and two hanging towel corners. We moved nearby spectators back to make room. The scoring opening, shot arcs, release timing and ball collisions stay the same.
-• Find the Midwood Berry Pickers’ nod to Money Down the Drain. Watch the bills flutter past the tractor and slip through the grate with a splash.
+• Touch controls are here. Turn your phone sideways to move with your left thumb and play the ball with your right. In portrait, the controls sit below the court. Desktop controls stay the same.
+• The League clock starts when the ball first touches the trampoline each play. Ground contact outside pauses it. Airborne saves and wall rebounds keep time running.
+• CPU teams go for fewer three-point headers. Easy opponents react later, challenge fewer shots and miss more often.
+• What’s New opens on Beta 1 and covers only changes since v1.6. Tap Team Photos to see all 15 rosters, turn the lineup or zoom in.
 
-Try it from the title screen. Press R, Up and Enter for Dome Cam. From The Mouse House, press Right once to see the BDT’s dome or Left three times to visit The Berry Farm.
+Also in v1.7
+
+• All 58 players have individual looks, higher jersey collars, moving hair and new expressions. Watch the crowd react to lead changes and close saves.
+• Eli Huntsman plants both hands for a last-second save at the edge of the mat. Find The Huntsman, Los Vatos and Frank’s FNPHTW in Replay Booth.
+• All 15 domes have a full lower row of triangles. The goal opening and shot physics stay the same. Look below the tractor on The Berry Farm for Money Down the Drain.
+• David Anderegg takes the cover in his No. 9 BDT’s jersey.

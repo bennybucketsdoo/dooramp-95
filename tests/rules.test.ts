@@ -930,11 +930,70 @@ function openingShot(options: Partial<MatchConfig> = {}, shooter = 0) {
 function advance(r: RefState, otShooter?: number) {
   if (r.phase === 'stoppage') beginInbound(r)
   toss(r, r.holder!, 'mat')
+  emit(r, 'bounce', {surface:'mat'})
   tickRef(r, r.tick + r.clock)
   assert.equal(r.phase, 'period')
   nextPeriod(r, otShooter)
 }
 describe('§10 clock, possession, timeout and challenge decisions', () => {
+  test('each inbound waits for the ball itself to touch the bed, including after an expired quarter', () => {
+    const r = inbound({quarter:1})
+    for (const surface of ['mat','springs'] as const) {
+      const id = r.holder!
+      launch(r,id)
+      toss(r,id,'mat')
+      tickRef(r,r.tick+HZ)
+      assert.equal(r.clock,HZ)
+      assert.equal(r.phase,'play')
+      emit(r,'bounce',{surface})
+      const start = r.tick
+      tickRef(r,start)
+      assert.equal(r.clock,HZ)
+      // Repeated trampoline contacts do not restart timing. A pop is optional.
+      emit(r,'bounce',{surface:'mat',tick:start+15})
+      tickRef(r,start+HZ-1)
+      assert.equal(r.clock,1)
+      tickRef(r,start+HZ)
+      assert.equal(r.phase,'period')
+      nextPeriod(r)
+    }
+  })
+  test('the outside floor pauses the clock until the ball touches the trampoline again', () => {
+    const r = live()
+    tickRef(r,r.tick)
+    const start = r.clock
+    emit(r,'outside')
+    emit(r,'bounce',{surface:'wall'})
+    emit(r,'bounce',{surface:'ring'})
+    emit(r,'bounce',{surface:'ground'})
+    assert.equal(r.clock,start-4)
+    tickRef(r,r.tick)
+    tickRef(r,r.tick+HZ)
+    emit(r,'return')
+    tickRef(r,r.tick+18)
+    assert.equal(r.clock,start-4)
+    emit(r,'bounce',{surface:'springs'})
+    tickRef(r,r.tick+7)
+    assert.equal(r.clock,start-11)
+    endPlay(r,1,'DEAD BALL')
+    beginInbound(r,1)
+    toss(r,2,'inbound')
+    tickRef(r,r.tick+HZ)
+    assert.equal(r.clock,start-11)
+  })
+  test('a declined whistle resumes only an already running clock', () => {
+    for (const running of [false,true]) {
+      const r = inbound()
+      toss(r,0,'mat')
+      if (running) emit(r,'bounce',{surface:'mat'})
+      const start = r.clock
+      callPenalty(r,{kind:'foul',player:2,victim:0})
+      tickRef(r,r.tick+3*HZ)
+      assert.ok(resolvePenalty(r,false))
+      tickRef(r,r.tick+7)
+      assert.equal(r.clock,start-(running?7:0))
+    }
+  })
   test('the opening throw and protected rebound award possession without stats', () => {
     for (const mode of ['make','miss','rebound','interference']) {
       const r = openingShot()
@@ -1173,7 +1232,7 @@ describe('§10 clock, possession, timeout and challenge decisions', () => {
     const r = live({quarter:1})
     grab(r)
     shoot(r)
-    tickRef(r, HZ + 3)
+    tickRef(r, r.tick + HZ)
     assert.equal(r.clock, 0)
     assert.equal(r.phase, 'play')
     goal(r)

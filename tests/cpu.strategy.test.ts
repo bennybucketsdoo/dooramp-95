@@ -62,6 +62,32 @@ test('both sides leave the old passing lane and chase a missed feed before the n
   assert.equal(r.penalty,null)
 })
 
+test('even a Passing offense with a header specialist usually sets up a catch',()=>{
+  for(const difficulty of ['rookie','pro','allstar'] as const){
+    const g=createGame({humans:0,home:1,away:0,tactics:['passing','balanced'],
+      config:{...defaultConfig,difficulty}})
+    beginInbound(g.ref,0,0)
+    lineUp(g)
+    place(g.players[0],-1,-2.7)
+    Object.assign(g.ref,{phase:'play',status:'live',firstJump:false,inbound:false})
+    for(const covered of [false,true]){
+      if(covered)place(g.players[3],3.65,.45)
+      let passes=0,lobs=0
+      for(let seed=1;seed<=512;seed++){
+        g.agents[0].mind=undefined
+        g.rng=seed*17
+        cpuInput(g,g.players[0])
+        const action=g.agents[0].mind!.action
+        if(action==='pass')passes++
+        if(action==='lob')lobs++
+      }
+      assert.ok(passes>100,difficulty+' should still use the open passing lane')
+      if(covered)assert.equal(lobs,0)
+      else assert.ok(lobs>0 && lobs*4<passes,difficulty+' should save lobs for occasional chances')
+    }
+  }
+})
+
 test('a late two can tie against a covered outlet, but a three-point deficit still warrants the lob',()=>{
   const plan=(deficit:number,marked:boolean)=>{
     const g=start()
@@ -75,6 +101,32 @@ test('a late two can tie against a covered outlet, but a three-point deficit sti
   assert.equal(plan(2,true),'two')
   assert.equal(plan(2,false),'lob')
   assert.equal(plan(3,true),'lob')
+  assert.equal(plan(4,false),'two')
+})
+
+test('Easy opponents contest later and less often without slowing a human teammate',()=>{
+  const contest=(humans:1|2,age:number,press:number)=>{
+    const g=start('rookie')
+    g.setup.humans=humans
+    lineUp(g)
+    const shooter=g.players[0], defender=g.players[3]
+    place(shooter,0,-2)
+    place(defender,0,1)
+    g.ball.p=vec(0,-1.3,4)
+    Object.assign(g.ref,{phase:'play',status:'live',firstJump:false,inbound:false})
+    g.tick=100
+    cpuInput(g,defender)
+    g.agents[3].mind!.press=press
+    shooter.pose='shoot'
+    shooter.poseAge=age
+    return cpuInput(g,defender).shoot
+  }
+  // Seat two is either the opposing CPU or a local player with a CPU partner.
+  assert.equal(contest(1,HZ/4,.01),false)
+  assert.equal(contest(2,HZ/4,.01),true)
+  assert.equal(contest(1,HZ/3,.01),true)
+  assert.equal(contest(1,HZ/3,.25),false)
+  assert.equal(contest(2,HZ/3,.25),true)
 })
 
 test('a defender only reacts after the visible pop, with difficulty-dependent delay', () => {

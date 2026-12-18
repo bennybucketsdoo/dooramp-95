@@ -106,5 +106,5 @@ export function teamPhoto(v:View,index:number){
   bevel(c,392,411,225,28)
   print(c,closeUp?'FULL BODY':'CLOSE-UP',504,417,2,P.white,'center',175,true,true)
   area(v,-2,392,407,227,36)
-  footer(v,'↑ ↓ TEAMS / NOTES    ← → ROTATE    ENTER ZOOM')
+  footer(v,'↑ ↓ TEAMS    ← → ROTATE    ENTER ZOOM')
 }

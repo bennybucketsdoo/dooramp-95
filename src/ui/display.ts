@@ -85,7 +85,7 @@ function drawHighlight(v:View,s:Snapshot){
   print(c,play.title+feed,101,437,1.65,P.yellow,'left',362,true)
   stripe(c,475,404,57,46,P.blue)
   print(c,'+'+play.value,503,416,3.15,P.white,'center',48,true,true)
-  print(c,v.input.device==='pad'?'A SKIP':'ESC SKIP',575,422,1.55,P.ice,'center',74)
+  print(c,v.input.device==='touch'?'SKIP':v.input.device==='pad'?'A SKIP':'ESC SKIP',575,422,1.55,P.ice,'center',74)
   box(c,22,456,596,4,P.steel)
   box(c,22,456,Math.round(progress*596),4,P.yellow)
   area(v,1,0,0,640,480,'back')
@@ -120,7 +120,8 @@ export function drawReplay(v:View) {
   print(c,clip.paused?'PAUSED':(clip.speed===1?'PLAY':clip.speed+'X'),72,430,1.8,P.white,'center',89,true,true)
   print(c,replayCaption(s,s.tick),136,431,1.75,P.yellow,'left',153,true)
   const pad=v.input.device==='pad'
-  const controls=pad?'← → STEP  ↑ ↓ SPEED  A PLAY  X ZOOM  B BACK':
+  const controls=v.input.device==='touch'?'← → STEP  ↑ ↓ SPEED  TAP TIMELINE TO SEEK':
+    pad?'← → STEP  ↑ ↓ SPEED  A PLAY  X ZOOM  B BACK':
     clip.challenge?'C REVIEW    SPACE PLAY   Z ZOOM   ESC BACK':'← → STEP  ↑ ↓ SPEED  SPACE PLAY  Z ZOOM  ESC'
   print(c,controls,611,432,1.38,P.ice,'right',307)
   const x=26+Math.round(586*Math.min(1,Math.max(0,(clip.tick-from)/Math.max(1,end-from))))
@@ -141,8 +142,9 @@ function lessonBanner(v:View) {
   panel(c,11,top,618,471-top,P.night)
   print(c,lead,24,top+9,2,accent,'left',246,true,true)
   const next=pad?'A':'ENTER',retry=pad?'X':'G'
-  const extra=done?(win?next+' NEXT  •  '+retry+' RETRY':next+' RETRY'):
-    lesson.waiting?label(cue?.keys??lesson.keys):pad?'START MENU':'G RESET   ESC MENU'
+  const touch=v.input.device==='touch'
+  const extra=done?(touch?(win?'NEXT   •   RETRY':'TAP TO RETRY'):win?next+' NEXT  •  '+retry+' RETRY':next+' RETRY'):
+    lesson.waiting?label(cue?.keys??lesson.keys):touch?'RESET   •   PAUSE':pad?'START MENU':'G RESET   ESC MENU'
   print(c,extra,614,top+10,1.6,P.ice,'right',321)
   box(c,23,top+29,590,1,P.steel)
   print(c,done?lesson.message:lesson.waiting?label(cue?.text??lesson.goal):label(lesson.hint||lesson.goal),24,top+38,1.9,P.white,'left',590)
@@ -157,10 +159,11 @@ function stoppageLine(v:View) {
   const team=restartTeam(g), word=r.freeThrow?'FREE THROW':r.phase==='period'?'BREAK':'INBOUND'
   const pad=usesPad(v,team)
   const button=(k:string)=>v.input.label(k,team,pad)
-  const review=r.review?(v.input.device==='pad'?'START REVIEW   ':'C REVIEW   '):''
+  const touch=v.input.device==='touch'
+  const review=r.review?(touch?'PAUSE TO REVIEW   ':v.input.device==='pad'?'START REVIEW   ':'C REVIEW   '):''
   const hints=r.penalty?(team<g.setup.humans?button('K')+' ACCEPT   '+button('J')+' PLAY ON':'CPU DECISION'):
     r.freeThrow?(team<g.setup.humans?'CHOOSE SHOOTER':'CPU SHOOTER'):g.setup.humans?
-      (pad?'VIEW REPLAY   ':'R REPLAY   ')+v.input.label('K',0,usesPad(v,0))+' NEXT':'CPU EXHIBITION'
+      touch?'TAP NEXT':(pad?'VIEW REPLAY   ':'R REPLAY   ')+v.input.label('K',0,usesPad(v,0))+' NEXT':'CPU EXHIBITION'
   const text=g.teams[team].short+(r.penalty?' CHOICE':' '+word)+'     '+review+hints
   panel(c,67,398,506,28,P.night)
   print(c,text,320,406,1.55,P.white,'center',486)

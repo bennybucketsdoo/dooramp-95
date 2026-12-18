@@ -56,17 +56,24 @@ test('switching control during a bobble keeps the handler’s guide until the re
 })
 
 test('the CPU keeps its line after a solo pass and during an exhibition bobble',()=>{
-  for(const [game,tick,id] of [
-    [createGame({humans:1,home:1,away:0,benny:true,court:'titans',seed:1995}),291,3],
-    [createGame({humans:0,court:'mice',seed:1995}),1140,2],
+  for(const [game,action] of [
+    [createGame({humans:1,home:1,away:0,benny:true,court:'titans',seed:1995}),'pass'],
+    [createGame({humans:0,court:'mice',seed:1995}),'bobble'],
   ] as const){
-    while(game.tick<tick-1)stepGame(game)
-    const line=game.ref.lines[id]
-    assert.ok(line!=null)
-    assert.equal(game.ball.holder,id)
+    // Seek the release itself. CPU tactics can shift it to a different tick.
+    let before:Snapshot
+    do{
+      before=snapshot(game)
+      stepGame(game)
+      assert.ok(game.tick<6000,'missing CPU '+action)
+    }while(before.ball.holder==null || before.lines[before.ball.holder]==null ||
+      !game.contacts.some(e=>e.action===action))
+    const id=before.ball.holder, line=before.lines[id],tick=game.tick
+    assert.equal(before.linePlayer,id)
+    assert.ok(changed(before)>40)
+    assert.equal(game.ball.holder,null)
     for(;game.tick<tick+20;stepGame(game)){
       const s=frame(game)
-      if(s.tick===tick)assert.equal(s.ball.holder,null)
       assert.equal(s.linePlayer,id)
       assert.equal(s.lines[id],line)
       assert.ok(changed(s)>40,'CPU line missing at '+s.tick)

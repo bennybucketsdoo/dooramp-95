@@ -387,7 +387,7 @@ async function newsTour(){
   const last=newsPages-1
   assert.equal(photoClubs.length,15)
   assert.equal(new Set(photoClubs).size,photoClubs.length)
-  assert.ok(last>photoClubs.length,"What's New should include earlier updates")
+  assert.ok(last>0,"What's New should have multiple pages")
   // Compare the players themselves, independent of the controls and page title.
   const view=()=>page.evaluate(()=>{
     const c=document.querySelector('canvas').getContext('2d')
@@ -411,16 +411,19 @@ async function newsTour(){
     assert.equal(await view(),front,'Eight turns restore the original view')
   }
   await key('r')
+  await expect({screen:'news',court:'mice',focus:0,tab:0,newsPage:0})
+  await shot('v17-beta-news')
+  await key('e')
   for(const [i,logo] of photoClubs.entries()){
     if(i)await key(next)
-    await expect({screen:'news',court:'mice',focus:0,tab:0,newsPage:i})
+    await expect({screen:'news',court:'mice',focus:0,tab:2,newsPage:i})
     const body=await view()
     shots.add(body)
     await shot('roster-'+logo)
     if(logo==='scooters'||logo==='sharks')await turn(i,body)
     if(i===0)await page.mouse.click(155,235)
     else await key(ok)
-    await expect({screen:'news',court:'mice',tab:0,newsPage:i})
+    await expect({screen:'news',court:'mice',tab:2,newsPage:i})
     const portrait=await view()
     shots.add(portrait)
     await shot('portrait-'+logo)
@@ -431,12 +434,20 @@ async function newsTour(){
     assert.equal(await view(),body,'Zooming out restores the whole lineup')
   }
   assert.equal(shots.size,2*photoClubs.length)
-  for(let i=photoClubs.length;i<=last;i++){
-    await key(next)
+  await key(next)
+  await expect({tab:2,newsPage:0})
+  await key(back)
+  for(let i=0;i<=last;i++){
+    if(i)await key(next)
     await expect({screen:'news',court:'mice',focus:0,tab:0,newsPage:i})
-    if(i===photoClubs.length)await shot('whats-new')
-    else if(!values.evidence)await shot('whats-new-'+(i-photoClubs.length+1))
+    if(i&&!values.evidence)await shot('v17-beta-news-'+(i+1))
   }
+  await page.mouse.click(120,410)
+  await expect({tab:2,newsPage:0})
+  await key(prev)
+  await expect({tab:2,newsPage:photoClubs.length-1})
+  await key(back)
+  await expect({tab:0,newsPage:last})
   await key(next)
   await expect({court:'mice',newsPage:0})
   await key(prev)
@@ -474,13 +485,15 @@ async function newsTour(){
   await key(back)
   await pads([]);await pads([3]);await pads([])
   await expect({screen:'news',court:'mice',tab:0,newsPage:0})
-  await pads([15]);await pads([]);await expect({court:'mice',tab:0,newsPage:0})
+  await pads([15]);await pads([]);await expect({court:'bdt',tab:0,newsPage:0})
+  await pads([2]);await pads([]);await expect({court:'bdt',tab:2,newsPage:0})
+  await pads([1]);await pads([])
   await pads([13]);await pads([])
-  await expect({court:'mice',tab:0,newsPage:1})
+  await expect({court:'bdt',tab:0,newsPage:1})
   await pads([12]);await pads([])
-  await expect({court:'mice',tab:0,newsPage:0})
+  await expect({court:'bdt',tab:0,newsPage:0})
   const wide=await view()
-  await pads([0]);await pads([]);await expect({tab:0,newsPage:0})
+  await pads([0]);await pads([]);await expect({tab:1,newsPage:0})
   assert.notEqual(await view(),wide)
   await pads([0]);await pads([]);assert.equal(await view(),wide)
   await pads([1]);await pads([])
@@ -955,12 +968,13 @@ async function forwarding(){
   await key(prev,ok,next,next,next,next,next,right,back,next,ok)
   await key(next,right,next,left,prev,prev,ok,ok)
   await expect({court:'titans',phase:'inbound',holder:3,broadcast:'',tick:0})
-  const countBlue=()=>page.evaluate(()=>{
+  const countBlue=(pending=false)=>page.evaluate(pending=>{
     const p=document.querySelector('canvas').getContext('2d').getImageData(90,195,354,220).data
     let n=0
-    for(let i=0;i<p.length;i+=4) if(p[i]===96&&p[i+1]===237&&p[i+2]===255)n++
+    const [r,g,b]=pending?[255,249,221]:[96,237,255]
+    for(let i=0;i<p.length;i+=4) if(p[i]===r&&p[i+1]===g&&p[i+2]===b)n++
     return n
-  })
+  },pending)
   await clock(290)
   await expect({tick:290,holder:3})
   const pre=await countBlue()
@@ -971,15 +985,24 @@ async function forwarding(){
   await shot('forward-pass')
   console.log('Blue line core pixels before/after CPU release',pre,post)
   assert.ok(pre>140&&post>140)
-  for(let i=292;i<=329;i++){
-    await clock(1)
-    assert.ok(await countBlue()>100,'forwarding line vanished at tick '+i)
+  // A regular pass arrives sooner than the old lob. Check every loose
+  // frame, then the landing dots on the receiving player's airborne catch.
+  let frames=1
+  for(;frames<90;frames++){
+    const state=await clock(1)
+    if(state.holder!==''){
+      assert.equal(state.holder,'2')
+      assert.ok(await countBlue(true)>60,'missing predicted landing on reception')
+      break
+    }
+    assert.ok(await countBlue()>100,'forwarding line vanished at tick '+state.tick)
   }
+  assert.ok(frames>=25&&frames<90,'expected a full pass and catch')
   await key('r')
   await expect({screen:'replay'})
   await clock(5)
   await key(back)
-  console.log('CPU pass remained visible across all 39 loose-ball frames.')
+  console.log('Forwarding line visible across all',frames,'loose-ball frames and reception.')
 }
 // Start from the normal title menu and play out short quarters. Never
 // inject a period, roster, clock or score into the running game.
@@ -1000,12 +1023,12 @@ async function quarterSubs(duo){
   const settings=await prefs()
   assert.equal(settings.benny,true)
   if(!duo)await shot('ben-rule')
-  // The clock stays frozen on the Ben Rule announcement until the pass.
+  // The clock stays frozen through Ben's inbound until the ball hits the trampoline.
   await clock(96)
   await expect({phase:'inbound',possession:0,holder:1,clock:1800})
   await key('k')
   await clock(4)
-  await expect({phase:'play',score:'0-0'})
+  await expect({phase:'play',score:'0-0',clock:1800})
   for(let q=1;q<=(duo?1:3);q++){
     for(let i=0;i<150;i++){
       const state=await clock(96)
@@ -1013,6 +1036,11 @@ async function quarterSubs(duo){
       if(state.screen==='replay'||state.screen==='throws'){await key(ok);continue}
       assert.equal(state.screen,'game')
       if(state.phase==='inbound')await key(state.possession==='0'?'k':'Numpad2')
+      // Make the first trampoline contact instead of bobbling in place.
+      if(state.phase==='play' && state.status==='half'){
+        const kick=state.possession==='0'?'i':'Numpad5'
+        await down(kick);await clock(24);await up(kick)
+      }
       if(state.phase==='stoppage')await key(ok)
       if(state.phase==='freeThrow'){
         const k=state.possession==='0'?'l':'Numpad3'

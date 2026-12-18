@@ -45,6 +45,14 @@ for(const [k,rows] of Object.entries(glyphs)){
   }
   runs[k]=parts
 }
+/** Reuse the scoreboard alphabet at device resolution on the touch keys. */
+export function glyphPath(text:string){
+  let d=''
+  for(let i=0;i<text.length;i++){
+    for(const [x,y,w] of runs[text[i]]??[]) d+='M'+(6*i+x)+' '+y+'h'+w+'v1h-'+w+'z'
+  }
+  return d
+}
 type Align='left'|'right'|'center'
 export function box(c:Ctx,x:number,y:number,w:number,h:number,color:string){
   c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))

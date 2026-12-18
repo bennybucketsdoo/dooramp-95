@@ -9,7 +9,7 @@ import { footer, mast } from './brand.ts'
 import { bevel, box, chevron, panel, print, stripe, P } from './pixel.ts'
 import type { View } from './view.ts'
 import { area } from './view.ts'
-import { updates, newsPages, updateVersion, releaseLabel } from './updates.ts'
+import { updates, newsPages, releaseLabel } from './updates.ts'
 import { photoTeams, teamPhoto } from './teamPhoto.ts'
 
 function selected(v:View,choice:CourtChoice){
@@ -23,7 +23,7 @@ export function courtButton(v:View){
   const pad=v.input.device==='pad'
   bevel(c,225,381,204,39)
   box(c,235,390,21,21,P.night)
-  print(c,pad?'X':'C',245,394,1.75,P.yellow,'center',18,true)
+  print(c,v.input.device==='touch'?'→':pad?'X':'C',245,394,1.75,P.yellow,'center',18,true)
   const label=choice==='home'?'HOME COURT':choice==='away'?'AWAY COURT':'COURT'
   print(c,label,267,386,1.28,P.ice,'left',125,true)
   print(c,title,267,399,1.65,P.white,'left',132,true)
@@ -68,8 +68,8 @@ export function courtTour(v:View){
   print(c,n+' / '+courtIds.length,96,440,1.9,P.night,'center',54,true,true)
   print(c,courts[id].name,145,439,2.12,P.white,'left',194,true,true)
   const pad=v.input.device==='pad'
-  print(c,pad?'A  SELECT':'ENTER  SELECT',357,441,1.5,P.mint,'left',115,true)
-  print(c,pad?'B  BACK':'ESC  BACK',570,441,1.5,P.ice,'right',85)
+  print(c,v.input.device==='touch'?'SELECT':pad?'A  SELECT':'ENTER  SELECT',357,441,1.5,P.mint,'left',115,true)
+  print(c,v.input.device==='touch'?'BACK':pad?'B  BACK':'ESC  BACK',570,441,1.5,P.ice,'right',85)
   chevron(c,41,447,-1,P.yellow,8)
   chevron(c,596,447,1,P.yellow,8)
   area(v,-1,0,0,96,425,'left')
@@ -88,7 +88,7 @@ export function news(v:View){
   const host=teams.find(t=>t.logo===venue.club)?.name??'Neutral court'
   const count=(i:number,n:number)=>String(i+1).padStart(2,'0')+'/'+n
   c.imageSmoothingEnabled=false
-  if(tab){
+  if(tab===1){
     preview??=createPreview()
     c.drawImage(preview(id,v.now),0,0)
     panel(c,15,410,610,34,P.night)
@@ -105,18 +105,18 @@ export function news(v:View){
     return
   }
 
-  const team=photoTeams[newsPage],note=updates[newsPage-photoTeams.length]
-  mast(c,"WHAT'S NEW")
-  print(c,team?releaseLabel:'SINCE V1.5',211,31,1.75,P.ice,'left',155,true,true)
+  const team=tab===2?photoTeams[newsPage]:undefined,note=updates[newsPage]
+  mast(c,team?'TEAM PHOTOS':"WHAT'S NEW")
+  print(c,team?releaseLabel:'SINCE V1.6',211,31,1.75,P.ice,'left',155,true,true)
   const y=team?96:102
   panel(c,15,y-19,610,39,P.night)
   stripe(c,19,y-15,94,30,team?.color??P.red)
   if(team){
     badge(c,team,44,y,.72)
     print(c,team.year??team.short,88,y-7,1.9,team.ink,'center',48,true,true)
-  }else print(c,updateVersion(note),71,y-8,2.1,P.white,'center',80,true,true)
+  }else print(c,'V1.7',71,y-8,2.1,P.white,'center',80,true,true)
   print(c,team?.name??note[0],138,y-9,2.45,P.white,'left',319,true,true)
-  print(c,count(newsPage,newsPages),545,y-7,2,P.yellow,'center',62,true)
+  print(c,count(newsPage,team?photoTeams.length:newsPages),545,y-7,2,P.yellow,'center',62,true)
   for(const side of [-1,1]){
     const x=545+side*55
     bevel(c,x-18,y-15,36,31)
@@ -135,15 +135,18 @@ export function news(v:View){
   chevron(c,244,149,1,P.yellow,6)
   area(v,-2,15,130,52,36,'left')
   area(v,-2,218,130,52,36,'right')
-  c.drawImage(shot,340,0,300,202,18,166,248,167)
-  box(c,18,333,248,2,P.yellow)
-  print(c,venue.name,142,346,2.04,P.white,'center',229,true,true)
-  print(c,host,142,370,1.55,P.ice,'center',232)
-  bevel(c,24,393,236,34)
-  print(c,count(row,courtIds.length),37,404,1.57,P.yellow,'left',75,true)
-  print(c,'FULL COURT',232,403,1.78,P.white,'right',119,true,true)
-  chevron(c,246,409,1,P.yellow,5)
-  area(v,-2,15,166,255,269)
+  c.drawImage(shot,303,0,337,222,18,166,248,163)
+  box(c,18,329,248,2,P.yellow)
+  print(c,venue.name,142,339,2.04,P.white,'center',229,true,true)
+  print(c,count(row,courtIds.length),32,367,1.55,P.ice,'left',78,true)
+  print(c,'FULL COURT',226,365,1.78,P.mint,'right',119,true,true)
+  chevron(c,242,371,1,P.mint,5)
+  area(v,-2,15,166,255,224)
+  bevel(c,22,392,241,38)
+  box(c,31,400,25,22,P.night)
+  print(c,v.input.device==='touch'?'→':v.input.device==='pad'?'X':'E',44,405,1.75,P.yellow,'center',18,true)
+  print(c,'TEAM PHOTOS',152,404,2.06,P.white,'center',182,true,true)
+  area(v,-2,15,390,255,47,'extra')
 
   stories.forEach(([title,...lines],i)=>{
     const y=130+104*i

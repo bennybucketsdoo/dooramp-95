@@ -1,11 +1,14 @@
 import { mouseCode } from './ui/input.ts'
+import { mobileDevice, touchPanel } from './ui/touch.ts'
 import { App } from './app.ts'
 import type { HitArea } from './ui/view.ts'
 const canvas=document.querySelector<HTMLCanvasElement>('#game')!
 const cover=document.querySelector<HTMLImageElement>('#cover')!
 const app=new App(canvas,cover)
 const v=app.v
+const touch=mobileDevice()?touchPanel(app,canvas):undefined
 function layout(){
+  if(touch)return touch.layout()
   const fit=Math.min(window.innerWidth/640,window.innerHeight/480)
   // Prefer integer scaling near an exact fit. Use the remaining area on laptops.
   const scale=fit>=1 && fit%1<.13?Math.floor(fit):fit
@@ -77,7 +80,7 @@ canvas.addEventListener('pointerdown',e=>{
 function activate(e:MouseEvent){
   canvas.focus()
   app.unlock()
-  v.input.device='keyboard'
+  v.input.device=touch && e instanceof PointerEvent && e.pointerType!=='mouse'?'touch':'keyboard'
   const {target,x}=point(e)
   if(!target || v.binding)return
   if(target.row<=-10){
@@ -95,6 +98,7 @@ function activate(e:MouseEvent){
 }
 function loop(t:number){
   app.update(t)
+  touch?.update()
   requestAnimationFrame(loop)
 }
 window.addEventListener('pagehide',()=>app.sound.destroy(),{once:true})

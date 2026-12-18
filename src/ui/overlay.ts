@@ -84,7 +84,7 @@ export function breakMenu(v:View){
   const c=v.ctx,pad=v.input.device==='pad'
   panel(c,24,400,592,72,P.night)
   choices(v).forEach(([,label],i)=>button(v,i,label,30+i*292,405,288,37))
-  const hints=pad?'← → CHOOSE    A SELECT    X SUBS    START PAUSE':
+  const hints=v.input.device==='touch'?'TAP TO CHOOSE    •    BACK TO PAUSE':pad?'← → CHOOSE    A SELECT    X SUBS    START PAUSE':
     '← → CHOOSE    ENTER SELECT    T SUBS    '+(v.game.ref.review?'C REVIEW    ':'')+'ESC PAUSE'
   print(c,hints,320,451,1.55,P.ice,'center',570)
 }
@@ -121,7 +121,9 @@ function substitutionMenu(v:View,items:Item[]){
     print(c,Math.round(p.energy)+'%',513,yy+10,1.8,selected?P.night:p.energy<45?P.yellow:P.mint,'center',51)
     area(v,i,87,yy,467,36)
   })
-  const hint=(g.setup.humans===1?'':'← → TEAM    ')+(v.input.device==='pad'?'A SELECT   B BACK':'ENTER SELECT   ESC BACK')+(injury?'    F2 FALSE INJURY':'')
+  const touch=v.input.device==='touch'
+  const hint=(g.setup.humans===1?'':'← → TEAM    ')+(touch?'TAP TO SELECT':v.input.device==='pad'?'A SELECT   B BACK':'ENTER SELECT   ESC BACK')+
+    (injury?(touch?'    FALSE INJURY':'    F2 FALSE INJURY'):'')
   print(c,hint,320,y+h-32,1.44,P.ice,'center',457)
 }
 export function pauseMenu(v:View) {
@@ -146,7 +148,7 @@ export function pauseMenu(v:View) {
     print(c,g.teams[0].short+' '+r.score[0]+'    '+mid+'    '+g.teams[1].short+' '+r.score[1],320,y+52,1.6,P.ice,'center',308,true)
   }
   items.forEach(([,text],i)=>button(v,i,text,164,y+band+i*spacing,312,spacing-3))
-  print(c,v.input.device==='pad'?'B  BACK':'ESC  BACK',320,y+h-21,1.45,P.ice,'center')
+  print(c,v.input.device==='touch'?'BACK':v.input.device==='pad'?'B  BACK':'ESC  BACK',320,y+h-21,1.45,P.ice,'center')
 }
 export function result(v:View){
   const g=v.game,r=g.ref,c=v.ctx,winning=r.winner??0,team=g.teams[winning]
@@ -290,7 +292,7 @@ export function review(v:View) {
   print(c,g.teams[0].short+' '+r.score[0]+'-'+r.score[1]+' '+g.teams[1].short,610,21,1.6,P.white,'right',143)
   print(c,evidence(v,a),25,47,1.55,P.white,'left',583)
   panel(c,12,368,616,101,P.night)
-  const switchSide=g.setup.humans===2?(v.input.device==='pad'?'RB TEAM':'TAB TEAM'):''
+  const switchSide=g.setup.humans===2?(v.input.device==='touch'?'TAP TEAM':v.input.device==='pad'?'RB TEAM':'TAB TEAM'):''
   const why=a.result==='overturned'?a.text+'    •    '+g.teams[r.possession].short+' BALL':
     !g.setup.humans?'EXHIBITION   •   '+a.text:g.teams[t].short+'   '+(r.wrong[t]>=2?'NO CHALLENGES LEFT':
     (2-r.wrong[t])+' CHALLENGES LEFT')+'     '+(v.layer.note==='done'?a.text:switchSide)

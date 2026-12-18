@@ -28,7 +28,10 @@ export const reserved=['Escape','Enter','Backspace','Tab','F1','F2','F3','F4','F
   'KeyC','KeyT','KeyG','KeyM','KeyP','KeyR','KeyB','KeyF','KeyZ','MetaLeft','MetaRight','ContextMenu']
 
 export type Nav='up'|'down'|'left'|'right'|'ok'|'back'|'start'|'extra'|'prev'|'next'|'view'|'courts'
-export type Device='keyboard'|'pad'
+export type Device='keyboard'|'pad'|'touch'
+// Touch buttons are fixed P1 actions, independent of both keyboard layouts.
+export const touchCode=(key:Key)=>'Touch.'+key
+const touchLabels=['↑','↓','←','→','JUMP','TOSS','PASS','SHOOT','KICK','SHIFT']
 const navKeys:Record<string,Nav>={
   KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right',ArrowUp:'up',ArrowDown:'down',
   ArrowLeft:'left',ArrowRight:'right',Enter:'ok',Space:'ok',NumpadEnter:'ok',
@@ -42,6 +45,7 @@ export function readInput(keys:Set<string>,pad:Pad|undefined,b:Bindings,seat:0|1
   const down=(key:Key)=>{
     const idx=actions.indexOf(key)
     return keys.has(b.keys[seat][idx]) || keys.has(mouseCode(b.mouse[seat][idx])) || !!pad?.buttons[b.pad[idx]]
+      || seat===0 && keys.has(touchCode(key))
   }
   const stick=(v:number=0)=>Math.abs(v)<.2 ? 0 : Math.sign(v)*Math.min(1,(Math.abs(v)-.2)/.8)
   const x=Number(down('right'))-Number(down('left')) || stick(pad?.axes[0])
@@ -61,7 +65,7 @@ export class Controls {
   constructor(bindings:Bindings){this.bindings=bindings}
   press(code:string){
     if(!this.blocked.has(code)) {this.held.add(code);this.tapped.add(code)}
-    this.device='keyboard'
+    this.device=code.startsWith('Touch.')?'touch':'keyboard'
     return navKeys[code]
   }
   release(code:string){this.blocked.delete(code);this.held.delete(code)}
@@ -81,7 +85,7 @@ export class Controls {
       catch(error){
         if(!(error instanceof DOMException && error.name==='SecurityError'))throw error
         this.padsBlocked=true
-        this.device='keyboard'
+        if(this.device==='pad')this.device='keyboard'
       }
     }
     const list=available.filter((p):p is Gamepad=>!!p?.connected)
@@ -113,9 +117,10 @@ export class Controls {
     return [readInput(keys,duo?undefined:pads[0],this.bindings,0),
       humans===2?readInput(keys,duo?pads[0]:pads[1],this.bindings,1):neutral()]
   }
-  label(key:string,seat:0|1=0,pad=this.device==='pad') {
+  label(key:string,seat:0|1=0,pad=this.device==='pad',touch=this.device==='touch') {
     const idx=defaultKeys.keys[0].findIndex(k=>keyName(k)===key)
     if(idx<0) return key
+    if(touch && seat===0 && !pad)return touchLabels[idx]
     return pad?buttonName(this.bindings.pad[idx]):keyName(this.bindings.keys[seat][idx])
   }
 }

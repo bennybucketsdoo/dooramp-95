@@ -13,7 +13,7 @@ function play(seed: number, home: number, away: number, options: Partial<MatchCo
   const g = createGame({ humans: 0, seed, home, away, config: { ...defaultConfig, ...options } })
   const r = g.ref
   let events = 0, scored = false, whistle = -1, last = 0
-  let pops = 0, recovered = 0
+  let pops = 0, recovered = 0, headerThrees = 0
   let pop: { team: number; tick: number } | null = null
   const actions = new Set<string>(), periods = new Set<number>()
   const cap = (r.config.mode === 'classic' ? 300 : 1_600) * HZ
@@ -48,6 +48,7 @@ function play(seed: number, home: number, away: number, options: Partial<MatchCo
       }
       if (e.kind === 'score') {
         if (scored) fail('duplicate basket')
+        if (e.value === 3 && r.review?.shot?.action === 'header') headerThrees++
         scored = true
       }
       if (e.kind === 'call') {
@@ -62,14 +63,16 @@ function play(seed: number, home: number, away: number, options: Partial<MatchCo
   const book = reconcile(r.events)
   assert.deepEqual(r.stats, book.stats)
   assert.deepEqual(r.score, book.score)
-  return { r, periods, pops, recovered, actions }
+  return { r, periods, pops, recovered, actions, headerThrees }
 }
 
 test('default League plays through four two-minute quarters with live rallies for both sides', () => {
-  const { r, periods, pops, recovered, actions } = play(1995, 0, 1, {})
+  const { r, periods, pops, recovered, actions, headerThrees } = play(1995, 0, 1, {})
   assert.deepEqual([...periods].slice(0,4), [1,2,3,4])
   assert(r.score.every(score => score > 0))
   assert(pops > 30 && recovered > pops * .5)
+  const goals = r.events.filter(e => e.kind === 'score').length
+  assert.ok(headerThrees * 20 < goals, 'three-point headers should be under 5% of goals in this match')
   for (const action of ['shot', 'pop', 'header', 'dropkick', 'pass', 'block', 'steal']) {
     assert(actions.has(action), 'missing action ' + action)
   }

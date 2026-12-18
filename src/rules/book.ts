@@ -1,11 +1,12 @@
 import { COURT, HZ, PRESET } from '../preset.ts'
 import { other } from '../shared.ts'
-import type { PlayerId, TeamId } from '../shared.ts'
+import type { PlayerId, Surface, TeamId } from '../shared.ts'
 import { activePlayer, clearHands, clearLines, front, log, planted, setInbound, sideOf, stat } from './state.ts'
 import type { Fact, Penalty, RefState, Review, Shot } from './state.ts'
 
 function resetPlay(r: RefState, player: PlayerId, tick: number) {
-  r.tick = r.startTick = r.clockTick = tick
+  r.tick = r.startTick = tick
+  r.clockTick = null
   r.possession = sideOf(r, player)
   r.holder = r.lastTouch = player
   r.status = 'half'
@@ -79,10 +80,21 @@ function lockFinal(r: RefState, team: TeamId, reason: string, rule: string) {
 /** Account for a live tick even when a contact stops play before tickRef.
  * clockTick prevents the same interval from being charged a second time. */
 function clockTo(r: RefState, tick: number) {
+  if (r.clockTick == null) return
   const delta = Math.max(0, tick - r.clockTick)
   r.clockTick = tick
   if (r.phase === 'play' && r.config.mode === 'league' && r.timeout == null)
     r.clock = Math.max(0, r.clock - delta)
+}
+/** Charge only the interval between ball contacts. Eligibility, possession
+ * and the ball crossing the edge in midair are independent of the clock. */
+export function clockSurface(r: RefState, surface: Surface) {
+  if (r.phase !== 'play' || r.config.mode !== 'league' || r.timeout != null) return
+  if (surface === 'mat' || surface === 'springs') r.clockTick ??= r.tick
+  else if (surface === 'ground') {
+    clockTo(r, r.tick)
+    r.clockTick = null
+  }
 }
 function closePeriod(r: RefState) {
   if (r.phase === 'period' || r.phase === 'final' || r.config.mode !== 'league') return
@@ -359,7 +371,7 @@ function overturnPenalty(r: RefState, review: Review, team: TeamId) {
     // A complete, already released shot can cross later in the whistle tick.
     // Apply the ordinary scoring rules exactly once, including the inbound.
     r.phase = r.penaltyPhase
-    r.clockTick = r.tick
+    if (r.clockTick != null) r.clockTick = r.tick
     r.winner = null
     award(r, {...review.crossing, forwarded:preciseForwarding(review.crossing)})
     if (r.review) review.text += ' • ' + r.review.text
@@ -474,8 +486,9 @@ export function substitute(r: RefState, outId: PlayerId, inId: PlayerId): boolea
 }
 
 /** Call after all contacts of this fixed step. A released shot survives the horn. */
-export function tickRef(r: RefState, tick: number) {
+export function tickRef(r: RefState, tick: number, rollingSurface?: Surface) {
   r.tick = tick
+  if (rollingSurface) clockSurface(r, rollingSurface)
   clockTo(r, tick)
   if (r.timeout !== null || r.phase === 'final' || r.phase === 'period') return
   if (r.config.mode === 'league' && r.clock === 0 && !r.penalty && !r.freeThrow &&

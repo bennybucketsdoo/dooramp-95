@@ -1,5 +1,5 @@
 DOORAMP '95
-Two on two in the backyard    v1.7 Alpha 5
+Two on two in the backyard    v1.7 Beta 1
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.
@@ -7,9 +7,21 @@ For Dooramp95-play.zip, double-click Dooramp 95.html.
 For Dooramp95-website.zip, double-click dooramp-95.html.
 For a GitHub download, double-click index.html or open Play > Dooramp 95.html.
 Use Chrome or Edge. No installation, server or account is needed.
-On a website, click the game first. Use a keyboard or a supported gamepad.
-Press Shift + Tab to move keyboard focus back to the website.
+On a desktop website, click the game first. Use Shift + Tab to move
+keyboard focus back to the website.
 
+MOBILE
+Open the game in your phone or tablet browser. Turn sideways for the
+largest view with the controls on either side of the court. In portrait
+the controls fit below the court. Tap Quick Game and Start Game to play.
+Move and aim with the left pad. Hold Shoot and release at the peak.
+Jump pumps the bounce. Toss bobbles or tries to steal, Pass switches
+players on defense, and Kick also redirects a pass for a header.
+Hold Shift with Pass for a low pass or with Kick for Spens.
+Touch controls operate player one. A second player needs another input
+device in Local Versus. The touch buttons stay hidden on desktop.
+
+KEYBOARD
 Press Enter twice for Quick Game. Normally the first shot decides possession
 and earns no points. Hold L to jump. Let go when the meter says RELEASE.
 With Ben Rule on and the Mice playing, Ben inbounds right away instead.
@@ -23,23 +35,31 @@ or switching players keeps the line visible. A new possession resets it.
 
 WHAT'S NEW AND DOME CAM
 On the title screen, press R, press Y on a gamepad or click WHAT'S NEW.
-The first page shows all eight Scooter Cutters. Press Down once for
-the Kruckbuckles. Use Up and Down to browse all 15 teams. Left and Right
-rotate the lineup through eight angles. Press Enter or A, or click the
-players to switch between full body and close-up.
-Press Up from the first team for the Alpha 5 notes. Left and Right
-switch courts. Press Enter or A, or click the court to open Dome Cam.
-Use the D-pad on a gamepad. Esc or B returns to the title screen.
-Browsing here leaves your match selection alone.
+Read the four pages of changes since v1.6 with Up and Down. Left and
+Right switch courts. Enter or A opens Dome Cam. Tap the court to enlarge
+it and tap the center of the enlarged court to return.
+Select TEAM PHOTOS, press E or use gamepad X for the gallery. Up and
+Down browse 15 rosters. Left and Right turn the lineup. Enter or A
+switches between full body and close-up. Esc or B returns to the notes.
+Browsing leaves your next match settings alone.
 
-From the title screen, press R, Up and Enter. Right once shows The
+From the title screen, press R then Enter. Right once shows The
 Backyard. Look for triangles all the way around the base of the dome.
 The bars and shot timing are unchanged. From the first court, press Left
 three times to see the money disappear down the drain below the tractor
 on The Berry Farm (13/15).
 
-In a League game, watch the clock change to tenths in the last ten seconds.
-CPU teammates react sooner to missed passes and balls coming off the wall.
+LEAGUE CLOCK
+Each play starts with the clock paused. Time starts when the ball first
+touches the mat or springs. It keeps running if the ball flies past the
+edge or hits a wall. Hitting the ground outside pauses time until the
+ball touches the trampoline again in play. Whistles, timeouts, opening
+shots and free throws also stop the clock. Classic is untimed.
+After an inbound, use Kick (I on the keyboard) to send the ball to
+the mat. You can bobble in place without starting the clock.
+
+At Team Select, set CPU to Easy for slower defenders and less accurate
+shots. Computer teams now try three-point headers less often.
 
 TRY CROWD CAM
 Choose Replay Booth, then press Up three times and Enter for Crowd Cam.

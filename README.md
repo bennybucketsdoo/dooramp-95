@@ -1,16 +1,28 @@
 # Dooramp ’95
 
-**v1.7 Alpha 5** · [Stable v1.6.0](https://github.com/bennybucketsdoo/dooramp-95/releases/tag/v1.6.0) · Two teams of two, 15 courts and a single towel-marked goal. Play solo against the computer, share the screen with a friend or watch a CPU exhibition. The game uses a 640 × 480 canvas, a 120 Hz simulation and locally synthesized audio.
+**v1.7 Beta 1** · [Stable v1.6.0](https://github.com/bennybucketsdoo/dooramp-95/releases/tag/v1.6.0) · Two teams of two, 15 courts and a single towel-marked goal. Play solo against the computer, share the screen with a friend or watch a CPU exhibition. The game uses a 640 × 480 canvas, a 120 Hz simulation and locally synthesized audio.
 
-[What’s new](#david-anderegg-on-the-cover) · [Short update log](docs/Update%20log.txt) · [Control guide](docs/How%20to%20play.txt)
+[What’s new](#whats-new-since-v16) · [Short update log](docs/Update%20log.txt) · [Control guide](docs/How%20to%20play.txt)
 
 ![Dooramp ’95 title screen](docs/evidence/title.png)
+
+## What’s new since v1.6
+
+**v1.7 Beta 1** adds touch controls. Turn your phone sideways to put the movement pad on the left and action buttons on the right. [Portrait mode](docs/evidence/mobile-portrait.png) places both controls below the court. Tap **Quick Game → Start Game**. Hold **Shoot** and release at the peak. For a header, tap **Pass** and hold **Kick**. See the [control guide](docs/How%20to%20play.txt) for combinations and multiplayer.
+
+![Dooramp on a phone in landscape](docs/evidence/mobile-landscape.png)
+
+- **League clock.** Time starts on the ball’s first mat or spring contact each play. Ground contact outside the trampoline pauses it. A ball in the air or bouncing off a wall keeps the clock running. Classic stays untimed.
+- **CPU opponents.** Three-point headers are rare. Choose **Easy** at Team Select to face less aggressive defenders and less accurate shooters.
+- **What’s New.** Press **R** on the title screen, press **Y** on a gamepad or tap **What’s New**. Use **↑ ↓** to read all four pages. Open **Team Photos** from any page.
+
+![Beta 1 notes and Dome Cam](docs/evidence/v17-beta-news.png)
 
 ## David Anderegg on the cover
 
 David Anderegg wears No. 9 for the BDT’s and goes up for a scissor kick. [Download the cover without the menu](docs/evidence/david-anderegg.png).
 
-Press **R → ↑ → Enter** from the title screen to open Dome Cam. From The Mouse House, try either view.
+Press **R → Enter** from the title screen to open Dome Cam. From The Mouse House, try either view.
 
 - **→ once** shows [The Backyard](docs/evidence/lower-triangles.png). The rebuilt dome has a five-sided crown, ten feet and a full row of triangles around the base. Two towel corners hang below the V. All 15 courts keep the same scoring opening and ball physics.
 - **← three times** shows [The Berry Farm](docs/evidence/money-down-the-drain.png). Follow the bills below the tractor for the Midwood Berry Pickers’ nod to *Money Down the Drain*.
@@ -31,7 +43,7 @@ Press **Enter** to pause. In **Defense & Hustle**, use **↑ ↓** to step throu
 
 ## Team photos
 
-From the title screen, press **R** on the keyboard, **Y** on a controller or click **What’s New**. Use **↑ ↓** to browse all 15 rosters. The Scooter Cutters come first. Press **↓** once for the [Kruckbuckles](docs/evidence/portrait-kruck.png). **← →** turns the lineup through eight angles. Press **Enter** or **A**, or click the players to switch between full body and close-up. Press **↑** from the first photo to read the Alpha 5 notes. All 17 update pages offer Dome Cam.
+From **What’s New**, press **E** on a keyboard, press **X** on a controller or tap **Team Photos**. Use **↑ ↓** to browse all 15 rosters. The Scooter Cutters come first. Press **↓** once for the [Kruckbuckles](docs/evidence/portrait-kruck.png). **← →** turns the lineup through eight angles. Press **Enter** or **A**, or tap the players to switch between full body and close-up. **Back** returns to the same page of notes.
 
 ![All eight Scooter Cutters in the close-up view](docs/evidence/portrait-scooters.png)
 
@@ -43,7 +55,7 @@ All 58 players have individual pixel art. Alpha 3 added 31 new looks across the 
 
 **Sharing the game?** Send just **Dooramp 95.html** from the **Play** folder, or zip it with the [control guide](docs/How%20to%20play.txt). Anyone with that file can play offline without installing anything or logging into GitHub.
 
-**Adding the game to a website?** Download [Dooramp95-website.zip](Website/Dooramp95-website.zip) and send it to your website developer or Claude with the [installation message](Website/README.md). The ZIP has a self-contained HTML game, a responsive embed, artwork, controls and the short update log. For a fresh package from source, run `npm run website` after `npm ci`. Verify it with `npm run test:website` using an installed Chrome.
+**Adding the game to a website?** Download [Dooramp95-website.zip](Website/Dooramp95-website.zip) and send it to your website developer or Claude with the [installation message](Website/README.md). The ZIP has a self-contained HTML game, a responsive embed, artwork, controls and the short update log. For a fresh package from source, run `npm run website` after `npm ci`. Verify it with `npm run test:website` and `npm run test:touch` using an installed Chrome.
 
 **Building from source?** Use Node.js 22.18 or later with npm. Run the following commands from the project folder.
 
@@ -54,19 +66,20 @@ npm run build
 
 Open **Release/Dooramp 95.html**. Keep this one file to play anywhere. The build also places a [short control guide](docs/How%20to%20play.txt) alongside it. For live development, use `npm run dev` and open the local URL it prints.
 
-## What’s new in v1.6.0
+## Browse the courts
 
-Open **What’s New** on the title screen and press **↓** to read the changes since v1.5. Browse the courts here without changing the venue for your next match.
+Open **What’s New** on the title screen to browse the courts without changing the venue for your next match.
 
 | Action | Keyboard | Gamepad | Mouse |
 | --- | --- | --- | --- |
 | Open What’s New | R | Y | Click What’s New |
 | Turn the page | ↑ ↓ | D-pad up/down | Click the page arrows |
+| Team photos | E | X | Click Team Photos |
 | Browse the 15 courts | ← → | D-pad left/right | Click the court arrows |
 | Switch between close-up and full court | Enter | A | Click the picture |
 | Return to the title | Esc | B | Click Back |
 
-![What’s New in Dooramp ’95 v1.6.0](docs/evidence/whats-new.png)
+## Previous update · v1.6.0
 
 - **Play at home.** All 14 clubs have a home court. Both Murray Mice rosters share The Mouse House. Choose The Original for a neutral match. Low balls rebound off fences and walls, and high shots can clear them.
 - **Build a lineup.** Compare overall ratings across 15 rosters, including six new clubs. Make free substitutions between League quarters and before overtime. With **Ben Rule** on, Ben Martinsen inbounds for the Mice at the start of each regulation quarter.
