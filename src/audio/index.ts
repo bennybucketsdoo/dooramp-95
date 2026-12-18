@@ -13,7 +13,7 @@ import type { Venue } from './venues.ts'
 import { fit, rate } from './wave.ts'
 import type { AudioData } from './wave.ts'
 
-type Cue='sting'|'move'|'confirm'|'back'|'buzzer'|'whistle'|'score'
+type Cue='spark'|'sting'|'move'|'confirm'|'back'|'buzzer'|'whistle'|'score'
 type Clip=Effect|'sting'|'menu'|Venue|BroadcastCue
 
 /** The menu loop and title music have their own bus. Nothing opens an audio

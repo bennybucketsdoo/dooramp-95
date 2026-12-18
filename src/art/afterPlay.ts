@@ -2,6 +2,7 @@ import { COURT } from '../preset.ts'
 import { vec } from '../shared.ts'
 import type { Player, RuleEvent, Snapshot, Team, V2 } from '../shared.ts'
 import type { Celebration } from './celebrations.ts'
+import { salutes } from './celebrations.ts'
 import { personality } from './personality.ts'
 import { clamp, mix } from './pixels.ts'
 import { fromScreen, projectWorld, SIDE } from './projection.ts'
@@ -10,6 +11,27 @@ export type Act={kind:Celebration;t:number;side?:number}
 export type Performer={player:Player;act?:Act}
 export const danceLength=152
 export const showLength=188
+export const boothLength=192
+export const victoryLength=210
+export const victoryDelay=(move:Celebration,i:number)=>move==='boulder'||move==='ears'?0:i*3
+const start=(s:Snapshot)=>s.exhibition?14:23
+const duration=(s:Snapshot)=>s.exhibition?96:danceLength
+const partnerDelay=(s:Snapshot)=>s.exhibition?4:9
+export function saluteCrossed(from:number,to:number,length=danceLength){
+  return salutes.some(t=>from<t*length&&t*length<=to)
+}
+
+// Evaluate the actual score window when advancing live or replay ticks.
+// Never schedule future sounds that could outlive a pause or a skipped play.
+export function scoreSalute(s:Snapshot,from:number,to:number){
+  const event=scored(s)
+  if(!event||event.team==null||!mice(s.teams[event.team]))return false
+  const frank=s.players.find(p=>p.name==='Frank Patrone'&&p.active&&p.team===event.team)
+  if(!frank||s.ball.holder===frank.id)return false
+  const delay=s.winner===frank.team||event.player===frank.id?0:partnerDelay(s)
+  const at=event.tick+start(s)+delay
+  return saluteCrossed(from-at,to-at,duration(s))
+}
 const smooth=(t:number)=>clamp(t)**2*(3-2*clamp(t))
 const mice=(team:Team)=>team.logo==='mice'||team.logo==='mice25'
 
@@ -17,6 +39,8 @@ const mice=(team:Team)=>team.logo==='mice'||team.logo==='mice25'
 // custom team names. The optional inbound rule is independent of this choice.
 export function signatureMove(p:Player,team:Team,roll:number,big=false,win=false):Celebration {
   const style=personality(p)
+  if(team.logo==='vatos')return 'vatos'
+  if(mice(team)&&p.name==='Frank Patrone')return 'fnphtw'
   if(team.logo==='bobblers'&&(win||big||roll<.76))return 'boulder'
   if(mice(team)){
     if(p.name==='Ben Martinsen')return win||big||roll<.80?'doublePump':'ears'
@@ -36,6 +60,7 @@ export function signatureMove(p:Player,team:Team,roll:number,big=false,win=false
 const reach:Record<Celebration,[number,number]>={
   ears:[33,33],cool:[27,26],boulder:[19,58],pump:[34,27],
   point:[51,22],spread:[53,53],doublePump:[31,31],five:[45,30],
+  vatos:[51,32],fnphtw:[44,32],
 }
 export const lineupWidth=588
 export function victoryPoses(roster:Player[],team:Team){
@@ -95,7 +120,7 @@ export function afterPlay(s:Snapshot){
   const event=scored(s)
   const age=event?s.tick-event.tick:s.stopped??0
   if(!age)return
-  const takeoff=s.exhibition?14:23,duration=s.exhibition?96:danceLength
+  const takeoff=start(s)
   const land=clamp(age/takeoff),blend=smooth(land)
   const actors=new Map<number,Performer>()
   for(const p of s.players){
@@ -116,21 +141,23 @@ export function afterPlay(s:Snapshot){
   const a=projectWorld({...lead.p,z:0}),b=other?projectWorld({...other.p,z:0}):a
   const center={x:(a.x+b.x)/2,y:(a.y+b.y)/2}
   // Only pair teammates if each can get there in a short step.
-  const five=!!other&&!mice(team)&&team.logo!=='bobblers'&&Math.abs(a.x-b.x)<135&&
+  const five=!!other&&!mice(team)&&team.logo!=='bobblers'&&team.logo!=='vatos'&&Math.abs(a.x-b.x)<135&&
     Math.abs(a.y-b.y)<49&&center.x>69&&center.x<567&&(big||roll(lead,event)<.45)
   for(const p of teammates){
     const player=actors.get(p.id)?.player
     if(!player)continue
     const kind=five?'five':signatureMove(p,team,roll(p,event),big,win)
-    const side=five?((a.x<=b.x)===(p===lead)?-1:1):center.x>340?-1:1
+    const left=(a.x<=b.x)===(p===lead)
+    const outward=kind==='vatos'||kind==='fnphtw'
+    const side=five?(left?-1:1):outward&&other?(left?1:-1):center.x>340?-1:1
     if(five){
       const at=fromScreen(center.x+side*1.87*SIDE,center.y)
       player.p.x=mix(p.p.x,at.x,blend)
       player.p.y=mix(p.p.y,at.y,blend)
     }
     player.face=turn(s.renderFacing?.[p.id]??p.face,celebrationFace(kind,side),blend)
-    const delay=five||win||p===lead?0:s.exhibition?4:9
-    const t=clamp((age-takeoff-delay)/duration)
+    const delay=five||win||p===lead?0:partnerDelay(s)
+    const t=clamp((age-takeoff-delay)/duration(s))
     actors.set(p.id,{player,act:{kind,t,side}})
   }
   return actors

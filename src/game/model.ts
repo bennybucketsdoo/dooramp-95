@@ -21,7 +21,7 @@ export interface Agent {
   drop:'dropkick'|'clamp'|'ground'|null; matAt:number; explosionAt:number; popAt:number
   kick?:KickTarget
   waitRedirectUp?:boolean
-  want:'hands'|'header'|'knee'|'redirect'|'block'|'steal'|'save'|'spens'|'kick'|'rear'|'tip'|null
+  want:'hands'|'header'|'knee'|'redirect'|'block'|'steal'|'save'|'huntsman'|'spens'|'kick'|'rear'|'tip'|null
 }
 export const newAgent = (): Agent => ({
   previous:neutral(),current:neutral(),tossUntil:-1,passUntil:-1,redirectUntil:-1,blockUntil:-1,

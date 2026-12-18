@@ -1,6 +1,8 @@
 import { Pixels, c, colors, clamp, point as p, random, tau, tint, tones } from './pixels.ts'
 import type { Color, Pt } from './pixels.ts'
 import { bush, field, turf } from './yard.ts'
+import { reaction } from './crowd.ts'
+import type { CrowdState } from '../game/atmosphere.ts'
 
 const dark=c('101d34'),sunlight=c('fff6c4'),white=c('fffce4')
 const pine=colors('122639 133b44 185047 2d6c4c 498457 6d9d55 9abb55 ced871')
@@ -344,7 +346,7 @@ function splash(g:Pixels,x:number,y:number,s:number,tick:number,cheer:number,bea
 
 // Back half of an inflatable, the sitter, then the raised front rim and
 // feet. The stripes follow the curvature even when the fan is leaning.
-function tube(g:Pixels,x:number,y:number,s:number,i:number,tick:number,cheer:number) {
+function tube(g:Pixels,x:number,y:number,s:number,i:number,tick:number,cheer:number,state?:CrowdState) {
   const at=(u:number,v:number)=>p(x+u*s,y+v*s)
   const dot=(u:number,v:number,rx:number,ry:number,col:Color)=>{
     g.oval(x+u*s,y+v*s,rx*s,ry*s,col)
@@ -354,7 +356,12 @@ function tube(g:Pixels,x:number,y:number,s:number,i:number,tick:number,cheer:num
   // Follow position, not the tube index, so the wave always travels
   // upstream even when the first fan wraps around the bend on a replay.
   const beat=(1+(tick*.011-x*.003)%1)%1
-  const surge=.5+.5*Math.cos(beat*tau)
+  const response=state&&reaction(state,0,Math.max(0,Math.round(x/53)))
+  const watch=response?.watch??0
+  const gasp=Math.max(response?.gasp??0,response?.shock??0)
+  const pulse=response?.wave??0
+  if(response)cheer=Math.max(cheer*(1-gasp),response.power,.5*response.applause)
+  const surge=Math.max(pulse,.5+.5*Math.cos(beat*tau))
   const join=clamp(cheer/.55)
   const big=clamp((cheer-.55)/.45)
   const waterline=y+9*s
@@ -370,17 +377,18 @@ function tube(g:Pixels,x:number,y:number,s:number,i:number,tick:number,cheer:num
   dot(0,-5,23,8,tube[4])
   dot(0,-4,16,6,tube[1])
   dot(0,-3,14,5,dark)
-  const lift=join*(1+surge*(4+big*3))
+  const lift=join*(1+surge*(4+big*3))+watch*4-gasp*2
   const shoulder=-17-lift
   for(const side of [-1,1]){
     const idle=clamp((Math.cos(tick*.013+i*2+side*.28)-.65)*3)
     // Crowns raise a wide V, two fans punch one fist up and the green
     // shirt in the violet tube claps both palms above their head.
     const pump=(i===1||i===2)&&side===(i===1?1:-1)
-    const up=idle*(1-join)+join*(pump?.18+.32*surge:.34+.66*surge)
+    const up=Math.max(idle*(1-join-watch-gasp),join*(pump?.18+.32*surge:.34+.66*surge),
+      watch*(side===1?.64:.29),gasp*.83,pulse)
     const clap=i===4?clamp((up-.67)*4)*join:0
     const elbow=at(side*(13+up*2-4*clap),shoulder+7-17*up)
-    const hand=at(side*(20+wave*4*up)*(1-.93*clap),-5-31*up-lift-up*(3*big+5*clap))
+    const hand=at(side*(20+wave*4*up)*(1-.93*clap-.6*gasp),-5-31*up-lift-up*(3*big+5*clap))
     limb(g,elbow,hand,skin,3.4*s)
     limb(g,at(side*7,shoulder+1),elbow,shirt,4*s)
     if(up>.7&&join>.5){
@@ -397,7 +405,7 @@ function tube(g:Pixels,x:number,y:number,s:number,i:number,tick:number,cheer:num
   dot(-2,head,7,8,dark)
   dot(-2,head-1,6,6,hair)
   dot(0,head+1,5,6,skin[3])
-  dot(1,head+4,2,1,cheer>.3?dark:skin[1])
+  dot(1,head+4,2,1+gasp,cheer>.3||gasp>.35||watch>.6?dark:skin[1])
   dot(-5,head-1,2,4,hair)
   if(i%2===0){
     dot(-2,head-5,6,3,shirt[4])
@@ -468,7 +476,7 @@ const channel=new Pixels(345,215)
 const bend=Array.from({length:channel.h},(_,y)=>
   Math.floor(335+5*Math.sin(y*.49)+4*Math.cos(y*.12)))
 
-export function animateRiver(g:Pixels,tick:number,cheer:number){
+export function animateRiver(g:Pixels,tick:number,cheer:number,state?:CrowdState){
   channel.a.fill(0)
   for(let i=0;i<125;i++){
     const x=360-(tick*.22+73*i)%370
@@ -484,7 +492,7 @@ export function animateRiver(g:Pixels,tick:number,cheer:number){
     const x=359-u
     const y=98+u*.174+Math.sin(tick*.036+i*2)*1.35+i%2*6
     const s=clamp(u/86)*(.51+u*.00197)
-    if(s>.1)tube(channel,x,y,s,i,tick,cheer)
+    if(s>.1)tube(channel,x,y,s,i,tick,cheer,state)
   }
   for(let y=40;y<channel.h;y++){
     let src=channel.w*y,dst=g.w*y

@@ -9,6 +9,7 @@ import type { Rig, Expression } from './rig.ts'
 import { appearance } from './appearance.ts'
 import { proportions } from './proportions.ts'
 import { details } from './headwear.ts'
+import { celebrationProp } from './celebrationProps.ts'
 
 const edge=c('0c1225')
 const sneakers=colors('202034 4a5067 888fa1 c6cbd0 efece3 fffce9')
@@ -323,7 +324,9 @@ function arm(s:Rig,kit:Kit,a:Rig['arms'][number],band:boolean) {
       const x=(.03+i*.12)*side
       const length=.32-.035*i*i
       const fan=a.directional?plus(times(across,x),times(aim,length)):vec(x,.05,length)
-      const end=plus(palm,times(fan,a.open))
+      // Plant the fingers flat on the black as the hands take Eli's weight.
+      const spread=a.plant?between(fan,vec(x,.34-.034*i*i,-.05),a.plant):fan
+      const end=plus(palm,times(spread,a.open))
       sprite.tube(palm,end,1.92,.93,kit.skin,near+i*.037)
     }
     sprite.tube(palm,plus(palm,vec(-side*.21*a.open,.06,.09)),1.7,1.1,kit.skin)
@@ -366,7 +369,7 @@ const heads=[
     '...222211...','....2221....',
   ],
 ]
-function head(s:Rig,kit:Kit,p:Player,tick:number) {
+function head(s:Rig,kit:Kit,p:Player,tick:number,expression?:Expression) {
   const h=s.project(s.head),dir=Math.min(s.octant,8-s.octant)
   const face=heads[dir]
   // Keep the scalp shading under sparse hair, including the rear view.
@@ -386,7 +389,7 @@ function head(s:Rig,kit:Kit,p:Player,tick:number) {
     put(i,j,map[key]??kit.skin[Number(key)])
   }
   if(kit.look){
-    details(put,kit.look,kit.hair,dir,tick)
+    details(put,kit.look,kit.hair,dir,tick,{player:p,mirrored:s.octant>4,expression})
     return
   }
   // A player's look follows the jersey even when the starting order changes.
@@ -418,8 +421,9 @@ export function drawPlayer(g:Pixels,p:Player,team:Team,tick:number,ball:Ball,hit
   sprite.begin(s)
   for(const l of s.legs)leg(s,kit,l)
   tank(s,kit,p.number)
+  if(expression?.act&&ball.holder!==p.id)celebrationProp(sprite,s,expression.act)
   for(const a of s.arms)arm(s,kit,a,a.side===1||p.number%2===0)
-  head(s,kit,p,tick)
+  head(s,kit,p,tick,expression)
   const origin=projectWorld(p.p),headPosition=s.project(s.head)
   sprite.stamp(g,origin,p,layer)
   return point(origin.x+headPosition.x,origin.y+headPosition.y)

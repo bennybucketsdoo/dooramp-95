@@ -2,7 +2,7 @@ import { COURT as C, HZ } from '../preset.ts'
 import { bodyPoint, insidePlane, predictPlayer, solveArc, timeToLand } from '../physics/index.ts'
 import type { Hit, Move, Reach, Response } from '../physics/index.ts'
 import { vec } from '../shared.ts'
-import type { Action, Body, Contact } from '../shared.ts'
+import type { Action, Body, Contact, Player } from '../shared.ts'
 import { overLine } from './cpu.ts'
 import { contactPose, shotVelocity } from './controls.ts'
 import { assisted, enabled } from './assists.ts'
@@ -14,6 +14,23 @@ import { attempt, distance, flash, human, pose, select, toward, toWorld } from '
 import { inGoalArea } from '../rules/shots.ts'
 import { officiate, towardDome } from '../rules/index.ts'
 import type { Fact } from '../rules/index.ts'
+
+// The Huntsman needs a planted stance on the black. Normal aerial saves
+// still go through the redirect controls and the ordinary Rule 7 check.
+function huntsman(g:Game,p:Player):Reach|undefined {
+  const {ball,ref:r,tick}=g
+  if(!p.grounded||!p.feet.some(f=>f.surface==='mat'))return
+  if(r.phase!=='play'||r.status!=='live'||!r.out||r.inbound||r.openingRebound||r.shot||
+      r.entitled!=null||r.groundTick!=null||g.pass||insidePlane(ball.p)||!insidePlane(p.p)||
+      ball.holder!=null||ball.v.z>=0||ball.p.z>3.6||
+      ball.ignore===p.id&&tick<ball.ignoreUntil||tick<(ball.locks?.[p.id]??0))return
+  if(p.poseTicks>p.poseAge&&p.pose!=='land'&&p.pose!=='pump')return
+  const range=distance(p.p,ball.p)
+  if(range<.72||range>2.35)return
+  const ray=toward(p.p,ball.p),reach=Math.min(range+.1,1.65)
+  // Only the swept ball/shoe intersection can trigger the standard save.
+  return {player:p.id,action:'save',part:'foot',radius:.26,offset:vec(ray.x*reach,ray.y*reach,.51)}
+}
 
 /** Intersect the actual moving limb, including the small range of motion
  * afforded by reaching. A queued non-hand action never installs a catch. */
@@ -90,6 +107,17 @@ export function buildReaches(g:Game):Reach[] {
       if(recentMat || !high) add('knee','pop',.77)
       if(!recentMat) add('head','pop',.53)
       continue
+    }
+    if(p.name==='Eli Huntsman'&&(!wantsI||ball.p.z-p.p.z<1.3)&&
+        !(human(g,p)&&(input.shoot||input.toss||a.blockUntil>=t||a.tossUntil>=t))){
+      const reach=huntsman(g,p)
+      if(reach){
+        a.want='huntsman'
+        // Start the pose on landing. Only install the swept reach on a
+        // fully planted tick so a pre-landing intersection cannot count.
+        if(p.compress!==C.compressionTicks)out.push(reach)
+        continue
+      }
     }
     if(wantsI && (r.status==='live' || !auto || input.mod)){
       if(!insidePlane(ball.p) && r.out && !attempt(g)){
@@ -209,6 +237,7 @@ function evidence(g:Game,c:Fact):Fact {
     a.outsideAtJump=g.players.filter(o=>o.active && o.team!==p.team && !insidePlane(o.p)).map(o=>o.id)
   }
   if(c.kind==='release' || c.kind==='touch')c={...c,outsideAtJump:a.outsideAtJump}
+  if(c.action==='save'&&a.want==='huntsman')return {...c,huntsman:toward(p.p,c.p)}
   const shot=g.ref.shot
   if(shot && shot.team!==p.team && (c.kind==='catch'||c.kind==='touch') && inGoalArea(c)){
     // A forced exit only excuses an immediate effort to get back or clear
@@ -285,7 +314,10 @@ export function handleFact(g:Game,c:Contact) {
       if(r.status==='live') flash(g,'LIVE',54)
     } else if(c.action==='header') pose(p,'header',37)
     else if(c.action==='dropkick' || c.action==='kick' || c.action==='save') {
-      if(c.action==='save' && c.part!=='foot' && !p.grounded)pose(p,'dive',42)
+      if(f.huntsman){
+        pose(p,'dive',42)
+        if(r.phase==='play'&&!r.penalty)flash(g,'THE HUNTSMAN',68)
+      }else if(c.action==='save' && c.part!=='foot' && !p.grounded)pose(p,'dive',42)
       else pose(p,c.part==='head'?'header':c.part==='knee'?'knee':'kick',40)
     } else if(c.action==='rear') pose(p,'rear',40)
     else if(c.action==='block') pose(p,'block',26)

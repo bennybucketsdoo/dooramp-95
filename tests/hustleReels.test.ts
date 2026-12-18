@@ -18,7 +18,7 @@ function draw(s:Snapshot){
 }
 
 test('the booth can seek every contact, including a catch on an odd tick, and replay identical pixels',()=>{
-  assert.equal(hustlePlays.length,8)
+  assert.equal(hustlePlays.length,9)
   for(const [i,p] of hustlePlays.entries()){
     const {anchor,frames}=hustleReel(i,0)
     assert.equal(anchor.tick,p.tick)

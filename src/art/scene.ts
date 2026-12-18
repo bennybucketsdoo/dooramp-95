@@ -1,6 +1,7 @@
 import type { SceneOptions, Snapshot } from '../shared.ts'
 import { drawPhysicsDebug } from '../physics/index.ts'
-import { venueCheer } from '../game/atmosphere.ts'
+import { crowdState, venueCheer } from '../game/atmosphere.ts'
+import type { CrowdState } from '../game/atmosphere.ts'
 import { COURT } from '../preset.ts'
 import { gatherBall } from './reception.ts'
 import { drawPlayer, playerDepth } from './players.ts'
@@ -31,7 +32,7 @@ export {projectWorld}
 
 type Scenery={
   paint:(g:Pixels)=>void
-  animate?:(g:Pixels,tick:number,cheer:number)=>void
+  animate?:(g:Pixels,tick:number,cheer:number,state?:CrowdState)=>void
 }
 const backyard=(id:'mice'|'cutters'|'bdt'):Scenery=>({
   paint:g=>paintBackyard(g,id),
@@ -66,10 +67,10 @@ function plate(court:Court) {
   return g
 }
 
-function venue(g:Pixels,court:Court,tick:number,cheer:number) {
+function venue(g:Pixels,court:Court,tick:number,cheer:number,state?:CrowdState) {
   const base=plate(court)
   g.a.set(base.a)
-  scenery[court].animate?.(g,tick,cheer)
+  scenery[court].animate?.(g,tick,cheer,state)
   return base
 }
 
@@ -80,10 +81,11 @@ export function previewPixels(g:Pixels,court:Court,tick:number){
 }
 
 function stands(g:Pixels,s:Snapshot,court:Court) {
-  const cheer=venueCheer(s)
-  const base=venue(g,court,s.tick,cheer)
-  drawCrowd(g,s,cheer)
-  drawBench(g,s,court)
+  const state=crowdState(s)
+  const cheer=venueCheer(s,state)
+  const base=venue(g,court,s.tick,cheer,state)
+  drawCrowd(g,s,cheer,state)
+  drawBench(g,s,court,state)
   if(court==='vatos')patioFence(g,s.tick,cheer)
   return base
 }

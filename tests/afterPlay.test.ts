@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { crc32 } from 'node:zlib'
-import { afterPlay, scored, signatureMove, withReactions, victoryPoses, lineupWidth } from '../src/art/afterPlay.ts'
+import { afterPlay, saluteCrossed, scoreSalute, scored, signatureMove, withReactions, victoryPoses, lineupWidth } from '../src/art/afterPlay.ts'
 import { Pixels } from '../src/art/pixels.ts'
 import { fromScreen, projectWorld } from '../src/art/projection.ts'
 import { rig } from '../src/art/rig.ts'
@@ -28,6 +28,52 @@ function image(s:Snapshot){
   renderPixels(g,s,{training:false,debug:false,replay:true,showMarkers:false})
   return crc32(new Uint8Array(g.a.buffer))
 }
+
+test('Vatos teammates wave outward after a score and every Vato joins a win',()=>{
+  const s=score('vatos')
+  const actors=afterPlay(s)!
+  const a=actors.get(0)!.act!,b=actors.get(1)!.act!
+  assert.equal(a.kind,'vatos')
+  assert.equal(b.kind,'vatos')
+  assert.equal(a.side,-b.side!)
+  const roster=s.players.filter(p=>p.team===0)
+  assert.ok(victoryPoses(roster,s.teams[0]).every(p=>p.kind==='vatos'))
+  assert.equal(scoreSalute(s,100,199),false)
+  const saved=structuredClone(s)
+  assert.equal(image(s),image(saved))
+  assert.deepEqual(s,saved)
+})
+
+test('Frank keeps FNPHTW after a substitution with three synchronized accents on either Mice team',()=>{
+  for(const logo of ['mice','mice25'] as const){
+    const s=score(logo)
+    const roster=s.players.filter(p=>p.team===0)
+    const frank=roster.find(p=>p.name==='Frank Patrone')!
+    assert.equal(scoreSalute(s,100,199),false)
+    s.players[0].active=false
+    frank.active=true
+    s.events[0].player=frank.id
+    assert.equal(afterPlay(s)!.get(frank.id)?.act?.kind,'fnphtw')
+    assert.notEqual(afterPlay(s)!.get(1)?.act?.kind,'fnphtw')
+    assert.deepEqual(victoryPoses(roster,s.teams[0]).flatMap(({kind},i)=>kind==='fnphtw'?[roster[i].name]:[]),['Frank Patrone'])
+    const ticks=Array.from({length:200},(_,i)=>100+i).filter(t=>scoreSalute(s,t-1,t))
+    assert.deepEqual(ticks,[184,209,233])
+    assert.equal(scoreSalute(s,184,184),false)
+    assert.equal(saluteCrossed(62,58),false)
+    s.tick=184
+    const flash=image(s)
+    s.tick=193
+    assert.notEqual(image(s),flash)
+    s.tick=184
+    assert.equal(image(s),flash)
+    s.events[0].player=1
+    assert.equal(scoreSalute(s,183,184),false)
+    assert.equal(scoreSalute(s,192,193),true)
+    s.events.push({...s.events[0],stat:'void'})
+    assert.equal(scoreSalute(s,192,193),false)
+    assert.equal(afterPlay(s)!.get(frank.id)?.act,undefined)
+  }
+})
 
 test('both Bens own the jump without the inbound option, including a renamed team',()=>{
   for(const logo of ['mice','mice25'] as const){

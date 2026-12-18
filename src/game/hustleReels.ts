@@ -1,12 +1,14 @@
 import type { Snapshot } from '../shared.ts'
 import { neutral } from '../shared.ts'
+import { COURT as C } from '../preset.ts'
+import { feetAt } from '../physics/index.ts'
 import { createLesson } from '../practice/index.ts'
 import { beginInbound } from '../rules/index.ts'
-import { createGame, lineUp } from './flow.ts'
+import { createGame, defaultSetup, lineUp, place } from './flow.ts'
 import { Replay, featuredKeys, nearest } from './replay.ts'
 import { stepGame } from './step.ts'
 
-// All eight clips come from real inputs. Keep just the short windows
+// All clips come from real inputs. Keep just the short windows
 // around each play. No render or seek ever advances a live game.
 const games={
   cutters:{home:13,away:14,seed:2008,court:'cutters'},
@@ -16,7 +18,7 @@ const games={
 } as const
 interface Play {
   title:string; player:number; tick:number; lead:number
-  source:keyof typeof games|'save'|'fake'
+  source:keyof typeof games|'save'|'fake'|'huntsman'
 }
 export const hustlePlays:Play[]=[
   {title:'TWO-HAND BLOCK',player:2,tick:664,lead:32,source:'cutters'},
@@ -27,11 +29,30 @@ export const hustlePlays:Play[]=[
   {title:'LOW SCOOP',player:1,tick:715,lead:27,source:'vatos'},
   {title:'SHOULDER CHECK',player:2,tick:805,lead:27,source:'alley'},
   {title:'BITES ON THE FAKE',player:2,tick:346,lead:22,source:'fake'},
+  {title:'THE HUNTSMAN',player:0,tick:189,lead:29,source:'huntsman'},
 ]
 const length=64,slow=4,loop=(length+8)*slow
 const clips=hustlePlays.map(():Snapshot[]=>[])
+function huntsmanFeed(){
+  // Rotate the practice feed to show the lateral reach from the front.
+  const g=createLesson(5,{...defaultSetup,home:2,lineups:[[1,0],[0,1]],court:'river'})
+  const eli=g.players[0]
+  place(eli,C.cos*5.6,C.sin*5.6)
+  // Begin on the descent so both feet land before the low ball arrives.
+  eli.grounded=false
+  eli.p.z=1.25
+  eli.v.z=-4.7
+  eli.feet=feetAt(eli)
+  g.ball.p.x=C.cos*(C.ring+.14)
+  g.ball.p.y=C.sin*(C.ring+.14)
+  g.ball.p.z=2.4
+  g.ball.v.x=C.cos*.5
+  g.ball.v.y=C.sin*.5
+  return g
+}
 function recordPlays(source:Play['source']){
-  const g=source==='save'?createLesson(5):source==='fake'?createGame({...games.alley,humans:2}):
+  const g=source==='huntsman'?huntsmanFeed():source==='save'?createLesson(5):
+    source==='fake'?createGame({...games.alley,humans:2}):
     createGame({...games[source],humans:0})
   if(source==='fake'){beginInbound(g.ref,0,0);lineUp(g)}
   const windows=hustlePlays.flatMap((p,i)=>p.source===source?[{start:p.tick-p.lead,clip:clips[i]}]:[])

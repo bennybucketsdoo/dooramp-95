@@ -2,7 +2,7 @@ import { decay, fit, hz, limit, noise, rate, tau, wave } from './wave.ts'
 import type { AudioData } from './wave.ts'
 
 export type Effect='move'|'confirm'|'back'|'buzzer'|'whistle'|'score'|'mat'|'spring'|'shoe'
-  |'bounce'|'hand'|'kick'|'head'|'bar'|'towel'|'crowd'
+  |'spark'|'bounce'|'hand'|'kick'|'head'|'bar'|'towel'|'crowd'
 
 const sin=Math.sin
 const chime=(t:number,note:number,body:number)=>{
@@ -58,6 +58,7 @@ export function renderEffect(key:Effect):AudioData {
     case 'move': return [wave(.075,t=>.43*chime(t,76,57)+.22*dust()*decay(t,95))]
     case 'confirm':return [wave(.25,t=>.44*chime(t,71,18)+.37*chime(t-.065,76,16))]
     case 'back':return [wave(.22,t=>.38*chime(t,69,27)+.39*chime(t-.063,62,19))]
+    case 'spark':return [wave(.18,t=>.31*knock(t,238,4.2,44)+.26*dust()*decay(t,55)+.27*chime(t-.008,91,33))]
     case 'score':return [wave(.59,t=>.38*chime(t,76,13)+.43*chime(t-.079,79,14)+.37*chime(t-.165,83,9))]
     case 'buzzer':return [wave(.62,t=>{
       const shape=fit(t*125)*fit((.615-t)*17)

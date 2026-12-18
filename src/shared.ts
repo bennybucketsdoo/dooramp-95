@@ -50,6 +50,7 @@ export interface Contact {
   player?: PlayerId; other?: PlayerId; part?: Body; surface?: SurfaceTag
   meterVz?: number // release input before any wait for shooting assistance
   action?: Action; intentional?: boolean; p: Vec; before: Vec; after: Vec
+  huntsman?: V2 // fixed direction of the outside foot through the follow-through
   feet?: Feet; launch?: Feet; // foot facts at contact, and at most recent launch
 }
 export type Eligibility = 'dead' | 'half' | 'live'
@@ -78,6 +79,7 @@ export type Windup = {kind:'header'|'tip'|'knee'|'rear';amount:number}
 export type Hustle = {
   kind:'block'|'steal'|'fake'|'save'|'retrieve'|'catch'
   amount:number; age:number
+  huntsman?: V2
 }
 /** Every rendered frame can be reproduced from this record including transient cues. */
 export interface Snapshot {

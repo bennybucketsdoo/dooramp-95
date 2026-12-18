@@ -1,11 +1,13 @@
 import { c, colors, tau, tint, tones } from './pixels.ts'
 import type { Color } from './pixels.ts'
 import type { Look } from './appearance.ts'
+import { crown, hairMotion, hanging } from './hair.ts'
+import type { HeadPose, Paint } from './hair.ts'
+import { expressionPixels } from './expressions.ts'
 
 // The origin is the upper left of the 12 x 14 head, before mirroring.
 // The silhouettes extend past the temples. Partings and bangs turn with
 // the face, while the crown and back stay visible from every direction.
-type Paint=(x:number,y:number,color:Color,layer:number)=>void
 function patch(put:Paint,rows:string[],palette:Color[],x:number,y:number,layer:number){
   for(let j=0;j<rows.length;j++)for(let i=0;i<rows[j].length;i++){
     const key=rows[j][i]
@@ -247,7 +249,7 @@ function propeller(put:Paint,dir:number,tick:number){
 }
 
 const [silver,glint,shade]=colors('c0c7d1 e9fcff 758199')
-function glasses(put:Paint,dir:number,style:Look['glasses'],skin:Color){
+function glasses(put:Paint,dir:number,style:Look['glasses'],skin:Color,closed:boolean){
   if(dir===4)return
   const dark=style==='dark',clear=style==='clear'
   const frame=dark||style==='black'||style==='sport'?rim:clear?silver:steel
@@ -271,6 +273,7 @@ function glasses(put:Paint,dir:number,style:Look['glasses'],skin:Color){
       const round=style==='round'
       const shape=round?['.000.','01220','02320','02220','.000.']:['00000','01320','02220','.000.']
       patch(put,shape,[frame,glint,tint(skin,glass,round?.65:.23),rim],x-2,round?5:6,3)
+      if(closed)for(let i=x-1;i<=x+1;i++)put(i,7,steel,4)
       if(dir===0)put(5,7,frame,4)
       continue
     }
@@ -278,7 +281,7 @@ function glasses(put:Paint,dir:number,style:Look['glasses'],skin:Color){
     for(let i=left;i<=right;i++){
       put(i,6,frame,3)
       put(i,8,dark?rim:clear?shade:steel,3)
-      put(i,7,dark?lens:i===x?rim:glass,3)
+      put(i,7,dark?lens:closed?steel:i===x?rim:glass,3)
     }
     put(left,7,dark?sky:clear?glint:white,4)
     put(left-1,7,frame,3)
@@ -301,7 +304,7 @@ function temples(put:Paint,dir:number,hair:Color[]){
 
 // Casey's swept hair leaves the brow and jaw visible. Break up the
 // silhouette of the longer strands where they fall over the shoulders.
-function flowingHair(put:Paint,dir:number,hair:Color[],base:Color){
+function flowingHair(put:Paint,dir:number,hair:Color[],base:Color,strandPaint:Paint){
   if(dir<3){
     const skin=tones(base,c('371b2a'),c('ffdfb4'))
     const brow=[tint(hair[1],hair[2],.44),hair[2]]
@@ -328,14 +331,14 @@ function flowingHair(put:Paint,dir:number,hair:Color[],base:Color){
       const tone=[2,4,3,2,3,4,3][strand%7]
       const glint=Number((strand===1||strand===5)&&(j<5||j===12||j===18))
       const dark=Number(j>16||x===right-1)+Number(end-j<3)
-      put(x,y,hair[tone+glint-dark],layer)
+      strandPaint(x,y,hair[tone+glint-dark],layer)
     }
     if(dir<2){
       const start=dir===0?12-right:11
       for(let x=start;x<12-left;x++){
         const strand=11-left-x
         if(j>21+strand%4)continue
-        put(x,y,hair[(strand===1?4:strand===2?3:2)-Number(j>11)],layer)
+        strandPaint(x,y,hair[(strand===1?4:strand===2?3:2)-Number(j>11)],layer)
       }
     }
   }
@@ -449,7 +452,7 @@ function baseballCap(put:Paint,dir:number){
   }
 }
 
-function durag(put:Paint,dir:number){
+function durag(put:Paint,dir:number,tails:Paint){
   patch(put,[
     '....33322...',
     '..343232221.',
@@ -467,10 +470,10 @@ function durag(put:Paint,dir:number){
     for(let j=0;j<drop;j++)put(x,6+j,j===drop-2?cloth[2]:cloth[1],3)
   }
   if(dir===1){
-    patch(put,['.31','320','10.','2..','1..'],cloth,-2,7,4)
+    patch(tails,['.31','320','10.','2..','1..'],cloth,-2,7,4)
     return
   }
-  patch(put,[
+  patch(tails,[
     '..330..',
     '.13210.',
     '.20132.',
@@ -517,7 +520,9 @@ function facialHair(put:Paint,dir:number,beard:Look['beard'],skin:Color,hair:Col
   patch(put,rows,salt,0,8,3)
 }
 
-export function details(put:Paint,look:Look,hair:Color[],dir:number,tick:number){
+export function details(put:Paint,look:Look,hair:Color[],dir:number,tick:number,actor?:HeadPose){
+  const motion=actor?hairMotion(actor,tick):undefined
+  const brush=crown(put,look.cut,motion)
   if(look.cut==='receding')temples(put,dir,hair)
   else if(look.cut!=='short'&&look.cut!=='bald'){
     const [top,...rows]=haircuts[look.cut]
@@ -526,8 +531,8 @@ export function details(put:Paint,look:Look,hair:Color[],dir:number,tick:number)
       if(row[i]==='.')continue
       const x=i+6-row.length/2,y=j+top
       const extra=dir>=2&&x<6&&y>=2?1:0
-      if(extra&&y===2)put(x,y,hair[3],1)
-      put(x,y+extra,row[i]==='5'?highlight:hair[Number(row[i])],1)
+      if(extra&&y===2)brush(x,y,hair[3],1)
+      brush(x,y+extra,row[i]==='5'?highlight:hair[Number(row[i])],1)
     }
     if(look.cut==='fringe'&&dir<=2){
       const x=[4,7,9][dir]
@@ -536,16 +541,20 @@ export function details(put:Paint,look:Look,hair:Color[],dir:number,tick:number)
     }
     if(look.cut==='swept'&&dir<3){
       const x=[4,6,8][dir]
-      for(let i=0;i<4;i++)put(x+i,2-i,hair[4],2)
+      for(let i=0;i<4;i++)brush(x+i,2-i,hair[4],2)
     }
-    if(look.cut==='long'||look.cut==='curtains'||look.cut==='mullet')locks(put,look.cut,hair,dir)
-    if(look.cut==='flow')flowingHair(put,dir,hair,c(look.skin))
+    if(look.cut==='long'||look.cut==='curtains'||look.cut==='mullet'){
+      const end=look.cut==='long'?19:look.cut==='curtains'?15:13
+      locks(hanging(put,motion,end,dir),look.cut,hair,dir)
+    }
+    if(look.cut==='flow')flowingHair(put,dir,hair,c(look.skin),hanging(put,motion,27,dir))
   }
-  if(look.accent)hairAccent(put,dir,look.accent,hair,look.cut)
+  if(look.accent)hairAccent(brush,dir,look.accent,hair,look.cut)
   if(look.headband)sweatband(put,dir,c(look.headband))
-  if(look.glasses)glasses(put,dir,look.glasses,c(look.skin))
   if(look.beard)facialHair(put,dir,look.beard,c(look.skin),hair)
+  const closed=actor?expressionPixels(put,actor,look,dir,tick):false
+  if(look.glasses)glasses(put,dir,look.glasses,c(look.skin),closed)
   if(look.hat==='propeller')propeller(put,dir,tick)
   if(look.hat==='cap')baseballCap(put,dir)
-  if(look.hat==='durag')durag(put,dir)
+  if(look.hat==='durag')durag(put,dir,hanging(put,motion,15,dir,true))
 }

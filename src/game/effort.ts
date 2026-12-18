@@ -1,11 +1,12 @@
 import type { Hustle, Player, Windup } from '../shared.ts'
 import type { Game } from './model.ts'
+import { toward } from './model.ts'
 
 const unit=(n:number)=>Math.max(0,Math.min(1,n))
 
 // Capture defensive intent at the input rate, including ticks that won't
 // be kept on the tape. Nothing here can add a reach or change the ball.
-export function effort(g:Game,p:Player,wind?:Windup,previous?:Hustle):Hustle|undefined {
+export function effort(g:Game,p:Player,wind?:Windup,last?:Hustle):Hustle|undefined {
   const {ball,tick,ref}=g,a=g.agents[p.id]
   if(!p.active||ball.holder===p.id||g.freeze.includes(p.id)||ref.attempt||
     ref.phase==='final'||ref.phase==='period'||ref.phase==='stoppage')return
@@ -19,6 +20,12 @@ export function effort(g:Game,p:Player,wind?:Windup,previous?:Hustle):Hustle|und
   const free=p.pose==='idle'||p.pose==='run'||p.pose==='rise'||p.pose==='fall'||
     p.pose==='land'||p.pose==='pump'||p.pose==='bump'
   const age=tick-a.stealAt
+  if(free&&a.want==='huntsman'&&!holder&&ref.out){
+    const amount=Math.min((last?.huntsman?last.amount:0)+.12,unit((3.45-z)/2.42))
+    return {kind:'save',amount,age:0,huntsman:toward(p.p,ball.p)}
+  }
+  if(last?.huntsman&&free&&!a.want&&last.age<17&&last.amount>0)return {...last,age:last.age+1}
+  const previous=last?.huntsman?undefined:last
   if(holder&&free&&(previous?.kind==='save'||previous?.kind==='retrieve')&&previous.age<30)
     return {...previous,age:previous.age+1}
   if(foe&&age>=0&&age<49&&(p.pose==='steal'||p.pose==='miss'))

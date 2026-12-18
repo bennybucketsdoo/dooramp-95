@@ -1,5 +1,7 @@
 import { Pixels, colors, point as p, tint, clamp, lerp } from './pixels.ts'
 import type { Color, Pt } from './pixels.ts'
+import { reaction } from './crowd.ts'
+import type { CrowdState } from '../game/atmosphere.ts'
 
 const navy=colors('10142b 102340 183763 264d76 497ba5 86a7be')
 const coat=colors('0c2142 113c79 16519c 2074c8 469be4 91dcfa')
@@ -68,11 +70,17 @@ function smooth(x:number){
   return v*v*(3-2*v)
 }
 
-export function summitFan(g:Pixels,tick:number,cheer=0){
+export function summitFan(g:Pixels,tick:number,cheer=0,state?:CrowdState){
+  const response=state&&reaction(state,0,4)
+  const watch=response?.watch??0
+  const gasp=Math.max(response?.gasp??0,response?.shock??0)
+  const fist=Math.max(response?.wave??0,response?.applause??0)
+  if(response)cheer=Math.max(cheer*(1-gasp),response.power)
   // Take a sip every six seconds. First lift the can, then tip it back.
   const phase=(tick+92)%720
-  const lift=smooth(phase/76)*smooth((300-phase)/75)
-  const sipTip=smooth((phase-67)/41)*smooth((227-phase)/45)
+  const pause=1-Math.max(watch,gasp,fist)
+  const lift=smooth(phase/76)*smooth((300-phase)/75)*pause
+  const sipTip=smooth((phase-67)/41)*smooth((227-phase)/45)*pause
   // A home score interrupts even a mid-sip. On a three he pumps the
   // can above his hat. Keep the rim below the dome and its shadow.
   const toast=smooth(cheer/.65)
@@ -93,11 +101,20 @@ export function summitFan(g:Pixels,tick:number,cheer=0){
   }
   // Down jacket, contrast yoke, zip and a hand tucked in the far pocket.
   const shoulderY=-54+breath*.6
-  const farElbow=at(14,-40)
+  // Break the sip for a shot. The free hand goes to the hat for a
+  // near miss, or punches the air on a save or go-ahead score.
+  const raise=Math.max(fist,gasp)
+  const farElbow=at(14+6*raise,-40-14*raise)
+  const glove=at(4+15*fist+3*gasp,-35-35*fist-32*gasp)
   sleeve(g,at(6,shoulderY+3),farElbow,coat,7)
   g.oval(farElbow.x,farElbow.y,4,5,ink)
   g.oval(farElbow.x,farElbow.y,3,4,coat[2])
-  sleeve(g,farElbow,at(4,-35),coat,7)
+  sleeve(g,farElbow,glove,coat,7)
+  if(raise>.2){
+    g.oval(glove.x,glove.y,5,5,ink)
+    g.oval(glove.x,glove.y,4,4,wool[2])
+    g.oval(glove.x-1,glove.y-2,2,1,wool[4])
+  }
   g.poly([at(-11,-56),at(4,-59),at(12,-53),at(10,-31),at(-12,-31)],ink)
   g.poly([at(-10,-55),at(3,-57),at(10,-52),at(9,-33),at(-11,-33)],coat[2])
   for(let i=0;i<3;i++){
@@ -110,7 +127,7 @@ export function summitFan(g:Pixels,tick:number,cheer=0){
   g.line(at(-9,-52),at(8,-51),white[3],3)
   g.line(at(6,-38),at(3,-35),navy[1],2)
   // A warm knit cap and beard, in profile toward the trampoline.
-  const head=at(-4+tip*1.6+toast*2,shoulderY-9-tip*2+toast)
+  const head=at(-4+tip*1.6+toast*2-watch*4+gasp*3,shoulderY-9-tip*2+toast-watch)
   const face=(x:number,y:number)=>p(head.x+x,head.y+y+tip*x*.19)
   g.oval(head.x,head.y,8,9,ink)
   g.oval(head.x-1,head.y,7,8,skin[3])
@@ -135,7 +152,7 @@ export function summitFan(g:Pixels,tick:number,cheer=0){
   g.line(face(-8,-5),face(8,-5),wool[3],2)
   g.line(face(-7,-8),face(-3,-11),wool[4],2)
   const lips=face(-7,4)
-  const sip=lerp(at(-19,-51+.7*breath),lips,lift)
+  const sip=lerp(at(-19-5*watch,-51+.7*breath+9*watch+6*gasp),lips,lift)
   const rim=lerp(sip,at(-26+2*pump,-81-3*pump),toast)
   // Swing clear of the face as the can rotates upright.
   rim.x-=5*Math.sin(toast*Math.PI)

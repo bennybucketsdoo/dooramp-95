@@ -536,8 +536,8 @@ async function hustle(){
   assert.ok((await pixels())!==paused,'step back')
   await key(next)
   assert.ok((await pixels())===paused,'return to the exact contact')
-  const clips=['one-hand-swat','edge-save','loose-ball-slide','interception','low-scoop','shoulder-check','pump-fake']
-  const delays=[112,88,104,112,108,140,88]
+  const clips=['one-hand-swat','edge-save','loose-ball-slide','interception','low-scoop','shoulder-check','pump-fake','the-huntsman']
+  const delays=[112,88,104,112,108,140,88,116]
   for(const [i,clip] of clips.entries()){
     if(!i)await page.mouse.click(596,231)
     else if(i===1){await pads([]);await pads([15]);await pads([]);await pads()}
@@ -550,7 +550,7 @@ async function hustle(){
   await expect({screen:'hustle',focus:0})
   await key(back)
   await expect({screen:'chooser',focus:4})
-  console.log('Eight defense previews, pause, exact frame stepping, keyboard, mouse and pad passed.')
+  console.log('Nine defense previews, pause, exact frame stepping, keyboard, mouse and pad passed.')
 }
 async function celebrations(){
   await home()
@@ -577,13 +577,17 @@ async function celebrations(){
   await expect({focus:3})
   await shot('high-five')
   await pads()
-  for(let i=4;i<8;i++){
-    await key(right);await clock(55)
+  for(let i=4;i<10;i++){
+    await key(right);await clock(i===9?62:55)
     await expect({screen:'celebrations',focus:i,tick:start.tick})
+    if(i===8)await shot('los-vatos')
+    if(i===9)await shot('fnphtw')
   }
-  await key(right,back)
+  await key(right)
+  await expect({screen:'celebrations',focus:0})
+  await key(back)
   await expect({screen:'chooser',focus:5})
-  console.log('All eight celebrations, pause, keyboard, mouse, gamepad and returning to the booth passed.')
+  console.log('All ten celebrations, pause, keyboard, mouse, gamepad and returning to the booth passed.')
 }
 async function replays(){
   await home()

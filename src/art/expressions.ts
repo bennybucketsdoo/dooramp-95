@@ -1,0 +1,92 @@
+import type { Look } from './appearance.ts'
+import type { HeadPose, Paint } from './hair.ts'
+import { c, colors, tint } from './pixels.ts'
+
+type Mood='rest'|'focus'|'grit'|'shock'|'frown'|'winded'|'smile'|'cheer'
+const [ink,lip,teeth,tongue]=colors('211727 6a3139 fff4cb ed876f')
+
+// The ball can still go in after a deflection. Only use a disappointed
+// expression once the reaction system has established the outcome.
+function mood({player:p,expression}:HeadPose,tick:number):Mood{
+  const act=expression?.act,r=expression?.reaction
+  if(act&&act.t>.04&&act.t<.98){
+    if(act.kind==='cool')return 'smile'
+    if(act.kind==='boulder'&&act.t<.6)return 'grit'
+    return act.t>.25&&act.t<.71?'cheer':'smile'
+  }
+  if(r){
+    const age=tick-r.tick
+    if(age>=0){
+      if(r.kind==='tired')return Math.sin(age*.085+p.number)>-.25?'winded':'grit'
+      if(age<(r.stopped?120:86))return age<(r.kind==='call'?48:25)?'shock':'frown'
+    }
+  }
+  const hit=expression?.collision
+  if(hit&&tick>=hit.tick&&tick-hit.tick<17)return 'grit'
+  switch(p.pose){
+    case 'celebrate':case 'cheer':return p.poseAge<36?'cheer':'smile'
+    case 'miss':case 'whiff':return p.poseAge<22?'shock':'frown'
+    case 'dive':case 'stumble':case 'bump':case 'header':case 'kick':case 'spens':return 'grit'
+    case 'block':case 'shoot':case 'catch':case 'steal':case 'pass':case 'knee':return 'focus'
+  }
+  if(p.compress&&(p.impactSpeed??0)>8)return 'grit'
+  if((expression?.hustle?.amount??0)>.18||Math.hypot(p.v.x,p.v.y)>5)return 'focus'
+  return 'rest'
+}
+
+// All drawing happens in the original twelve-pixel face, before mirroring.
+// The brow and mouth have independent timing, and the frames of clear
+// glasses are painted last so a blink never erases a player's glasses.
+export function expressionPixels(put:Paint,actor:HeadPose,look:Look,dir:number,tick:number){
+  if(dir>=3)return false
+  const p=actor.player,feel=mood(actor,tick)
+  const seed=p.number*71+p.id*109
+  const phase=(tick+seed)%(328+seed%141)
+  const shut=feel==='grit'||(phase<13&&feel!=='focus'&&feel!=='shock')
+  if(feel==='rest'&&!shut)return false
+  const skin=c(look.skin),brow=tint(skin,ink,.69)
+  const alert=feel==='shock'||feel==='cheer'
+  if(!look.glasses){
+    const eyes=dir===0?[3,7]:dir===1?[6,10]:[8]
+    for(const x of eyes){
+      const sign=x<7?-1:1
+      if(shut||feel==='winded'){
+        put(x-1,7,brow,6);put(x,7,ink,6);put(x+1,7,brow,6)
+      }else if(alert){
+        put(x-sign,7,teeth,6);put(x,7,ink,6)
+        if(feel==='shock')put(x,8,ink,6)
+      }
+      if(feel==='rest')continue
+      const y=alert?5:6
+      put(x,y,brow,6)
+      put(x+sign,y-Number(feel==='focus'||feel==='grit'),brow,6)
+      if(dir!==1||x!==10)put(x-sign,y-Number(feel==='frown'),brow,6)
+    }
+  }
+  if(feel==='rest')return shut
+  const center=[5,8,9][dir]
+  const y=look.beard==='full'?11:10
+  const radius=dir===0?2:1,edge=dir===0?1:0
+  const line=(row:number,left:number,right:number,color:number)=>{
+    for(let x=left;x<=right;x++)put(center+x,y+row,color,6)
+  }
+  if(feel==='smile'||feel==='cheer'){
+    line(0,-radius,radius+edge,ink)
+    line(0,1-radius,radius+edge-1,teeth)
+    line(1,1-radius,radius+edge-1,ink)
+    if(feel==='cheer'){
+      line(1,-radius,radius+edge,ink)
+      line(2,0,edge,tongue)
+    }
+  }else if(feel==='shock'||feel==='winded'){
+    line(0,0,edge,ink)
+    line(1,-1,1,ink)
+    if(feel==='shock')line(2,0,edge,lip)
+  }else{
+    line(0,-radius,radius+edge,feel==='frown'?lip:ink)
+    if(feel==='frown'){
+      line(1,-radius,-radius,lip);line(1,radius+edge,radius+edge,lip)
+    }else if(feel==='grit')line(0,1-radius,radius+edge-1,teeth)
+  }
+  return shut
+}

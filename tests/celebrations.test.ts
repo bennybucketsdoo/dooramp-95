@@ -78,7 +78,7 @@ test('the outstretched arms close into a double flex',()=>{
 })
 
 test('every full celebration can be posed within the existing arm and leg lengths',()=>{
-  const moves:Celebration[]=['boulder','ears','doublePump','pump','spread','point','cool','five']
+  const moves:Celebration[]=['boulder','ears','doublePump','pump','spread','point','cool','five','vatos','fnphtw']
   for(const kind of moves){
     assert.equal(celebration(kind,0).weight,0)
     assert.equal(celebration(kind,1).weight,0)

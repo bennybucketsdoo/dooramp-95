@@ -5,7 +5,7 @@ import { vec } from '../shared.ts'
 import { timeToLand } from '../physics/motion.ts'
 import type { Player, Pair, Ball, Contact, Vec, Windup } from '../shared.ts'
 import { clamp, mix } from './pixels.ts'
-import { depth, projectWorld, SZ, SIDE, DOWN } from './projection.ts'
+import { depth, projectWorld, SX, SY, SZ, SIDE, DOWN } from './projection.ts'
 import { signature } from './signature.ts'
 import { stridePose } from './stride.ts'
 import { jumpPose } from './jump.ts'
@@ -14,7 +14,7 @@ import { redirect } from './redirect.ts'
 import { hands } from './hands.ts'
 import { reception } from './reception.ts'
 import { defense } from './defense.ts'
-import { dive } from './dives.ts'
+import { dive, sideSplit, splitReach } from './dives.ts'
 import { impact as recoil } from './impact.ts'
 import type { Hustle } from './hustle.ts'
 import { celebration } from './celebrations.ts'
@@ -66,6 +66,19 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?
   const dance=act&&!holding?celebration(act.kind,act.t,act.side):undefined
   const orientation=(x:number,y:number)=>Math.atan2(x*COURT.cos+y*COURT.sin,depth(x,y))
   let angle=orientation(dir.x,dir.y)
+  const hustle=expression?.hustle
+  const contest=!holding&&!dance&&(!cue||cue.kind==='catch'||hitAge===0)
+  const split=contest?splitReach(p,tick,hit,hustle):undefined
+  let leading=1
+  if(split){
+    // Turn the shoulders perpendicular to the reach, accounting for
+    // the different horizontal and depth scales of the player sprite.
+    const {x,y}=split.ray
+    const across=(x*COURT.cos+y*COURT.sin)*SX/SIDE
+    leading=across>0?-1:1
+    const turn=Math.atan2(across,depth(x,y)*SY/DOWN)+leading*Math.PI/2-angle
+    angle+=Math.atan2(Math.sin(turn),Math.cos(turn))*split.weight
+  }
   // A rear deflection can turn the athlete toward the outgoing ball. Keep
   // the contact-facing silhouette until the initial thrust has finished.
   if(pose==='rear'&&hit?.feet&&hit.part==='rear'&&hitAge<24){
@@ -106,10 +119,10 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?
   let twist=mix(base.twist,motion.twist,weight),tilt=mix(base.tilt,motion.tilt,weight),headReach=.04
   // Only one specialist can own a contact. The recorded stance and
   // locomotion remain underneath the moving arms and legs throughout.
-  const hustle=expression?.hustle
-  const contest=!holding&&!dance&&(!cue||cue.kind==='catch'||hitAge===0)
   const stance={hip:root,lean,tilt,twist}
-  const rescue=contest?dive(p,tick,ball,hit,local,hustle,stance):undefined
+  const rescue=split?sideSplit(stance,split.weight,split.age,leading,
+    local(hit&&split.age>=0?strikePoint(hit,hitAge):ball.p)):
+    contest?dive(p,tick,ball,hit,local,hustle,stance):undefined
   const guard=contest&&!rescue?defense(p,tick,ball,hit,local,hustle,stance):undefined
   const catchCue=cue?.kind==='catch'?{kind:'catch' as const,amount:cue.amount,age:0}:hustle
   const receive=guard||rescue||dance||setup?undefined:reception(p,tick,ball,hit,local,catchCue)
@@ -161,7 +174,7 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?
     lean=mix(lean,dance.lean,f);tilt=mix(tilt,dance.tilt,f);twist=mix(twist,dance.twist,f)
     hipY=mix(hipY,dance.shift,f);hipZ=mix(hipZ,2.62-dance.drop,f)
   }
-  lean=clamp(lean,-1.29,1.38)
+  lean=clamp(lean,-1.29,split?1.51:1.38)
   // Shorten the frame before solving the joints. Sole positions and absolute
   // ball targets stay in world units. Let small players stretch up for headers.
   const stretch=Math.max(body?.headWeight??0,gesture?.headWeight??0,hit?.part==='head'?impact:0)
@@ -254,7 +267,7 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?
     const active=s===(act?.side??1)
     const open=gesture?.open?.[index]??(dance&&(act?.kind!=='five'||active)?dance.open*dance.weight:0)
     const pointing=dance&&act?.kind==='point'&&active?dance.weight:0
-    return {shoulder,elbow,palm,side:s,curl,open,pointing,directional:!!gesture}
+    return {shoulder,elbow,palm,side:s,curl,open,pointing,directional:!!gesture,plant:split?.weight??0}
   })
 
   // Use the actual contacts while the mat bends, even if the torso turns.
@@ -305,7 +318,8 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?
     if(gesture?.knee&&s===1)knee=between(knee,gesture.knee,gesture.kneeWeight??0)
     if(body?.knee&&s===1)knee=between(knee,body.knee,body.kneeWeight??0)
     if(seat)knee=between(knee,vec(.48*s,.34,1.53),seat)
-    const toe=plus(ankle,vec(s*.077,.46,-.083-toePitch))
+    const turnOut=split?.weight??0
+    const toe=plus(ankle,vec(s*(.077+.26*turnOut),.46-.15*turnOut,-.083-toePitch))
     return {upper,knee,ankle,toe,side:s}
   })
   return {hip,shoulders,neck,head,arms,legs,twist,tilt,octant,project,cos,sin}

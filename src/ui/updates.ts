@@ -1,9 +1,14 @@
-export const version='V1.7.0-alpha.3'
+export const version='V1.7.0-alpha.4'
 export const releaseLabel=version.replace('.0-alpha.',' ALPHA ')
 
 // At native resolution each story has space for three 34-character lines.
 type Story=readonly [title:string,...lines:string[]]
 type Page=readonly [heading:string,first:Story,second:Story,third:Story]
+export const reactions:Page=['Alpha 4 • Reactions',
+  ["Watch the players","Hair swings with each landing.","Players blink, grit their teeth","and grin after a score."],
+  ["The Huntsman","Both hands down, legs out wide.","See Eli's edge save in Defense","& Hustle, clip 9."],
+  ["In Replay Booth","Find Los Vatos and Frank's FNPHTW","in Celebrations. Open Crowd Cam","to watch a wave cross the court."],
+]
 export const updates:readonly Page[]=[
   ['Home courts',
     ["15 places to play","Pick from 14 team courts and The","Original. Both Mice teams share","The Mouse House."],
@@ -42,11 +47,11 @@ export const updates:readonly Page[]=[
   ],
   ['Personality',
     ["Six styles","Players stand, run and shoot in","six styles. Watch them react to","fatigue, misses, blocks and calls."],
-    ["Eight celebrations","Ben leads the Double Pump. Players","around the league copy it. Both","Mice squads flash Mouse Ears."],
-    ["Boulder Roll","The Bowling Bobblers roll a giant","imaginary boulder after a win. See","all eight moves in Replay Booth."],
+    ["Ten celebrations","Ben leads the Double Pump. Players","around the league copy it. Both","Mice squads flash Mouse Ears."],
+    ["Boulder Roll","The Bowling Bobblers roll a giant","imaginary boulder after a win. See","all ten moves in Replay Booth."],
   ],
   ['Replay Booth',
-    ["Defense & Hustle","Study eight plays at quarter","speed. Pause with Enter or A. Step","through frames with Up and Down."],
+    ["Defense & Hustle","Study nine plays at quarter","speed. Pause with Enter or A. Step","through frames with Up and Down."],
     ["Crowd Cam","Watch five reactions on every","court. Up and Down change plays.","Left and Right switch venues."],
     ["Big plays","Replay wipes lead into a better","view of the goal. Broadcast and","Auto highlights work separately."],
   ],
@@ -80,6 +85,7 @@ export const updates:readonly Page[]=[
     ["Training cues","Change Training cues in Options. H","is free to bind. Alerts leave the","next drill cue visible."],
     ["On your website","The website ZIP adds a responsive","embed and keyboard fallback.","Shift + Tab returns to the page."],
   ],
+  reactions,
 ]
 
 // Show the six newly illustrated rosters before the dated teams and v1.6 notes.

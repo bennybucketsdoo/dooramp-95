@@ -3,6 +3,7 @@ import type { Color } from './pixels.ts'
 import { field } from './yard.ts'
 import { summitBirds } from './summitBirds.ts'
 import { sideline, summitFan } from './summitFan.ts'
+import type { CrowdState } from '../game/atmosphere.ts'
 
 // Open snowfield high above the clouds. Confine the treeline and the
 // cabin to the left so the complete goal frame stands in untouched snow.
@@ -283,9 +284,9 @@ const flakes=(()=>{
   const rnd=random(840)
   return Array.from({length:143},()=>[rnd()*339,rnd()*158,rnd()*.5+.6])
 })()
-export function animateTitans(g:Pixels,tick:number,cheer:number){
+export function animateTitans(g:Pixels,tick:number,cheer:number,state?:CrowdState){
   const t=tick/120
-  summitFan(g,tick,cheer)
+  summitFan(g,tick,cheer,state)
   // Wisps of mist moving through the mountain passes behind the pines.
   for(let i=0;i<11;i++){
     const xx=93+((t*4+71*i)%208),yy=83+16*Math.cos(i*83+t*.2)

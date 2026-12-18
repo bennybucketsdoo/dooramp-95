@@ -16,6 +16,41 @@ function within(a:Vec,b:Vec,length:number){
   return distance>length?blend(a,b,length/distance):b
 }
 
+// Keep the leading foot on the original side through the return. On a
+// near miss, unwind from the amount reached without playing a strike.
+export function splitReach(p:Player,tick:number,hit?:Contact,cue?:Hustle){
+  if(hit?.huntsman&&hit.player===p.id&&p.pose==='dive'&&tick>=hit.tick){
+    const age=tick-hit.tick
+    return {ray:hit.huntsman,weight:1-ease((age-5)/29),age}
+  }
+  if(cue?.huntsman&&cue.amount>0)
+    return {ray:cue.huntsman,weight:ease(cue.amount)*(1-ease(cue.age/18)),age:-1}
+}
+
+/** Fold at the hips and brace on both palms. The feet reach to
+ * opposite sides while the outside shoe sweeps the ball back in. */
+export function sideSplit(base:Stance,weight:number,age:number,side:number,point:Vec):Gesture {
+  const sweep=age<0?0:ease(age/9)
+  const touch=age<0?weight**3:1-sweep
+  // Keep the shoulders within one arm length of the surface. Both
+  // hands stay inside the shoes and support the lift out of the split.
+  const y=-.44,z=1.29+.045*sweep,lean=1.51,tilt=-.016*side
+  const legs=sides(s=>{
+    const lead=s===side
+    const x=lead?mix(2.22-.21*sweep,clamp(Math.abs(point.x)-.16,1.1,2.38),touch):2.38
+    const lift=lead?mix(.36+.38*sweep,clamp(point.z-.17,.22,.96),touch):.22
+    return within(vec(base.hip.x+.241*s,y,z),vec(s*x,lead?.13*sweep:0,lift),2.46)
+  })
+  return {
+    shift:(y-base.hip.y)*weight,drop:(base.hip.z-z)*weight,lean:(lean-base.lean)*weight,
+    tilt:(tilt-base.tilt)*weight,twist:-base.twist*weight,
+    legs,legWeight:[weight,weight],kneePoles:sides(s=>vec(.65*s,.92,.30)),
+    hands:sides(s=>vec(s*.49-side*.27,1.22,.13)),
+    poles:sides(s=>vec(.69*s,-.83,-.10)),
+    handWeight:weight,open:[weight,weight],
+  }
+}
+
 /** A missed slide recovers on the visual clock. A saved ball uses the
  * actual contacted body part and stays independent of its outgoing arc. */
 export function dive(p:Player,tick:number,ball:Ball,hit:Contact|undefined,

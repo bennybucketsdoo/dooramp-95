@@ -1,5 +1,5 @@
 DOORAMP '95
-Two on two in the backyard    v1.7 Alpha 3
+Two on two in the backyard    v1.7 Alpha 4
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.
@@ -27,7 +27,7 @@ The first page shows all eight Scooter Cutters. Press Down once for
 the Kruckbuckles. Use Up and Down to browse all 15 teams. Left and Right
 rotate the lineup through eight angles. Press Enter or A, or click the
 players to switch between full body and close-up.
-The next 15 pages cover earlier updates since v1.5. Left and Right
+Press Up from the first team for the Alpha 4 notes. Left and Right
 switch courts. Press Enter or A, or click the court to open Dome Cam.
 Use the D-pad on a gamepad. Esc or B returns to the title screen.
 Browsing here leaves your match selection alone.
@@ -66,10 +66,16 @@ M mutes the game. Practice uses the usual training display.
 
 TRY DEFENSE & HUSTLE
 From the title, choose Replay Booth. Press Up twice and Enter to open
-Defense & Hustle. Watch eight plays at quarter speed. Use Left and Right
+Defense & Hustle. Watch nine plays at quarter speed. Use Left and Right
 to change clips, Enter to pause or resume, and Up and Down to step one
 frame back or forward. Esc returns to the booth. A controller also works
 with the D-pad, A and B. Click the arrows or click the play to pause.
+
+Press Left once from the first play for The Huntsman. Move Eli Huntsman
+on the River Kings or Reno Reapers to the edge of the mat during a rally.
+When a live loose ball drops just outside the rim, he plants both hands
+and splits his legs sideways. His shoe has to touch the ball. The move
+doesn't intercept a pass or a shot.
 
 Try Practice 05 Block and Bobble. Press J to intercept and J again to
 bobble. In 06 Edge Save, hold I to return the ball. The new reactions
@@ -79,6 +85,11 @@ TRY THE CELEBRATIONS
 From the title, choose Replay Booth. Press Up once and Enter to open
 Celebrations. Left and Right change moves. Enter pauses and resumes.
 Esc returns to the booth. On a controller, use the D-pad, A and B.
+
+Press Left once from the first move for Frank Patrone's FNPHTW. He
+fires three bursts overhead. Start Frank or sub him in on either Mice
+roster. Press Left again for Los Vatos. Both teammates wave pixel knives
+outward. The props only appear in celebrations.
 
 Ben Martinsen does the Double Pump on both Mice rosters, even with the
 Ben Rule option off. Other players sometimes borrow it. Watch for
@@ -94,6 +105,8 @@ For a three-point kick, pass low with Shift + K and tap I at the cue.
 Try drill 09 to see the legs trap the ball for Spens.
 
 MOVEMENT AND REPLAY
+Hair sways on cuts and landings. Watch players blink, grin and grimace.
+In Replay Booth, open Crowd Cam to see fans react across all 15 courts.
 After the opening shot, move with WASD and change direction. Tap Space
 as you land on the mat for a higher bounce. Watch the knees tuck, the
 feet plant and the mat spring back. Press R for replay, Space to pause

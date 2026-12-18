@@ -2,7 +2,7 @@ import { previewPixels } from '../art/scene.ts'
 import { drawPlayer } from '../art/players.ts'
 import { Pixels, c as color, clamp, tint } from '../art/pixels.ts'
 import { fromScreen, SIDE } from '../art/projection.ts'
-import { celebrationFace, danceLength, lineupWidth, victoryPoses } from '../art/afterPlay.ts'
+import { boothLength, celebrationFace, danceLength, lineupWidth, victoryDelay, victoryLength, victoryPoses } from '../art/afterPlay.ts'
 import type { Celebration } from '../art/celebrations.ts'
 import { teamCourt } from '../courts.ts'
 import { ballAt, playerAt, teams } from '../fixture.ts'
@@ -25,12 +25,14 @@ const moves=[
   ['point','TO THE CROWD','vatos',1],
   ['spread','WINGS OUT','sharks',0],
   ['cool','ICE COLD','scooters',1],
+  ['vatos','LOS VATOS','vatos',0],
+  ['fnphtw','FNPHTW','mice',4],
 ] as const
 
 export const showcase=moves.map(([kind,title,logo,index])=>{
   const team=teams.find(t=>t.logo===logo)!
   const members=bios(team)
-  const players=(kind==='five'?[0,1]:[index]).map(i=>playerAt(i,0,0,0,members[i]))
+  const players=(kind==='five'||kind==='vatos'?[0,1]:[index]).map(i=>playerAt(i,0,0,0,members[i]))
   return {kind,title,team,players,court:teamCourt(team)}
 })
 
@@ -61,13 +63,14 @@ function stage(){
 
 export function gallery(v:View) {
   const c=v.ctx,i=v.layer.row,{kind,title,team,players,court}=showcase[i]
-  const tick=Math.floor(v.layer.elapsed??0)%192
+  const tick=Math.floor(v.layer.elapsed??0)%boothLength
   mast(c,'CELEBRATIONS')
   const g=stage()
   previewPixels(g,court,tick)
   for(const [j,p] of players.entries()){
     const side=players.length===1?1:j===0?-1:1
-    performer(g,p,team,tick,kind,264+(players.length===1?0:side*1.87*SIDE),300,side)
+    const offset=kind==='vatos'?2.32:1.87
+    performer(g,p,team,tick,kind,264+(players.length===1?0:side*offset*SIDE),300,kind==='vatos'?-side:side)
   }
   paint.putImageData(image,0,0)
   panel(c,16,83,608,351,P.night)
@@ -75,7 +78,7 @@ export function gallery(v:View) {
   c.drawImage(screen,113,169,302,149,18,85,604,298)
   stripe(c,23,91,96,25,P.night)
   stripe(c,119,91,5,25,P.red)
-  print(c,'0'+(i+1)+' / 0'+showcase.length,74,97,1.75,P.white,'center',77,true,true)
+  print(c,String(i+1).padStart(2,'0')+' / '+showcase.length,74,97,1.75,P.white,'center',77,true,true)
   for(const side of [-1,1]){
     const x=320+side*278
     stripe(c,x-21,208,30,43,P.night,.26)
@@ -108,8 +111,8 @@ export function victoryLine(c:Ctx,roster:Player[],team:Team,elapsed:number){
   const tick=Math.floor(elapsed)
   for(const [i,p] of roster.entries()){
     const {kind:move,x}=places[i]
-    const delay=move==='boulder'||move==='ears'?0:i*3
-    const t=Math.max(0,tick-delay)%210
+    const delay=victoryDelay(move,i)
+    const t=Math.max(0,tick-delay)%victoryLength
     performer(g,p,team,t,move,x,134,1)
   }
   paint.putImageData(image,0,0,0,0,width,h)

@@ -2,7 +2,7 @@ import { vec } from '../shared.ts'
 import type { Pair, Vec } from '../shared.ts'
 import { clamp, tau } from './pixels.ts'
 
-export type Celebration='boulder'|'ears'|'doublePump'|'pump'|'spread'|'point'|'cool'|'five'
+export type Celebration='boulder'|'ears'|'doublePump'|'pump'|'spread'|'point'|'cool'|'five'|'vatos'|'fnphtw'
 
 interface Move {
   lean:number; tilt:number; twist:number; drop:number; shift:number; lift:number
@@ -11,6 +11,23 @@ interface Move {
 }
 
 const sides=(fn:(s:number)=>Vec):Pair<Vec>=>[fn(-1),fn(1)]
+
+// One timeline for the player's pose and the hand-held artwork. Only the
+// celebration clock advances it, including when the replay runs in reverse.
+export const salutes=[.40,.56,.72] as const
+export function flourish(t:number) {
+  const ease=(start:number,duration:number)=>{
+    const f=clamp((t-start)/duration)
+    return f*f*(3-2*f)
+  }
+  const raised=ease(.16,.21)-ease(.78,.16)
+  const visible=ease(.135,.10)-ease(.85,.085)
+  const wave=tau*(t-.31)*4.15
+  const pulse=t>=salutes[2]?salutes[2]:t>=salutes[1]?salutes[1]:salutes[0]
+  const age=t-pulse
+  const kick=ease(pulse,.018)-ease(pulse+.018,.068)
+  return {raised,visible,wave,kick,age}
+}
 
 // Targets use the rig's local feet. The hip is at (0, shift, 2.62-drop).
 // Lift moves the whole sprite while the physical soles stay in the replay.
@@ -26,6 +43,24 @@ export function celebration(kind:Celebration,t:number,side=1):Move {
   const base={legs,weight,pitch:[0,0] as Pair<number>,lift:0,open:0}
 
   switch(kind){
+    case 'vatos':
+    case 'fnphtw': {
+      const {raised,wave,kick}=flourish(t)
+      const solo=kind==='fnphtw'
+      const sweep=solo?0:Math.sin(wave)
+      const drop=.18*beat(.01,.14,.3)+.11*beat(.79,.93,1)+.07*raised*(solo?kick:1-Math.cos(wave))
+      const lean=.18-.27*raised
+      const tilt=side*(.12+.04*sweep)*raised
+      // The wrist starts down by the shorts and returns to the same pocket.
+      const hands=sides(s=>{
+        if(s!==side)return vec(s*(.68+.40*raised),.28+.32*raised,2.84+.42*raised-drop)
+        const width=solo?.40+.075*kick:.65+.45*sweep
+        const height=solo?3.20+.14*kick:2.50+.34*Math.cos(wave)
+        return vec(s*(.64+width*raised),.30+.08*raised,2.48-drop+height*raised)
+      })
+      return {...base,lean,drop,tilt,hands,shift:-.15*drop,twist:.12*side*raised,
+        poles:sides(s=>vec(.74*s,-.29,-.94))}
+    }
     case 'boulder': {
       // Wrap both hands under the same wide stone. A false start gives
       // it weight before the legs drive it up against the chest.

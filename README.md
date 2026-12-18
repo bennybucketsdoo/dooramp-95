@@ -1,18 +1,32 @@
 # Dooramp ’95
 
-**v1.7 Alpha 3** · [Stable v1.6.0](https://github.com/bennybucketsdoo/dooramp-95/releases/tag/v1.6.0) · Two teams of two, 15 courts and a single towel-marked goal. Play solo against the computer, share the screen with a friend or watch a CPU exhibition. The game uses a 640 × 480 canvas, a 120 Hz simulation and locally synthesized audio.
+**v1.7 Alpha 4** · [Stable v1.6.0](https://github.com/bennybucketsdoo/dooramp-95/releases/tag/v1.6.0) · Two teams of two, 15 courts and a single towel-marked goal. Play solo against the computer, share the screen with a friend or watch a CPU exhibition. The game uses a 640 × 480 canvas, a 120 Hz simulation and locally synthesized audio.
 
-[What’s new](#team-photos) · [Short update log](docs/Update%20log.txt) · [Control guide](docs/How%20to%20play.txt)
+[What’s new](#match-reactions) · [Short update log](docs/Update%20log.txt) · [Control guide](docs/How%20to%20play.txt)
 
 ![Dooramp ’95 title screen](docs/evidence/title.png)
 
+## Match reactions
+
+All 58 players blink and change expression during play. Hair follows cuts, jumps and landings. Fans track the action, lean in for a close save and cheer in waves when the lead changes. Open **Replay Booth → Crowd Cam** to watch from the sidelines on all 15 courts.
+
+| Replay Booth | From the first clip | What to look for |
+| --- | --- | --- |
+| Defense & Hustle | **←** once | **The Huntsman**. With Eli Huntsman on the River Kings or Reno Reapers, move to the rim as a live loose ball drops just outside. He plants both palms on the mat and spreads his legs sideways automatically. His shoe has to make contact. |
+| Celebrations | **←** twice | [Los Vatos](docs/evidence/los-vatos.png). Both teammates draw pixel knives, wave them out to the sides and put them away. |
+| Celebrations | **←** once | [FNPHTW](docs/evidence/fnphtw.png). Frank Patrone fires three arcade bursts overhead. Start him or sub him in on either Mice team. |
+
+Press **Enter** to pause. In **Defense & Hustle**, use **↑ ↓** to step through the contact. The celebration props only appear after play stops and in the previews.
+
+![Eli stretches sideways to save the ball at the rim](docs/evidence/the-huntsman.png)
+
 ## Team photos
 
-From the title screen, press **R** on the keyboard, **Y** on a controller or click **What’s New**. Use **↑ ↓** to browse all 15 rosters. The Scooter Cutters come first. Press **↓** once for the [Kruckbuckles](docs/evidence/portrait-kruck.png). **← →** turns the lineup through eight angles. Press **Enter** or **A**, or click the players to switch between full body and close-up. The 15 update pages after the teams still open Dome Cam.
+From the title screen, press **R** on the keyboard, **Y** on a controller or click **What’s New**. Use **↑ ↓** to browse all 15 rosters. The Scooter Cutters come first. Press **↓** once for the [Kruckbuckles](docs/evidence/portrait-kruck.png). **← →** turns the lineup through eight angles. Press **Enter** or **A**, or click the players to switch between full body and close-up. Press **↑** from the first photo to read the Alpha 4 notes. All 16 update pages offer Dome Cam.
 
 ![All eight Scooter Cutters in the close-up view](docs/evidence/portrait-scooters.png)
 
-All 58 players have individual pixel art. Alpha 3 adds 31 new looks across the Scooter Cutters, Kruckbuckles, Vatos, Centerville Sharks, Midwood Berry Pickers and Green Hollow Grasshoppers. Returning players keep their look across teams, on the bench and in replays. [Owen Simmons](docs/evidence/roster-bobblers.png) (#11) and [Orion Anderegg](docs/evidence/roster-mice25.png) have smaller frames. [Copper Armijo](docs/evidence/roster-jackracker.png) and [Zachary Armijo](docs/evidence/roster-bdt.png) have wider builds. The changes are cosmetic. Ratings, reach, collisions and timing stay the same.
+All 58 players have individual pixel art. Alpha 3 added 31 new looks across the Scooter Cutters, Kruckbuckles, Vatos, Centerville Sharks, Midwood Berry Pickers and Green Hollow Grasshoppers. Returning players keep their look across teams, on the bench and in replays. [Owen Simmons](docs/evidence/roster-bobblers.png) (#11) and [Orion Anderegg](docs/evidence/roster-mice25.png) have smaller frames. [Copper Armijo](docs/evidence/roster-jackracker.png) and [Zachary Armijo](docs/evidence/roster-bdt.png) have wider builds. The changes are cosmetic. Ratings, reach, collisions and timing stay the same.
 
 ## Start playing
 
@@ -118,7 +132,7 @@ The winning team’s **Player of the Game** gets a gold marker during the victor
 
 ### v1.6 Alpha 4.4 · Defense and hustle
 
-Open **Replay Booth → Defense & Hustle** for eight plays at quarter speed. Press **← →** to switch clips, **Enter** to pause or resume and **↑ ↓** to step one frame back or forward. Click the arrows to switch clips or the center to pause. The D-pad, A and B work on a controller.
+Open **Replay Booth → Defense & Hustle** for nine plays at quarter speed. Press **← →** to switch clips, **Enter** to pause or resume and **↑ ↓** to step one frame back or forward. Click the arrows to switch clips or the center to pause. The D-pad, A and B work on a controller.
 
 | One-hand swat | Edge save | Interception |
 | --- | --- | --- |
@@ -130,7 +144,7 @@ Try **Practice → 05 Block and Bobble** with **J** to intercept and **J** again
 
 ### v1.6 Alpha 4.3 · Player personalities and celebrations
 
-Open **Replay Booth → Celebrations**. Use **← →** to cycle through eight moves, **Enter** to pause and **Esc** to return. On a controller use the D-pad, A and B.
+Open **Replay Booth → Celebrations**. Use **← →** to cycle through ten moves, **Enter** to pause and **Esc** to return. On a controller use the D-pad, A and B.
 
 | The Double Pump | Mouse Ears | Boulder Roll |
 | --- | --- | --- |

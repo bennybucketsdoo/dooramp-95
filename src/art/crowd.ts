@@ -1,5 +1,6 @@
 import { Pixels, c, colors, point, clamp, tint, lerp, tones } from './pixels.ts'
 import { patioRail } from './patio.ts'
+import { projectWorld } from './projection.ts'
 import { crowdState } from '../game/atmosphere.ts'
 import type { Color, Pt } from './pixels.ts'
 import type { Snapshot, Team, TeamId } from '../shared.ts'
@@ -36,17 +37,38 @@ const smooth=(n:number)=>clamp(n)**2*(3-2*clamp(n))
 /** Each supporter reacts in their own time. A review puts both sides on
  * edge first, then the winning side cheers the decision. */
 export function reaction(state:Crowd,team:TeamId,seat:number){
-  const {kind,age,level,big,tension,overturned}=state
+  const {kind,age,level,big,tension,overturned,action,swing}=state
   const delay=6+(seat*7+team*4)%15
   const whistle=kind==='review'||kind==='call'
-  const end=big||whistle?178:kind==='score'?145:110
+  const end=big||whistle||swing?178:kind==='score'?145:110
   const pose=kind==='win'?1:kind==='idle'?0:
     smooth((age-delay)/15)*smooth((end-age)/36)
   const decision=whistle?smooth((age-(overturned?43:30))/18):1
   const cheer=team===state.team?pose*decision:0
   const shock=pose-cheer
   const burst=big||kind==='block'||kind==='win'
-  return {cheer,shock,burst,whistle,tension,power:level*cheer}
+  // After the first burst a tie or new lead sends a second wave down
+  // the row. Its phase depends on the score tick, never wall-clock time.
+  const phase=age-42-seat*9
+  const wave=swing&&state.team===team?smooth(phase/15)*smooth((55-phase)/20):0
+  // An attempt draws both sets of fans forward. A rebound or save
+  // earns short applause without triggering the goal animations.
+  let watch=0,gasp=0,applause=0
+  if(action){
+    const own=team===action.team
+    const {age,kind,amount}=action
+    if(kind==='load'||kind==='flight'||kind==='reach'){
+      const ramp=kind==='flight'?.64+(amount-.64)*smooth(age/delay):amount
+      watch=ramp*(own?1:.86)
+    }else{
+      const start=smooth((age-delay*.4)/10)
+      const pulse=start*smooth((77-age)/32)
+      if(kind==='save'||kind==='bar')watch=(1-start)*.84
+      if(kind==='bar'||!own)gasp=pulse
+      else applause=pulse
+    }
+  }
+  return {cheer,shock,burst,whistle,tension,power:level*cheer,wave,watch,gasp,applause}
 }
 
 // Thumbs touch the temples, bright cuffs sit below the cupped palms.
@@ -91,6 +113,25 @@ function foamFinger(g:Pixels,hand:Pt,club:Team){
   g.rect(x+1,y-20,1,8,shoes[5])
 }
 
+function scarf(g:Pixels,a:Pt,b:Pt,club:Team){
+  const color=c(club.color),trim=c(club.trim)
+  const left=a.x<b.x?a:b,right=a.x<b.x?b:a
+  for(const [p,dir] of [[left,-1],[right,1]] as const){
+    const end=point(p.x+dir*3,p.y+9)
+    g.line(p,end,ink,6)
+    g.line(p,end,color,4)
+    g.rect(end.x-2,end.y-1,4,2,trim)
+    g.rect(end.x-2,end.y+1,4,1,shoes[5])
+  }
+  g.line(a,b,ink,8)
+  g.line(a,b,color,6)
+  g.line(a,b,trim,2)
+  for(const k of [.12,.21,.79,.88]){
+    const p=lerp(a,b,k)
+    g.rect(p.x-1,p.y-3,2,6,shoes[5])
+  }
+}
+
 /** A shaded stroke, built with hard stops rather than canvas antialiasing. */
 export function pipe(g:Pixels,a:Pt,b:Pt,pal:Color[],r:number) {
   const w=Math.round(r)
@@ -131,7 +172,7 @@ function fan(g:Pixels,s:Snapshot,state:Crowd,index:number,x:number=fans[index][0
   const trim=c(club.trim)
   const dir=x<320?1:-1
   const at=(a:number,b:number)=>point(x+a*scale*dir,y+b*scale)
-  const {cheer,shock,power,burst,whistle,tension}=reaction(state,team,index)
+  const {cheer,shock,power,burst,whistle,tension,wave:surge,watch,gasp,applause}=reaction(state,team,index)
   const flag=index===6&&!roll
   const ears=s.court==='mice'&&team===0
   const overhead=s.court==='bdt'&&index<4
@@ -140,13 +181,14 @@ function fan(g:Pixels,s:Snapshot,state:Crowd,index:number,x:number=fans[index][0
   const beat=tick*(.068+.003*index)+2.5*index
   const bounce=Math.abs(Math.sin(beat))
   const bob=Math.sin(.033*tick+index*2)
-  const rise=seated||roll||rail!=null?0:power*bounce*(burst?9:3)
-  const sit=seated?1-Math.max(cheer,tension,whistle?shock:0):0
+  const reach=state.swing==='tie'?surge*.77:surge
+  const rise=seated||roll||rail!=null?0:Math.max(power*bounce*(burst?9:3),reach*8)
+  const sit=seated?1-Math.max(cheer,tension,whistle?shock:0,watch*.57,applause*.53):0
   // Briefly adjust a cap, push up glasses or rub the chin between plays.
   const cycle=(tick+index*193)%(521+index*53)
-  const idle=smooth(cycle/25)*smooth((111-cycle)/32)*(1-cheer-shock)*(1-tension)
-  const lean=(1-cheer)*(tension*3+shock*(whistle?-2:3))
-  const sway=ears?cheer*Math.sin(beat)*2:0
+  const idle=smooth(cycle/25)*smooth((111-cycle)/32)*(1-cheer-shock)*(1-tension)*(1-watch-gasp-applause)
+  const lean=(1-cheer)*(Math.max(tension*3,watch*6)+shock*(whistle?-2:3)-gasp*4+applause*2)
+  const sway=ears?cheer*Math.sin(beat)*(2+surge*2):0
   // The alley pair squat, cradle an imaginary boulder, then push it away.
   const time=state.kind==='win'?tick%156:state.age
   const scoop=roll?cheer*smooth((time-15)/27)*smooth((80-time)/26):0
@@ -162,7 +204,7 @@ function fan(g:Pixels,s:Snapshot,state:Crowd,index:number,x:number=fans[index][0
     pipe(g,hip,knee,jeans,7)
     pipe(g,ankle,at(side*8+sit*8+5,-2-rise),shoes,4)
   }
-  const shoulderY=waist-19+bob+2*shock-2*cheer+6*scoop+3*push
+  const shoulderY=waist-19+bob+2*shock-2*cheer+6*scoop+3*push-2*watch
   const shoulders=at(shift,shoulderY)
   const hips=at(0,waist-1)
   g.poly([at(-7,waist+1),at(shift-10,shoulderY),at(shift+10,shoulderY),at(8,waist+1)],shirt[0])
@@ -177,7 +219,9 @@ function fan(g:Pixels,s:Snapshot,state:Crowd,index:number,x:number=fans[index][0
     g.line(at(-6,waist-2),at(6,waist-2),trim,2)
     g.line(at(shift-5,shoulderY-3),at(shift+6,shoulderY-2),trim,2)
   }
-  const head=at(shift+3,shoulderY-8+bob+shock*(whistle?-2:2))
+  const ball=projectWorld(s.ball.p)
+  const gaze=clamp((ball.y-shoulders.y)/76,-1,1)*(1-cheer-shock)
+  const head=at(shift+3+watch,shoulderY-8+bob+shock*(whistle?-2:2)+gaze*2)
   const face=(a:number,b:number)=>point(head.x+a*dir,head.y+b)
   const long=index===1||index===4||index===7
   if(long) {
@@ -191,9 +235,9 @@ function fan(g:Pixels,s:Snapshot,state:Crowd,index:number,x:number=fans[index][0
   g.oval(head.x,head.y-3,6,3.5,hair[0])
   g.oval(head.x-dir,head.y-4,5,3,hair[3])
   g.oval(head.x-3*dir,head.y+1,2,4,hair[2])
-  g.line(face(4,1),face(4,2),ink)
+  g.line(face(4,1+gaze),face(4,2+gaze),ink)
   g.put(head.x+6*dir,head.y+3,skin[5])
-  if(cheer>.6||shock>.6){
+  if(cheer>.6||shock>.6||gasp>.45||watch>.82||applause>.7){
     g.oval(head.x+3*dir,head.y+4,cheer>.6?2:1,1.5,ink)
     if(cheer>.6)g.line(face(1,3),face(4,3),shoes[5])
   }else g.put(head.x+3*dir,head.y+4,skin[1])
@@ -214,6 +258,8 @@ function fan(g:Pixels,s:Snapshot,state:Crowd,index:number,x:number=fans[index][0
     g.rect(head.x+2*dir,head.y-7,2,3,shoes[4])
   }
   const clap=1+9*Math.sin(beat*1.2)**2
+  const banner=surge>.08&&index===4&&!roll&&rail==null&&!ears
+  let firstHand:Pt|undefined
   for(const side of [1,-1]){
     const arm=(a:number,b:number)=>at(shift+a,shoulderY+b)
     const shoulder=arm(side*8,1)
@@ -253,13 +299,32 @@ function fan(g:Pixels,s:Snapshot,state:Crowd,index:number,x:number=fans[index][0
       bend=arm(side*12+2,-9)
     }else if(foam&&side===-1)target=arm(-13,10)
     if(!gripRail){
+      const pointOut=side===1&&index%2===0&&index!==2
+      const forward=pointOut?arm(25,13*gaze):face(5+side*3,7)
+      hand=lerp(hand,forward,watch)
+      elbow=lerp(elbow,arm(side*13,pointOut?3+6*gaze:8),watch)
+      hand=lerp(hand,face(side*6,-2),gasp)
+      hand=lerp(hand,arm(side*clap+4,2),applause)
+      elbow=lerp(elbow,arm(side*13,5),Math.max(gasp,applause))
       hand=lerp(hand,target,cheer)
       elbow=lerp(elbow,bend,cheer)
+      if(!roll&&!ears&&!foam&&!waveTowel){
+        hand=lerp(hand,arm(side*(rail!=null?10:15),-23+Math.sin(beat)),surge)
+        elbow=lerp(elbow,arm(side*12,-9),surge)
+      }
+    }
+    if(flag&&side===-1){
+      // Keep the pole outside the face when the other hand cups the mouth.
+      hand.x=Math.max(hand.x,head.x+10)
     }
     pipe(g,shoulder,elbow,skin,4)
     pipe(g,elbow,hand,skin,4)
     if(index!==1&&index!==7)pipe(g,shoulder,lerp(shoulder,elbow,.49),shirt,6)
     g.oval(hand.x,hand.y,2,2,skin[4])
+    if(banner){
+      if(firstHand)scarf(g,firstHand,hand,club)
+      else firstHand=hand
+    }
     if(ears&&cheer>.65)mouseEar(g,hand,dir*side,skin,4)
     if(waveTowel&&side===1&&cheer>.45)towel(g,hand,beat*1.25,club)
     if(foam&&side===1&&cheer>.45)foamFinger(g,hand,club)
@@ -272,8 +337,7 @@ function fan(g:Pixels,s:Snapshot,state:Crowd,index:number,x:number=fans[index][0
   }
 }
 
-export function drawCrowd(g:Pixels,s:Snapshot,cheer=0) {
-  const state=crowdState(s)
+export function drawCrowd(g:Pixels,s:Snapshot,cheer=0,state=crowdState(s)) {
   const court=s.court??'original'
   // Keep the water channel and house façades clear.
   if(court==='mice'||court==='bdt'||court==='cutters'){

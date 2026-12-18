@@ -1,6 +1,8 @@
 import { Pixels, colors, point as p, random, tau, tint, clamp } from './pixels.ts'
 import type { Pt } from './pixels.ts'
 import { field } from './yard.ts'
+import { reaction } from './crowd.ts'
+import type { CrowdState } from '../game/atmosphere.ts'
 
 const night=colors('0d0f28 18163d 2b2458 4a3778 684991 825595 a76c9d d994ac')
 const moon=colors('6a77b5 81add1 97deda c1eee1 eaf6d9 fffdde')
@@ -297,10 +299,16 @@ function bat(g:Pixels,x:number,y:number,w:number,phase:number){
 
 // A row of spectral fans rises out of the fog. Their glow and their
 // trailing hems fade together when the lanterns return to amber.
-function spirits(g:Pixels,t:number,cheer:number) {
+function spirits(g:Pixels,t:number,volume:number,state?:CrowdState) {
   for(const [i,cx] of [103,143,207,247].entries()){
+    const response=state&&reaction(state,0,i*2)
+    // Peek over the stones while the ball is in flight, then rise in
+    // sequence for a save, a big stop or a change of lead.
+    const cheer=response?Math.max(volume*(1-.41*response.shock),response.watch*.43,
+      response.gasp*.33,response.applause*.67,response.power*.85,response.wave):volume
+    if(cheer<=.12)continue
     const wave=t*5+i*1.93
-    const x=Math.round(cx+Math.sin(wave)*3),y=Math.round(148-i*4-cheer*(31+5*Math.cos(wave)))
+    const x=Math.round(cx+Math.sin(wave)*3),y=Math.round(148-i*4-cheer*(31+5*Math.cos(wave))-8*(response?.wave??0))
     const r=10-i%2*2
     g.filterOval(x,y+3,23,31,(col,u,v)=>{
       const a=1-((u-x)/23)**2-((v-y-3)/31)**2
@@ -338,7 +346,7 @@ function spirits(g:Pixels,t:number,cheer:number) {
   }
 }
 
-export function animateGraveyard(g:Pixels,tick:number,cheer:number){
+export function animateGraveyard(g:Pixels,tick:number,cheer:number,state?:CrowdState){
   const t=tick/120
   // The flock fans out when the lanterns turn ghostly green.
   for(let i=0;i<7;i++){
@@ -366,7 +374,7 @@ export function animateGraveyard(g:Pixels,tick:number,cheer:number){
       return tint(col,moon[1],Math.floor((1-d)*6)*.029)
     })
   }
-  if(cheer>.12)spirits(g,t,cheer)
+  if(cheer>.12||state?.action||state&&state.kind!=='idle')spirits(g,t,cheer,state)
   for(const [i,[x,y]] of lanterns.entries()){
     const phase=t*7+i*3,k=Math.sin(phase)+Math.sin(phase*3)*.65
     const shell=tint(flame[2],witch[2],cheer),core=tint(flame[5],witch[4],cheer)

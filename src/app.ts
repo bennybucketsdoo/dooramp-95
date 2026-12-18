@@ -1,7 +1,8 @@
 import { createGame, command, restartTeam } from './game/flow.ts'
 import { frame } from './game/model.ts'
 import { cameras, crowdFrame } from './ui/crowdCam.ts'
-import { withReactions } from './art/afterPlay.ts'
+import { boothLength, saluteCrossed, scoreSalute, victoryDelay, victoryLength, withReactions } from './art/afterPlay.ts'
+import { showcase } from './ui/showcase.ts'
 import { stepGame } from './game/step.ts'
 import { Replay, featured, highlight, nearest } from './game/replay.ts'
 import { closeCall } from './game/closecall.ts'
@@ -365,9 +366,20 @@ export class App {
         if(id===2 && v.lesson && v.lesson.result!=='playing')this.practice(v.game.practice!)
       }else if(key) this.nav(key)
     },()=>this.pauseOnLoss('GAMEPAD DISCONNECTED'))
-    const page=v.layer.page
+    const page=v.layer.page,elapsed=v.layer.elapsed??0
     if((page==='crowd'||page==='hustle'||page==='celebrations'||page==='result'||page==='interval')&&!v.layer.paused)
       v.layer.elapsed=(v.layer.elapsed??0)+dt*HZ
+    if(!v.layer.paused&&(page==='celebrations'||page==='result')){
+      const end=v.layer.elapsed??0
+      if(page==='celebrations'&&showcase[v.layer.row].kind==='fnphtw'){
+        if(saluteCrossed(elapsed%boothLength,end%boothLength))this.sound.cue('spark')
+      }else if(page==='result'&&elapsed<victoryLength){
+        // Play the victory accents just once, even if the screen stays up.
+        const spot=v.game.players.filter(p=>p.team===v.game.ref.winner).findIndex(p=>p.name==='Frank Patrone')
+        const delay=victoryDelay('fnphtw',spot)
+        if(spot>=0&&saluteCrossed(elapsed-delay,end-delay))this.sound.cue('spark')
+      }
+    }
     const music=v.stack[0]?.page==='home' && page!=='replay' && page!=='tour' && page!=='crowd'
       && this.soundStart>=0 && now-this.soundStart>1550
     if(music!==this.menuOn){this.sound.menu(music);this.menuOn=music}
@@ -377,6 +389,7 @@ export class App {
       page==='game'||page==='interval'||v.clip?.highlight?v.game.setup.court:undefined
     this.sound.court(document.hidden?undefined:court,v.prefs.ambience)
     if(v.layer.page==='game'){
+      const before=v.game.tick
       let ticks=dt*HZ
       if(v.layer.opening!=null){
         if(!v.prefs.broadcast)v.layer.opening=undefined
@@ -392,6 +405,7 @@ export class App {
         this.accumulator-=1
         this.tick()
       }
+      if(v.game.ref.phase==='stoppage'&&scoreSalute(frame(v.game),before,v.game.tick))this.sound.cue('spark')
     } else if(v.layer.page==='replay' && v.clip && !v.clip.paused){
       const c=v.clip
       const before=c.tick
@@ -401,6 +415,7 @@ export class App {
       // when the cursor actually crosses its timestamp, never while scrubbing.
       const crossed=(e:{tick:number})=>e.tick>before && e.tick<=c.tick
       this.sound.play(s.contacts.filter(crossed),c.highlight?[]:s.events.filter(crossed))
+      if(scoreSalute(s,before,c.tick))this.sound.cue('spark')
       if(c.tick>=c.frames.at(-1)!.tick){
         if(c.highlight){
           if(c.tick>=c.frames.at(-1)!.tick+25)this.back()

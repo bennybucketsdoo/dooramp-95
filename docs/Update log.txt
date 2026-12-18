@@ -1,10 +1,10 @@
-DOORAMP ’95 v1.7 ALPHA 3
-All 15 lineups
+DOORAMP ’95 v1.7 ALPHA 4
+The Huntsman, two celebrations and a livelier crowd
 
-• The last six teams get 31 new player looks. All 58 players now have individual pixel art, including the reserves. Returning players keep their look across teams.
-• Start with all eight Scooter Cutters. Look for Creighton Strong’s black durag, Tim Daley’s glasses and red beard, Brett Gold’s cap and Jordan Nelson’s short blond hair.
-• On the Kruckbuckles, Casey Watson wears his long blond hair swept back. Doofus Kruckbuckle has a copper cowlick and round glasses.
-• Spot the Lopez highlights, the Clover wristbands, Finn Patch’s blond patch and Tony Johnston’s fin.
-• The gallery now fits teams of four through eight. The new artwork also appears in introductions, on the court, on the bench and in replays. Builds, ratings and gameplay are unchanged.
+• All 58 players blink and react to the action. Watch them focus on a shot, grimace after a miss or smile after a score. Hair and durag tails follow turns, jumps and landings.
+• Fans on all 15 courts follow the ball. Look for a lean before a close save, reactions to rebounds and a second wave of cheering when the score ties or the lead changes.
+• The Huntsman is Eli Huntsman’s new edge save. Get him near the rim on the River Kings or Reno Reapers. When a live loose ball drops just outside, Eli plants both hands on the mat and spreads his legs sideways. His shoe has to touch the ball to keep it in play.
+• Los Vatos brings both teammates together after a score. They pull pixel knives from their pockets, wave them outward and put them away.
+• FNPHTW is Frank Patrone’s signature celebration on both Murray Mice teams. He raises a pixel pistol and fires three bursts into the air. The props have no effect on play.
 
-From the title screen, press R or gamepad Y for What’s New. Up and Down change teams. Left and Right rotate the lineup. Press Enter or A to zoom. The 15 earlier update pages and Dome Cam follow the team photos.
+Try them in Replay Booth. In Defense & Hustle, press Left once for The Huntsman. In Celebrations, press Left once for FNPHTW or twice for Los Vatos. Enter pauses either preview. Open Crowd Cam to see fans react on each court.

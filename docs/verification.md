@@ -1,5 +1,14 @@
 # Playtest record
 
+## v1.7 Alpha 4
+
+The standalone game, play ZIP and website ZIP all contain the same HTML. Its SHA-256 is `ce6ed2f079d77bf2d3a6531088507461d884558c4efab49b4d7381fc068aec4b`.
+
+- TypeScript and all 432 tests passed. [The Huntsman](evidence/the-huntsman.png) was checked on both Eli rosters, including the approach, both palms on the mat, sideways foot contact and recovery. The [save tests](../tests/huntsman.test.ts) reject airborne attempts, near misses, passes, shots and dead balls.
+- [Los Vatos](evidence/los-vatos.png) and [FNPHTW](evidence/fnphtw.png) have their own victory poses. The [celebration tests](../tests/afterPlay.test.ts) cover Frank entering as a reserve on either roster, three timed accents, paused and reversed time, and an overturned score.
+- [Hair and faces](../tests/hair.test.ts) were checked across all eight viewing angles. The [crowd tests](../tests/dynamicCrowds.test.ts) compare live, scoring and rewound frames on all 15 courts, including the [river fans](evidence/tube-wave.png).
+- Chrome 159.0.8154.59 ran the offline suite from the play ZIP, including both match modes and clean rematches. Edge 159.0.4402.55 ran the website ZIP offline through all nine defense clips, ten celebrations, 15 venues, team photos, notes and quarter substitutions. Neither run reported browser errors or external requests. The website passed desktop and phone viewport checks.
+
 ## v1.7 Alpha 3
 
 The [Scooter Cutters](evidence/roster-scooters.png) open the gallery. Compare the [eight close-ups](evidence/portrait-scooters.png) with [the Kruckbuckles](evidence/portrait-kruck.png). The standalone game and both playable ZIPs share SHA-256 `1619f7b1abf179d778fefae2be8ca95de622dd2d8b9797e073e9149b3f4b25be`.
