@@ -1,7 +1,9 @@
 import { nextHint } from '../game/controls.ts'
 import { restartTeam, stopped } from '../game/flow.ts'
+import { kickTiming } from '../game/kicking.ts'
 import { attempt } from '../game/model.ts'
 import type { Game } from '../game/model.ts'
+import { releaseLabel } from '../game/shooting.ts'
 import { insidePlane } from '../physics/index.ts'
 import { HZ } from '../preset.ts'
 
@@ -54,6 +56,25 @@ export function touchActions(g:Game,shift=false):TouchActions{
     else if(live)redirect=feed || ball.p.z-p.p.z>3.65?'HEADER':'KICK'
   }
   return {pump,toss,pass,redirect,shoot:defense?'BLOCK':live && (feed || shift)?'TIP':'-'}
+}
+
+// Follow the meter's live timing window. A recorded grade can stay on the
+// meter after a tap, but the button should only invite an actionable input.
+export function touchTiming(g:Game,keys:TouchActions):'shoot'|'redirect'|undefined{
+  const id=g.controlled[0]
+  if(id==null || stopped(g) || g.ref.mustBobble===id)return
+  if(keys.redirect==='KICK'){
+    const target=g.pass?.low && g.pass.from===id?g.pass:g.agents[id].kick
+    if(!target)return
+    // An early low pass can be retried. A drop-kick gets one swing.
+    if(target.kickAt!=null && (!target.low || kickTiming(g,target,target.kickAt).grade!=='EARLY'))return
+    if(kickTiming(g,target).grade==='ON TIME')return 'redirect'
+    return
+  }
+  const p=g.players[id]
+  if(g.ball.holder!==id || p.grounded || releaseLabel(p.v.z)!=='ON TIME')return
+  if(keys.redirect==='RELEASE')return 'redirect'
+  if(keys.shoot==='RELEASE' && (attempt(g) || g.ref.status==='live'))return 'shoot'
 }
 
 // One hint for the current move. Avoid expanding keyboard cues like "L BLOCK"

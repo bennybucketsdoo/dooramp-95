@@ -48,9 +48,15 @@
       #touch button[data-held]{
         transform:translateY(2px);box-shadow:inset 0 0 0 2px #fff;filter:brightness(1.35)
       }
+      #touch button[data-perfect]{
+        --top:#a0ffcd;--face:#49ec9a;--rim:#d9ffeb;--edge:#119661;color:#041c22;filter:none;
+        box-shadow:inset 0 0 0 2px #ceffdb,inset 0 -4px var(--edge),0 0 11px #39f7a7aa
+      }
       #touch button[data-label="-"]{opacity:.48}
       #touch button:focus-visible{outline:2px solid #fff}
       #touch svg{display:block;pointer-events:none;fill:currentColor;width:85%;max-width:var(--label);height:auto;max-height:77%}
+      #touch .rotate-hint{display:none;color:#b9daff;justify-self:center;align-self:center;max-width:152px}
+      #touch.stacked .rotate-hint{display:block}
       #touch .middle{display:grid;gap:var(--gap);grid-row:2;grid-template-columns:1fr 1fr}
       #touch .menu{grid-template-columns:1fr;align-content:center;grid-auto-rows:var(--key)}
       #touch .bottom{grid-row:3;display:grid;gap:var(--gap);align-items:stretch}

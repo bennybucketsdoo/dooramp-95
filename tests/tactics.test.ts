@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ballAt, defaultConfig } from '../src/fixture.ts'
-import { cpuInput } from '../src/game/cpu.ts'
+import { coverage, cpuInput } from '../src/game/cpu.ts'
 import { createGame, lineUp, place, stopped } from '../src/game/flow.ts'
 import { distance } from '../src/game/model.ts'
 import type { Game } from '../src/game/model.ts'
 import { stepGame } from '../src/game/step.ts'
 import { bodyPoint } from '../src/physics/index.ts'
 import { createLesson } from '../src/practice/index.ts'
-import { COURT, HZ } from '../src/preset.ts'
+import { COURT, DIFFICULTY, HZ } from '../src/preset.ts'
 import { beginInbound, reconcile } from '../src/rules/index.ts'
 import type { Tactic } from '../src/shared.ts'
 
@@ -66,6 +66,57 @@ test('Passing finds a wide outlet and skips a pass when a defender fills the lan
   place(g.players[2],(from.p.x+to.p.x)/2,(from.p.y+to.p.y)/2)
   const marked=decide(g)
   assert.ok(['one','two','clamp'].includes(marked[0].action))
+})
+
+test('the wing opens a return pass instead of cutting through the ball handler',()=>{
+  const g=court()
+  const [carrier,wing,left,right]=g.players
+  place(carrier,1.6,0)
+  place(wing,4.4,0)
+  place(left,-2,2)
+  place(right,2,2)
+  const goal=decide(g)[1].goal
+  assert.ok(goal.x>carrier.p.x && goal.y<carrier.p.y)
+  assert.ok(distance(goal,carrier.p)>3.5)
+  assert.ok(Math.hypot(goal.x,goal.y)<COURT.black)
+})
+
+test('help defense leaves room for the primary defender to finish a moving contest',()=>{
+  const g=court()
+  const [owner,receiver,partner,helper]=g.players
+  place(owner,-.5,-1)
+  place(receiver,.9,-1)
+  place(partner,-1,2)
+  place(helper,2,2)
+  partner.grounded=false
+  partner.p.z=1
+  partner.v.x=4
+  partner.v.z=5
+  const [,,guard,help]=decide(g)
+  assert.equal(guard.role,'guard')
+  assert.equal(help.role,'help')
+  const projected={x:partner.p.x+partner.v.x*DIFFICULTY.pro.look,y:partner.p.y}
+  assert.ok(distance(help.goal,projected)>2)
+  assert.ok(help.goal.x>projected.x && help.goal.y>receiver.p.y)
+  assert.ok(Math.hypot(help.goal.x,help.goal.y)<COURT.black)
+})
+
+test('a straight pass draws one interceptor and leaves the other defender a separate lane',()=>{
+  const g=court()
+  place(g.players[1],0,2)
+  g.ball=ballAt(0,0,4)
+  g.ball.v.y=9
+  g.tick=DIFFICULTY.pro.delay
+  g.releaseAt=0
+  g.ref.holder=null
+  g.ref.lastRelease={action:'pass',player:0,tick:0,descending:false}
+  g.pass={from:0,to:1,tick:0,arrive:40,redirect:false,aim:{x:0,y:0}}
+  const [first,second]=g.players.slice(2,4).map(p=>coverage(g,p,DIFFICULTY.pro)!)
+  const [lead,help]=first.lead?[first,second]:[second,first]
+  assert.equal(lead.lead,true)
+  assert.equal(help.lead,false)
+  assert.ok(distance(lead.goal,help.goal)>2)
+  assert.ok(help.goal.y>lead.goal.y)
 })
 
 test('Balanced adapts to fatigue and late deficits while leaving the coach selection intact', () => {

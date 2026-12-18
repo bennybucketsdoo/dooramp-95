@@ -146,7 +146,7 @@ function lessonBanner(v:View,actions?:TouchActions) {
     return lessonText(text,key=>touchLessonButton(drill,key,done?undefined:actions))
   }
   const pad=v.input.device==='pad',top=done?388:405
-  const cue=v.game.practice===rallyIndex && lesson.waiting?rallyCue(v.game):null
+  const cue=v.game.practice===rallyIndex && lesson.waiting?rallyCue(v.game,!!actions):null
   panel(c,11,top,618,471-top,P.night)
   print(c,lead,24,top+9,2,accent,'left',246,true,true)
   const next=pad?'A':'ENTER',retry=pad?'X':'G'

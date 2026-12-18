@@ -10,7 +10,7 @@ import { teams } from '../fixture.ts'
 import { rallyIndex } from '../practice/rally.ts'
 import { actions, defaultKeys, reserved } from './input.ts'
 import type { Nav } from './input.ts'
-import { bennyTeam, cycle, plans, starters } from './settings.ts'
+import { bennyTeam, cycle, plans, starters, touchSizes } from './settings.ts'
 import { cameras, moments } from './crowdCam.ts'
 import { hustlePlays, stepHustle } from '../game/hustleReels.ts'
 import { showcase } from './showcase.ts'
@@ -77,6 +77,7 @@ function adjust(app:App,d:number) {
       case 13: p.landing=!p.landing;break
       case 14: p.meter=!p.meter;break
       case 15: p.nameplates=!p.nameplates;break
+      case 16: p.touchSize=cycle([...touchSizes],p.touchSize,d);break
     }
     app.sound.set(p.music,p.effects,p.mute)
   }

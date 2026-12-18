@@ -7,7 +7,10 @@ import type { MatchConfig, Pair, Tactic, TeamId } from '../shared.ts'
 import { defaultKeys } from './input.ts'
 import type { Bindings } from './input.ts'
 
+export const touchSizes=['small','medium','large'] as const
+export type TouchSize=typeof touchSizes[number]
 export interface Preferences {
+  touchSize:TouchSize
   court:CourtChoice; config:MatchConfig; labels:string[]; home:number; away:number
   lineups:Pair<Pair<number>[]>; benny:boolean
   tactics:Pair<Tactic[]>; meter:boolean; nameplates:boolean
@@ -17,7 +20,7 @@ export interface Preferences {
 export const storageKey='dooramp95.settings.v1'
 export const plans:Tactic[]=['balanced','pressure','passing','attack']
 export function defaults():Preferences{
-  return {court:'home',config:{...defaultConfig},home:0,away:1,labels:[],training:true,ambience:.6,music:.4,effects:.8,mute:false,
+  return {touchSize:'medium',court:'home',config:{...defaultConfig},home:0,away:1,labels:[],training:true,ambience:.6,music:.4,effects:.8,mute:false,
     tactics:[teams.map(()=>'balanced'),teams.map(()=>'balanced')],meter:true,nameplates:true,broadcast:true,highlights:true,landing:true,
     lineups:[teams.map(()=>[0,1]),teams.map(()=>[0,1])],benny:false,bindings:structuredClone(defaultKeys)}
 }
@@ -37,6 +40,7 @@ export function loadPrefs():Preferences {
     const data=JSON.parse(localStorage.getItem(storageKey)??'null')
     const opt=defaults()
     if(!data) return opt
+    if(touchSizes.includes(data.touchSize))opt.touchSize=data.touchSize
     if(courtChoices.includes(data.court))opt.court=data.court
     for(const key of ['ambience','music','effects'] as const){
       if(Number.isFinite(data[key])) opt[key]=Math.min(1,Math.max(0,data[key]))

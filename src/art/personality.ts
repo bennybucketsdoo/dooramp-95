@@ -33,10 +33,12 @@ const ease=(x:number)=>clamp(x)**2*(3-2*clamp(x))
 // Wait for the ruling or a recorded rebound. A shot hitting iron or the
 // ground can still score. Match each result to the most recent attempt.
 export function reactionFor(s:Snapshot,p:Player):Reaction|undefined {
-  if(!p.active||s.ball.holder===p.id||s.windup?.[p.id]||s.target===p.id&&s.ready)return
+  if(!p.active)return
   const stopped=s.phase==='stoppage'||s.phase==='period'||s.phase==='final'
-  if(!stopped && Math.hypot(s.ball.p.x-p.p.x,s.ball.p.y-p.p.y)<2.4)return
-  const tired=p.energy<PHYSICS.fatigueThreshold&&p.pose==='idle'&&p.grounded&&!p.compress
+  const holding=s.ball.holder===p.id
+  if(!stopped && (holding||s.windup?.[p.id]||s.target===p.id&&s.ready||
+    Math.hypot(s.ball.p.x-p.p.x,s.ball.p.y-p.p.y)<2.4))return
+  const tired=!holding&&p.energy<PHYSICS.fatigueThreshold&&p.pose==='idle'&&p.grounded&&!p.compress
   let result:Reaction|undefined
   for(let i=s.events.length-1;i>=0;i--){
     const e=s.events[i],age=s.tick-e.tick
@@ -53,7 +55,7 @@ export function reactionFor(s:Snapshot,p:Player):Reaction|undefined {
     }
     if(stopped&&(e.kind==='penalty'||e.kind==='call')){
       if(age>=120)break
-      if(e.player===p.id&&(e.kind==='penalty'||e.rule==='2.3'||e.rule==='4.1'))
+      if(e.player===p.id&&e.restart!==p.team)
         return {kind:'call',tick:e.tick,stopped}
       if(e.kind==='call'&&e.player==null&&(e.rule==='7'||e.rule==='5'))result={kind:'miss',tick:e.tick,stopped}
     }
@@ -62,7 +64,7 @@ export function reactionFor(s:Snapshot,p:Player):Reaction|undefined {
       if(result&&e.player===p.id&&(e.value??1)>0)return result
       break
     }
-    if(e.stat==='steals')break
+    if(e.stat==='steals'||stopped&&result&&e.stat==='rebounds')break
     if(age>=86||(e.value??1)<=0||e.player===p.id)continue
     if(e.stat==='blocks'&&e.team!==p.team)result={kind:'blocked',tick:e.tick,stopped}
     if(!result&&e.stat==='rebounds')result={kind:'miss',tick:e.tick,stopped}
@@ -119,8 +121,10 @@ function react(m:Manner,p:Player,kind:Personality,r:Reaction,tick:number){
     m.drop=mix(m.drop,.26*pull,weight)
     m.twist+=(.29-.59*pull)*weight
   }else{
-    // Hands to the crown, elbows out. Keep the face visible.
-    gesture(m,weight,[vec(-.26,.04,5.37),vec(.26,.04,5.37)])
+    // Catch the sides of the head. At the whistle the turn brings the
+    // forearms toward the camera, so keep the wrists behind the temples.
+    const x=r.stopped?.43:.26,y=r.stopped?-.23:.04
+    gesture(m,weight,[vec(-x,y,5.37),vec(x,y,5.37)])
     m.lean=mix(m.lean,-.27+.12*breath,weight)
     m.tilt+=.09*beat*weight
   }

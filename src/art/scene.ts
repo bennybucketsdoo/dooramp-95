@@ -25,7 +25,7 @@ import { projectWorld, depth } from './projection.ts'
 import { Pixels } from './pixels.ts'
 import { drawCrowd } from './crowd.ts'
 import { drawBench } from './bench.ts'
-import { afterPlay } from './afterPlay.ts'
+import { afterPlay, reactionFace } from './afterPlay.ts'
 import { reactionFor } from './personality.ts'
 
 export {projectWorld}
@@ -123,10 +123,12 @@ export function renderPixels(g:Pixels,s:Snapshot,options:SceneOptions) {
       }else if(!bodyHit&&age<=60&&hit.player===p.id&&hit.part)bodyHit=hit
     }
     const act=actors?.get(p.id)?.act
-    const face=act?undefined:s.renderFacing?.[p.id]
-    const head=drawPlayer(g,face?{...p,face}:p,s.teams[p.team],s.tick,s.ball,bodyHit,
+    const reaction=act?undefined:reactionFor(s,p)
+    const direction=act?p.face:s.renderFacing?.[p.id]??p.face
+    const face=reaction&&p.id!==s.ball.holder?reactionFace(direction,reaction,s.tick):direction
+    const head=drawPlayer(g,face===p.face?p:{...p,face},s.teams[p.team],s.tick,s.ball,bodyHit,
       !actors&&s.ready&&s.target===p.id,actors?undefined:s.windup?.[p.id],
-      {act,reaction:act?undefined:reactionFor(s,p),collision:actors?undefined:collision,
+      {act,reaction,collision:actors?undefined:collision,
         hustle:actors?undefined:s.hustle?.[p.id]},layer)
     if(options.showMarkers)heads.push({p,head})
   }

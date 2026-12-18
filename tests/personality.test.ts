@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { manner, personality, reactionFor } from '../src/art/personality.ts'
+import { reactionFace } from '../src/art/afterPlay.ts'
+import { depth } from '../src/art/projection.ts'
+import { snapshot } from '../src/game/model.ts'
+import { featured, featuredGame } from '../src/game/replay.ts'
+import { stepGame } from '../src/game/step.ts'
+import { callPenalty, resolvePenalty } from '../src/rules/index.ts'
 import { rig } from '../src/art/rig.ts'
 import { ballAt, openingFixture, playerAt } from '../src/fixture.ts'
 import { ROSTER } from '../src/preset.ts'
@@ -118,4 +124,40 @@ test('a tired idle braces both knees while the feet stay fixed, then gives up th
   assert.deepEqual(s,state)
   s.ready=true;s.target=p.id
   assert.equal(reactionFor(s,p),undefined)
+})
+
+test('the real bar miss keeps its shooter through the delayed ruling, then settles back',()=>{
+  const {game}=featured(true)
+  const shot=game.ref.events.find(e=>e.stat==='attempt')!
+  const before=snapshot(game),id=shot.player!
+  assert.equal(reactionFor(before,before.players[id]),undefined,'a bounce can still go in')
+  for(let i=0;i<120&&game.ref.phase==='play';i++)stepGame(game)
+  assert.equal(game.ref.review?.rule,'7')
+  for(let i=0;i<80;i++)stepGame(game)
+  const s=snapshot(game),p=s.players[id]
+  assert.ok(s.tick-shot.tick>240,'the original attempt predates the usual visual history')
+  const r=reactionFor(s,p)!
+  assert.equal(r.kind,'miss')
+  assert.equal(r.stopped,true)
+  for(const q of s.players)if(q.id!==id)assert.equal(reactionFor(s,q),undefined)
+  const away={x:0,y:1},turned=reactionFace(away,r,s.tick)
+  assert.ok(depth(turned.x,turned.y)>.9,'the viewer can see the expression')
+  assert.deepEqual(reactionFace(away,r,r.tick),away)
+  assert.deepEqual(reactionFace(away,r,r.tick+120),away)
+  assert.deepEqual(reactionFace(away,{...r,stopped:false},s.tick),away)
+  assert.deepEqual(reactionFace(away,r,s.tick),turned)
+  assert.deepEqual(snapshot(game),s)
+})
+
+test('a whistled ball carrier can question the call, and play-on ends it immediately',()=>{
+  const game=featuredGame()
+  callPenalty(game.ref,{kind:'grounding',player:0})
+  const held=snapshot(game)
+  assert.equal(held.ball.holder,0)
+  assert.equal(reactionFor(held,held.players[0])?.kind,'call')
+  assert.equal(reactionFor(held,held.players[1]),undefined)
+  resolvePenalty(game.ref,false)
+  const resumed=snapshot(game)
+  assert.equal(reactionFor(resumed,resumed.players[0]),undefined)
+  assert.equal(resumed.ball.holder,0)
 })

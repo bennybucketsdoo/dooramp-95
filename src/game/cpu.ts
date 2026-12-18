@@ -90,6 +90,33 @@ function inside(target: V2, radius = C.black - .57): V2 {
   return { x: target.x*f, y: target.y*f }
 }
 
+// A jump commits the player to a lane. Read only their visible drift up to
+// the next landing, including when a human controls the other defender.
+function drift(p: Player, look: number): V2 {
+  const t = Math.min(look,timeToLand(p))
+  return { x:p.p.x+p.v.x*t, y:p.p.y+p.v.y*t }
+}
+
+// Keep the second defender a step to the side of the contest. Near the rim
+// the outside route may run out of black, so allow an inside recovery.
+function helpLane(goal: V2, partner: V2, side: number): V2 {
+  const gap = 2 * PHYSICS.shoulderWidth
+  if (distance(goal,partner) >= gap) return goal
+  const offset = Math.sqrt(gap*gap - (goal.y-partner.y)**2) * side
+  const wide = inside({x:partner.x+offset,y:goal.y})
+  if (distance(wide,partner) >= gap*.8) return wide
+  return inside({x:partner.x-offset,y:goal.y})
+}
+
+// Closest approach along a cut. A good destination on the far side can still
+// force the wing through the ball handler on the way there.
+function cutSpace(from: V2, spot: V2, carrier: V2, landing: V2) {
+  const ax=from.x-carrier.x, ay=from.y-carrier.y
+  const dx=spot.x-landing.x-ax, dy=spot.y-landing.y-ay
+  const along=clamp(-(ax*dx+ay*dy)/(dx*dx+dy*dy||1),0,1)
+  return Math.hypot(ax+along*dx,ay+along*dy)
+}
+
 /** Estimate the narrowest gap between a passing lane and either defender.
  * Project only their current movement, stopping at the next landing. */
 function laneSpace(g: Game, from: Player, to: V2, horizon: number) {
@@ -109,16 +136,20 @@ function laneSpace(g: Game, from: Player, to: V2, horizon: number) {
 
 /** Choose a wide outlet, a shorter cut or a switch when the preferred side
  * is crowded. All destinations stay on the mat. */
-function outletGoal(g: Game, p: Player, friend: Player, wing: V2, tune: Tune): V2 {
+function outletGoal(g: Game, p: Player, friend: Player, wing: V2, tune: Tune, passing: boolean): V2 {
   const side = Math.sign(wing.x)
+  const handler = drift(friend,tune.look)
+  if (!passing && cutSpace(p.p,wing,friend.p,handler) >= 3) return wing
   const options = [wing, inside({x:side*4.6,y:wing.y-2.3}),
-    inside({x:side*3.65,y:wing.y+2.65}), {x:-wing.x,y:wing.y}]
+    inside({x:side*3.65,y:wing.y+2.65}), {x:-wing.x,y:wing.y},
+    inside({x:-side*4.6,y:wing.y-2.3}), inside({x:-side*3.8,y:handler.y-3.65})]
   let best = wing, high = -Infinity
   for (const spot of options) {
-    const separation = distance(spot,friend.p)
+    const separation = distance(spot,handler)
+    const traffic = Math.max(0,3-cutSpace(p.p,spot,friend.p,handler))
     const travel = distance(spot,p.p)
-    const score = laneSpace(g,friend,spot,tune.look) + Math.min(6,separation)*.34 -
-      travel*(.16 + effortCost(p)*.18) - (separation < 3 ? 3 : 0)
+    const score = laneSpace(g,friend,spot,tune.look) + Math.min(7,separation)*.48 -
+      travel*(.16 + effortCost(p)*.18) - (separation < 3.5 ? 3 : 0) - traffic*2
     if (score > high) { high = score; best = spot }
   }
   return best
@@ -350,7 +381,8 @@ export function coverage(g:Game,p:Player,tune:Tune){
   const line=pass?projectBall(b,time):target.p
   const depth=Math.min(2.05,Math.max(.8,(C.goalY-line.y)*.18))
   const lane=inside({x:line.x*(1-depth/Math.max(1,C.goalY-line.y)),y:line.y+depth})
-  return {lead,pass,at,goal:lead?inside(at):lane}
+  const side=Math.sign(line.x-at.x || p.p.x-partner.p.x || 1)
+  return {lead,pass,at,goal:lead?inside(at):helpLane(lane,inside(at),side)}
 }
 
 // A missed feed or wall rebound ends the route. The referee still keeps the
@@ -432,6 +464,10 @@ function position(g: Game, p: Player, m: Mind, tune: Tune) {
       const nextX=track*(1-depth/Math.max(4,C.goalY-mark.p.y))
       m.goal=inside({x:m.goal.x+(nextX-m.goal.x)*read,y:m.goal.y+(nextY-m.goal.y)*read})
     }
+    if (!primary) {
+      const side = Math.sign(mark.p.x-owner.p.x || p.p.x-friend.p.x || m.side)
+      m.goal = helpLane(m.goal,drift(friend,tune.look),side)
+    }
     return
   }
   // A weak-side run opens a cross-court passing lane. Teams differ in how
@@ -442,7 +478,7 @@ function position(g: Game, p: Player, m: Mind, tune: Tune) {
   const width = style.spread + .22*m.side + (passing ? .85 : attack ? -.75 : 0)
   const y = clamp(friend.p.y + style.lead + (attack ? 1.65 : 0), attack ? .75 : -.9, attack ? 3.65 : 2.4)
   const wing = inside({ x: side*width, y })
-  m.goal = passing || distance(wing,friend.p)<2.8 ? outletGoal(g,p,friend,wing,tune) : wing
+  m.goal = outletGoal(g,p,friend,wing,tune,passing)
 }
 
 function offBall(g: Game, p: Player, m: Mind, tune: Tune): Input {

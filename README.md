@@ -1,6 +1,6 @@
 # Dooramp ’95
 
-**v1.7 Beta 1** · [Stable v1.6.0](https://github.com/bennybucketsdoo/dooramp-95/releases/tag/v1.6.0) · Two teams of two, 15 courts and a single towel-marked goal. Play solo against the computer, share the screen with a friend or watch a CPU exhibition. The game uses a 640 × 480 canvas, a 120 Hz simulation and locally synthesized audio.
+**v1.7 Beta 2** · [Stable v1.6.0](https://github.com/bennybucketsdoo/dooramp-95/releases/tag/v1.6.0) · Two teams of two, 15 courts and a single towel-marked goal. Play solo against the computer, share the screen with a friend or watch a CPU exhibition. The game uses a 640 × 480 canvas, a 120 Hz simulation and locally synthesized audio.
 
 [What’s new](#whats-new-since-v16) · [Short update log](docs/Update%20log.txt) · [Control guide](docs/How%20to%20play.txt)
 
@@ -8,17 +8,19 @@
 
 ## What’s new since v1.6
 
-**v1.7 Beta 1** adds touch controls. Turn your phone sideways to put the movement pad on the left and action buttons on the right. [Portrait mode](docs/evidence/mobile-portrait.png) places both controls below the court. Tap **Quick Game → Start Game**.
+**v1.7 Beta 2** adds touch controls. Turn your phone sideways to put the movement pad on the left and action buttons on the right. [Portrait mode](docs/evidence/mobile-portrait.png) places both controls below the court. Tap **Quick Game → Start Game**.
+
+Choose **Options → Touch size** for Small, Medium or Large. When the button turns green, tap **Kick** or lift your thumb from **Release**. Turning **Shot timing** off hides both the glow and meter. Try **Practice → The Full Rally** for a guided finish.
 
 The buttons stay in place and change names as you play. Before the ball is live, hold **Drop** as it changes to **Pop Up**. With a live ball, tap **Drop**, then tap **Kick** on green for two. For a header, tap **Pass** and hold **Header**. On defense, look for **Block**, **Steal** and **Switch**. See the [control guide](docs/How%20to%20play.txt) for more moves and multiplayer.
 
-![Mobile controls on defense in the Block and Bobble drill](docs/evidence/mobile-defense.png)
+![Green Kick button during The Full Rally](docs/evidence/mobile-kick.png)
 
 - **League clock.** Time starts on the ball’s first mat or spring contact each play. Ground contact outside the trampoline pauses it. A ball in the air or bouncing off a wall keeps the clock running. Classic stays untimed.
-- **CPU opponents.** Three-point headers are rare. Choose **Easy** at Team Select to face less aggressive defenders and less accurate shooters.
-- **What’s New.** Press **R** on the title screen, press **Y** on a gamepad or tap **What’s New**. Use **↑ ↓** to read all four pages. Open **Team Photos** from any page.
+- **CPU opponents.** Teammates spread out and defenders cover passing lanes. Three-point headers are rare. Choose **Easy** at Team Select to face less aggressive defenders and less accurate shooters.
+- **What’s New.** Press **R** on the title screen, press **Y** on a gamepad or tap **What’s New**. Use **↑ ↓** to read all five pages. Open **Team Photos** from any page.
 
-![Beta 1 notes and Dome Cam](docs/evidence/v17-beta-news.png)
+![Beta 2 notes and Dome Cam](docs/evidence/v17-beta-news.png)
 
 ## David Anderegg on the cover
 
@@ -31,7 +33,7 @@ Press **R → Enter** from the title screen to open Dome Cam. From The Mouse Hou
 
 ## Match reactions
 
-All 58 players blink and change expression during play. Hair follows cuts, jumps and landings. Fans track the action, lean in for a close save and cheer in waves when the lead changes. Open **Replay Booth → Crowd Cam** to watch from the sidelines on all 15 courts.
+All 58 players blink and change expression during play. Watch their faces after a miss or a call against them. Fans clap more in tight fourth quarters and overtime. Hair follows cuts, jumps and landings. Fans track the action, lean in for a close save and cheer in waves when the lead changes. Open **Replay Booth → Crowd Cam** to watch from the sidelines on all 15 courts.
 
 | Replay Booth | From the first clip | What to look for |
 | --- | --- | --- |

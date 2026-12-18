@@ -9,6 +9,7 @@ import { animateRiver } from '../src/art/river.ts'
 import { animateTitans } from '../src/art/titans.ts'
 import { crowdState, venueCheer } from '../src/game/atmosphere.ts'
 import { hustlePlays, hustleReel } from '../src/game/hustleReels.ts'
+import { HZ } from '../src/preset.ts'
 import { vec } from '../src/shared.ts'
 import type { RuleEvent, Snapshot } from '../src/shared.ts'
 import { cameras, crowdFrame } from '../src/ui/crowdCam.ts'
@@ -98,5 +99,41 @@ test('each venue reacts to live play and restores the same frame after a score o
       assert.equal(paint(s,bench),shot,court)
     }
     assert.deepEqual(s,copy)
+  }
+})
+
+test('close fourth quarters and overtime bring alternating claps, then both sides follow the shot',()=>{
+  const s:Snapshot={...live(),events:[],clock:52*HZ,score:[42,45],tick:23}
+  const clap=(patch:Partial<Snapshot>,team:0|1=0)=>reaction(crowdState({...s,...patch}),team,0).applause
+  assert.ok(clap({})>0 && clap({tick:65})>0)
+  assert.equal(clap({tick:44}),0)
+  assert.equal(clap({},1),0)
+  assert.equal(clap({tick:131},1),clap({}))
+  assert.equal(clap({tick:131}),0)
+  assert.ok(clap({period:5})>0)
+  assert.ok(clap({clock:4*HZ,score:[45,45]})>clap({}))
+  assert.equal(clap({period:3}),0)
+  assert.equal(clap({phase:'stoppage'}),0)
+  assert.equal(clap({mode:'classic'}),0)
+  assert.equal(clap({score:[41,45]}),0)
+  const shot={...s,events:[{...attempt,tick:1}]}
+  for(const team of [0,1] as const){
+    const intent=reaction(crowdState(shot),team,0)
+    assert.equal(intent.applause,0)
+    assert.ok(intent.watch>reaction(crowdState({...shot,period:3}),team,0).watch)
+  }
+})
+
+test('a close late basket or stop brings a louder response without exceeding a three',()=>{
+  const s={...live(),phase:'stoppage' as const}
+  for(const event of [
+    {kind:'score',value:1},{kind:'stat',stat:'blocks',value:1},{kind:'stat',stat:'steals',value:1},
+  ] as const){
+    const snap:Snapshot={...s,events:[{...event,tick:s.tick-52,text:'PLAY',team:0}]}
+    const late=crowdState(snap),early=crowdState({...snap,period:2})
+    assert.ok(late.level>early.level && late.level<=1)
+    assert.equal(reaction(late,0,1).burst,true)
+    assert.equal(reaction(late,1,1).cheer,0)
+    assert.equal(crowdState({...snap,score:[47,42]}).level,early.level)
   }
 })

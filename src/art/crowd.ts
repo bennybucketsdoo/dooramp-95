@@ -37,7 +37,7 @@ const smooth=(n:number)=>clamp(n)**2*(3-2*clamp(n))
 /** Each supporter reacts in their own time. A review puts both sides on
  * edge first, then the winning side cheers the decision. */
 export function reaction(state:Crowd,team:TeamId,seat:number){
-  const {kind,age,level,big,tension,overturned,action,swing}=state
+  const {kind,age,level,big,tension,overturned,action,swing,close}=state
   const delay=6+(seat*7+team*4)%15
   const whistle=kind==='review'||kind==='call'
   const end=big||whistle||swing?178:kind==='score'?145:110
@@ -46,7 +46,7 @@ export function reaction(state:Crowd,team:TeamId,seat:number){
   const decision=whistle?smooth((age-(overturned?43:30))/18):1
   const cheer=team===state.team?pose*decision:0
   const shock=pose-cheer
-  const burst=big||kind==='block'||kind==='win'
+  const burst=big||kind==='block'||kind==='win'||!!close&&(kind==='score'||kind==='steal')
   // After the first burst a tie or new lead sends a second wave down
   // the row. Its phase depends on the score tick, never wall-clock time.
   const phase=age-42-seat*9
@@ -60,6 +60,7 @@ export function reaction(state:Crowd,team:TeamId,seat:number){
     if(kind==='load'||kind==='flight'||kind==='reach'){
       const ramp=kind==='flight'?.64+(amount-.64)*smooth(age/delay):amount
       watch=ramp*(own?1:.86)
+      if(close)watch+=watch*(1-watch)*.82*close.intensity
     }else{
       const start=smooth((age-delay*.4)/10)
       const pulse=start*smooth((77-age)/32)
@@ -67,6 +68,12 @@ export function reaction(state:Crowd,team:TeamId,seat:number){
       if(kind==='bar'||!own)gasp=pulse
       else applause=pulse
     }
+  }else if(close&&kind==='idle'){
+    // Two claps from one section, then an answer from the other end.
+    // Use game ticks, not the countdown, which pauses on a loose ball.
+    const offset=(close.tick+216-team*108-seat*3)%216
+    const pulse=1-Math.min(Math.abs(offset-23),Math.abs(offset-65))/21
+    applause=smooth(pulse)*(.7+.3*close.intensity)
   }
   return {cheer,shock,burst,whistle,tension,power:level*cheer,wave,watch,gasp,applause}
 }
@@ -259,7 +266,7 @@ function fan(g:Pixels,s:Snapshot,state:Crowd,index:number,x:number=fans[index][0
     g.line(face(-5,-3),face(9,-3),tint(cap,shoes[5],.28),2)
     g.rect(head.x+2*dir,head.y-7,2,3,shoes[4])
   }
-  const clap=1+9*Math.sin(beat*1.2)**2
+  const clap=state.close&&!state.action&&applause?1:1+9*Math.sin(beat*1.2)**2
   const banner=surge>.08&&index===4&&!roll&&rail==null&&!ears
   let firstHand:Pt|undefined
   for(const side of [1,-1]){

@@ -265,17 +265,19 @@ export function options(v:View){
     ['Broadcast',toggle(p.broadcast),'Game intro, live callouts, break reports and Player of the Game.'],
     ['Auto highlights',toggle(p.highlights),'Show slow-motion threes and clutch plays. Skip at any time.'],
     ['Landing marker',toggle(p.landing),'Estimate the first bounce of a loose ball.'],
-    ['Shot timing',toggle(p.meter),'Show the arc meter and timing for kicks and Spens.'],
+    ['Shot timing',toggle(p.meter),v.input.hasTouchPanel?'Show the meter and light up Kick or Release on green.':'Show the arc meter and timing for kicks and Spens.'],
     ['Player names',toggle(p.nameplates),'Show names and remaining energy below controlled players.'],
+    ...(v.input.hasTouchPanel?[['Touch size',p.touchSize.toUpperCase(),'Resize the pad and buttons. The court stays in view.']]:[]),
   ]
 }
 function optionsScreen(v:View){
   const rows=options(v)
   mast(v.ctx,'OPTIONS')
   panel(v.ctx,48,82,544,342)
-  rows.forEach(([k,val],i)=>row(v,i,k,val,55,85+i*21,530,21,i!==10))
+  const step=Math.floor(340/rows.length)
+  rows.forEach(([k,val],i)=>row(v,i,k,val,55,85+i*step,530,step,i!==10))
   print(v.ctx,rows[v.layer.row][2],320,429,1.45,P.white,'center',600)
-  footer(v,'↑ ↓  CHOOSE     ← →  CHANGE     ENTER  SELECT')
+  footer(v,v.input.device==='touch'?'TAP A SETTING OR USE THE D-PAD':'↑ ↓  CHOOSE     ← →  CHANGE     ENTER  SELECT')
 }
 const assistHelp={
   shooting:['Shooting','Hold early shots until near the peak and help aim.'],

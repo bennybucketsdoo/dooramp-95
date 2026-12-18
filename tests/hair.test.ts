@@ -89,3 +89,16 @@ test('all hair and accessory palettes render from every angle during a jump',()=
     for(let dir=0;dir<=4;dir++)frame(98,dir)
   }
 })
+
+test('a wince, an appeal and a raised eyebrow stay distinct through glasses and a beard',()=>{
+  for(const [team,slot] of [['mice',0],['scooters',3]] as const){
+    const {frame}=portrait(team,slot)
+    const face=(kind:'miss'|'call',age:number)=>frame(160,0,{reaction:{kind,tick:160-age,stopped:true}})
+      .filter(a=>a.y>=5 && a.y<=13)
+    assert.notDeepEqual(face('miss',30),face('call',30))
+    assert.notDeepEqual(face('miss',30),face('miss',81))
+    assert.notDeepEqual(face('call',30),face('call',45))
+    assert.deepEqual(face('call',30),face('call',62))
+    assert.deepEqual(face('call',120),face('miss',120))
+  }
+})

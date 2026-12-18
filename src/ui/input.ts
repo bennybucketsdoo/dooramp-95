@@ -60,6 +60,7 @@ export class Controls {
   blocked=new Set<string>()
   pads:Pad[]=[]
   device:Device='keyboard'
+  hasTouchPanel=false
   suppressPads=false
   private padsBlocked=false
   constructor(bindings:Bindings){this.bindings=bindings}

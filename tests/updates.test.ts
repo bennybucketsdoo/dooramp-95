@@ -15,13 +15,13 @@ test('release notes fit the native menu without clipping or squeezing',()=>{
   }
 })
 
-test('What’s New opens on Beta 1 and keeps photos separate from the changes since 1.6',()=>{
-  assert.equal(releaseLabel,'V1.7 BETA 1')
+test('What’s New opens on Beta 2 and keeps photos separate from the changes since 1.6',()=>{
+  assert.equal(releaseLabel,'V1.7 BETA 2')
   assert.equal(newsPages,updates.length)
   assert.equal(photoClubs.length,15)
-  assert.match(updates[0][0],/Beta 1/)
+  assert.match(updates[0][0],/Beta 2/)
   const text=updates.flat(2).join(' ')
-  for(const item of ['Mobile controls','League clock','CPU changes','58 players','The Huntsman','Rebuilt domes'])
+  for(const item of ['Touch size','Team play','Close finishes','Mobile controls','League clock','CPU changes','58 players','The Huntsman','Rebuilt domes'])
     assert.ok(text.includes(item),item)
   for(const retired of ['Home courts','The v1.5 rosters','Six new teams','Quarter breaks'])
     assert.ok(!text.includes(retired),retired)

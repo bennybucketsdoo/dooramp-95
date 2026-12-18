@@ -1,4 +1,4 @@
-import { COURT as C } from '../preset.ts'
+import { COURT as C, HZ, PRESET } from '../preset.ts'
 import { neutral } from '../shared.ts'
 import type { Ball, Contact, Input, MatchConfig, Pair, Player, Pose, Snapshot, Tactic, Team, TeamId, V2 } from '../shared.ts'
 import type { RefState } from '../rules/state.ts'
@@ -80,8 +80,13 @@ export function select(g:Game,p:Player) {
 }
 export function frame(g:Game):Snapshot {
   const r=g.ref
+  // A missed free throw or a ball outside can take longer than two
+  // seconds to settle. Keep its shooter in the visual journal through
+  // the whistle, without reaching back into a different possession.
+  const delayed=r.phase==='stoppage' && (r.review?.rule==='7' || r.review?.rule==='5')
+  const after=delayed?Math.max(g.start,g.tick-PRESET.replaySeconds*HZ):g.tick-2*HZ
   let first=r.events.length
-  while(first>0 && r.events[first-1].tick>g.tick-240) first--
+  while(first>0 && r.events[first-1].tick>after) first--
   const target=g.pass?.to??(g.ball.holder!=null && human(g,g.players[g.ball.holder]) ? mate(g,g.players[g.ball.holder]).id : null)
   const receiver=target==null?null:g.players[target]
   // Selection can change during a bobble or pass. Follow the player the

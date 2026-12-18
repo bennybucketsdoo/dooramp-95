@@ -1,5 +1,29 @@
 # Playtest record
 
+## v1.7 Beta 2
+
+The standalone game, play ZIP, website ZIP and phone preview contain identical game HTML. SHA-256 is `461020b6f6006a3716919bc2fbf7e7de77d1a13102b1b7f7e3d6bf2f2c84808a`. TypeScript and all 468 automated tests passed.
+
+### Phone controls
+
+- [Touch tests](../tools/verify-touch.mjs) cover the [portrait reminder](evidence/mobile-portrait-menu.png), all three [control sizes](evidence/mobile-options-large.png), a reload, rotating the screen, two fingers, a held release and a [timed kick](evidence/mobile-kick.png). The guided drop-kick worked both with and without Shot timing enabled.
+- [Timing tests](../tests/touchTiming.test.ts) compare button feedback to the existing meter at each tick, including assisted and manual kicks, Spens and free throws.
+- Two 15-second Quick Games in Chrome 159.0.8154.59 with Pixel 5 emulation and real touch events maintained 120 simulation ticks per second at 844 × 390 and 390 × 844. These measurements are from desktop emulation. Physical phone testing is pending.
+
+### Spacing and match presentation
+
+In 45 CPU exhibitions, teammates spent less time crowding each other at every difficulty. Each difficulty used 15 matchups with 30-second quarters and eight-second overtime. Match `i` used seed `1995 + 101 * i`, home team `i` and the next team away. The table shows the share of samples in which defenders were within two feet of each other. Samples were taken every fourth tick in play, excluding active shots and exclusive ball rights.
+
+| Difficulty | Beta 1 | Beta 2 |
+| --- | ---: | ---: |
+| Easy | 10.66% | 9.98% |
+| Normal | 10.60% | 5.17% |
+| Hard | 6.59% | 2.48% |
+
+- All 15 court previews, opening shots, replays and venue audio checks passed in Edge. Team Photos showed all 15 rosters in full-body and close-up views. The [appearance checks](../tests/appearance.test.ts) cover all 58 player designs, including four custom builds.
+- The [crowd checks](../tests/dynamicCrowds.test.ts) cover close fourth quarters and overtime. Player reactions distinguish misses from unfavorable calls. The interception and shoulder check happened one tick earlier with the new spacing, so their playback markers moved one tick earlier. All nine [hustle clips](../tests/hustleReels.test.ts) passed the same contact checks.
+- In the recorded CPU pass, the forwarding line remained visible for all 27 loose-ball frames through reception.
+
 ## v1.7 Beta 1
 
 The standalone game, play ZIP and website ZIP contain the same game HTML. Its SHA-256 is `ac9099327d66f61893f158d81313de0ee23c03f9141dddb3da7b9375897c8fbd`. TypeScript and all 455 tests passed.

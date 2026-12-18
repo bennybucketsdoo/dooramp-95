@@ -234,7 +234,7 @@ function reserve(g:Pixels,p:Player,team:Team,state:ReturnType<typeof benchState>
   }
   if(worry>.5||cheer>.6||watch>.68||applause>.6)
     g.rect(head.x-3,head.y+3,2,1,cheer>.6||applause>.6?shoe[5]:shadow)
-  const clap=Math.max(cheer,applause)*(.5+.5*Math.cos(beat*1.6))
+  const clap=crowd.close&&!crowd.action&&applause?applause:Math.max(cheer,applause)*(.5+.5*Math.cos(beat*1.6))
   for(const side of [-1,1]){
     const shoulder=at(side*8+lean,h)
     const pump=seat===1&&side===-1&&!won&&!ears

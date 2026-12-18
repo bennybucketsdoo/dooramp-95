@@ -1,5 +1,5 @@
 DOORAMP '95
-Two on two in the backyard    v1.7 Beta 1
+Two on two in the backyard    v1.7 Beta 2
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.
@@ -16,7 +16,13 @@ largest view with the controls on either side of the court. In portrait
 the controls fit below the court. Tap Quick Game and Start Game to play.
 Move and aim with the left pad. The buttons stay in place and change
 names as you play. Tap Enter to step in from the yard. Jump pumps the
-bounce. Shoot becomes Release as you hold it. Let go at the peak.
+bounce. Shoot becomes Release as you hold it. Let go on green.
+
+Use Options > Touch size to choose Small, Medium or Large. The size
+saves on this device. Turn Shot timing off to hide the meter and the
+green glow. For a practice run, open Practice > The Full Rally.
+When Release turns green, lift your thumb. When Kick turns green,
+tap it. The timing window is the same as the on-court meter.
 
 Before the ball is live, hold Drop as it changes to Pop Up. Reach for
 the ball with Catch. Tap Bobble before landing to toss it up again.

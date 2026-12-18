@@ -8,14 +8,15 @@ import { beginInbound, callPenalty } from '../src/rules/index.ts'
 import type { Input } from '../src/shared.ts'
 import { touchActions, touchHint, touchLessonKeys } from '../src/ui/touchActions.ts'
 import { Controls, defaultKeys } from '../src/ui/input.ts'
+import { touchSizes } from '../src/ui/settings.ts'
 import { TouchHolds, directions, touchSize } from '../src/ui/touch.ts'
 
 // Compare to an idle device sample, including the inverted Y stick.
 const neutral=()=>new Controls(defaultKeys).sample(1)[0]
 
 test('the touch rails fit beside a landscape court or below a portrait court',()=>{
-  for(const [w,h] of [[320,490],[375,583],[390,844],[768,1024],[568,300],[667,375],[844,390],[1024,768],[1366,1024]]){
-    const {stacked,width,height,rail,depth,gap,pad,bar,key}=touchSize(w,h)
+  for(const size of touchSizes)for(const [w,h] of [[320,490],[375,583],[390,844],[768,1024],[568,300],[667,375],[844,390],[1024,768],[1366,1024]]){
+    const {stacked,width,height,rail,depth,gap,pad,bar,key}=touchSize(w,h,size)
     assert.equal(stacked,h>=w)
     assert.ok(Math.abs(width*.75-height)<=.5)
     assert.ok(width+(stacked?0:2*(rail+2*gap))<=w)
@@ -24,6 +25,15 @@ test('the touch rails fit beside a landscape court or below a portrait court',()
     assert.ok((rail-gap)/2>=44 && (depth-bar-key-gap*3)/2>=44)
   }
   assert.equal(touchSize(844,390).width,520,'the rails use the unused margins')
+})
+
+test('larger touch sizes give more room to the directional pad and action buttons',()=>{
+  for(const [w,h] of [[320,490],[390,844],[568,300],[844,390],[1024,768]]){
+    const [small,medium,large]=touchSizes.map(size=>touchSize(w,h,size))
+    assert.ok(small.rail<medium.rail && medium.rail<large.rail)
+    assert.ok(small.pad<medium.pad && medium.pad<large.pad)
+    assert.deepEqual(medium,touchSize(w,h))
+  }
 })
 
 test('the direction pad has a neutral center, diagonal movement and one menu choice per press',()=>{

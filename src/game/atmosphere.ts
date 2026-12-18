@@ -11,6 +11,7 @@ export type CrowdState={
   tension:number
   overturned:boolean
   swing?:'tie'|'lead'
+  close?:{tick:number;intensity:number}
   action?:{
     kind:'load'|'flight'|'bar'|'reach'|'save'|'rebound'
     team:TeamId
@@ -71,10 +72,24 @@ function liveAction(s:Snapshot,after:number,stat?:RuleEvent):CrowdState['action'
 // beneficiary of a decision, which can differ from the player in the log.
 export function crowdState(s:Snapshot):CrowdState {
   const tension=pressure(s)
+  const margin=Math.abs(s.score[0]-s.score[1])
+  const close=s.mode==='league'&&s.period>=4&&margin<=3&&
+    (s.phase==='play'||s.phase==='inbound'||s.phase==='freeThrow'||s.phase==='stoppage')
+  const intensity=close?1-margin*.1-Math.min(1,s.clock/(30*HZ))*.25:0
   const reaction=(kind:CrowdState['kind'],team:TeamId|null,age:number,
-    peak:number,big=false,overturned=false):CrowdState=>({
-      kind,team,age,big,overturned,tension,level:peak*(team===1?.64:1)
-    })
+    peak:number,big=false,overturned=false):CrowdState=>{
+    const state:CrowdState={kind,team,age,big,overturned,tension,level:peak}
+    if(close){
+      // A stop or even a single point can change a one-possession game.
+      // Keep the three-point roar as the ceiling for the sound mix.
+      if(kind==='score'||kind==='block'||kind==='steal'){
+        state.level+=(1-peak)*.54*intensity
+        state.close={tick:s.tick,intensity}
+      }else if(kind==='idle'&&s.phase!=='stoppage')state.close={tick:s.tick,intensity}
+    }
+    if(team===1)state.level*=.64
+    return state
+  }
   if(s.phase==='final'&&s.winner!=null){
     for(let i=s.events.length-1;i>=0;i--){
       const e=s.events[i]

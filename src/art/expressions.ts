@@ -2,7 +2,7 @@ import type { Look } from './appearance.ts'
 import type { HeadPose, Paint } from './hair.ts'
 import { c, colors, tint } from './pixels.ts'
 
-type Mood='rest'|'focus'|'grit'|'shock'|'frown'|'winded'|'smile'|'cheer'
+type Mood='rest'|'focus'|'grit'|'shock'|'frown'|'winded'|'smile'|'cheer'|'wince'|'appeal'|'doubt'
 const [ink,lip,teeth,tongue]=colors('211727 6a3139 fff4cb ed876f')
 
 // The ball can still go in after a deflection. Only use a disappointed
@@ -18,7 +18,13 @@ function mood({player:p,expression}:HeadPose,tick:number):Mood{
     const age=tick-r.tick
     if(age>=0){
       if(r.kind==='tired')return Math.sin(age*.085+p.number)>-.25?'winded':'grit'
-      if(age<(r.stopped?120:86))return age<(r.kind==='call'?48:25)?'shock':'frown'
+      if(age<(r.stopped?120:86)){
+        // Two beats with the palms out, then a raised eyebrow. A miss
+        // instead gets a tight-eyed wince before the face falls.
+        if(r.kind==='call')return age<20?'shock':age<41||age>=53&&age<76?'appeal':'doubt'
+        if(r.kind==='blocked')return age<17?'shock':age<45?'grit':'frown'
+        return age<23?'shock':age<54?'wince':'frown'
+      }
     }
   }
   const hit=expression?.collision
@@ -42,24 +48,28 @@ export function expressionPixels(put:Paint,actor:HeadPose,look:Look,dir:number,t
   const p=actor.player,feel=mood(actor,tick)
   const seed=p.number*71+p.id*109
   const phase=(tick+seed)%(328+seed%141)
-  const shut=feel==='grit'||(phase<13&&feel!=='focus'&&feel!=='shock')
+  const shut=feel==='grit'||feel==='wince'||(phase<13&&feel!=='focus'&&feel!=='shock'&&feel!=='appeal')
   if(feel==='rest'&&!shut)return false
   const skin=c(look.skin),brow=tint(skin,ink,.69)
-  const alert=feel==='shock'||feel==='cheer'
+  const alert=feel==='shock'||feel==='cheer'||feel==='appeal'
   if(!look.glasses){
     const eyes=dir===0?[3,7]:dir===1?[6,10]:[8]
     for(const x of eyes){
       const sign=x<7?-1:1
-      if(shut||feel==='winded'){
+      if(feel==='wince'){
+        put(x+sign,6,brow,6);put(x,7,ink,6);put(x-sign,7,ink,6);put(x+sign,8,brow,6)
+        continue
+      }else if(shut||feel==='winded'){
         put(x-1,7,brow,6);put(x,7,ink,6);put(x+1,7,brow,6)
       }else if(alert){
         put(x-sign,7,teeth,6);put(x,7,ink,6)
         if(feel==='shock')put(x,8,ink,6)
       }
       if(feel==='rest')continue
-      const y=alert?5:6
+      const raised=feel==='doubt'&&(sign<0||dir===2)
+      const y=alert||raised?5:6
       put(x,y,brow,6)
-      put(x+sign,y-Number(feel==='focus'||feel==='grit'),brow,6)
+      put(x+sign,y-Number(feel==='focus'||feel==='grit'||feel==='doubt'&&!raised),brow,6)
       if(dir!==1||x!==10)put(x-sign,y-Number(feel==='frown'),brow,6)
     }
   }
@@ -68,7 +78,8 @@ export function expressionPixels(put:Paint,actor:HeadPose,look:Look,dir:number,t
   const y=look.beard==='full'?11:10
   const radius=dir===0?2:1,edge=dir===0?1:0
   const line=(row:number,left:number,right:number,color:number)=>{
-    for(let x=left;x<=right;x++)put(center+x,y+row,color,6)
+    // Teeth sit above the ink, even when the depth buffer rounds up.
+    for(let x=left;x<=right;x++)put(center+x,y+row,color,color===teeth?7:6)
   }
   if(feel==='smile'||feel==='cheer'){
     line(0,-radius,radius+edge,ink)
@@ -78,6 +89,15 @@ export function expressionPixels(put:Paint,actor:HeadPose,look:Look,dir:number,t
       line(1,-radius,radius+edge,ink)
       line(2,0,edge,tongue)
     }
+  }else if(feel==='appeal'){
+    line(0,-radius,radius+edge,ink)
+    line(0,1-radius,radius+edge-1,teeth)
+    line(1,-radius,radius+edge,ink)
+    line(2,1-radius,radius+edge-1,lip)
+  }else if(feel==='doubt'||feel==='wince'){
+    line(0,1-radius,radius+edge,ink)
+    line(1,-radius,1-radius,ink)
+    if(feel==='wince')line(1,2-radius,edge+1,teeth)
   }else if(feel==='shock'||feel==='winded'){
     line(0,0,edge,ink)
     line(1,-1,1,ink)

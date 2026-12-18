@@ -25,9 +25,9 @@ export const hustlePlays:Play[]=[
   {title:'ONE-HAND SWAT',player:3,tick:642,lead:28,source:'alley'},
   {title:'EDGE SAVE',player:0,tick:182,lead:22,source:'save'},
   {title:'LOOSE-BALL SLIDE',player:2,tick:700,lead:26,source:'alley'},
-  {title:'INTERCEPTION',player:2,tick:746,lead:28,source:'sewer'},
+  {title:'INTERCEPTION',player:2,tick:745,lead:27,source:'sewer'},
   {title:'LOW SCOOP',player:1,tick:715,lead:27,source:'vatos'},
-  {title:'SHOULDER CHECK',player:2,tick:805,lead:27,source:'alley'},
+  {title:'SHOULDER CHECK',player:2,tick:804,lead:26,source:'alley'},
   {title:'BITES ON THE FAKE',player:2,tick:346,lead:22,source:'fake'},
   {title:'THE HUNTSMAN',player:0,tick:189,lead:29,source:'huntsman'},
 ]

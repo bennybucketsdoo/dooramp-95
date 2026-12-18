@@ -1,7 +1,8 @@
 import type { App } from '../app.ts'
 import { actions, touchCode } from './input.ts'
 import type { Controls, Key, Nav } from './input.ts'
-import { actionSlots, touchActions } from './touchActions.ts'
+import type { TouchSize } from './settings.ts'
+import { actionSlots, touchActions, touchTiming } from './touchActions.ts'
 import { glyphPath } from './pixel.ts'
 import type { View } from './view.ts'
 
@@ -13,18 +14,22 @@ export function mobileDevice(){
     || matchMedia('(pointer: coarse) and (hover: none)').matches && !matchMedia('(any-pointer: fine)').matches)
 }
 
-export function touchSize(w:number,h:number){
+export function touchSize(w:number,h:number,size:TouchSize='medium'){
   const stacked=w<=h
-  const room=stacked?Math.min(w,h*.72):Math.min(w*.212,Math.max(122,w*.179),178)
-  const fit=Math.floor(stacked?room:Math.min(h*4/3,w-room*2))
+  const scale=size==='small'?.82:size==='large'?1.18:1
+  const normal=Math.min(w*.212,Math.max(122,w*.179),178)
+  const room=Math.max(Math.min(110,normal),normal*scale)
+  const fit=Math.floor(stacked?Math.min(w,h*.72):Math.min(h*4/3,w-room*2))
   const width=fit>=640 && fit%640<83?fit-fit%640:fit
   const height=Math.round(width*.75)
   const space=stacked?w/2:(w-width)/2
-  const gap=Math.max(3,Math.min(10,Math.floor(space*.049)))
-  const rail=Math.min(184,Math.floor(space-gap*2))
-  const depth=Math.floor(Math.min((stacked?h-height-gap*2:h)-gap*2,rail*2.05,364))
-  const bar=Math.min(44,Math.floor(depth*.176))
-  const key=Math.min(65,Math.floor(depth*.219))
+  // On very wide screens shrink the controls themselves, even if there's
+  // already enough space beside a full-height court. Leave room for thumbs.
+  const gap=Math.max(3,Math.min(10,Math.floor(space*(size==='large'?.032:.049))))
+  const rail=Math.floor(Math.min(184*scale,space-gap*2,Math.max(100,space*Math.min(1,scale)-gap*2)))
+  const depth=Math.floor(Math.min((stacked?h-height-gap*2:h)-gap*2,rail*2.05,364*scale))
+  const bar=Math.floor(Math.min(44*Math.max(1,scale),depth*.176))
+  const key=Math.floor(Math.min(65*scale,depth*.219))
   const pad=Math.min(rail,depth-bar-key-gap*2)
   return {stacked,width,height,gap,rail,depth,bar,key,pad}
 }
@@ -82,6 +87,12 @@ function button(id:Command,text:string,label=text){
   const {size,svg}=face(id,text)
   return '<button type="button" data-action="'+id+'" data-label="'+text+'" aria-label="'+label+'" style="--label:'+size+'px">'+svg+'</button>'
 }
+// The otherwise empty Shift slot on the title screen. Never covers the game.
+const rotateHint='<svg class="rotate-hint" viewBox="0 0 114 28" role="img" aria-label="Turn sideways for a wider view">'+
+  '<path fill="#ffca36" d="M2 14h2V7h3V4H4v3H2z M7 2h7v2H7z M14 4h3v3h3V4h2v7h-7V9h3V7h-4z"/>'+
+  '<path fill="#a7cff5" d="M5 14h20v12H5z M7 16v8h14v-8z M22 19v2h1v-2z"/>'+
+  '<path d="'+glyphPath('TURN SIDEWAYS')+'" transform="translate(32 5)"/>'+
+  '<path d="'+glyphPath('FOR WIDE VIEW')+'" transform="translate(32 17)"/></svg>'
 const stick=button('up','↑','Up')+button('left','←','Left')+button('right','→','Right')+button('down','↓','Down')
 
 function menuButtons(v:View){
@@ -122,6 +133,7 @@ function menuButtons(v:View){
 export function touchPanel(app:App,canvas:HTMLCanvasElement){
   const v=app.v, input=v.input
   input.device='touch'
+  input.hasTouchPanel=true
   canvas.setAttribute('aria-label','Dooramp 95. Tap an option or use the direction pad and Select.')
   const panel=document.createElement('div')
   panel.id='touch'
@@ -145,7 +157,9 @@ export function touchPanel(app:App,canvas:HTMLCanvasElement){
   })
   function relabel(){
     const current=touchActions(v.game,input.held.has(touchCode('mod')))
+    const perfect=v.prefs.meter?touchTiming(v.game,current):undefined
     for(const {id,el} of keys){
+      el.toggleAttribute('data-perfect',id===perfect)
       const text=current[id]
       if(el.dataset.label===text)continue
       const {size,svg}=face(id,text)
@@ -169,9 +183,12 @@ export function touchPanel(app:App,canvas:HTMLCanvasElement){
     const pressed=new Set([...fingers.values()].flat())
     for(const el of panel.querySelectorAll('button'))el.toggleAttribute('data-held',pressed.has(el.dataset.action!))
   }
+  let fitted:TouchSize|undefined
   function layout(){
     clear()
-    const size=touchSize(panel.clientWidth,panel.clientHeight)
+    fitted=v.prefs.touchSize
+    panel.dataset.size=fitted
+    const size=touchSize(panel.clientWidth,panel.clientHeight,fitted)
     panel.classList.toggle('stacked',size.stacked)
     canvas.style.width=size.width+'px'
     canvas.style.height=size.height+'px'
@@ -201,6 +218,7 @@ export function touchPanel(app:App,canvas:HTMLCanvasElement){
   })
   function update(){
     const {game,lesson,clip,prefs}=v,l=v.layer
+    if(fitted && prefs.touchSize!==fitted)layout()
     if(layer!==l){
       clear()
       layer=l
@@ -217,7 +235,7 @@ export function touchPanel(app:App,canvas:HTMLCanvasElement){
     last=state
     const sound=button('mute',prefs.mute?'MUTE':'SOUND',prefs.mute?'Unmute':'Mute')
     audio.innerHTML=sound+(document.fullscreenEnabled?button('full','FULL','Toggle fullscreen'):'')
-    shift.innerHTML=play?button('mod','SHIFT'):''
+    shift.innerHTML=play?button('mod','SHIFT'):l.page==='home'?rotateHint:''
     middle.classList.toggle('menu',!play)
     if(play){
       bar.innerHTML=button('pause','PAUSE')+(skip?button('ok','SKIP'):lesson?button('reset','RESET'):

@@ -4,6 +4,7 @@ import type { Player, RuleEvent, Snapshot, Team, V2 } from '../shared.ts'
 import type { Celebration } from './celebrations.ts'
 import { salutes } from './celebrations.ts'
 import { personality } from './personality.ts'
+import type { Reaction } from './personality.ts'
 import { clamp, mix } from './pixels.ts'
 import { fromScreen, projectWorld, SIDE } from './projection.ts'
 
@@ -111,6 +112,18 @@ function turn(dir:V2,toward:V2,amount:number){
   const a=Math.atan2(dir.y,dir.x),delta=Math.atan2(toward.y,toward.x)-a
   const angle=a+Math.atan2(Math.sin(delta),Math.cos(delta))*amount
   return {x:Math.cos(angle),y:Math.sin(angle)}
+}
+
+// Most finishes leave the shooter facing the dome, with their back to
+// the camera. Turn toward the sideline during the appeal or wince and
+// settle back before the next play.
+export function reactionFace(face:V2,r:Reaction,tick:number){
+  if(!r.stopped || r.kind==='tired')return face
+  const age=tick-r.tick
+  const weight=smooth((age-4)/22)*(1-smooth((age-94)/26))
+  if(!weight)return face
+  const side=face.x*COURT.cos+face.y*COURT.sin<0?-1:1
+  return turn(face,facing(side*.31),weight)
 }
 
 // The whistle freezes the referee and the ball. Only the presentation copy
