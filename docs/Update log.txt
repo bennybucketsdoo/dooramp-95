@@ -1,6 +1,7 @@
 DOORAMP ’95 v1.7 BETA 1
 
 • Touch controls are here. Turn your phone sideways to move with your left thumb and play the ball with your right. In portrait, the controls sit below the court. Desktop controls stay the same.
+• Buttons change names as you play. Hold Drop through Pop Up before the ball is live. Once it's live, tap Drop and then Kick on green. On defense, look for Block, Steal and Switch.
 • The League clock starts when the ball first touches the trampoline each play. Ground contact outside pauses it. Airborne saves and wall rebounds keep time running.
 • CPU teams go for fewer three-point headers. Easy opponents react later, challenge fewer shots and miss more often.
 • What’s New opens on Beta 1 and covers only changes since v1.6. Tap Team Photos to see all 15 rosters, turn the lineup or zoom in.

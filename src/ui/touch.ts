@@ -1,6 +1,7 @@
 import type { App } from '../app.ts'
 import { actions, touchCode } from './input.ts'
 import type { Controls, Key, Nav } from './input.ts'
+import { actionSlots, touchActions } from './touchActions.ts'
 import { glyphPath } from './pixel.ts'
 import type { View } from './view.ts'
 
@@ -61,6 +62,7 @@ export class TouchHolds {
 
 type Command=Key|Nav|'pause'|'mute'|'full'|'reset'|'review'|'injury'
 const icons:Record<string,string>={
+  '-':'M6 1h4v2H6z M4 3h2v4H4z M10 3h2v4h-2z M2 7h12v8H2z M7 9v4h2V9z',
   '↑':'M1 11L8 4l7 7v2H1z',
   '↓':'M1 5l7 7 7-7V3H1z',
   '←':'M11 1L4 8l7 7h2V1z',
@@ -69,16 +71,18 @@ const icons:Record<string,string>={
   SOUND:'M0 5h3L8 1v14l-5-4H0z M10 5h2v6h-2z M13 2h1v2h1v8h-1v2h-1z',
   MUTE:'M0 5h3L8 1v14l-5-4H0z M10 5h2v2h2V5h2v2h-2v2h2v2h-2V9h-2v2h-2V9h2V7h-2z',
 }
-function button(id:Command,text:string,label=text){
+function face(id:Command,text:string){
   const icon=icons[text],d=icon||glyphPath(text)
   const width=icon?16:text.length*6-1
   const size=icon?19:width*(id==='ok'||id==='shoot'?2.45:1.92)
-  return '<button type="button" data-action="'+id+'" aria-label="'+label+'" style="--label:'+size+'px">'+
-    '<svg viewBox="0 0 '+width+' '+(icon?16:7)+'" aria-hidden="true"><path d="'+d+'"/></svg></button>'
+  const svg='<svg viewBox="0 0 '+width+' '+(icon?16:7)+'" aria-hidden="true"><path d="'+d+'"/></svg>'
+  return {size,svg}
+}
+function button(id:Command,text:string,label=text){
+  const {size,svg}=face(id,text)
+  return '<button type="button" data-action="'+id+'" data-label="'+text+'" aria-label="'+label+'" style="--label:'+size+'px">'+svg+'</button>'
 }
 const stick=button('up','↑','Up')+button('left','←','Left')+button('right','→','Right')+button('down','↓','Down')
-const gameKeys=button('toss','TOSS','Toss, catch or steal')+button('pump','JUMP','Jump')+
-  button('pass','PASS','Pass or switch')+button('redirect','KICK','Kick or redirect')
 
 function menuButtons(v:View){
   const {page,row,tab}=v.layer
@@ -130,6 +134,28 @@ export function touchPanel(app:App,canvas:HTMLCanvasElement){
   panel.insertBefore(canvas,find('.right'))
   const audio=find('.left .row'),shift=find('.left .bottom'),pad=find('[data-stick]')
   const bar=find('.right .row'),middle=find('.middle'),bottom=find('.right .bottom')
+  // Keep the same touch targets and finger ownership when a label changes.
+  // Only draw new glyphs for the buttons that actually changed.
+  const keys=actionSlots.map(id=>{
+    // Retain the input even when the current move temporarily locks a slot.
+    const el=document.createElement('button')
+    el.type='button'
+    el.dataset.action=id
+    return {id,el}
+  })
+  function relabel(){
+    const current=touchActions(v.game,input.held.has(touchCode('mod')))
+    for(const {id,el} of keys){
+      const text=current[id]
+      if(el.dataset.label===text)continue
+      const {size,svg}=face(id,text)
+      el.dataset.label=text
+      el.setAttribute('aria-label',text==='-'?'Unavailable':text)
+      el.setAttribute('aria-disabled',String(text==='-'))
+      el.style.setProperty('--label',size+'px')
+      el.innerHTML=svg
+    }
+  }
   const holds=new TouchHolds(input)
   const fingers=new Map<number,string[]>()
   let layer=v.layer,last='',stickID:number|undefined
@@ -184,8 +210,9 @@ export function touchPanel(app:App,canvas:HTMLCanvasElement){
       }else editor.hidden=true
     }
     const play=l.page==='game'&&(!lesson||lesson.result==='playing')
+    if(play)relabel()
     const skip=play && app.segment()!=null
-    const state=[l.page,l.row,l.tab,play,skip,game.ref.timeout,game.ref.phase,l.paused,clip?.paused,prefs.mute,v.binding].join('|')
+    const state=[l.page,l.row,l.tab,play,skip,game.ref.timeout,game.ref.phase,!!game.ref.penalty,l.paused,clip?.paused,prefs.mute,v.binding].join('|')
     if(state===last)return
     last=state
     const sound=button('mute',prefs.mute?'MUTE':'SOUND',prefs.mute?'Unmute':'Mute')
@@ -194,9 +221,9 @@ export function touchPanel(app:App,canvas:HTMLCanvasElement){
     middle.classList.toggle('menu',!play)
     if(play){
       bar.innerHTML=button('pause','PAUSE')+(skip?button('ok','SKIP'):lesson?button('reset','RESET'):
-        game.ref.phase==='stoppage'?button('ok','NEXT'):button('view','REPLAY'))
-      middle.innerHTML=gameKeys
-      bottom.innerHTML=button('shoot','SHOOT','Shoot or block')
+        game.ref.phase==='stoppage' && !game.ref.penalty?button('ok','NEXT'):button('view','REPLAY'))
+      middle.replaceChildren(...keys.filter(k=>k.id!=='shoot').map(k=>k.el))
+      bottom.replaceChildren(keys.find(k=>k.id==='shoot')!.el)
     }else{
       const buttons=menuButtons(v)
       bar.innerHTML=buttons.bar

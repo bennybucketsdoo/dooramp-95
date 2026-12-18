@@ -2,11 +2,12 @@
 
 ## v1.7 Beta 1
 
-The standalone game, play ZIP and website ZIP contain the same game HTML. Its SHA-256 is `fe6afa2c9a29941229883e6c61150e697c4eaa68f317452f907b75051829f167`. TypeScript and all 450 tests passed.
+The standalone game, play ZIP and website ZIP contain the same game HTML. Its SHA-256 is `ac9099327d66f61893f158d81313de0ee23c03f9141dddb3da7b9375897c8fbd`. TypeScript and all 455 tests passed.
 
 ### Touch and menus
 
 - [Touch checks](../tools/verify-touch.mjs) ran in Chrome and Edge with phone and tablet emulation. They cover [landscape](evidence/mobile-landscape.png), [portrait](evidence/mobile-portrait.png), orientation changes, moving diagonally while charging a shot, a two-finger header in Practice, pause, and the team gallery. No physical phone was used.
+- The [attack buttons](evidence/mobile-attack.png) change to [Block, Steal and Switch on defense](evidence/mobile-defense.png). The Mat to Knee drill verifies that [Pop Up](evidence/mobile-pop-up.png) replaces Drop during one uninterrupted hold, including the visible lettering and accessible name. The player completes the catch and no button stays pressed.
 - The [website ZIP](../tools/verify-website.mjs) passed launch, game input, pause and direct-link checks in both phone orientations. The controls remained hidden on desktop at widths of 375 and 1280 pixels, including an embed with controller access blocked.
 - [What’s New](evidence/v17-beta-news.png) opens on Beta 1. The desktop browser checks cover four pages of notes since v1.6, all 15 team photos and both Dome Cam views.
 

@@ -4,6 +4,8 @@ import type { Ctx } from './pixel.ts'
 import type { Snapshot, TeamId } from '../shared.ts'
 import type { Game } from '../game/model.ts'
 import { ballPrompt } from '../rules/index.ts'
+import { touchHint } from './touchActions.ts'
+import type { TouchActions } from './touchActions.ts'
 import { nextHint } from '../game/controls.ts'
 import { attempt } from '../game/model.ts'
 import { HZ, PRESET } from '../preset.ts'
@@ -92,17 +94,19 @@ export function lower(c:Ctx,lead:string,text:string,ink=P.yellow) {
   print(c,lead,x+first/2+4,443,2,P.night,'center',first-15,true,true)
   print(c,text,x+first+13,443,2,P.white,'left',w-first-21)
 }
-function seatHint(g:Game,t:TeamId,button:(k:string,t:TeamId)=>string):[string,string]{
+function seatHint(g:Game,t:TeamId,button:(k:string,t:TeamId)=>string,touch?:TouchActions):[string,string]{
   const player=g.players[g.controlled[t]!],r=g.ref,a=g.agents[player.id]
   if(attempt(g) && r.shooter!==player.id) return [g.teams[t].short,'WAIT FOR SHOT']
+  if(touch && !t && a.kick)return touchHint(g,touch)
   if(r.attempt?.released && attempt(g))return ['NDL',r.phase==='opening'?'SHOT FOR POSSESSION':'FREE THROW']
   if(r.openingRebound && player.id!==r.shooter)return ['NDL','PROTECTED REBOUND']
+  if(touch && !t)return touchHint(g,touch)
   if(g.ball.holder==null && a.want && a.want!=='hands' && a.want!=='steal')return ['QUEUED',a.want.toUpperCase()]
   const [key,note]=nextHint(g,player)
   const label=(text:string)=>text.replace(/\b(K|I|L|J|SPACE|SHIFT)\b/g,m=>button(m,t))
   return [label(key),label(note)]
 }
-export function playHud(c:Ctx,s:Snapshot,g:Game,training:boolean,button:(k:string,t:TeamId)=>string=(k)=>k,broadcast=false) {
+export function playHud(c:Ctx,s:Snapshot,g:Game,training:boolean,button:(k:string,t:TeamId)=>string=(k)=>k,broadcast=false,touch?:TouchActions) {
   const r=g.ref
   const status=r.phase==='final'?'FINAL':r.phase==='period'?'BREAK':
     r.phase==='stoppage'?r.penalty?'CALL':r.freeThrow?'FREE THROW':'WHISTLE':ballPrompt(r)
@@ -144,7 +148,7 @@ export function playHud(c:Ctx,s:Snapshot,g:Game,training:boolean,button:(k:strin
     const playerId=g.controlled[t]
     if(playerId==null)continue
     const x=11+t*312
-    const [key,note]=seatHint(g,t,button)
+    const [key,note]=seatHint(g,t,button,touch)
     if(duo){
       panel(c,x,433,306,36,P.night)
       stripe(c,x+5,438,40,24,t?P.cyan:P.yellow)

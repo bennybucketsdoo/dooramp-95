@@ -68,13 +68,49 @@ const system=[
   ['F3','Toggle physics view. Change training cues in Options.'],
   ['M / F','Toggle mute or fullscreen.'],
 ]
+// The same touch button can have different names even within a single move.
+const touchPlays=[
+  [
+    ['D-PAD','Move and aim. Let go to aim at center.'],
+    ['ENTER','Step in from the yard. Jump pumps the bounce.'],
+    ['BOBBLE','Toss before landing. Use Catch on the rise.'],
+    ['DROP','Before live play, keep holding through Pop Up.'],
+    ['SHOOT','Hold Shoot. Let go on green for the most arc.'],
+    ['DROP','With a live ball, tap Drop then Kick on green.'],
+    ['PASS','Pass or inbound to the marked teammate.'],
+    ['HEADER','Tap Pass and hold Header, or tap Pass + Drop.'],
+    ['TIP','Tap Tip during a live pass to score one.'],
+  ],
+  [
+    ['D-PAD','Move toward the flight path or cover a pass.'],
+    ['JUMP','Keep both feet on black at takeoff and landing.'],
+    ['SWITCH','Take control of your teammate.'],
+    ['STEAL','Grab a bobble or intercept a pass.'],
+    ['BLOCK','Reach up to block. Stay out of the goal area.'],
+    ['SAVE','Redirect the ball from beyond the edge.'],
+    ['BOBBLE','Bobble after catching a shot toward the dome.'],
+    ['PASS','Passing also clears that one-bobble rule.'],
+  ],
+  [
+    ['BOBBLE','Tap again on descent for an explosion.'],
+    ['↓+DROP','Send a held ball back down to the mat.'],
+    ['LOW PASS','Hold Shift to pass low. Tap Kick on green.'],
+    ['SPENS','Hold Shift + Spens. Release at the peak.'],
+    ['REAR','Face away. Hold Shift and tap Rear.'],
+    ['JUMP','Jump from behind your line. Drift forward.'],
+    ['SHOOT','Free throw for one. Release at the peak.'],
+    ['DROP','Free throw for two. Tap Kick on green.'],
+    ['KICK','Hold Shift + Kick. Release at the peak for 3.'],
+  ],
+]
 const touchSystem=[
   ['D-PAD','Slide to move. Release to aim at the center.'],
-  ['SHOOT','Hold and release for a shot. Hold on defense to block.'],
-  ['KICK','Tap for a mat bounce or redirect. Hold for a header.'],
-  ['SHIFT','Hold with Pass for a low pass or Kick for Spens.'],
-  ['NEXT','Continue after a whistle. Pause to review the call.'],
-  ['REPLAY','Use left or right to step and up or down for speed.'],
+  ['SHOOT','Hold to charge. On defense this becomes Block.'],
+  ['BOBBLE','Look here for Catch, Steal or Rebound.'],
+  ['SHIFT','Hold to see Low Pass, Spens or Rear.'],
+  ['ACCEPT','Take the call or tap Play On to decline.'],
+  ['NEXT','Continue after a whistle. Pause for review.'],
+  ['REPLAY','Left/right steps. Up/down changes speed.'],
   ['RESET','Restart a practice drill.'],
   ['PAUSE','Resume, change players or open the game plan.'],
 ]
@@ -93,12 +129,12 @@ export function guide(v:View) {
   tabs(v,['ATTACK','DEFEND','MOVES','RULES','SYSTEM'])
   panel(c,20,130,600,256)
   const touch=guideDevice(v)===3
-  const lines=n===3?rules:n===4?(touch?touchSystem:system):plays[n]
+  const lines=n===3?rules:n===4?(touch?touchSystem:system):touch?touchPlays[n]:plays[n]
   const height=Math.floor(243/lines.length)
   lines.forEach(([key,help],i)=>{
     const y=136+i*height
     if(i%2) box(c,26,y,587,height,'#102b55')
-    const bindingText=n<3?binding(v,key):key
+    const bindingText=n<3 && !touch?binding(v,key):key
     if(n!==3){
       box(c,38,y+5,100,22,P.black);box(c,38,y+4,99,20,P.edge);box(c,39,y+6,97,17,P.steel)
     }
@@ -114,5 +150,5 @@ export function guide(v:View) {
     print(c,pad?buttonName(4)+'  DEVICE':v.input.device==='touch'?'TAP DEVICE TO SWITCH':'Q  DEVICE',173,409,1.45,P.white)
   } else print(c,n===3?'NDL RULES  /  OCT 2026':touch?'TOUCH CONTROLS':'DESKTOP SHORTCUTS',28,405,1.6,P.ice)
   button(v,0,touch?'KEY BINDINGS':'REMAP',401,395,212,35)
-  footer(v,touch?'← →  PAGE     TOUCH BUTTONS ARE FIXED':'← →  PAGE     ENTER  REMAP')
+  footer(v,touch?'← →  PAGE     BUTTON NAMES CHANGE DURING PLAY':'← →  PAGE     ENTER  REMAP')
 }

@@ -8,9 +8,11 @@
 
 ## What’s new since v1.6
 
-**v1.7 Beta 1** adds touch controls. Turn your phone sideways to put the movement pad on the left and action buttons on the right. [Portrait mode](docs/evidence/mobile-portrait.png) places both controls below the court. Tap **Quick Game → Start Game**. Hold **Shoot** and release at the peak. For a header, tap **Pass** and hold **Kick**. See the [control guide](docs/How%20to%20play.txt) for combinations and multiplayer.
+**v1.7 Beta 1** adds touch controls. Turn your phone sideways to put the movement pad on the left and action buttons on the right. [Portrait mode](docs/evidence/mobile-portrait.png) places both controls below the court. Tap **Quick Game → Start Game**.
 
-![Dooramp on a phone in landscape](docs/evidence/mobile-landscape.png)
+The buttons stay in place and change names as you play. Before the ball is live, hold **Drop** as it changes to **Pop Up**. With a live ball, tap **Drop**, then tap **Kick** on green for two. For a header, tap **Pass** and hold **Header**. On defense, look for **Block**, **Steal** and **Switch**. See the [control guide](docs/How%20to%20play.txt) for more moves and multiplayer.
+
+![Mobile controls on defense in the Block and Bobble drill](docs/evidence/mobile-defense.png)
 
 - **League clock.** Time starts on the ball’s first mat or spring contact each play. Ground contact outside the trampoline pauses it. A ball in the air or bouncing off a wall keeps the clock running. Classic stays untimed.
 - **CPU opponents.** Three-point headers are rare. Choose **Easy** at Team Select to face less aggressive defenders and less accurate shooters.

@@ -6,7 +6,7 @@ type Story=readonly [title:string,...lines:string[]]
 type Page=readonly [heading:string,first:Story,second:Story,third:Story]
 export const updates:readonly Page[]=[
   ['Beta 1 • Game day',
-    ['Mobile controls','Turn your phone sideways. Move','on the left and use the buttons','on the right to play.'],
+    ['Mobile controls','Buttons change as you play.','Hold Drop through Pop Up. Look','for Block and Steal on defense.'],
     ['League clock','The clock starts when the ball','hits the tramp and pauses when','it hits the ground outside.'],
     ['CPU changes','CPU headers for 3 are rare.','Pick Easy at Team Select for a','more forgiving opponent.'],
   ],

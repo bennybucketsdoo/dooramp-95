@@ -1,5 +1,12 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
+import { createGame, lineUp } from '../src/game/flow.ts'
+import type { Game } from '../src/game/model.ts'
+import { stepGame } from '../src/game/step.ts'
+import { createLesson, lessons } from '../src/practice/index.ts'
+import { beginInbound, callPenalty } from '../src/rules/index.ts'
+import type { Input } from '../src/shared.ts'
+import { touchActions, touchHint, touchLessonKeys } from '../src/ui/touchActions.ts'
 import { Controls, defaultKeys } from '../src/ui/input.ts'
 import { TouchHolds, directions, touchSize } from '../src/ui/touch.ts'
 
@@ -64,4 +71,90 @@ test('page changes clear touch holds without cancelling a physical keyboard or r
   assert.deepEqual(input.sample(1)[0],neutral())
   touch.set(4,['pump'])
   assert.deepEqual(input.sample(1)[0],{...neutral(),pump:true})
+})
+
+const step=(g:Game,keys:Partial<Input>)=>stepGame(g,[{...neutral(),...keys},neutral()])
+
+test('the same hold sends the ball to the mat, pops it and leaves Catch ready',()=>{
+  const g=createLesson(0)
+  assert.equal(touchActions(g).redirect,'DROP')
+  step(g,{redirect:true})
+  assert.equal(touchActions(g).redirect,'POP UP')
+  for(let i=0;i<150 && g.ref.status!=='live';i++)step(g,{redirect:true})
+  assert.equal(g.ref.status,'live')
+  assert.equal(touchActions(g).toss,'CATCH')
+  assert.equal(touchActions(g).redirect,'-')
+  step(g,{toss:true})
+  for(let i=0;i<40 && g.ball.holder==null;i++)step(g,{toss:true})
+  assert.equal(touchActions(g).toss,'BOBBLE')
+  assert.equal(touchActions(g).redirect,'DROP')
+})
+
+test('a live drop and a set play both relabel for the timed kick',()=>{
+  for(const i of [6,9]){
+    const g=createLesson(i)
+    assert.equal(touchActions(g).redirect,'DROP')
+    for(let n=0;n<65 && !g.agents[0].kick;n++)step(g,{redirect:true})
+    assert.ok(g.agents[0].kick)
+    const keys=touchActions(g)
+    assert.equal(keys.redirect,'KICK')
+    assert.equal(touchHint(g,keys)[0],'KICK')
+  }
+})
+
+test('touch defense follows possession and player switches, then changes on a steal',()=>{
+  const g=createGame()
+  beginInbound(g.ref,1,2)
+  lineUp(g)
+  const before=g.controlled[0]
+  step(g,{pass:true})
+  assert.notEqual(g.controlled[0],before)
+  const actions=touchActions(g)
+  assert.equal(actions.shoot,'BLOCK')
+  assert.equal(actions.toss,'STEAL')
+  assert.equal(actions.pass,'SWITCH')
+  const drill=createLesson(4)
+  assert.equal(touchActions(drill).toss,'STEAL')
+  step(drill,{toss:true})
+  assert.equal(drill.ball.holder,0)
+  assert.equal(touchActions(drill).toss,'BOBBLE')
+  assert.equal(touchActions(drill).pass,'PASS')
+  assert.equal(touchActions(drill).shoot,'SHOOT')
+  assert.equal(touchActions(createLesson(5)).redirect,'SAVE')
+})
+
+test('pass height, Shift, charged shots and Spens follow the active move',()=>{
+  const high=createLesson(3),low=createLesson(7),legs=createLesson(8)
+  assert.equal(touchActions(high).pass,'PASS')
+  step(high,{pass:true})
+  const receiver=touchActions(high)
+  assert.equal(receiver.redirect,'HEADER')
+  assert.equal(receiver.shoot,'TIP')
+  assert.equal(receiver.pass,'-')
+  assert.equal(touchActions(low,true).pass,'LOW PASS')
+  step(low,{pass:true,mod:true})
+  assert.equal(touchActions(low,true).redirect,'KICK')
+  assert.equal(touchActions(legs,true).redirect,'SPENS')
+  step(legs,{mod:true,redirect:true})
+  assert.equal(touchActions(legs,true).redirect,'RELEASE')
+  const shot=createLesson(2)
+  assert.equal(touchActions(shot).shoot,'SHOOT')
+  step(shot,{shoot:true})
+  assert.equal(touchActions(shot).shoot,'RELEASE')
+  const free=createLesson(6)
+  assert.equal(touchActions(free,true).redirect,'KICK')
+  step(free,{mod:true,redirect:true})
+  assert.equal(touchActions(free,true).redirect,'RELEASE')
+})
+
+test('mobile guidance covers every drill, inbounds, foul choices and spectator mode',()=>{
+  assert.equal(touchLessonKeys.length,lessons.length)
+  const g=createGame()
+  beginInbound(g.ref,0,0)
+  lineUp(g)
+  assert.equal(touchActions(g).pump,'ENTER')
+  callPenalty(g.ref,{kind:'foul',player:2,victim:0})
+  assert.equal(touchActions(g).pass,'ACCEPT')
+  assert.equal(touchActions(g).toss,'PLAY ON')
+  assert.ok(Object.values(touchActions(createGame({humans:0}))).every(v=>v==='-'))
 })

@@ -4,6 +4,9 @@ import { frame } from '../game/model.ts'
 import { nearest } from '../game/replay.ts'
 import { restartTeam } from '../game/flow.ts'
 import { HZ } from '../preset.ts'
+import { touchCode } from './input.ts'
+import { touchActions, touchLessonButton, touchLessonKeys } from './touchActions.ts'
+import type { TouchActions } from './touchActions.ts'
 import { lessonText } from '../practice/index.ts'
 import { rallyCue, rallyIndex } from '../practice/rally.ts'
 import type { Game } from '../game/model.ts'
@@ -131,12 +134,17 @@ export function drawReplay(v:View) {
   area(v,2,508,425,68,23,'extra')
   area(v,3,578,425,40,23,'back')
 }
-function lessonBanner(v:View) {
+function lessonBanner(v:View,actions?:TouchActions) {
   const lesson=v.lesson!,c=v.ctx
   const win=lesson.result==='success',done=lesson.result!=='playing'
   const lead=done?(win?'COMPLETE':'TRY AGAIN'):lesson.name
   const accent=done?(win?P.mint:P.yellow):P.yellow
-  const label=(text:string)=>lessonText(text,key=>v.input.label(key))
+  const drill=v.game.practice!
+  const label=(text:string)=>{
+    if(!actions)return lessonText(text,key=>v.input.label(key))
+    if(text===lesson.keys && touchLessonKeys[drill])return touchLessonKeys[drill]
+    return lessonText(text,key=>touchLessonButton(drill,key,done?undefined:actions))
+  }
   const pad=v.input.device==='pad',top=done?388:405
   const cue=v.game.practice===rallyIndex && lesson.waiting?rallyCue(v.game):null
   panel(c,11,top,618,471-top,P.night)
@@ -161,7 +169,8 @@ function stoppageLine(v:View) {
   const button=(k:string)=>v.input.label(k,team,pad)
   const touch=v.input.device==='touch'
   const review=r.review?(touch?'PAUSE TO REVIEW   ':v.input.device==='pad'?'START REVIEW   ':'C REVIEW   '):''
-  const hints=r.penalty?(team<g.setup.humans?button('K')+' ACCEPT   '+button('J')+' PLAY ON':'CPU DECISION'):
+  const choices=touch && team===0?'ACCEPT OR PLAY ON':button('K')+' ACCEPT   '+button('J')+' PLAY ON'
+  const hints=r.penalty?(team<g.setup.humans?choices:'CPU DECISION'):
     r.freeThrow?(team<g.setup.humans?'CHOOSE SHOOTER':'CPU SHOOTER'):g.setup.humans?
       touch?'TAP NEXT':(pad?'VIEW REPLAY   ':'R REPLAY   ')+v.input.label('K',0,usesPad(v,0))+' NEXT':'CPU EXHIBITION'
   const text=g.teams[team].short+(r.penalty?' CHOICE':' '+word)+'     '+review+hints
@@ -180,8 +189,9 @@ export function gameView(v:View,from?:Positions,fraction=1){
   const training=v.prefs.training || g.practice!=null
   renderScene(v.ctx,s,{training,replay:false,debug:v.debug,showMarkers:true,landing:v.prefs.landing})
   if(!v.lesson || v.lesson.result==='playing')playerCues(v.ctx,s,g,v.prefs.nameplates,v.prefs.meter)
-  playHud(v.ctx,s,g,training,(k,t=0)=>v.input.label(k,t,usesPad(v,t)),!v.lesson&&v.prefs.broadcast)
-  if(v.lesson) lessonBanner(v)
+  const actions=v.input.device==='touch'?touchActions(g,v.input.held.has(touchCode('mod'))):undefined
+  playHud(v.ctx,s,g,training,(k,t=0)=>v.input.label(k,t,usesPad(v,t)),!v.lesson&&v.prefs.broadcast,actions)
+  if(v.lesson) lessonBanner(v,actions)
   else if(g.ref.phase==='stoppage'||g.ref.phase==='period' && !g.setup.humans) stoppageLine(v)
   if(!v.lesson && g.ref.phase==='opening' && !g.attempting){
     const c=v.ctx

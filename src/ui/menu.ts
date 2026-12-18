@@ -5,6 +5,7 @@ import { closeCall } from '../game/closecall.ts'
 import { matchup, bios, benIndex, teamLabel } from '../game/roster.ts'
 import { HZ, overall } from '../preset.ts'
 import { rallyIndex } from '../practice/rally.ts'
+import { touchLessonButton } from './touchActions.ts'
 import { lessonText } from '../practice/index.ts'
 import { assistKeys, enabled, preset } from '../game/assists.ts'
 import { assignments, specialties } from '../game/specialties.ts'
@@ -390,7 +391,8 @@ function listScreen(v:View) {
       chevron(c,543,y+14,1,sel?P.night:P.edge,6)
       area(v,i,62,y,516,step)
     })
-    print(c,lessonText(v.lessonGoals[v.layer.row],key=>v.input.label(key)),320,391,1.7,P.white,'center',570)
+    const keyLabel=(key:string)=>v.input.device==='touch'?touchLessonButton(v.layer.row,key):v.input.label(key)
+    print(c,lessonText(v.lessonGoals[v.layer.row],keyLabel),320,391,1.7,P.white,'center',570)
     print(c,v.layer.row===rallyIndex?'ASSISTED    •    THE CLOCK WAITS FOR EACH BUTTON':'THE DRILL STARTS ON YOUR FIRST INPUT',320,419,1.4,P.ice,'center',572)
     footer(v,'↑ ↓  CHOOSE     ENTER  START')
 }

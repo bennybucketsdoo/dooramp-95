@@ -46,6 +46,14 @@ try{
   const page=await open('Pixel 5')
   const screen=name=>page.locator('#game[data-screen="'+name+'"]').waitFor()
   const tap=key=>action(page,key).tap()
+  const labels=async expected=>{
+    for(const [key,text] of Object.entries(expected)){
+      const button=action(page,key)
+      await button.waitFor()
+      assert.equal(await button.getAttribute('data-label'),text,key+' button')
+      assert.equal(await button.getAttribute('aria-label'),text,key+' accessible name')
+    }
+  }
   const session=await page.context().newCDPSession(page)
   const finger=async(key,id)=>{
     const {x,y,width,height}=await action(page,key).boundingBox()
@@ -100,16 +108,44 @@ try{
   await screen('lessons')
   await select(238,181)
   await screen('game')
-  await action(page,'pass').waitFor()
+  await labels({toss:'BOBBLE',pass:'PASS',redirect:'DROP',shoot:'SHOOT'})
+  await page.screenshot({path:out+'/attack.png'})
   const pass=await finger('pass',1),kick=await finger('redirect',2)
   await touch('touchStart',pass,kick)
   await page.locator('#game[data-lesson="success"]').waitFor()
   await touch('touchEnd')
   await page.screenshot({path:out+'/pass-and-kick.png'})
+  // Next drill starts on defense and waits for the first input.
+  await tap('ok')
+  await page.locator('#game[data-lesson="playing"][data-possession="1"]').waitFor()
+  await labels({shoot:'BLOCK',toss:'STEAL',pass:'SWITCH'})
+  await page.screenshot({path:out+'/defense.png'})
+  await tap('pause')
+  await screen('pause')
+  await tap('down')
+  await tap('down')
+  await tap('ok')
+  await screen('lessons')
+  await select(238,103)
+  await screen('game')
+  // Mat to Knee uses one continuous press. Verify the visible glyphs change
+  // while that finger stays down and the player still completes the catch.
+  await labels({redirect:'DROP'})
+  const drop=await action(page,'redirect').locator('path').getAttribute('d')
+  await touch('touchStart',await finger('redirect',1))
+  await page.waitForFunction(before=>{
+    const pop=document.querySelector('#touch [data-action="redirect"][data-label="POP UP"][data-held] path')
+    return pop && pop.getAttribute('d')!==before
+  },drop)
+  await labels({redirect:'POP UP',toss:'CATCH'})
+  await page.screenshot({path:out+'/pop-up.png'})
+  await page.locator('#game[data-lesson="success"]').waitFor()
+  await touch('touchEnd')
+  assert.equal(await page.locator('[data-held]').count(),0)
   await page.close()
   const tablet=await open('iPad (gen 7)')
   await fit(tablet,1024,768,'tablet')
   await tablet.close()
   assert.deepEqual(errors,[])
-  console.log('Mobile menu, orientation changes, pause and two-finger header passed offline.')
+  console.log('Mobile menu, rotation, pause, two-finger header, defense and held drop-to-pop labels passed offline.')
 }finally{await browser.close()}

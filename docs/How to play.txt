@@ -14,10 +14,20 @@ MOBILE
 Open the game in your phone or tablet browser. Turn sideways for the
 largest view with the controls on either side of the court. In portrait
 the controls fit below the court. Tap Quick Game and Start Game to play.
-Move and aim with the left pad. Hold Shoot and release at the peak.
-Jump pumps the bounce. Toss bobbles or tries to steal, Pass switches
-players on defense, and Kick also redirects a pass for a header.
-Hold Shift with Pass for a low pass or with Kick for Spens.
+Move and aim with the left pad. The buttons stay in place and change
+names as you play. Tap Enter to step in from the yard. Jump pumps the
+bounce. Shoot becomes Release as you hold it. Let go at the peak.
+
+Before the ball is live, hold Drop as it changes to Pop Up. Reach for
+the ball with Catch. Tap Bobble before landing to toss it up again.
+With a live ball, tap Drop, lift your thumb and tap Kick on green for 2.
+Tap Pass and hold Header for 3, or tap Pass and Drop together. To tip
+the pass for 1, tap Tip while the ball is in the air.
+Hold Shift and tap Low Pass, then tap Kick on green for 3. For Spens,
+hold Shift and Spens through the leg catch. Release at the peak.
+
+On defense, Block reaches up to stop a shot. Use Steal to grab a
+bobble or Switch to take over your teammate. Tap Save at the edge.
 Touch controls operate player one. A second player needs another input
 device in Local Versus. The touch buttons stay hidden on desktop.
 
@@ -55,7 +65,7 @@ touches the mat or springs. It keeps running if the ball flies past the
 edge or hits a wall. Hitting the ground outside pauses time until the
 ball touches the trampoline again in play. Whistles, timeouts, opening
 shots and free throws also stop the clock. Classic is untimed.
-After an inbound, use Kick (I on the keyboard) to send the ball to
+After an inbound, use Drop (I on the keyboard) to send the ball to
 the mat. You can bobble in place without starting the clock.
 
 At Team Select, set CPU to Easy for slower defenders and less accurate
