@@ -1,5 +1,13 @@
 # Playtest record
 
+## v1.7 Alpha 3
+
+The [Scooter Cutters](evidence/roster-scooters.png) open the gallery. Compare the [eight close-ups](evidence/portrait-scooters.png) with [the Kruckbuckles](evidence/portrait-kruck.png). The standalone game and both playable ZIPs share SHA-256 `1619f7b1abf179d778fefae2be8ca95de622dd2d8b9797e073e9149b3f4b25be`.
+
+- TypeScript and all 417 tests passed. The [appearance tests](../tests/appearance.test.ts) cover all 58 players in 71 roster slots, four previous build overrides, and the new headwear, beards and hairstyles. Casey’s hair falls over his shoulders, so an additional render checks the straps under his hair.
+- Chrome 159.0.8154.59 completed the offline suite from the play ZIP. It checked all 15 rosters and close-ups, rotation, earlier updates, Dome Cam, substitutions, replays, League and Classic matches and rematches.
+- Edge 159.0.4402.55 tested the game extracted from the website ZIP. The lineup checks included Joey Anderson and Jordan Nelson starting together against Casey Watson, then Brett Gold and Creighton Strong. Both browsers completed their runs without external requests or browser errors. The website also passed desktop and phone viewport checks.
+
 ## v1.7 Alpha 2
 
 The [Murray Mice](evidence/roster-mice.png) show the raised neckline and shoulder straps. TypeScript and all 416 tests passed after the jersey change. The new test checks both shoulders on all 71 roster entries facing forward and backward while idle and blocking. All 568 samples passed. The play ZIP, website ZIP and standalone game now share SHA-256 `062d2f8298f138d70d5b068e2463682b2c03afa7600e19228d5bf2e468f74352`.

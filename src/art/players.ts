@@ -135,6 +135,7 @@ function wardrobe(player:Player,team:Team) {
   const look=appearance(player,team)
   return {
     look,size:proportions[look?.build??'standard'],
+    wristband:look?.wristband?tones(c(look.wristband)):sneakers,
     jersey:tones(c(team.color)),trim:tones(c(team.trim)),ink:tones(c(team.ink)),
     hair:tones(c(look?.hair??player.hair),hairShade,look?.cut==='swept'?c('fff4b1'):hairLight),
     skin:tones(c(look?.skin??player.skin),skinShade,skinLight),
@@ -309,7 +310,7 @@ function arm(s:Rig,kit:Kit,a:Rig['arms'][number],band:boolean) {
   sprite.tube(elbow,forearm,3.05*r,3.36*r,kit.skin,near)
   sprite.tube(forearm,wrist,3.36*r,2.08*cuff,kit.skin,near)
   if(band){
-    sprite.tube(between(elbow,palm,.68),wrist,2.95*cuff,2.65*cuff,sneakers,-.08)
+    sprite.tube(between(elbow,palm,.68),wrist,2.95*cuff,2.65*cuff,kit.wristband,-.08)
     sprite.tube(between(elbow,palm,.62),between(elbow,palm,.66),3*cuff,3*cuff,kit.trim)
   }
   sprite.tube(wrist,palm,2.02,2.65,kit.skin,near)
@@ -368,7 +369,12 @@ const heads=[
 function head(s:Rig,kit:Kit,p:Player,tick:number) {
   const h=s.project(s.head),dir=Math.min(s.octant,8-s.octant)
   const face=heads[dir]
-  const map:Record<string,Color>={h:kit.hair[3],H:kit.hair[1],k:kit.hair[5],j:kit.hair[4],e:edge}
+  // Keep the scalp shading under sparse hair, including the rear view.
+  const cut=kit.look?.cut
+  const bare=cut==='bald'||cut==='receding'
+  const crown=bare?kit.skin:kit.hair
+  const map:Record<string,Color>={h:crown[3],H:bare?tint(crown[2],crown[3],.45):crown[1],
+    k:crown[5],j:crown[4],e:edge}
   const put=(u:number,v:number,col:Color,layer=0)=>{
     const x=(u-5.5)*(s.octant>4?-1:1)
     const y=v-6.5

@@ -1,5 +1,5 @@
 DOORAMP '95
-Two on two in the backyard    v1.7 Alpha 2
+Two on two in the backyard    v1.7 Alpha 3
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.
@@ -23,9 +23,9 @@ or switching players keeps the line visible. A new possession resets it.
 
 WHAT'S NEW AND DOME CAM
 On the title screen, press R, press Y on a gamepad or click WHAT'S NEW.
-Use Up and Down to browse nine team photos, starting with the 2025
-Murray Mice. Press Down twice for the Bowling Bobblers. Left and Right
-turn the lineup through eight angles. Press Enter or A, or click the
+The first page shows all eight Scooter Cutters. Press Down once for
+the Kruckbuckles. Use Up and Down to browse all 15 teams. Left and Right
+rotate the lineup through eight angles. Press Enter or A, or click the
 players to switch between full body and close-up.
 The next 15 pages cover earlier updates since v1.5. Left and Right
 switch courts. Press Enter or A, or click the court to open Dome Cam.

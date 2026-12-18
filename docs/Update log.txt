@@ -1,9 +1,10 @@
-DOORAMP ’95 v1.7 ALPHA 2
-Team photos
+DOORAMP ’95 v1.7 ALPHA 3
+All 15 lineups
 
-• Meet all 27 players on the nine 2025 and 2026 rosters. The 22 new looks join the five Murray Mice from Alpha 1. Returning players keep their hair and accessories when they switch teams.
-• Owen Simmons (#11) and Orion Anderegg (#22) are smaller and shorter. Owen Buckwalter (#10) stays at his original size. Zachary and Copper Armijo have two different wider builds.
-• Jerseys now sit higher on both shoulders and wrap around the base of the neck for every player.
-• Look for the new artwork during introductions, on the court, on the bench and in replays. The changes are cosmetic. Ratings, reach, ball contact and rules stay the same.
+• The last six teams get 31 new player looks. All 58 players now have individual pixel art, including the reserves. Returning players keep their look across teams.
+• Start with all eight Scooter Cutters. Look for Creighton Strong’s black durag, Tim Daley’s glasses and red beard, Brett Gold’s cap and Jordan Nelson’s short blond hair.
+• On the Kruckbuckles, Casey Watson wears his long blond hair swept back. Doofus Kruckbuckle has a copper cowlick and round glasses.
+• Spot the Lopez highlights, the Clover wristbands, Finn Patch’s blond patch and Tony Johnston’s fin.
+• The gallery now fits teams of four through eight. The new artwork also appears in introductions, on the court, on the bench and in replays. Builds, ratings and gameplay are unchanged.
 
-From the title screen press R or gamepad Y for What’s New. Press Down twice to see the Bowling Bobblers. Use Left and Right to rotate and Enter or A to zoom. Keep scrolling for the 15 earlier update pages and Dome Cam.
+From the title screen, press R or gamepad Y for What’s New. Up and Down change teams. Left and Right rotate the lineup. Press Enter or A to zoom. The 15 earlier update pages and Dome Cam follow the team photos.

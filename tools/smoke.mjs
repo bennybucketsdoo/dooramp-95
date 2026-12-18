@@ -385,7 +385,8 @@ async function newsTour(){
   await home()
   const prefsBefore=await prefs()
   const last=newsPages-1
-  assert.equal(photoClubs.length,9)
+  assert.equal(photoClubs.length,15)
+  assert.equal(new Set(photoClubs).size,photoClubs.length)
   assert.ok(last>photoClubs.length,"What's New should include earlier updates")
   // Compare the players themselves, independent of the controls and page title.
   const view=()=>page.evaluate(()=>{
@@ -416,17 +417,15 @@ async function newsTour(){
     const body=await view()
     shots.add(body)
     await shot('roster-'+logo)
-    if(!i)await turn(i,body)
+    if(logo==='scooters'||logo==='sharks')await turn(i,body)
     if(i===0)await page.mouse.click(155,235)
     else await key(ok)
     await expect({screen:'news',court:'mice',tab:0,newsPage:i})
     const portrait=await view()
     shots.add(portrait)
     await shot('portrait-'+logo)
-    if(logo==='mice'){
-      await shot('mice-photo')
-      await turn(i,portrait)
-    }
+    if(logo==='mice')await shot('mice-photo')
+    if(logo==='scooters'||logo==='mice')await turn(i,portrait)
     await page.mouse.click(500,424)
     await clock()
     assert.equal(await view(),body,'Zooming out restores the whole lineup')
@@ -477,7 +476,7 @@ async function newsTour(){
   await expect({screen:'home',focus:0})
   await pads()
   assert.deepEqual(await prefs(),prefsBefore)
-  console.log("Nine full teams and close-ups, rotation, What's New, Dome Cam, keyboard, mouse and pad passed without changing settings.")
+  console.log("All 15 teams and close-ups, rotation, What's New, Dome Cam, keyboard, mouse and pad passed without changing settings.")
 }
 async function crowd(){
   await home()

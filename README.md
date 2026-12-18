@@ -1,6 +1,6 @@
 # Dooramp ’95
 
-**v1.7 Alpha 2** · [Stable v1.6.0](https://github.com/bennybucketsdoo/dooramp-95/releases/tag/v1.6.0) · Two teams of two, 15 courts and a single towel-marked goal. Play solo against the computer, share the screen with a friend or watch a CPU exhibition. The game uses a 640 × 480 canvas, a 120 Hz simulation and locally synthesized audio.
+**v1.7 Alpha 3** · [Stable v1.6.0](https://github.com/bennybucketsdoo/dooramp-95/releases/tag/v1.6.0) · Two teams of two, 15 courts and a single towel-marked goal. Play solo against the computer, share the screen with a friend or watch a CPU exhibition. The game uses a 640 × 480 canvas, a 120 Hz simulation and locally synthesized audio.
 
 [What’s new](#team-photos) · [Short update log](docs/Update%20log.txt) · [Control guide](docs/How%20to%20play.txt)
 
@@ -8,11 +8,11 @@
 
 ## Team photos
 
-From the title screen, press **R** on the keyboard, **Y** on a controller or click **What’s New**. Use **↑ ↓** to browse nine 2025 and 2026 rosters. **← →** turns the lineup through eight angles. Press **Enter** or **A**, or click the players to switch between full body and close-up. The 15 update pages after the teams still open Dome Cam.
+From the title screen, press **R** on the keyboard, **Y** on a controller or click **What’s New**. Use **↑ ↓** to browse all 15 rosters. The Scooter Cutters come first. Press **↓** once for the [Kruckbuckles](docs/evidence/portrait-kruck.png). **← →** turns the lineup through eight angles. Press **Enter** or **A**, or click the players to switch between full body and close-up. The 15 update pages after the teams still open Dome Cam.
 
-![Owen Simmons in the middle of the Bowling Bobblers lineup](docs/evidence/roster-bobblers.png)
+![All eight Scooter Cutters in the close-up view](docs/evidence/portrait-scooters.png)
 
-All 27 players have individual pixel art. Returning players keep their look across teams, on the bench and in replays. Owen Simmons (#11) and [Orion Anderegg](docs/evidence/roster-mice25.png) have smaller frames. [Copper Armijo](docs/evidence/roster-jackracker.png) and [Zachary Armijo](docs/evidence/roster-bdt.png) have wider builds. The changes are cosmetic. Ratings, reach, collisions and timing stay the same.
+All 58 players have individual pixel art. Alpha 3 adds 31 new looks across the Scooter Cutters, Kruckbuckles, Vatos, Centerville Sharks, Midwood Berry Pickers and Green Hollow Grasshoppers. Returning players keep their look across teams, on the bench and in replays. [Owen Simmons](docs/evidence/roster-bobblers.png) (#11) and [Orion Anderegg](docs/evidence/roster-mice25.png) have smaller frames. [Copper Armijo](docs/evidence/roster-jackracker.png) and [Zachary Armijo](docs/evidence/roster-bdt.png) have wider builds. The changes are cosmetic. Ratings, reach, collisions and timing stay the same.
 
 ## Start playing
 

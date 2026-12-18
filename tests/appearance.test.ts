@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {appearance} from '../src/art/appearance.ts'
+import type {Look} from '../src/art/appearance.ts'
+import {photoClubs} from '../src/ui/updates.ts'
 import {details} from '../src/art/headwear.ts'
 import {Pixels,c,tones} from '../src/art/pixels.ts'
 import {drawPlayer} from '../src/art/players.ts'
@@ -72,24 +74,56 @@ test('all five looks keep the exact same head position and body silhouette at ev
   }
 })
 
-test('all nine dated rosters share the same art for returning players with four size overrides',()=>{
+test('the gallery covers every roster with 58 shared player looks and four size overrides',()=>{
+  assert.deepEqual([...photoClubs].sort(),teams.map(team=>team.logo).sort())
   const sizes=new Map([['Orion Anderegg','small'],['Owen Simmons','small'],
     ['Zachary Armijo','heavy'],['Copper Armijo','extraHeavy']])
   const seen=new Map<string,ReturnType<typeof appearance>>()
   for(const team of teams)for(const [name] of ROSTER[team.logo]){
     const look=appearance({name},team)
-    if(!team.year&&name!=='David Anderegg'){
-      assert.equal(look,undefined,name)
-      continue
-    }
     assert.ok(look,name)
     if(seen.has(name))assert.equal(look,seen.get(name),name)
     assert.equal(look.build,sizes.get(name),name)
     seen.set(name,look)
   }
-  assert.equal(seen.size,27)
+  assert.equal(seen.size,58)
   assert.ok(seen.has('Owen Buckwalter'))
   for(const name of sizes.keys())assert.ok(seen.has(name))
+})
+
+test('the new cuts, beards and accessories stay with the chosen starter on either side',()=>{
+  const index=(logo:string)=>teams.findIndex(team=>team.logo===logo)
+  const sides=matchup(index('scooters'),index('kruck'),['Home','Away'])
+  const players=roster(sides,false,[[5,1],[1,3]])
+  const byName=(name:string)=>{
+    const p=players.find(p=>p.name===name)!
+    return appearance(p,sides[p.team])!
+  }
+  const brett=byName('Brett Gold'),casey=byName('Casey Watson'),creighton=byName('Creighton Strong')
+  assert.equal(brett.hat,'cap')
+  assert.equal(brett.glasses,'black')
+  assert.equal(brett.beard,'stubble')
+  assert.equal(casey.cut,'flow')
+  assert.equal(creighton.hat,'durag')
+  assert.equal(byName('Tim Spens').beard,'full')
+  assert.equal(byName('Tim Daley').cut,'bald')
+  assert.equal(byName('Tim Daley').glasses,'wire')
+  assert.equal(byName('John Spens').cut,'receding')
+  assert.equal(byName('Joey Anderson').cut,'swept')
+  assert.equal(byName('Jordan Nelson').cut,'side')
+  assert.equal(byName('David Anderegg'),appearance({name:'David Anderegg'},{logo:'bdt'}))
+
+  const frame=(look:Look,dir:number,tick=0)=>{
+    const pixels=new Map<string,number>()
+    details((x,y,color)=>pixels.set(x+','+y,color),look,tones(c(look.hair)),dir,tick)
+    return pixels
+  }
+  for(const look of [brett,creighton])for(let dir=0;dir<=4;dir++){
+    assert.notDeepEqual(frame(look,dir),frame({...look,hat:undefined},dir))
+    assert.deepEqual(frame(look,dir),frame(look,dir,12))
+  }
+  const ends=(look:Look,dir:number)=>Math.max(...[...frame(look,dir).keys()].map(k=>Number(k.split(',')[1])))
+  for(let dir=0;dir<=4;dir++)assert.ok(ends(casey,dir)>ends({...casey,cut:'long'},dir))
 })
 
 test('the two shorter players stand lower while both wider builds retain their height',()=>{
@@ -146,7 +180,11 @@ test('both jersey straps reach the shoulders across every roster and build',()=>
     const cloth=new Set([...tones(c(team.color)),...tones(c(team.trim))])
     for(const [slot,bio] of ROSTER[team.logo].entries()){
       const p=playerAt(slot,0,0,0,bio)
-      const size=proportions[appearance(p,team)?.build??'standard']
+      const look=appearance(p,team)!
+      const size=proportions[look.build??'standard']
+      // Long hair covers both straps. Render a second, short-haired version
+      // of that uniform so the same test still checks the fabric underneath.
+      const under=look.cut==='flow'?new Pixels():g
       const origin=projectWorld(p.p)
       for(const facing of [1,-1])for(const pose of ['idle','block'] as const){
         p.face={x:facing*COURT.sin,y:-facing*COURT.cos}
@@ -154,13 +192,18 @@ test('both jersey straps reach the shoulders across every roster and build',()=>
         const s=rig(p,72,ball,undefined,false,undefined,undefined,size)
         g.a.fill(0)
         drawPlayer(g,p,team,72,ball)
+        if(under!==g){
+          under.a.fill(0)
+          drawPlayer(under,{...p,name:''},team,72,ball)
+        }
         for(const arm of s.arms){
           // Sample the shoulder between the neck and arm, above the chest.
           const point=s.project(between(s.shoulders,arm.shoulder,.55))
           const x=Math.round(origin.x+point.x),y=Math.round(origin.y+point.y)
           let covered=0
           for(let j=y-1;j<=y+1;j++)for(let i=x-1;i<=x+1;i++){
-            if(cloth.has(g.a[j*g.w+i]))covered++
+            const at=j*g.w+i
+            if(cloth.has(under.a[at])&&g.a[at])covered++
           }
           assert.ok(covered>=5,`${p.name} ${pose} facing ${facing} side ${arm.side} has ${covered} jersey pixels`)
         }

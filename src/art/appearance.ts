@@ -6,11 +6,15 @@ export interface Look {
   hair:string
   cut:'short'|'tousled'|'crop'|'fringe'|'swept'
     |'curly'|'bangs'|'waves'|'side'|'shag'|'long'|'coils'|'bushy'|'mullet'|'brush'|'spikes'|'curtains'
-  glasses?:'wire'|'dark'|'clear'
-  beard?:'salt'|'shadow'
+    |'flow'|'bald'|'receding'|'bowl'
+  accent?:'copper'|'zigzag'|'crown'|'fin'|'steps'|'slash'|'wick'|'tips'|'patch'|'cowlick'
+  glasses?:'wire'|'dark'|'clear'|'black'|'round'|'sport'
+  beard?:'salt'|'shadow'|'full'|'stubble'
+  headband?:string
+  wristband?:string
   necklace?:boolean
   build?:'small'|'heavy'|'extraHeavy'
-  hat?:'propeller'
+  hat?:'propeller'|'durag'|'cap'
 }
 
 // Returning players keep their artwork across seasons, lineup changes,
@@ -49,6 +53,43 @@ const looks:Partial<Record<string,Look>>={
   'Owen Simmons':    {skin:'#efb991',hair:'#bb7440',cut:'crop',build:'small'},
   'Liam Cook':       {skin:'#e6a982',hair:'#b97e43',cut:'spikes'},
   'Max Goodman':     {skin:'#ecb391',hair:'#634128',cut:'waves'},
+
+  'Marcus Lopez':      {skin:'#b57350',hair:'#33222a',cut:'waves',accent:'copper'},
+  'Bernardo Lopez':    {skin:'#e3a277',hair:'#563126',cut:'brush',accent:'copper'},
+  'Pedro Martinez':    {skin:'#844933',hair:'#623729',cut:'curly',headband:'#15dcca'},
+  'Dan Johnson':       {skin:'#f0bfa2',hair:'#c29357',cut:'side',wristband:'#ffffff'},
+  'Denize Rodrigez':   {skin:'#a96649',hair:'#211923',cut:'fringe',accent:'zigzag'},
+
+  'Henry Richeston':   {skin:'#80462f',hair:'#2c1e24',cut:'coils',accent:'crown'},
+  'Tony Johnston':     {skin:'#d99568',hair:'#38272d',cut:'swept',accent:'fin'},
+  'Joseph Garig':      {skin:'#f0ba98',hair:'#743e2a',cut:'crop',glasses:'wire'},
+  'Nate Clackston':    {skin:'#aa6647',hair:'#e2ae59',cut:'fringe',accent:'steps'},
+  'Mack Diaz':         {skin:'#cd815c',hair:'#211d28',cut:'short',accent:'slash'},
+  'Richard Long':      {skin:'#e4aa7c',hair:'#c48b4a',cut:'long'},
+
+  'Alwick Inglewood':  {skin:'#854c39',hair:'#3a2224',cut:'brush',accent:'wick'},
+  'Marcus Eubanc':     {skin:'#f4c1a3',hair:'#a64a2c',cut:'waves'},
+  'Wyatt Thorn':       {skin:'#b77653',hair:'#30242a',cut:'spikes',accent:'tips'},
+  'Finn Patch':        {skin:'#d79062',hair:'#643726',cut:'crop',accent:'patch'},
+  'Cole Mullberry':    {skin:'#713e32',hair:'#532553',cut:'curly'},
+
+  'Dakary Simmons':    {skin:'#c5865e',hair:'#c59152',cut:'curly',headband:'#62dc45'},
+  'Chase Clover':      {skin:'#edb597',hair:'#8c472c',cut:'swept',wristband:'#37dc66'},
+  'Jett Clover':       {skin:'#ac6641',hair:'#191b29',cut:'spikes',wristband:'#37dc66'},
+  'Blake Reed':        {skin:'#784333',hair:'#382425',cut:'coils',accent:'tips'},
+
+  'Doofus Kruckbuckle':{skin:'#e2a37b',hair:'#bf5d2d',cut:'tousled',accent:'cowlick',glasses:'round'},
+  'Casey Watson':      {skin:'#ffdac2',hair:'#f3cf75',cut:'flow'},
+  'Milo Ryder':        {skin:'#a36346',hair:'#39232c',cut:'mullet',glasses:'sport'},
+  'Axel Buckett':      {skin:'#f2bf9b',hair:'#e9b860',cut:'bowl',headband:'#448cfa'},
+
+  'Creighton Strong':  {skin:'#efb590',hair:'#26212a',cut:'short',hat:'durag'},
+  'Tim Spens':         {skin:'#ecb192',hair:'#35242a',cut:'side',beard:'full'},
+  'Tim Daley':         {skin:'#ecb28c',hair:'#91432a',cut:'bald',glasses:'wire',beard:'full'},
+  'John Spens':        {skin:'#e8ac8b',hair:'#987761',cut:'receding',beard:'stubble'},
+  'Brett Gold':        {skin:'#de9f7d',hair:'#584037',cut:'short',hat:'cap',glasses:'black',beard:'stubble'},
+  'Joey Anderson':     {skin:'#e5a47e',hair:'#84543b',cut:'swept'},
+  'Jordan Nelson':     {skin:'#efba91',hair:'#cfaa68',cut:'side'},
 }
 export function appearance(p:Pick<Player,'name'>,team:Pick<Team,'logo'>):Look|undefined {
   const look=looks[p.name]

@@ -15,6 +15,10 @@ const profile=[
   '454433hhH','3e3432HHH','43432232H','.3232211.',
   '.212211..','..111....',
 ]
+const scalp=[
+  '..44432..','.4554332.','455544332','455443321',
+  '454433321','3e3432231','434322321',...profile.slice(7),
+]
 // The reserves face left. These small silhouettes sit over the same profile
 // as the original bench, even as a player stands or looks up at a lob.
 const cuts={
@@ -35,9 +39,16 @@ const cuts={
   brush:['..j.jjjjh..','.kjjjhhhhh.','.jjhhhhhHH.','..hhhHHHHH.','.......HHH.'],
   spikes:['.....j..j..','..j.jhj.hj.','hjkjjjhjhhH','.jjjhhjhHH.','jjhhhHhhHH.','.hhhh.HHHH.','h..H...HHH.','.......HHH.'],
   curtains:['...jjjj....','..jh..jjhh.','.jh..hjjhhH','.h...jhhhHH','.h..hjhhhHH'],
+  flow:['....jkkjj..','..jjkkjjjh.','.jkjjjhhhjh','.j..jkhjhhH','....jkhjhhH','....jkhjhhH'],
+  bald:[],
+  receding:['......jh...','..j.....hh.','.......jhH.','.......hHH.','.......hHH.'],
+  bowl:['...kjjjh...','..kjjjhhh..','.jjjhhhhhH.','jjjhhhhhhHH','hhhhhHHHHHH','.......HHHH'],
 }
 // Side locks extending below eye level sit in front of the near shoulder.
 const locks:Partial<Record<keyof typeof cuts,string[]>>={
+  flow:['j...jkHjhhH','h...jkhjhhH','h...jkHjhhH','h....jkjhhH','h....jkhjhhH',
+    'H.....hkjjhH','H......hkjhhH','........hjkjhH','.........jkjhH','..........jhjhH',
+    '...........HjkhH','............HjkhH','.............HjhH','.............HhH','.............H.H'],
   long:['h...hjhhhHH','H...hjhhhHH','H...hhhHHhH','h....hHHhhH','hh...hhHhH.','.H...hhHhH.','.....hHHhhH','......HHhH.','.......H..H'],
   curtains:['h...hjhhhHH','h...hjhhhHH','H...hhhHHHH','.....hhHHH.','.....hHHHH.','......HHH..'],
   bushy:['H.....HhHHh','......hHHhH','.......HHH.','........H..'],
@@ -45,6 +56,28 @@ const locks:Partial<Record<keyof typeof cuts,string[]>>={
   waves:['......HHHH.','.......HHhH','........H..'],
   shag:['......hhHH.','.......HHH.','.......HH..'],
 }
+// Small swatches anchored at the side of a reserve's head. The last two
+// entries in each row are offsets relative to the center of the face.
+const accents={
+  copper:[['.oo','oo.'],-3,-4],
+  zigzag:[['rrr','.r.','rrr'],-4,-4],
+  crown:[['y..y..y','yyyyyyy'],-3,-6],
+  fin:[['...h','..jh','.jhh','jhhh'],-1,-8],
+  steps:[['..22','.22.','22..'],1,-2],
+  slash:[['..s','.s.','s..'],1,-2],
+  wick:[['.w','ww','w.'],-3,-4],
+  tips:[['.y..y..y','y..y..y.'],-4,-6],
+  patch:[['.yy.','ywy.','yy..'],-3,-4],
+  cowlick:[['.jjh','j..h','...H'],-3,-8],
+} as const
+const durag=[
+  '...dddd...','..dmmbdd..','.dmbbdbdd.','dbbbbdbddd','dddddddddd',
+  '.......ddbdd','.........ddbd','..........dbdd','..........d.bd',
+  '..........dd.','...........d.',
+]
+const baseballCap=['.....ddddd..','....bbbbbdd.','...dyrrbbddd','...dywwbbddd','dddddddddddd']
+const fabric={d:c('090d18'),b:c('252e43'),m:shoe[1],s:shoe[3],w:shoe[5],
+  o:c('e58248'),r:c('e7403a'),y:c('ffcf56')}
 const cap=colors('eb3849 ffd744 2672db 26bf69')
 const rotor=colors('fff49a ffb51b')
 const builds={
@@ -129,29 +162,51 @@ function reserve(g:Pixels,p:Player,team:Team,state:ReturnType<typeof benchState>
   }
   // Track the ball with a small head turn and look up on high lobs.
   const head=at(lean+2,h-9+look)
-  const palette:Record<string,number>={h:hair[3],H:hair[1],j:hair[4],k:hair[5],e:shadow}
-  const stamp=(rows:string[],u:number,v:number)=>{
+  const palette:Record<string,number>={...fabric,h:hair[3],H:hair[1],j:hair[4],k:hair[5],e:shadow}
+  const stamp=(rows:readonly string[],u:number,v:number)=>{
     for(let row=0;row<rows.length;row++)for(let col=0;col<rows[row].length;col++){
       const key=rows[row][col]
       if(key!=='.')g.put(head.x+u+col,head.y+v+row,palette[key]??skin[Number(key)])
     }
   }
-  stamp(profile,-4,-4)
+  stamp(style?.cut==='bald'||style?.cut==='receding'?scalp:profile,-4,-4)
   if(style){
     const {x,y}=head
     const cut=cuts[style.cut]
     stamp(cut,-5,1-cut.length)
     const strands=locks[style.cut]
     if(strands)stamp(strands,-5,1)
+    if(style.cut==='flow'){
+      // Keep the brow and jaw clear of the long hair in profile.
+      stamp(['HHh..','3e332','44332','33222','23321','12221'],-4,0)
+    }
+    if(style.accent){
+      const [rows,u,v]=accents[style.accent]
+      stamp(rows,u,v)
+    }
+    if(style.headband){
+      const band=c(style.headband)
+      g.span(x-5,x+5,y-1,band)
+      g.span(x-4,x+2,y-2,tint(band,shoe[5],.42))
+    }
     if(style.beard==='salt'){
       g.span(x-3,x-1,y+3,hair[1])
       g.span(x-3,x+2,y+4,shoe[1])
       g.span(x-2,x+1,y+5,shoe[2])
       g.put(x-2,y+4,shoe[3]);g.put(x+1,y+3,shoe[2])
     }else if(style.beard==='shadow')g.span(x-3,x-1,y+3,skin[0])
-    if(style.glasses){
+    else if(style.beard==='full')stamp(['......H','.....hH','Hhh..hH','h...hhH','hjhhHH.','.HHH...'],-3,1)
+    else if(style.beard==='stubble'){
+      const scruff=tint(hair[2],skin[2],.5)
+      g.span(x-2,x+1,y+4,scruff)
+      g.span(x-2,x,y+5,scruff)
+      g.put(x+2,y+3,scruff)
+    }
+    if(style.glasses==='round')stamp(['.ddd.....','dw33ddddd','d3e3d....','d333d....','.ddd.....'],-5,-1)
+    else if(style.glasses==='sport')stamp(['mbbbbbbb','dwsbdd..','.dddd...'],-5,0)
+    else if(style.glasses){
       const dark=style.glasses==='dark'
-      const frame=dark?shadow:style.glasses==='clear'?shoe[3]:shoe[1]
+      const frame=dark||style.glasses==='black'?shadow:style.glasses==='clear'?shoe[3]:shoe[1]
       g.span(x-5,x+2,y,frame)
       g.rect(x-5,y+1,4,2,frame)
       if(style.glasses==='clear')g.put(x-2,y+1,skin[3])
@@ -171,6 +226,8 @@ function reserve(g:Pixels,p:Player,team:Team,state:ReturnType<typeof benchState>
       g.line(hub,point(x+dx,hub.y+dy),rotor[1])
       g.put(hub.x,hub.y,cap[0])
     }
+    if(style.hat==='durag')stamp(durag,-5,-5)
+    if(style.hat==='cap')stamp(baseballCap,-7,-6)
   }else if(p.number%4===1||p.ben){
     g.span(head.x-4,head.x+4,head.y-1,shoe[4])
   }
@@ -191,7 +248,7 @@ function reserve(g:Pixels,p:Player,team:Team,state:ReturnType<typeof benchState>
     pipe(g,elbow,palm,skin,limb)
     if(side===1||p.number%2===0){
       const cuff=lerp(elbow,palm,.74)
-      g.oval(cuff.x,cuff.y,1.5,1,shoe[4])
+      g.oval(cuff.x,cuff.y,1.5,1,style?.wristband?c(style.wristband):shoe[4])
     }
     if(ears&&leap>.7)mouseEar(g,palm,-side,skin,scale>.7?3:2)
   }

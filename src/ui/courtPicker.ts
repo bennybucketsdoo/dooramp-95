@@ -113,7 +113,7 @@ export function news(v:View){
   stripe(c,19,y-15,94,30,team?.color??P.red)
   if(team){
     badge(c,team,44,y,.72)
-    print(c,String(team.year),88,y-7,1.9,team.ink,'center',48,true,true)
+    print(c,team.year??team.short,88,y-7,1.9,team.ink,'center',48,true,true)
   }else print(c,'V1.6.0',71,y-8,2.1,P.white,'center',80,true,true)
   print(c,team?.name??note[0],138,y-9,2.45,P.white,'left',319,true,true)
   print(c,count(newsPage,newsPages),545,y-7,2,P.yellow,'center',62,true)
