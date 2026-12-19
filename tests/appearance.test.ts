@@ -77,7 +77,7 @@ test('all five looks keep the exact same head position and body silhouette at ev
 test('the gallery covers every roster with 58 shared player looks and four size overrides',()=>{
   assert.deepEqual([...photoClubs].sort(),teams.map(team=>team.logo).sort())
   const sizes=new Map([['Orion Anderegg','small'],['Owen Simmons','small'],
-    ['Zachary Armijo','heavy'],['Copper Armijo','extraHeavy']])
+    ['Zachary Armijo','heavy'],['Cooper Armijo','extraHeavy']])
   const seen=new Map<string,ReturnType<typeof appearance>>()
   for(const team of teams)for(const [name] of ROSTER[team.logo]){
     const look=appearance({name},team)

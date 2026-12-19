@@ -15,7 +15,7 @@ Each player keeps one specialty through lineup changes and substitutions. These 
 | Specialty | Advantage | Players |
 | --- | --- | --- |
 | Shooter | Steadier hand shots while moving or under pressure | Adam Swartzfager, Daniel Hassan, Isaac Solomon, Owen Buckwalter, Marcus Lopez, Tony Johnston, Cole Mullberry, Milo Ryder, Joey Anderson |
-| Kicker | More time on low passes and steadier drop-kicks | Ben Hoag, David Anderegg, Aiden Shipp, Copper Armijo, Nate Clackston, Finn Patch, Chase Clover |
+| Kicker | More time on low passes and steadier drop-kicks | Ben Hoag, David Anderegg, Aiden Shipp, Cooper Armijo, Nate Clackston, Finn Patch, Chase Clover |
 | Spens | Faster leg pickup and less error from release timing | Ben Martinsen, Zachary Armijo, Archer Rugh, Max Goodman, Denize Rodrigez, Jett Clover, Tim Spens, John Spens |
 | Anchor | Longer blocks and quicker recovery between steal attempts | Clark Sheffield, Frank Patrone, Jameson Bench, Jack Baker, Devin Murray, Liam Cook, Dan Johnson, Henry Richeston, Mack Diaz, Wyatt Thorn, Blake Reed, Doofus Kruckbuckle, Brett Gold |
 | Playmaker | Less sideways drift when passing on the run | Jaxon Gladhart, Ashton Anderegg, Eli Huntsman, Isaac Cameron, Owen Simmons, Bernardo Lopez, Joseph Garig, Alwick Inglewood, Casey Watson, Tim Daley, Jordan Nelson |
@@ -92,7 +92,7 @@ Each player keeps one specialty through lineup changes and substitutions. These 
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | Jack Baker | 4 | 57 | 6 | 7 | 5 | 5 | 7 | 5 | 6 | arch |
 | Finn Anderegg | 12 | 80 | 7 | 9 | 8 | 7 | 9 | 8 | 8 | windmill |
-| Copper Armijo | 18 | 60 | 6 | 6 | 6 | 5 | 6 | 7 | 5 | scissor |
+| Cooper Armijo | 18 | 60 | 6 | 6 | 6 | 5 | 6 | 7 | 5 | scissor |
 | Archer Rugh | 3 | 58 | 6 | 6 | 5 | 5 | 5 | 7 | 6 | glide |
 
 ## Bowling Bobblers (2025)

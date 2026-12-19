@@ -1,4 +1,6 @@
-DOORAMP ’95 v1.7.0
+DOORAMP ’95 v1.7.1
+
+v1.7.1 corrects Cooper Armijo’s name on Jolly Jackracker. His number, ratings and appearance stay the same.
 
 What’s new since v1.6
 

@@ -1,5 +1,11 @@
 # Playtest record
 
+## v1.7.1 stable
+
+[Team Select](evidence/jackracker-bobblers.png) and [Team Photos](evidence/roster-jackracker.png) show Cooper Armijo as No. 18 for Jolly Jackracker. The standalone HTML matches v1.7.0 byte for byte after substituting the corrected first name and version. Its SHA-256 is `17b167ab2efb140001887efc4445aaff0c278f18c79c1c09615121099965f733`.
+
+TypeScript and all 468 tests passed. Offline Chrome completed both exhibition modes and checked saved lineups, all 15 team photos and all five pages of What’s New. The extracted play ZIP matched the build, and the website ZIP passed desktop and phone checks in both orientations.
+
 ## v1.7.0 stable
 
 The version label and [What’s New](evidence/v17-news.png) are the only game source changes since the approved Beta 2 build. The HTML in Play, the player ZIP and the website ZIP has SHA-256 `a2a1e23def1cdbc4d18cdaefa901ea66993f30760bc2fe02a83b053192bc51b9`. The v1.6.0 and v1.7 test archives remain separate.
@@ -96,10 +102,10 @@ The full Chrome suite ran offline against the updated play ZIP. Edge checked lin
 
 ### Original Alpha 2 build
 
-The [Bowling Bobblers](evidence/roster-bobblers.png) show Owen Buckwalter and Owen Simmons on the same floor. See [Orion](evidence/roster-mice25.png), [Copper](evidence/roster-jackracker.png) and [Zachary](evidence/roster-bdt.png) in their teams’ full-body views. The original offline game and both ZIPs contained the same HTML with SHA-256 `d776c2c429506474e2056baca7b4cc467614a092b0cef716456bd1b7a7ed3b76`.
+The [Bowling Bobblers](evidence/roster-bobblers.png) show Owen Buckwalter and Owen Simmons on the same floor. See [Orion](evidence/roster-mice25.png), [Cooper](evidence/roster-jackracker.png) and [Zachary](evidence/roster-bdt.png) in their teams’ full-body views. The original offline game and both ZIPs contained the same HTML with SHA-256 `d776c2c429506474e2056baca7b4cc467614a092b0cef716456bd1b7a7ed3b76`.
 
 - TypeScript and all 415 tests passed. The [appearance tests](../tests/appearance.test.ts) check the 27 named looks, all four build overrides, returning players, relative size on screen, foot placement, catches and headers.
-- Chrome 159.0.8154.59 ran the full offline suite against the extracted play ZIP, including League and Classic matches, replays, substitutions and rematches. Additional lineup checks put both shorter players on the same court and matched Copper against Zachary.
+- Chrome 159.0.8154.59 ran the full offline suite against the extracted play ZIP, including League and Classic matches, replays, substitutions and rematches. Additional lineup checks put both shorter players on the same court and matched Cooper against Zachary.
 - Edge 159.0.4402.55 ran the website ZIP’s HTML offline. Both browsers checked nine lineups and close-ups, rotation, keyboard, mouse, simulated controller, earlier notes and Dome Cam. Neither reported external requests or browser errors.
 - The website embed passed desktop and phone viewport checks. Both ways to start a source download opened Quick Game and Game Plan offline.
 

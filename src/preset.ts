@@ -125,7 +125,7 @@ export const ROSTER: Record<Team['logo'], Bio[]> = {
   jackracker: [
     ['Jack Baker',4,6,7,5,5,7,5,6,'arch','#b5734f',black],
     ['Finn Anderegg',12,7,9,8,7,9,8,8,'windmill','#ba7144',black],
-    ['Copper Armijo',18,6,6,6,5,6,7,5,'scissor','#bd7842',black],
+    ['Cooper Armijo',18,6,6,6,5,6,7,5,'scissor','#bd7842',black],
     ['Archer Rugh',3,6,6,5,5,5,7,6,'glide','#915338',black],
   ],
   bobblers: [

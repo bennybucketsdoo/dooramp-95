@@ -15,8 +15,8 @@ test('release notes fit the native menu without clipping or squeezing',()=>{
   }
 })
 
-test('What’s New opens on v1.7.0 and keeps photos separate from the changes since 1.6',()=>{
-  assert.equal(releaseLabel,'V1.7.0')
+test('What’s New opens on v1.7.1 and keeps photos separate from the changes since 1.6',()=>{
+  assert.equal(releaseLabel,'V1.7.1')
   assert.equal(newsPages,updates.length)
   assert.equal(photoClubs.length,15)
   assert.equal(updates[0][0],'Game day highlights')

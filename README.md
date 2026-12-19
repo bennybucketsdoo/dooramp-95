@@ -1,14 +1,16 @@
 # Dooramp ’95
 
-**[v1.7.0](https://github.com/bennybucketsdoo/dooramp-95/releases/tag/v1.7.0)** · Two teams of two, 15 courts and a single towel-marked goal. Play solo against the computer, share the screen with a friend or watch a CPU exhibition. The game uses a 640 × 480 canvas, a 120 Hz simulation and locally synthesized audio.
+**[v1.7.1](https://github.com/bennybucketsdoo/dooramp-95/releases/tag/v1.7.1)** · Two teams of two, 15 courts and a single towel-marked goal. Play solo against the computer, share the screen with a friend or watch a CPU exhibition. The game uses a 640 × 480 canvas, a 120 Hz simulation and locally synthesized audio.
 
-[Download the game](https://github.com/bennybucketsdoo/dooramp-95/releases/download/v1.7.0/Dooramp95-play.zip) · [What’s new](#whats-new-since-v16) · [Short update log](docs/Update%20log.txt) · [Control guide](docs/How%20to%20play.txt)
+[Download the game](https://github.com/bennybucketsdoo/dooramp-95/releases/download/v1.7.1/Dooramp95-play.zip) · [What’s new](#whats-new-since-v16) · [Short update log](docs/Update%20log.txt) · [Control guide](docs/How%20to%20play.txt)
 
 Extract **Dooramp95-play.zip** and open **Dooramp 95.html** to play offline.
 
 ![Dooramp ’95 title screen](docs/evidence/title.png)
 
 ## What’s new since v1.6
+
+**v1.7.1** corrects the spelling of Cooper Armijo’s name on Jolly Jackracker. His number, ratings and appearance stay the same.
 
 **v1.7.0** adds touch controls. Turn your phone sideways to put the movement pad on the left and action buttons on the right. [Portrait mode](docs/evidence/mobile-portrait.png) places both controls below the court. Tap **Quick Game → Start Game**.
 
@@ -22,7 +24,7 @@ The buttons stay in place and change names as you play. Before the ball is live,
 - **CPU opponents.** Teammates spread out and defenders cover passing lanes. Three-point headers are rare. Choose **Easy** at Team Select to face less aggressive defenders and less accurate shooters.
 - **What’s New.** Press **R** on the title screen, press **Y** on a gamepad or tap **What’s New**. Use **↑ ↓** to read all five pages. Open **Team Photos** from any page.
 
-![v1.7.0 notes and Dome Cam](docs/evidence/v17-news.png)
+![v1.7.1 notes and Dome Cam](docs/evidence/v17-news.png)
 
 ## David Anderegg on the cover
 
@@ -53,7 +55,7 @@ From **What’s New**, press **E** on a keyboard, press **X** on a controller or
 
 ![All eight Scooter Cutters in the close-up view](docs/evidence/portrait-scooters.png)
 
-All 58 players have individual pixel art. Returning players keep their look across teams, on the bench and in replays. [Owen Simmons](docs/evidence/roster-bobblers.png) (#11) and [Orion Anderegg](docs/evidence/roster-mice25.png) have smaller frames. [Copper Armijo](docs/evidence/roster-jackracker.png) and [Zachary Armijo](docs/evidence/roster-bdt.png) have wider builds. The changes are cosmetic. Ratings, reach, collisions and timing stay the same.
+All 58 players have individual pixel art. Returning players keep their look across teams, on the bench and in replays. [Owen Simmons](docs/evidence/roster-bobblers.png) (#11) and [Orion Anderegg](docs/evidence/roster-mice25.png) have smaller frames. [Cooper Armijo](docs/evidence/roster-jackracker.png) and [Zachary Armijo](docs/evidence/roster-bdt.png) have wider builds. The changes are cosmetic. Ratings, reach, collisions and timing stay the same.
 
 ## Start playing
 

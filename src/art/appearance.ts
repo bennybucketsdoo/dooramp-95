@@ -47,7 +47,7 @@ const looks:Partial<Record<string,Look>>={
   'Isaac Solomon':   {skin:'#d2936e',hair:'#382127',cut:'mullet',necklace:true},
 
   'Orion Anderegg':  {skin:'#f1b298',hair:'#70462f',cut:'curtains',build:'small'},
-  'Copper Armijo':   {skin:'#eab18b',hair:'#382729',cut:'side',build:'extraHeavy'},
+  'Cooper Armijo':   {skin:'#eab18b',hair:'#382729',cut:'side',build:'extraHeavy'},
 
   'Owen Buckwalter': {skin:'#e4a47a',hair:'#804327',cut:'shag'},
   'Owen Simmons':    {skin:'#efb991',hair:'#bb7440',cut:'crop',build:'small'},

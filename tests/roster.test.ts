@@ -20,7 +20,7 @@ const expected = [
   ['Freaky Fredholers','Grant Bowers','Isaac Cameron','Archer Rugh','Isaac Solomon'],
   ['Murray Mice','Adam Swartzfager','Ben Martinsen','Orion Anderegg','Isaac Cameron','Frank Patrone'],
   ['Reno Reapers','Ashton Anderegg','Eli Huntsman','Jaxon Gladhart','Zachary Armijo'],
-  ['Jolly Jackracker','Jack Baker','Finn Anderegg','Copper Armijo','Archer Rugh'],
+  ['Jolly Jackracker','Jack Baker','Finn Anderegg','Cooper Armijo','Archer Rugh'],
   ['Bowling Bobblers','Owen Buckwalter','Grant Bowers','Owen Simmons','Liam Cook','Max Goodman'],
   ['Vatos','Marcus Lopez','Bernardo Lopez','Pedro Martinez','Dan Johnson','Denize Rodrigez'],
   ['Centerville Sharks','Henry Richeston','Tony Johnston','Joseph Garig','Nate Clackston','Mack Diaz','Richard Long'],
