@@ -101,7 +101,7 @@ export function portraitStage(centerHead=false){
 }
 let portrait:ReturnType<typeof portraitStage>|undefined
 
-function club(c:Ctx,team:Team,players:Player[],away:boolean,tick:number){
+function club(c:Ctx,team:Team,players:Player[],away:boolean,tick:number,road=false){
   const sign=away?-1:1
   const offset=away?320:0
   const slide=(t:number)=>Math.round(-sign*342*(1-ease((tick-t)/36)))
@@ -134,7 +134,7 @@ function club(c:Ctx,team:Team,players:Player[],away:boolean,tick:number){
   box(c,x,273,320,2,P.white)
   print(c,title,x+157,282,2.6,team.ink,'center',292,true,true)
   const tag=offset+slide(218)
-  print(c,away?'AWAY':'HOME',tag+23,324,1.65,P.ice,'left',85,true,true)
+  print(c,away!==road?'AWAY':'HOME',tag+23,324,1.65,P.ice,'left',85,true,true)
   print(c,'OVR',tag+291,324,1.65,P.ice,'right',45,true,true)
   for(const [i,p] of players.entries()){
     const xx=offset+slide(221+i*9),y=350+i*35
@@ -154,7 +154,7 @@ function matchup(v:View,tick:number){
   box(c,0,55,640,2,P.edge)
   for(const [i,team] of g.teams.entries()){
     const active=g.players.filter(p=>p.active&&p.team===i)
-    club(c,team,active,i===1,tick)
+    club(c,team,active,i===1,tick,g.setup.road)
   }
   stripe(c,297,57,12,216,P.black,.16)
   stripe(c,300,57,3,216,P.yellow,.16)

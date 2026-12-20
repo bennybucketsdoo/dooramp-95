@@ -104,7 +104,7 @@ function teamPanel(v:View,team:Team,idx:TeamId) {
   }
 }
 function lineupScreen(v:View) {
-  const {ctx:c,prefs:p,layer:l}=v, side=l.tab as TeamId
+  const {ctx:c,layer:l}=v, side=l.tab as TeamId,p=teamPrefs(v)
   const team=matchup(p.home,p.away,p.labels)[side], members=bios(team), pair=starters(p,side)
   const picked=l.note===''?null:Number(l.note)
   mast(c,'SET STARTERS')
@@ -112,7 +112,7 @@ function lineupScreen(v:View) {
   box(c,27,89,585,49,team.color)
   badge(c,team,60,113,1.12)
   print(c,teamLabel(team),100,104,2.65,team.ink,'left',333,true,true)
-  print(c,(side?'AWAY':'HOME')+'  /  '+team.style,594,108,1.54,team.ink,'right',154,true)
+  print(c,(side===Number(!!v.seasons.active?.away)?'HOME':'AWAY')+'  /  '+team.style,594,108,1.54,team.ink,'right',154,true)
   print(c,'#',53,149,1.52,P.ice,'center')
   print(c,'PLAYER',84,149,1.52,P.ice)
   print(c,'OVR',283,149,1.52,P.mint,'center')
@@ -193,9 +193,11 @@ function diagram(c:Ctx,x:number,y:number,id:number){
   }
 }
 function plansScreen(v:View){
-  const {layer:l,ctx:c,prefs:p}=v, side=l.tab as TeamId
+  const {layer:l,ctx:c}=v, side=l.tab as TeamId,p=teamPrefs(v)
   mast(c,'GAME PLAN')
-  tabs(v,matchup(p.home,p.away,p.labels).map((team,i)=>(i?'AWAY  ':'HOME  ')+teamLabel(team)))
+  const pair=matchup(p.home,p.away,p.labels)
+  if(v.seasons.active)tabs(v,['YOUR TEAM    '+teamLabel(pair[0])])
+  else tabs(v,pair.map((team,i)=>(i?'AWAY  ':'HOME  ')+teamLabel(team)))
   const current=p.tactics[side][selectedTeam(v,side)]
   for(const [i,id] of plans.entries()){
     const y=127+70*i,sel=l.row===i,[title,copy]=orders[id]
@@ -211,7 +213,7 @@ function plansScreen(v:View){
     area(v,i,25,y,590,67)
   }
   print(c,'APPLIES TO THE COMPUTER PLAYERS ON THE SELECTED TEAM',320,419,1.43,P.silver,'center',595)
-  footer(v,'← →  TEAM    ↑ ↓  PLAN    ENTER  APPLY')
+  footer(v,(v.seasons.active?'':'← →  TEAM    ')+'↑ ↓  PLAN    ENTER  APPLY')
 }
 function matchupScreen(v:View) {
   const c=v.ctx, p=v.prefs
@@ -428,5 +430,6 @@ export function drawMenu(v:View,page=v.layer.page){
     c.restore()
   }
 }
-export const selectedTeam=(v:View,id:number)=>id===1?v.prefs.away:v.prefs.home
+export const teamPrefs=(v:View)=>v.seasons?.active?.prefs??v.prefs
+export const selectedTeam=(v:View,id:number)=>id===1?teamPrefs(v).away:teamPrefs(v).home
 export const teamName=(v:View,id:number)=>v.prefs.labels[id]||teams[id].name

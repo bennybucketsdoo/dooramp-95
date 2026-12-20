@@ -1,5 +1,5 @@
 DOORAMP '95
-Two on two in the backyard    v1.7.1
+Two on two in the backyard    v1.8 Alpha 1
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.
@@ -9,6 +9,25 @@ For a GitHub download, double-click index.html or open Play > Dooramp 95.html.
 Use Chrome or Edge. No installation, server or account is needed.
 On a desktop website, click the game first. Use Shift + Tab to move
 keyboard focus back to the website.
+
+SEASON MODE
+Pick an empty save slot, choose one of 15 teams and set the quarter
+length and difficulty. Each team plays 14 home and 14 away games.
+Your team always uses Player 1 controls, even on the road.
+
+Use left and right to browse Overview, Standings, Schedule and Playoffs.
+Press E or X on a controller to turn pages. On a phone, tap the tabs
+and page buttons. Use up and down to choose an action, then press Enter.
+Lineup saves your starters and game plan separately for each slot.
+Choose Play Game or Sim Game. Simulated games count in the standings.
+The computer handles other teams' games and skips your bye weeks.
+The top eight enter the playoffs. Win two games in each of the first
+two rounds, then three in the finals to become champion.
+
+Finished games save automatically in this browser. Keep opening the
+same file or website on this device. Leaving an unfinished game lets
+you restart that game from the beginning. To reuse a slot, choose New
+or press E, set up the new season and confirm Replace.
 
 MOBILE
 Open the game in your phone or tablet browser. Turn sideways for the
@@ -51,7 +70,7 @@ or switching players keeps the line visible. A new possession resets it.
 
 WHAT'S NEW AND DOME CAM
 On the title screen, press R, press Y on a gamepad or click WHAT'S NEW.
-Read the four pages of changes since v1.6 with Up and Down. Left and
+Read the Season Mode notes with Up and Down. Left and
 Right switch courts. Enter or A opens Dome Cam. Tap the court to enlarge
 it and tap the center of the enlarged court to return.
 Select TEAM PHOTOS, press E or use gamepad X for the gallery. Up and

@@ -110,7 +110,7 @@ export function footer(v:View,text:string,back=true){
     area(v,-1,515,448,125,32,'back')
   }
 }
-export const homes=['QUICK GAME','LOCAL VERSUS','PRACTICE','REPLAY BOOTH','CONTROLS','OPTIONS']
+export const homes=['QUICK GAME','LOCAL VERSUS','PRACTICE','REPLAY BOOTH','SEASON MODE','CONTROLS','OPTIONS']
 // Scale the illustration once per cover instead of every menu frame.
 const covers=new WeakMap<HTMLImageElement,HTMLCanvasElement>()
 function titleArt(image:HTMLImageElement){
@@ -134,7 +134,7 @@ export function titleScreen(v:View) {
   print(c,'NATIONAL DOORAMP LEAGUE',x+74,35,1.4,P.ice,'left',185,false,true)
   wordmark(c,x-4,55)
   for(let i=0;i<homes.length;i++){
-    const active=v.layer.row===i, y=202+i*38
+    const active=v.layer.row===i, y=198+i*35
     const off=delay?Math.floor((delay**2)*270*(1+.23*i)):0
     const xx=22-off
     const w=218
@@ -146,12 +146,16 @@ export function titleScreen(v:View) {
       stripe(c,xx+w+2,y,6,31,P.orange)
       stripe(c,xx+w+11,y,3,31,P.red)
       chevron(c,xx+8,y+15,1,P.night,6)
-      print(c,homes[i],xx+27,y+7,2.5,P.night,'left',173,true,true)
+      print(c,homes[i],xx+27,y+7,2.5,P.night,'left',homes[i]==='SEASON MODE'?140:173,true,true)
     } else {
-      shadow(c,homes[i],xx+27,y+8,2.3,P.white,'left',178,true,true)
+      shadow(c,homes[i],xx+27,y+8,2.3,P.white,'left',homes[i]==='SEASON MODE'?140:178,true,true)
       stripe(c,xx+10,y+11,4,10,P.bright)
     }
-    area(v,i,xx-5,y-3,w+17,36)
+    if(homes[i]==='SEASON MODE'){
+      stripe(c,xx+179,y+6,36,17,P.red)
+      print(c,'NEW',xx+198,y+10,1.3,P.white,'center',29,true,true)
+    }
+    area(v,i,xx-5,y-3,w+17,35)
   }
   box(c,0,449,640,31,P.black);box(c,0,449,640,1,P.edge)
   if(v.input.device==='touch')print(c,'TAP TO PLAY    •    D-PAD',22,461,1.4,P.ice)

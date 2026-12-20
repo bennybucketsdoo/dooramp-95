@@ -6,7 +6,7 @@ import type { RefState } from '../rules/state.ts'
 export interface Setup {
   config: MatchConfig; home:number; away:number; labels:string[]
   humans:0|1|2; seed:number; lineups?:Pair<Pair<number>>; benny?:boolean
-  tactics?:Pair<Tactic>; court?:Snapshot['court']
+  tactics?:Pair<Tactic>; court?:Snapshot['court']; road?:boolean
 }
 export interface Agent {
   mind?:import('./cpu.ts').Mind

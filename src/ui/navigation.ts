@@ -15,7 +15,8 @@ import { cameras, moments } from './crowdCam.ts'
 import { hustlePlays, stepHustle } from '../game/hustleReels.ts'
 import { showcase } from './showcase.ts'
 import { homes } from './brand.ts'
-import { options, selectedTeam, teamName } from './menu.ts'
+import { options, selectedTeam, teamName, teamPrefs } from './menu.ts'
+import { returnToSeason, seasonNav } from './seasonMode.ts'
 import { choices, reviewTeam } from './overlay.ts'
 import { guideDevice } from './guide.ts'
 
@@ -87,17 +88,17 @@ function adjust(app:App,d:number) {
   app.persist()
 }
 function chooseStarter(app:App) {
-  const v=app.v, l=v.layer, p=v.prefs, side=l.tab as TeamId
+  const v=app.v, l=v.layer, p=teamPrefs(v), side=l.tab as TeamId
   const index=selectedTeam(v,side), count=bios(teams[index]).length
   if(l.row===count+1){app.openPlans(side);return}
   if(l.row===count+2){
     app.back()
-    v.layer.row=5
+    if(v.layer.page==='matchup')v.layer.row=5
     return
   }
   if(l.row===count){
     p.lineups[side][index]=[0,1]
-    l.note='';app.persist();return
+    l.note='';app.saveTeam();return
   }
   if(l.note===''){l.note=String(l.row);return}
   const from=Number(l.note), to=l.row
@@ -112,7 +113,7 @@ function chooseStarter(app:App) {
     l.note='';return
   }
   p.lineups[side][index]=pair
-  l.note='';v.tipUntil=0;app.persist()
+  l.note='';v.tipUntil=0;app.saveTeam()
 }
 function dialogAction(app:App,name:string){
   const v=app.v, l=v.layer,g=v.game,r=g.ref
@@ -120,6 +121,7 @@ function dialogAction(app:App,name:string){
     case 'back':app.back();break
     case 'cancel':l.note='';l.row=0;break
     case 'home':v.lesson=null;app.root('home');break
+    case 'season':returnToSeason(app);break
     case 'rematch':app.newGame(g.setup.court);break
     case 'replay':app.manualReplay();break
     case 'guide':app.openGuide();break
@@ -132,6 +134,7 @@ function dialogAction(app:App,name:string){
       const t=reviewTeam(v)
       if(command(g,{kind:name==='normal'?'challenge':'computer',team:t})){
         l.row=0;l.note='done'
+        if(v.seasons?.active && v.stack.some(a=>a.page==='result'))v.seasons.record(r.score,r.winner)
         if(r.phase!=='final') v.stack=v.stack.filter(a=>a.page!=='result')
         if(!r.freeThrow)v.stack=v.stack.filter(a=>a.page!=='throws')
       }
@@ -180,14 +183,18 @@ function goHomeItem(app:App,row:number){
   if(row<2){v.humans=row===0?1:2;app.go('matchup',5)}
   if(row===2)app.go('lessons')
   if(row===3)app.go('chooser')
-  if(row===4)app.go('controls')
-  if(row===5)app.go('options')
+  if(row===4)app.go('seasonSlots',v.seasons.slot)
+  if(row===5)app.go('controls')
+  if(row===6)app.go('options')
 }
 export function navigate(app:App,key:Nav){
   const v=app.v,l=v.layer, page=l.page,g=v.game
   const delta=key==='left'||key==='prev'||key==='up'?-1:1
   const ok=key==='ok'||key==='start',side=key==='left'||key==='right'
   const tab=key==='next'||key==='prev'
+  if(page==='seasonSlots'||page==='seasonSetup'||page==='seasonHub'||page==='seasonConfirm'){
+    seasonNav(app,key);return
+  }
   if(page==='interval'){
     if(key==='back'||key==='start'){app.go('pause');return}
     if(key==='view'){app.manualReplay();return}
@@ -199,7 +206,11 @@ export function navigate(app:App,key:Nav){
       if(page==='sub')l.row=0
       return
     }
-    if(page==='result'){app.root('home');return}
+    if(page==='result'){
+      if(v.seasons?.active)returnToSeason(app)
+      else app.root('home')
+      return
+    }
     if(page==='throws' && v.stack.at(-2)?.page==='game') {
       v.stack.pop()
       app.go('pause')
@@ -266,10 +277,10 @@ export function navigate(app:App,key:Nav){
   if(page==='plans'){
     if(ok){
       const t=l.tab as TeamId, choice=plans[l.row]
-      v.prefs.tactics[t][selectedTeam(v,t)]=choice
+      teamPrefs(v).tactics[t][selectedTeam(v,t)]=choice
       if(v.stack.some(item=>item.page==='game'))g.tactics[t]=choice
-      app.back();app.persist()
-    }else if(side||tab){
+      app.back();app.saveTeam()
+    }else if((side||tab)&&!v.seasons?.active){
       l.tab=1-l.tab
       l.row=plans.indexOf(v.prefs.tactics[l.tab][selectedTeam(v,l.tab)])
     }else if(key==='up'||key==='down')l.row=(l.row+delta+plans.length)%plans.length
@@ -292,7 +303,7 @@ export function navigate(app:App,key:Nav){
   if(page==='remap' && (tab||side)){l.tab=(l.tab+delta+3)%3;return}
   if(page==='sub' && (tab||side)){
     if(g.setup.humans===2 || g.setup.humans===0){l.tab=1-l.tab;l.note='';l.row=0}
-    else app.notify('AWAY ROSTER IS CPU CONTROLLED')
+    else app.notify('OPPONENT IS CPU CONTROLLED')
     return
   }
   if(page==='lineup'){

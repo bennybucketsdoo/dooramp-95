@@ -4,8 +4,9 @@ import type { Highlight, Replay } from '../game/replay.ts'
 import type { Controls, Nav } from './input.ts'
 import type { Preferences } from './settings.ts'
 import type { Ctx } from './pixel.ts'
+import type { SeasonBook } from '../seasonSaves.ts'
 
-export type Page='home'|'news'|'matchup'|'courts'|'tour'|'options'|'controls'|'lessons'|'game'|'interval'|'replay'|'pause'|'result'|
+export type Page='home'|'seasonSlots'|'seasonSetup'|'seasonHub'|'seasonConfirm'|'news'|'matchup'|'courts'|'tour'|'options'|'controls'|'lessons'|'game'|'interval'|'replay'|'pause'|'result'|
   'stats'|'remap'|'rename'|'lineup'|'plans'|'sub'|'review'|'quit'|'chooser'|'crowd'|'hustle'|'celebrations'|'throws'|'assists'
 export interface Layer {
   page:Page; row:number; tab:number; note:string
@@ -24,6 +25,7 @@ export interface LessonState {
   waiting:boolean
 }
 export interface View {
+  seasons:SeasonBook
   ctx:Ctx; cover:HTMLImageElement; prefs:Preferences; input:Controls; now:number; intro:number
   humans:0|1|2; stack:Layer[]; layer:Layer; targets:HitArea[]
   game:Game; tape:Replay; clip:Clip|null; debug:boolean; lesson:LessonState|null

@@ -1,24 +1,8 @@
-DOORAMP ’95 v1.7.1
+DOORAMP ’95 v1.8.0-alpha.1
 
-v1.7.1 corrects Cooper Armijo’s name on Jolly Jackracker. His number, ratings and appearance stay the same.
-
-What’s new since v1.6
-
-MOBILE CONTROLS
-• Turn your phone sideways to put the controls beside the court. In portrait they sit below it. Pick Small, Medium or Large in Options > Touch size.
-• Buttons change names as you play. Hold Drop through Pop Up to make the ball live. On defense, look for Block, Steal and Switch.
-• Tap Kick or lift your thumb from Release when the button turns green. Turn Shot timing off to hide the meter and glow.
-
-GAMEPLAY
-• Each play starts the League clock when the ball first touches the mat or springs. Ground contact outside pauses it. Airborne saves and wall rebounds keep time running.
-• CPU teammates give the ball carrier more room. Defenders spread out to cover passing lanes. Three-point headers are rarer, and Easy opponents react later and miss more often.
-
-PLAYERS AND CROWDS
-• All 58 players have individual looks, higher jersey collars, moving hair and new expressions. Watch their reactions to misses and calls. Open Team Photos to rotate or zoom in on any of the 15 rosters.
-• Eli Huntsman plants both hands for a last-second save at the edge of the mat. Find The Huntsman, Los Vatos and Frank’s FNPHTW in Replay Booth.
-• Fans react to lead changes and close saves. Listen for bigger cheers when the score is close in the fourth quarter or overtime.
-
-COVER AND COURTS
-• David Anderegg takes the cover in his No. 9 BDT’s jersey.
-• All 15 domes have a full lower row of triangles. The goal opening and shot physics stay the same.
-• Look below the tractor on The Berry Farm for Money Down the Drain.
+SEASON MODE
+• All 15 teams compete in one league, including both Murray Mice rosters.
+• Choose your team, quarter length and CPU difficulty. Set your own starters and game plan.
+• Play 28 regular-season games, one home and one away against each opponent. Simulate individual games or take the court yourself.
+• Browse standings, your schedule and the playoff bracket. The top eight qualify for best-of-three quarterfinals and semifinals. Win three games in the finals to take the title.
+• Three local slots save completed games automatically in your browser.

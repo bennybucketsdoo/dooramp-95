@@ -32,12 +32,14 @@ export function choices(v:View):Item[]{
   const replay=v.tape.available().length>2
   const review=!!r.review && r.phase!=='play'
   if(page==='interval')return [['quarter','START '+periodText(r.period+1)],['subs','SUBSTITUTIONS']]
-  if(page==='quit') return [['back','KEEP PLAYING'],['home','END GAME']]
+  const season=!!v.seasons?.active
+  if(page==='quit') return [['back','KEEP PLAYING'],season?['season','LEAVE MATCH']:['home','END GAME']]
   if(page==='result'){
+    if(season)rows.push(['season','CONTINUE SEASON'])
     rows.push(['stats','BOX SCORE'])
     if(replay) rows.push(['replay','INSTANT REPLAY'])
     if(review) rows.push(['review','REVIEW LAST CALL'])
-    return [...rows,['rematch','REMATCH'],['home','MAIN MENU']]
+    return season?rows:[...rows,['rematch','REMATCH'],['home','MAIN MENU']]
   }
   if(page==='review'){
     const t=reviewTeam(v)
@@ -77,7 +79,9 @@ export function choices(v:View):Item[]{
   else if(quarterBreak(g) || r.phase==='freeThrow' && !g.attempting) rows.push(['subs','SUBSTITUTIONS'])
   else if(!r.penalty && r.possession<g.setup.humans && r.timeouts[r.possession] && ['inbound','stoppage'].includes(r.phase)) rows.push(['timeout','TEAM TIMEOUT'])
   if(!stopped(g) && r.phase==='play') rows.push(['injury','INJURY TIMEOUT'])
-  rows.push(['guide','CONTROLS'],['options','OPTIONS'],['rematch','REMATCH'],['quit','END GAME'])
+  rows.push(['guide','CONTROLS'],['options','OPTIONS'])
+  if(!season)rows.push(['rematch','REMATCH'])
+  rows.push(['quit',season?'LEAVE MATCH':'END GAME'])
   return rows
 }
 export function breakMenu(v:View){
@@ -97,7 +101,7 @@ function substitutionMenu(v:View,items:Item[]){
   box(c,76,y+5,487,46,team.color)
   badge(c,team,109,y+28,1.03)
   print(c,teamLabel(team),149,y+18,2.4,team.ink,'left',282,true,true)
-  const side=l.tab?'AWAY':'HOME'
+  const side=l.tab===Number(!!g.setup.road)?'HOME':'AWAY'
   print(c,g.setup.humans===1?side:'← '+side+' →',548,y+21,1.6,team.ink,'right',95,true)
   if(g.setup.humans!==1)area(v,-1,76,y+5,487,46,'right')
   const context=quarterBreak(g)?periodText(g.ref.period+1)+' LINEUP   /   ':injury?'INJURY STOP   /   ':''
@@ -142,7 +146,7 @@ export function pauseMenu(v:View) {
   if(ft){
     print(c,teamLabel(g.teams[r.possession]),320,y+51,2,P.white,'center',300,true)
     print(c,r.freeThrow?.player==null?'TEAM CHOICE':'PERSONAL FOUL',320,y+74,1.5,P.ice,'center',300)
-  } else if(quit) print(c,'UNFINISHED MATCH WILL END',320,y+51,1.5,P.white,'center',290)
+  } else if(quit) print(c,v.seasons.active?'RESTART THIS MATCH LATER':'UNFINISHED MATCH WILL END',320,y+51,1.5,P.white,'center',290)
   else {
     const mid=r.config.mode==='classic'?'CLASSIC':periodText(r.period)+'  '+clockText(r.clock)
     print(c,g.teams[0].short+' '+r.score[0]+'    '+mid+'    '+g.teams[1].short+' '+r.score[1],320,y+52,1.6,P.ice,'center',308,true)

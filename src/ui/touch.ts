@@ -99,6 +99,13 @@ function menuButtons(v:View){
   const {page,row,tab}=v.layer
   let extra='',back=page==='home'?'':button('back','BACK'),confirm='SELECT'
   if(page==='home')extra=button('view','NEWS')
+  if(page==='seasonSlots'&&v.seasons.slots[row])extra=button('extra','NEW')
+  if(page==='seasonSetup'&&row===3)confirm='START'
+  if(page==='seasonHub'){
+    if(tab===1||tab===2)extra=button('extra','PAGE')
+    confirm=['PLAY','SIM','LINEUP','SLOTS'][row]
+  }
+  if(page==='seasonConfirm')confirm=row?'YES':'CANCEL'
   if(page==='news'){
     if(tab===0)extra=button('extra','PHOTOS')
     confirm=tab===2?'ZOOM':tab?'NOTES':'COURT'

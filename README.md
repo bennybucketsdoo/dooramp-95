@@ -1,5 +1,15 @@
 # Dooramp ’95
 
+## v1.8 Alpha 1 · Season Mode
+
+Open [the standalone game](Play/Dooramp%2095.html) locally and select **Season Mode → New Season**. Pick a team, quarter length and difficulty, then choose **Start Season**. All 15 teams share one league, including both Murray Mice rosters.
+
+Play or simulate 28 games across 30 rounds. Your lineup and game plan are saved with your slot. Simulations use player ratings, starters, bench depth, home court and quarter length. CPU difficulty applies when you play. The top eight advance to best-of-three quarterfinals and semifinals, then a best-of-five championship.
+
+Use **← →** for tabs, **E** for the next page, and **↑ ↓** to choose an action. On a controller, press **X** for the next page. On touchscreens, tap the tabs and page counter. The three save slots are local to your browser. Reopen the same file or site to resume after a completed game.
+
+## Latest stable release
+
 **[v1.7.1](https://github.com/bennybucketsdoo/dooramp-95/releases/tag/v1.7.1)** · Two teams of two, 15 courts and a single towel-marked goal. Play solo against the computer, share the screen with a friend or watch a CPU exhibition. The game uses a 640 × 480 canvas, a 120 Hz simulation and locally synthesized audio.
 
 [Download the game](https://github.com/bennybucketsdoo/dooramp-95/releases/download/v1.7.1/Dooramp95-play.zip) · [What’s new](#whats-new-since-v16) · [Short update log](docs/Update%20log.txt) · [Control guide](docs/How%20to%20play.txt)
@@ -22,7 +32,7 @@ The buttons stay in place and change names as you play. Before the ball is live,
 
 - **League clock.** Time starts on the ball’s first mat or spring contact each play. Ground contact outside the trampoline pauses it. A ball in the air or bouncing off a wall keeps the clock running. Classic stays untimed.
 - **CPU opponents.** Teammates spread out and defenders cover passing lanes. Three-point headers are rare. Choose **Easy** at Team Select to face less aggressive defenders and less accurate shooters.
-- **What’s New.** Press **R** on the title screen, press **Y** on a gamepad or tap **What’s New**. Use **↑ ↓** to read all five pages. Open **Team Photos** from any page.
+- **What’s New.** Press **R** on the title screen, press **Y** on a gamepad or tap **What’s New**. Use **↑ ↓** to read the notes. Open **Team Photos** from any page.
 
 ![v1.7.1 notes and Dome Cam](docs/evidence/v17-news.png)
 

@@ -1,5 +1,11 @@
 # Playtest record
 
+## v1.8 Alpha 1 · Season Mode
+
+All 481 automated tests and TypeScript checks passed. The [offline season check](../tools/verify-season.mjs) used the extracted play ZIP to create a save, edit the lineup, simulate a full season with a midseason reload and verify a [completed bracket](evidence/season-bracket.png). It also verified that canceling a replacement preserves the season.
+
+The [phone layout](evidence/season-phone.png) was tested with emulated touch in Chrome. The check started a game on the scheduled home court, reloaded and reopened the correct saved round, then switched to portrait. Separate tests cover home and away results, reviews, instant wins, unavailable storage and all 15 clubs. The standalone HTML SHA-256 is `bfa6b53e949af73a6af361009fd4a5c77fc48f4b31b2a0b9e484c27e2c53d983`.
+
 ## v1.7.1 stable
 
 [Team Select](evidence/jackracker-bobblers.png) and [Team Photos](evidence/roster-jackracker.png) show Cooper Armijo as No. 18 for Jolly Jackracker. The standalone HTML matches v1.7.0 byte for byte after substituting the corrected first name and version. Its SHA-256 is `17b167ab2efb140001887efc4445aaff0c278f18c79c1c09615121099965f733`.

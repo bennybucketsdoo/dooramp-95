@@ -29,6 +29,8 @@ import { drawMenu, nameScreen } from './ui/menu.ts'
 import { breakMenu, choices, defaultReviewTeam, pauseMenu, result, review, stats } from './ui/overlay.ts'
 import { guide } from './ui/guide.ts'
 import { navigate, bind } from './ui/navigation.ts'
+import { SeasonBook } from './seasonSaves.ts'
+import { drawSeasonMode } from './ui/seasonMode.ts'
 
 export function layer(page:Page,row=0,tab=0,note=''):Layer {
   return {page,row,tab,note}
@@ -37,7 +39,7 @@ export function startView(canvas:HTMLCanvasElement,cover:HTMLImageElement):View 
   const prefs=loadPrefs(),input=new Controls(prefs.bindings)
   const root=layer('home')
   const drills=[...lessons,rallyLesson]
-  return {ctx:canvas.getContext('2d',{alpha:false})!,cover,prefs,input,now:0,intro:0,humans:1,
+  return {ctx:canvas.getContext('2d',{alpha:false})!,cover,prefs,input,seasons:new SeasonBook(),now:0,intro:0,humans:1,
     stack:[root],layer:root,targets:[],game:createGame(),tape:new Replay(),clip:null,debug:false,lesson:null,
     tip:'',tipUntil:0,names:[],editing:'',binding:false,lessonNames:drills.map(l=>l.name),lessonGoals:drills.map(l=>l.goal)}
 }
@@ -84,6 +86,7 @@ export class App {
   root(page:Page) {this.v.stack=[layer(page)];this.pageChanged()}
   back() {
     const v=this.v
+    if(v.layer.page==='lineup')v.seasons.active=undefined
     if(v.layer.page==='sub' && v.game.ref.timeout!==null) command(v.game,{kind:'resume'})
     if(v.stack.length>1) v.stack.pop()
     if(v.layer.page==='replay') v.clip=null
@@ -93,10 +96,18 @@ export class App {
   persist() {
     if(!savePrefs(this.v.prefs)) this.notify('OPTIONS KEPT FOR THIS SESSION')
   }
+  saveTeam(){
+    if(!this.v.seasons.active){this.persist();return}
+    this.v.seasons.saveTeam()
+    if(!this.v.seasons.saved)this.notify('LINEUP KEPT FOR THIS SESSION')
+  }
   newGame(rematchCourt?:Court){
     const v=this.v,{court:choice,home,away}=v.prefs
-    const court=rematchCourt??selectCourt(choice,teams[home],teams[away])
-    v.game=createGame({...matchSettings(v.prefs),humans:v.humans,seed:1995,court})
+    if(v.seasons.active)v.game=createGame(v.seasons.setup())
+    else{
+      const court=rematchCourt??selectCourt(choice,teams[home],teams[away])
+      v.game=createGame({...matchSettings(v.prefs),humans:v.humans,seed:1995,court})
+    }
     v.lesson=null;v.tape.reset();v.tape.record(v.game)
     this.root('game')
     if(v.prefs.broadcast)v.layer.opening=0
@@ -140,7 +151,7 @@ export class App {
     this.go('controls',0,g.ref.possession===0?0:1)
   }
   openPlans(side=0){
-    const p=this.v.prefs
+    const p=this.v.seasons.active?.prefs??this.v.prefs
     this.go('plans',plans.indexOf(p.tactics[side][side?p.away:p.home]),side)
   }
   openReview(booth=false){
@@ -338,7 +349,10 @@ export class App {
         this.previous=undefined
         lesson.end=v.now
       }
-    }else if(g.ref.phase==='final') this.go('result')
+    }else if(g.ref.phase==='final'){
+      if(v.seasons.active)v.seasons.record(g.ref.score,g.ref.winner)
+      this.go('result')
+    }
     else if(quarterBreak(g))this.go('interval')
     else if(g.ref.freeThrow && g.ref.freeThrow.team<g.setup.humans && !g.ref.penalty) this.go('throws')
     if(!lesson && v.prefs.highlights && g.stopped===0 && g.ref.review?.callTick===g.tick){
@@ -451,6 +465,7 @@ export class App {
       drawReplay(v)
       if(part==='replay')replayWipe(v)
     }
+    else if(page==='seasonSlots'||page==='seasonSetup'||page==='seasonHub'||page==='seasonConfirm')drawSeasonMode(v)
     else if(page==='controls')guide(v)
     else if(page==='stats')stats(v)
     else if(page==='review')review(v)

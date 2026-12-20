@@ -85,6 +85,7 @@ function activate(e:MouseEvent){
   if(!target || v.binding)return
   if(target.row<=-10){
     v.layer.tab=-10-target.row
+    if(v.layer.page==='seasonHub')v.layer.newsPage=0
     app.sound.cue('move')
     return
   }

@@ -107,14 +107,14 @@ export function news(v:View){
 
   const team=tab===2?photoTeams[newsPage]:undefined,note=updates[newsPage]
   mast(c,team?'TEAM PHOTOS':"WHAT'S NEW")
-  print(c,team?releaseLabel:'SINCE V1.6',211,31,1.75,P.ice,'left',155,true,true)
+  print(c,team?releaseLabel:'SINCE V1.7',211,31,1.75,P.ice,'left',155,true,true)
   const y=team?96:102
   panel(c,15,y-19,610,39,P.night)
   stripe(c,19,y-15,94,30,team?.color??P.red)
   if(team){
     badge(c,team,44,y,.72)
     print(c,team.year??team.short,88,y-7,1.9,team.ink,'center',48,true,true)
-  }else print(c,'V1.7',71,y-8,2.1,P.white,'center',80,true,true)
+  }else print(c,'V1.8',71,y-8,2.1,P.white,'center',80,true,true)
   print(c,team?.name??note[0],138,y-9,2.45,P.white,'left',319,true,true)
   print(c,count(newsPage,team?photoTeams.length:newsPages),545,y-7,2,P.yellow,'center',62,true)
   for(const side of [-1,1]){

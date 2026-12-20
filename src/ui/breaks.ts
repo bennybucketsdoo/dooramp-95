@@ -69,7 +69,7 @@ function scores(v:View,tick:number){
     stripe(c,26,y,51,56,team.trim,.20)
     badge(c,team,61,y+28,1.33)
     print(c,teamLabel(team),102,y+10,2.45,team.ink,'left',209,true,true)
-    print(c,t?'AWAY':'HOME',103,y+35,1.5,team.ink,'left',72,true)
+    print(c,t===Number(!!g.setup.road)?'HOME':'AWAY',103,y+35,1.5,team.ink,'left',72,true)
     for(const [i,x] of cols.entries()){
       if(i===current)box(c,x-cell/2,y,cell,56,P.steel)
       if(i<=current)print(c,points[t][i],x,y+18,2.8,i===current?P.yellow:P.white,'center',cell-4,true)
