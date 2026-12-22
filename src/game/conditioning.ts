@@ -10,14 +10,15 @@ export function exertion(g:Game){
   if(g.practice!=null || g.ref.phase!=='play')return
   for(const p of g.players){
     if(!p.active){
-      p.energy=Math.min(100,p.energy+(1.03+.035*p.stamina)/HZ)
+      p.energy=Math.min(100,p.energy+(1.31+.07*(p.stamina-2))/HZ)
       continue
     }
     const input=g.agents[p.id].current
     const run=Math.min(1,Math.hypot(p.v.x,p.v.y)/PHYSICS.matSpeed)
     const contest=g.ref.possession!==p.team && (input.toss || input.shoot)
     const load=.30+.23*run+(contest ? .12 : 0)+(input.pump ? .10 : 0)
-    const rate=1+(8-p.stamina)*.076
+    // Level 2 keeps the baseline drain. Each level changes it by 15.2%.
+    const rate=1+(2-p.stamina)*.152
     p.energy=Math.max(0,p.energy-load*rate/HZ)
   }
 }
@@ -28,9 +29,9 @@ export function rest(g:Game,points:number){
 /** Prioritize freshness, then the skills the coach is asking for. */
 function value(g:Game,p:Player){
   const plan=g.tactics[p.team]
-  const fit=plan==='attack'?p.shooting+p.jump:plan==='passing'?p.passing+p.control:
-    plan==='pressure'?p.defense+p.speed:(p.passing+p.defense+p.shooting+p.control)*.5
-  return p.energy+fit*2+p.stamina
+  const fit=plan==='attack'?p.shooting+p.jump:plan==='passing'?2*p.control:
+    plan==='pressure'?p.defense+p.speed:(p.popUps+p.defense+p.shooting+p.control)*.5
+  return p.energy+fit*2+2*p.stamina
 }
 
 /** Called only between a restart decision and placing the four players.

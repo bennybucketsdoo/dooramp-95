@@ -1,7 +1,7 @@
 import { HZ, PRESET } from '../preset.ts'
 import { defaultConfig } from '../fixture.ts'
 import { neutral } from '../shared.ts'
-import type { Hustle, Input, Pair, Snapshot, V2, Windup } from '../shared.ts'
+import type { Hustle, Input, Pair, Snapshot, Stamina, V2, Windup } from '../shared.ts'
 import { beginInbound } from '../rules/index.ts'
 import { createGame, lineUp } from './flow.ts'
 import { snapshot } from './model.ts'
@@ -95,9 +95,23 @@ export function highlight(g:Game,tape:Replay){
 }
 export type Highlight=NonNullable<ReturnType<typeof highlight>>
 
+// These recordings store inputs, not video. Recreate the original four starters'
+// skills alongside the input track so edits to live rosters cannot retime a clip.
+type RecordedSkills=readonly [speed:number,jump:number,shooting:number,popUps:number,
+  defense:number,control:number,stamina:Stamina]
+export function recordedStarters(g:Game,skills:readonly [RecordedSkills,RecordedSkills,RecordedSkills,RecordedSkills]){
+  skills.forEach(([speed,jump,shooting,popUps,defense,control,stamina],id)=>{
+    Object.assign(g.players[id],{speed,jump,shooting,popUps,defense,control,stamina})
+  })
+}
+
 /** The two feature plays differ only in the direction held for the redirect. */
 export function featuredGame(seed=2013) {
   const g=createGame({humans:2,config:{...defaultConfig,difficulty:'rookie'},seed})
+  recordedStarters(g,[
+    [10,7,10,9,7,10,3],[9,8,7,8,7,9,2],
+    [7,10,10,8,10,9,3],[6,8,4,5,6,5,1],
+  ])
   beginInbound(g.ref,0,0)
   lineUp(g)
   return g

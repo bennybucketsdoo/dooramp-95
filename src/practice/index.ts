@@ -86,6 +86,12 @@ function leadIn(g: Game, side: TeamId, lesson: number) {
     drive(g, side, {})
     drive(g, side, {})
   }
+  // A low jumper may catch during mat compression. Clear the lead-in toss
+  // and reach takeoff before the first one-tap pass or drop, even at zero buffer.
+  if (lesson === 3 || lesson === 7 || lesson === 9) {
+    g.agents[id].tossUntil = -1
+    for (let n = player.compress; n > 0; n--) drive(g, side, {})
+  }
   r.config.assisted = assisted
   if(assists)r.config.assists=assists
 }

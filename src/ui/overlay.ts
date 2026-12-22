@@ -109,7 +109,7 @@ function substitutionMenu(v:View,items:Item[]){
     320,y+65,1.95,P.yellow,'center',460,true)
   print(c,out?'BENCH':'ON COURT',102,y+95,1.45,P.ice)
   print(c,'OVR',319,y+95,1.4,P.mint,'center')
-  for(const [i,k] of ['SHT','PAS','DEF','ENERGY'].entries())print(c,k,[361,407,453,513][i],y+95,1.4,P.ice,'center')
+  for(const [i,k] of ['SHT','POP','DEF','ENERGY'].entries())print(c,k,[361,407,453,513][i],y+95,1.4,P.ice,'center')
   items.forEach(([action,label],i)=>{
     const yy=y+114+i*39
     if(!action.startsWith('slot')){button(v,i,label,87,yy,467,36);return}
@@ -121,7 +121,7 @@ function substitutionMenu(v:View,items:Item[]){
       selected?P.navy:locked?P.yellow:P.ice,'left',193)
     box(c,301,yy+5,36,23,P.night)
     print(c,p.ovr,319,yy+9,2.1,P.mint,'center',32,true)
-    for(const [j,n] of [p.shooting,p.passing,p.defense].entries())print(c,n,361+j*46,yy+10,1.8,selected?P.night:P.ice,'center',32,true)
+    for(const [j,n] of [p.shooting,p.popUps,p.defense].entries())print(c,n,361+j*46,yy+10,1.8,selected?P.night:P.ice,'center',32,true)
     print(c,Math.round(p.energy)+'%',513,yy+10,1.8,selected?P.night:p.energy<45?P.yellow:P.mint,'center',51)
     area(v,i,87,yy,467,36)
   })

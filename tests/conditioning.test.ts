@@ -13,7 +13,7 @@ import { stepGame } from '../src/game/step.ts'
 
 test('stamina, effort and reserve time change energy only during actual play',()=>{
   const g=createGame(), [runner,walker,,other,bench]=g.players
-  runner.stamina=4;walker.stamina=10;other.stamina=10;bench.energy=50
+  runner.stamina=1;walker.stamina=3;other.stamina=3;bench.energy=50
   runner.v.x=other.v.x=7
   for(let k=0;k<HZ;k++)exertion(g)
   assert.equal(runner.energy,100)
@@ -78,26 +78,42 @@ test('the coach respects the required quarter starter, selected shooter and two 
 test('CPU chooses the reserve that suits the plan, and waits for a legal substitution',()=>{
   const picks=[]
   for(const plan of ['passing','pressure'] as const){
-    const g=createGame({humans:0,tactics:[plan,'balanced']})
+    // BDT's reserves have equal stamina. Armijo leads in control, Shipp in speed and defense.
+    const g=createGame({home:3,humans:0,tactics:[plan,'balanced']})
     g.players[0].energy=23
     rotateBench(g)
     assert.equal(g.ref.active[0],0)
     beginInbound(g.ref,0);rotateBench(g)
     picks.push(g.players[g.ref.active[0]].name)
   }
-  assert.deepEqual(picks,['Jaxon Gladhart','Frank Patrone'])
+  assert.deepEqual(picks,['Zachary Armijo','Aiden Shipp'])
 })
-test('shot timing, moving pass lead and catch reach respond independently to ratings',()=>{
-  const pass=(passing:number)=>{
+test('Pop Ups affects knee and head pop reach on a descending ball',()=>{
+  const g=createGame(),p=g.players[0]
+  g.ref.phase='play';g.ref.attempt=null;g.ref.possession=p.team;g.ref.mat=true
+  g.ball.holder=null;g.ball.p={...p.p,z:2};g.ball.v.z=-2
+  g.agents[0].current.redirect=true
+  const reach=(popUps:number)=>{
+    p.popUps=popUps
+    return buildReaches(g).filter(r=>r.player===p.id && r.action==='pop')
+  }
+  const low=reach(1),high=reach(10)
+  assert.deepEqual(low.map(r=>r.part),['knee','head'])
+  for(const [i,r] of low.entries())assert.ok(high[i].radius!>r.radius!)
+})
+
+test('ball control governs moving passes independently of Pop Ups and shooting',()=>{
+  const pass=(control:number,popUps=7)=>{
     const g=createGame(),p=g.players[0]
     beginInbound(g.ref,0)
-    p.v.x=4;p.passing=passing
+    p.v.x=4;p.control=control;p.popUps=popUps
     g.agents[0].passUntil=20
     const c=releaseIntent(g,p,{x:0,y:0})
     assert.equal(c?.action,'inbound')
     return c!.after
   }
   assert.ok(pass(5).x>pass(10).x)
+  assert.deepEqual(pass(7,1),pass(7,10))
   const g=createGame(),p=g.players[0]
   p.grounded=false;p.v.z=5
   const aimed=shotVelocity(g,p,vec(0,-3,4),'shot')

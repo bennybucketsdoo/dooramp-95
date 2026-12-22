@@ -36,11 +36,11 @@ export function playerAt(id:number,x:number,y:number,team=teamOf(id),bio?:Bio): 
   const feet=stillFeet(x,y)
   // Isolated physics fixtures use average abilities. Matches always supply an actual bio.
   const members=ROSTER[teams[team].logo]
-  const [name,number,speed,jump,shooting,passing,defense,control,stamina,signature,skin,hair]=
+  const [name,number,speed,jump,shooting,popUps,defense,control,stamina,signature,skin,hair]=
     bio??members[id<4?id%2:Math.floor(id/2)%members.length]
   return { id, team, active:id<4, name,number,ben:false,skin,hair,signature,energy:100,ovr:bio?overall(bio):70,
-    speed:bio?speed:7, jump:bio?jump:7, shooting:bio?shooting:7, passing:bio?passing:7,
-    defense:bio?defense:7,control:bio?control:7,stamina:bio?stamina:7,
+    speed:bio?speed:7, jump:bio?jump:7, shooting:bio?shooting:7, popUps:bio?popUps:7,
+    defense:bio?defense:7,control:bio?control:7,stamina:bio?stamina:2,
     p:vec(x,y), v:vec(), face:{x:0,y:1}, feet, launch:structuredClone(feet),
     grounded:true, compress:0,pump:0,stolen:false,launchTick:-120,landTick:0,
     pose:'idle',poseAge:0,poseTicks:0 }

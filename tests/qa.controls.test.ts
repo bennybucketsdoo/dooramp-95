@@ -144,7 +144,7 @@ test('A header after landing in the yard cannot use an earlier trampoline launch
   // Give the receiver a physical mat takeoff and a completed landing in the yard.
   place(p,-3,0)
   for (let tick=g.tick-145;tick<g.tick;tick++) {
-    const x=p.launchTick>0 && p.grounded ? 0 : -.85
+    const x=p.launchTick>0 && p.grounded ? 0 : -.95
     stepPlayers([p],[undefined,{x,y:0,edge:true}],tick)
   }
   assert.ok(p.landTick>p.launchTick && p.grounded)
@@ -214,7 +214,7 @@ test('A foot free throw carries the ball at the foot before takeoff and through 
 
 test('Two local seats can play from the opening through a rear instant winner while still trailing', () => {
   // A recorded input trace. Every point, stoppage and restart comes from play.
-  const g=createGame({humans:2,seed:25,lineups:[[0,3],[0,3]],
+  const g=createGame({humans:2,seed:25,lineups:[[0,3],[0,2]],
     config:{...defaultSetup.config,difficulty:'rookie'}})
   const r=g.ref
   for (let t=1;t<4*HZ && !stopped(g);t++) play(g,{shoot:t<66})
@@ -227,7 +227,8 @@ test('Two local seats can play from the opening through a rear instant winner wh
     assert.equal(r.possession,1)
     for (let t=1;t<5*HZ && !stopped(g);t++) {
       const [attack,defend]=featuredKeys(t,false)
-      // This lineup secures the pop one beat later and uses a timed drop-kick.
+      // Keep the ball after the pop and time a drop-kick instead of feeding a header.
+      attack.pass=false
       const drop=g.agents[2].kick
       if(drop)attack.redirect=g.tick+8===drop.arrive
       stepGame(g,[defend,attack])
@@ -238,8 +239,8 @@ test('Two local seats can play from the opening through a rear instant winner wh
   assert.deepEqual(r.score,[0,4])
   for (let t=1;t<=268;t++) stepGame(g,featuredKeys(t,false))
   for (let t=1;t<2*HZ && !stopped(g);t++) {
-    const stick=t<15?{}:t===15?{x:-1}:t<=24?{x:1}:{x:-1,y:-1}
-    play(g,{...stick,pass:t===15,redirect:t>=15,mod:t>15})
+    const stick=t<12?{}:t===12?{x:-1}:{x:-1,y:-1}
+    play(g,{...stick,pass:t===12,redirect:t>=12,mod:t>12})
   }
   assert.equal(r.phase,'final')
   assert.deepEqual(r.score,[3,4])

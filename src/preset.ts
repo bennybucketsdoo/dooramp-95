@@ -1,4 +1,4 @@
-import type {Signature,Team} from './shared.ts'
+import type {Signature,Stamina,Team} from './shared.ts'
 
 /** League and Classic share one court. World measurements in feet, velocities in ft/s. */
 export const HZ = 120
@@ -68,115 +68,117 @@ export const DIFFICULTY = {
   allstar: { delay: 8,  look: .53, error: .22, shade: 1.20, pick: .68, contest: .81, heading: .09, gamble: .28 },
 }
 
-/** Names in roster order. Jerseys, 1–10 game ratings and sprite palettes are game design choices. */
+/** Six 1–10 skills, followed by a separate 1–3 stamina level. */
 export type Bio = [name:string, number:number, speed:number, jump:number, shooting:number,
-  passing:number, defense:number, control:number, stamina:number, signature:Signature, skin:string, hair:string]
-// One 100-point summary of the seven attributes. Shooting and ball control
-// each count twice. OVR is display-only and never adds a second skill bonus.
-export function overall([,,speed,jump,shooting,passing,defense,control,stamina]:Bio){
-  return Math.round(10*(speed+jump+2*shooting+passing+defense+2*control+stamina)/9)
+  popUps:number, defense:number, control:number, stamina:Stamina, signature:Signature, skin:string, hair:string]
+
+// Menus and Season Mode share the same weighted average, rounded once out of 100.
+export function overall([,,speed,jump,shooting,popUps,defense,control]:Bio){
+  const weighted=speed+jump+2*shooting+popUps+2*defense+1.5*control
+  return Math.round(10*weighted/8.5)
 }
 const black='#241923', brown='#663a28', light='#a56232'
 export const ROSTER: Record<Team['logo'], Bio[]> = {
   mice: [
-    ['Adam Swartzfager',5,10,7,10,9,7,10,10,'snap','#a76340',black],
-    ['Ben Martinsen',95,9,8,7,8,7,9,8,'glide','#edb780',brown],
-    ['Clark Sheffield',7,7,5,5,5,7,5,6,'scissor','#cc7951',black],
-    ['Jaxon Gladhart',24,8,7,8,9,6,8,8,'arch','#f2be86',light],
-    ['Frank Patrone',31,7,9,7,6,9,7,8,'windmill','#96583a',brown],
+    ['Adam Swartzfager',5,9,10,9,10,10,10,3,'snap','#a76340',black],
+    ['Ben Martinsen',95,7,7,6,7,8,6,2,'glide','#edb780',brown],
+    ['Clark Sheffield',7,4,5,5,3,4,3,2,'scissor','#cc7951',black],
+    ['Jaxon Gladhart',24,6,6,7,7,7,6,3,'arch','#f2be86',light],
+    ['Frank Patrone',31,6,6,6,5,6,5,2,'windmill','#96583a',brown],
   ],
   titans: [
-    ['Finn Anderegg',12,7,10,10,8,10,9,9,'windmill','#ba7144',black],
-    ['Eros Mejia',33,6,8,4,5,6,5,6,'arch','#714336',black],
-    ['Ben Hoag',14,8,8,8,7,8,8,9,'scissor','#da9861',brown],
-    ['Jameson Bench',23,7,9,8,6,9,8,7,'snap','#f2bc84',light],
+    ['Finn Anderegg',12,8,8,10,9,8,9,3,'windmill','#ba7144',black],
+    ['Eros Mejia',33,6,6,6,5,5,5,3,'arch','#714336',black],
+    ['Ben Hoag',14,6,8,6,6,5,6,2,'scissor','#da9861',brown],
+    ['Jameson Bench',23,6,6,7,6,7,6,3,'snap','#f2bc84',light],
   ],
   kings: [
-    ['Ashton Anderegg',20,9,8,10,10,8,10,8,'glide','#814831',black],
-    ['Eli Huntsman',8,8,7,8,10,6,8,8,'snap','#f1b07f',light],
-    ['Jack Baker',4,7,8,8,8,9,7,7,'arch','#b5734f',black],
-    ['Daniel Hassan',21,6,5,6,7,4,6,6,'windmill','#d28b55',brown],
+    ['Ashton Anderegg',20,10,9,9,10,9,10,3,'glide','#814831',black],
+    ['Eli Huntsman',8,7,7,5,6,8,7,3,'snap','#f1b07f',light],
+    ['Jack Baker',4,8,7,7,7,6,7,3,'arch','#b5734f',black],
+    ['Daniel Hassan',21,5,5,6,3,5,3,2,'windmill','#d28b55',brown],
   ],
   bdt: [
-    ['David Anderegg',9,9,9,9,8,10,8,10,'scissor','#e1a677',brown],
-    ['Devin Murray',42,6,7,5,5,8,4,6,'snap','#935433',black],
-    ['Zachary Armijo',16,9,7,8,7,9,8,7,'glide','#6f422b',black],
-    ['Aiden Shipp',11,8,8,7,7,8,7,10,'windmill','#efb47f',light],
+    ['David Anderegg',9,9,10,10,10,9,10,3,'scissor','#e1a677',brown],
+    ['Devin Murray',42,4,5,3,3,3,4,1,'snap','#935433',black],
+    ['Zachary Armijo',16,3,3,8,8,5,7,2,'glide','#6f422b',black],
+    ['Aiden Shipp',11,6,6,5,2,6,3,2,'windmill','#efb47f',light],
   ],
   fredholers: [
-    ['Grant Bowers',1,8,10,9,9,8,9,10,'arch','#c98252',brown],
-    ['Isaac Cameron',13,8,9,7,9,7,8,7,'windmill','#efb47f',light],
-    ['Archer Rugh',3,7,6,5,5,5,7,6,'glide','#915338',black],
-    ['Isaac Solomon',30,5,7,6,6,5,6,7,'scissor','#e8a46a',brown],
+    ['Grant Bowers',1,7,8,8,9,6,9,2,'arch','#c98252',brown],
+    ['Isaac Cameron',13,6,7,7,7,6,7,3,'windmill','#efb47f',light],
+    ['Archer Rugh',3,3,4,2,2,2,2,1,'glide','#915338',black],
+    ['Isaac Solomon',30,4,5,3,4,3,3,2,'scissor','#e8a46a',brown],
   ],
   mice25: [
-    ['Adam Swartzfager',5,9,8,10,9,8,10,9,'snap','#a76340',black],
-    ['Ben Martinsen',95,7,6,5,6,5,7,6,'glide','#edb780',brown],
-    ['Orion Anderegg',22,7,7,6,5,5,5,6,'windmill','#dc935c',brown],
-    ['Isaac Cameron',13,6,7,5,7,5,6,6,'windmill','#efb47f',light],
-    ['Frank Patrone',31,5,7,5,5,8,5,6,'windmill','#96583a',brown],
+    ['Adam Swartzfager',5,8,9,9,9,8,9,3,'snap','#a76340',black],
+    ['Ben Martinsen',95,6,6,4,4,9,4,2,'glide','#edb780',brown],
+    ['Orion Anderegg',22,2,2,1,1,1,1,1,'windmill','#dc935c',brown],
+    ['Isaac Cameron',13,6,6,5,5,6,5,3,'windmill','#efb47f',light],
+    ['Frank Patrone',31,5,6,3,3,5,4,2,'windmill','#96583a',brown],
   ],
   reapers: [
-    ['Ashton Anderegg',20,9,9,9,10,8,9,9,'glide','#814831',black],
-    ['Eli Huntsman',8,7,5,5,8,4,6,6,'snap','#f1b07f',light],
-    ['Jaxon Gladhart',24,7,5,6,7,5,6,6,'arch','#f2be86',light],
-    ['Zachary Armijo',16,8,8,8,6,9,8,7,'glide','#6f422b',black],
+    ['Ashton Anderegg',20,10,9,9,9,8,9,3,'glide','#814831',black],
+    ['Eli Huntsman',8,6,6,3,4,5,5,2,'snap','#f1b07f',light],
+    ['Jaxon Gladhart',24,6,6,6,5,5,6,3,'arch','#f2be86',light],
+    ['Zachary Armijo',16,3,4,7,7,5,6,2,'glide','#6f422b',black],
   ],
   jackracker: [
-    ['Jack Baker',4,6,7,5,5,7,5,6,'arch','#b5734f',black],
-    ['Finn Anderegg',12,7,9,8,7,9,8,8,'windmill','#ba7144',black],
-    ['Cooper Armijo',18,6,6,6,5,6,7,5,'scissor','#bd7842',black],
-    ['Archer Rugh',3,6,6,5,5,5,7,6,'glide','#915338',black],
+    ['Jack Baker',4,5,6,4,3,3,3,2,'arch','#b5734f',black],
+    ['Finn Anderegg',12,8,7,8,8,7,8,2,'windmill','#ba7144',black],
+    ['Cooper Armijo',18,1,1,2,1,6,1,1,'scissor','#bd7842',black],
+    ['Archer Rugh',3,3,4,2,1,1,1,1,'glide','#915338',black],
   ],
   bobblers: [
-    ['Owen Buckwalter',10,9,9,10,9,8,9,9,'snap','#c88351',brown],
-    ['Grant Bowers',1,8,9,8,7,7,8,9,'arch','#c98252',brown],
-    ['Owen Simmons',11,6,5,6,8,5,6,6,'glide','#975739',black],
-    ['Liam Cook',34,5,7,5,5,8,5,7,'scissor','#f0ad75',light],
-    ['Max Goodman',2,7,6,6,5,5,7,7,'windmill','#b77249',brown],
+    ['Owen Buckwalter',10,8,8,8,9,7,8,3,'snap','#c88351',brown],
+    ['Grant Bowers',1,8,8,8,8,7,8,3,'arch','#c98252',brown],
+    ['Owen Simmons',11,5,6,5,5,4,5,1,'glide','#975739',black],
+    ['Liam Cook',34,6,6,6,7,5,6,3,'scissor','#f0ad75',light],
+    ['Max Goodman',2,5,7,4,3,4,3,3,'windmill','#b77249',brown],
   ],
+  // The six undated teams still have provisional Pop Ups and Stamina ratings.
   vatos: [
-    ['Marcus Lopez',3,9,7,8,8,7,7,8,'snap','#bb744e',black],
-    ['Bernardo Lopez',15,7,7,8,9,7,8,8,'glide','#d3915e',brown],
-    ['Pedro Martinez',20,7,6,5,5,6,6,6,'windmill','#844831',black],
-    ['Dan Johnson',41,5,7,5,5,8,4,6,'arch','#f2be86',light],
-    ['Denize Rodrigez',6,7,5,6,5,6,7,6,'scissor','#a76340',brown],
+    ['Marcus Lopez',3,9,7,8,8,7,7,2,'snap','#bb744e',black],
+    ['Bernardo Lopez',15,7,7,8,9,7,8,2,'glide','#d3915e',brown],
+    ['Pedro Martinez',20,7,6,5,5,6,6,1,'windmill','#844831',black],
+    ['Dan Johnson',41,5,7,5,5,8,4,1,'arch','#f2be86',light],
+    ['Denize Rodrigez',6,7,5,6,5,6,7,1,'scissor','#a76340',brown],
   ],
   sharks: [
-    ['Henry Richeston',2,9,10,9,8,10,8,9,'windmill','#ba7144',black],
-    ['Tony Johnston',11,10,8,10,9,8,10,8,'snap','#edb780',brown],
-    ['Joseph Garig',23,8,7,7,9,7,8,8,'glide','#975739',black],
-    ['Nate Clackston',14,7,9,8,7,8,7,8,'scissor','#f2be86',light],
-    ['Mack Diaz',33,6,7,5,5,7,6,6,'arch','#c98252',black],
-    ['Richard Long',45,6,8,5,5,5,5,6,'windmill','#814831',brown],
+    ['Henry Richeston',2,9,10,9,8,10,8,3,'windmill','#ba7144',black],
+    ['Tony Johnston',11,10,8,10,9,8,10,2,'snap','#edb780',brown],
+    ['Joseph Garig',23,8,7,7,9,7,8,2,'glide','#975739',black],
+    ['Nate Clackston',14,7,9,8,7,8,7,2,'scissor','#f2be86',light],
+    ['Mack Diaz',33,6,7,5,5,7,6,1,'arch','#c98252',black],
+    ['Richard Long',45,6,8,5,5,5,5,1,'windmill','#814831',brown],
   ],
   berries: [
-    ['Alwick Inglewood',8,8,7,8,9,7,8,7,'glide','#96583a',black],
-    ['Marcus Eubanc',24,9,10,10,8,8,9,9,'arch','#a76340',brown],
-    ['Wyatt Thorn',16,5,6,5,7,7,5,6,'snap','#f0ad75',light],
-    ['Finn Patch',4,7,6,5,6,5,6,7,'scissor','#d28b55',brown],
-    ['Cole Mullberry',32,6,5,6,5,4,6,7,'glide','#ba7144',black],
+    ['Alwick Inglewood',8,8,7,8,9,7,8,2,'glide','#96583a',black],
+    ['Marcus Eubanc',24,9,10,10,8,8,9,3,'arch','#a76340',brown],
+    ['Wyatt Thorn',16,5,6,5,7,7,5,1,'snap','#f0ad75',light],
+    ['Finn Patch',4,7,6,5,6,5,6,2,'scissor','#d28b55',brown],
+    ['Cole Mullberry',32,6,5,6,5,4,6,2,'glide','#ba7144',black],
   ],
   hoppers: [
-    ['Dakary Simmons',1,10,10,9,8,8,9,9,'windmill','#814831',black],
-    ['Chase Clover',13,8,9,8,6,7,8,8,'scissor','#efb47f',brown],
-    ['Jett Clover',31,8,7,5,4,5,4,6,'glide','#e1a677',brown],
-    ['Blake Reed',55,5,7,5,6,8,4,6,'arch','#b5734f',black],
+    ['Dakary Simmons',1,10,10,9,8,8,9,3,'windmill','#814831',black],
+    ['Chase Clover',13,8,9,8,6,7,8,2,'scissor','#efb47f',brown],
+    ['Jett Clover',31,8,7,5,4,5,4,1,'glide','#e1a677',brown],
+    ['Blake Reed',55,5,7,5,6,8,4,1,'arch','#b5734f',black],
   ],
   kruck: [
-    ['Doofus Kruckbuckle',99,7,9,8,6,9,7,8,'arch','#c98252',light],
-    ['Casey Watson',17,6,6,5,7,5,5,6,'glide','#714336',black],
-    ['Milo Ryder',27,7,5,6,5,5,6,6,'snap','#edb780',brown],
-    ['Axel Buckett',44,5,8,5,5,5,6,6,'windmill','#ba7144',black],
+    ['Doofus Kruckbuckle',99,7,9,8,6,9,7,2,'arch','#c98252',light],
+    ['Casey Watson',17,6,6,5,7,5,5,1,'glide','#714336',black],
+    ['Milo Ryder',27,7,5,6,5,5,6,1,'snap','#edb780',brown],
+    ['Axel Buckett',44,5,8,5,5,5,6,1,'windmill','#ba7144',black],
   ],
   scooters: [
-    ['David Anderegg',9,9,9,9,8,10,8,10,'scissor','#e1a677',brown],
-    ['Creighton Strong',21,9,10,10,8,9,9,8,'windmill','#a76340',black],
-    ['Tim Spens',7,9,9,10,9,7,10,9,'glide','#edb780',brown],
-    ['Tim Daley',18,8,7,8,9,7,8,8,'snap','#844831',black],
-    ['John Spens',22,8,8,8,7,6,9,8,'scissor','#e1a677',brown],
-    ['Brett Gold',34,7,8,7,6,9,7,9,'arch','#f2bc84',light],
-    ['Joey Anderson',10,9,7,8,7,7,8,8,'snap','#b5734f',black],
-    ['Jordan Nelson',5,7,5,6,6,5,6,6,'glide','#efb47f',brown],
+    ['David Anderegg',9,9,9,9,8,10,8,3,'scissor','#e1a677',brown],
+    ['Creighton Strong',21,9,10,10,8,9,9,2,'windmill','#a76340',black],
+    ['Tim Spens',7,9,9,10,9,7,10,3,'glide','#edb780',brown],
+    ['Tim Daley',18,8,7,8,9,7,8,2,'snap','#844831',black],
+    ['John Spens',22,8,8,8,7,6,9,2,'scissor','#e1a677',brown],
+    ['Brett Gold',34,7,8,7,6,9,7,3,'arch','#f2bc84',light],
+    ['Joey Anderson',10,9,7,8,7,7,8,2,'snap','#b5734f',black],
+    ['Jordan Nelson',5,7,5,6,6,5,6,1,'glide','#efb47f',brown],
   ],
 }

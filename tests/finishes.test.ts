@@ -170,6 +170,9 @@ test('The low pass can be kicked in full play against the standard defense',()=>
   for(let i=0;i<186;i++)step(g,{shoot:i===0})
   step(g,{pass:true})
   for(let i=1;i<=272;i++)stepGame(g,featuredKeys(i,false))
+  // Let the higher jump finish and lead the receiver just before takeoff.
+  for(let i=0;i<40 && g.players[1].compress!==6;i++)step(g)
+  assert.equal(g.ball.holder,0)
   step(g,{mod:true,pass:true})
   assert.ok(g.pass?.low)
   for(let i=0;i<160&&!stopped(g);i++)step(g,{redirect:g.pass?.arrive===g.tick+8})

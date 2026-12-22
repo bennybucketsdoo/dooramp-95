@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { teams } from '../src/fixture.ts'
 import { overall } from '../src/preset.ts'
+import type { Bio } from '../src/preset.ts'
 import { command, createGame, preparePeriodSubs } from '../src/game/flow.ts'
 import { stepGame } from '../src/game/step.ts'
 import { bios, teamLabel, validLineup } from '../src/game/roster.ts'
@@ -29,6 +30,26 @@ const expected = [
   ['Kruckbuckles','Doofus Kruckbuckle','Casey Watson','Milo Ryder','Axel Buckett'],
   ['Scooter Cutters','David Anderegg','Creighton Strong','Tim Spens','Tim Daley','John Spens','Brett Gold','Joey Anderson','Jordan Nelson'],
 ]
+test('OVR weights six independent skills and excludes all three stamina levels',()=>{
+  const bio:Bio=[...bios(teams[0])[0]]
+  for(const index of [2,3,4,5,6,7] as const)bio[index]=1
+  assert.equal(overall(bio),10)
+  for(const [index,expected] of [[2,21],[3,21],[4,31],[5,21],[6,31],[7,26]] as const){
+    bio[index]=10
+    assert.equal(overall(bio),expected)
+    bio[index]=1
+  }
+  for(const index of [2,3,4,5,6,7] as const)bio[index]=10
+  assert.equal(overall(bio),100)
+  for(const row of teams.flatMap(bios)){
+    const copy:Bio=[...row]
+    for(const level of [1,2,3] as const){
+      copy[8]=level
+      assert.equal(overall(copy),overall(row))
+    }
+  }
+})
+
 test('all 71 roster entries appear in order, with distinct jerseys per club and numeric abilities',()=>{
   const sheet=readFileSync(new URL('../docs/rosters.md',import.meta.url),'utf8')
   assert.deepEqual(teams.map(t=>[t.name,...bios(t).map(row=>row[0])]),expected)
@@ -37,24 +58,28 @@ test('all 71 roster entries appear in order, with distinct jerseys per club and 
   assert.equal(new Set(teams.map(teamLabel)).size,15)
   assert.equal(new Set(teams.map(t=>t.short)).size,15)
   assert.equal(new Set(teams.flatMap(team=>bios(team).map(row=>row[0]))).size,58)
-  const tiers=['32122','3122','3221','3122','3211','31111','3112','1211','32111','22111','332211','23111','3211','2111','33322221']
+  // Check the individual ratings for each team in roster order, including returning players.
+  const expectedOvr=[
+    [96,68,41,66,57],[88,55,60,65],[94,66,69,46],[96,35,59,48],[77,66,24,35],
+    [86,56,12,55,42],[89,46,56,55],[38,76,24,18],[79,78,49,59,42],
+    [76,76,58,58,61],[91,92,75,77,60,55],[78,90,58,56,53],
+    [89,76,53,59],[78,55,56,55],[89,92,89,78,76,75,76,58],
+  ]
   for(const [i,team] of teams.entries()){
     const rows=bios(team)
     assert.equal(new Set(rows.map(row=>row[1])).size,rows.length)
     const section=sheet.split('## '+team.name+(team.year?' ('+team.year+')':''))[1]?.split('\n## ')[0]
     assert.ok(section)
-    assert.equal(rows.length,tiers[i].length)
-    for(const [j,bio] of rows.entries()){
-      const [,number,speed,jump,shooting,passing,defense,control,stamina]=bio
+    assert.deepEqual(rows.map(overall),expectedOvr[i],teamLabel(team))
+    for(const bio of rows){
+      const [,number,speed,jump,shooting,popUps,defense,control,stamina]=bio
       assert.ok(Number.isInteger(number) && number>=1 && number<=99)
-      const abilities=[speed,jump,shooting,passing,defense,control,stamina]
+      const abilities=[speed,jump,shooting,popUps,defense,control]
       assert.ok(abilities.every(n=>Number.isInteger(n) && n>=1 && n<=10))
+      assert.ok([1,2,3].includes(stamina))
       const total=abilities.reduce((a,b)=>a+b)
-      const tier=tiers[i][j],ovr=overall(bio)
-      assert.equal(ovr,Math.round((total+shooting+control)*10/9))
-      if(tier==='3')assert.ok(total===63 && ovr>=88)
-      else if(tier==='1')assert.ok(total<=43 && shooting<=6 && ovr<65)
-      else assert.ok(total>=52 && total<=57 && shooting>=7 && shooting<=8 && ovr>=70 && ovr<85)
+      const ovr=overall(bio)
+      assert.equal(ovr,Math.round((2*total+2*shooting+2*defense+control)*10/17))
       assert.ok(section.includes('| '+[bio[0],number,ovr,...bio.slice(2,10)].join(' | ')+' |'))
     }
   }
@@ -76,7 +101,7 @@ test('every ordered pair can start for either seat without duplicates or missing
           assert.equal(g.players[p.id],p)
           assert.equal(g.ref.sides[p.id],p.team)
           assert.equal(p.ovr,overall(list.find(row=>row[0]===p.name)!))
-          assert.deepEqual([p.name,p.number,p.speed,p.jump,p.shooting,p.passing,p.defense,p.control,p.stamina,
+          assert.deepEqual([p.name,p.number,p.speed,p.jump,p.shooting,p.popUps,p.defense,p.control,p.stamina,
             p.signature,p.skin,p.hair],list.find(row=>row[0]===p.name))
         }
       }
@@ -116,9 +141,9 @@ test('cross-year matchups keep ratings separate, including fatigue, reordering a
   const g=createGame({home:5,away:0,lineups:[[1,0],[0,1]],labels:['Current','','','','','Original']})
   assert.deepEqual(g.teams.map(teamLabel),["Original '25","Current '26"])
   const bens=g.players.filter(p=>p.name==='Ben Martinsen')
-  assert.deepEqual(bens.map(p=>[p.team,p.number,p.ovr]),[[0,95,60],[1,95,80]])
+  assert.deepEqual(bens.map(p=>[p.team,p.number,p.ovr]),[[0,95,56],[1,95,68]])
   bens[0].energy=12
-  assert.deepEqual(bens.map(p=>p.ovr),[60,80])
+  assert.deepEqual(bens.map(p=>p.ovr),[56,68])
   assert.equal(bens[1].energy,100)
   const prior=teams.filter(t=>t.year===2025).flatMap(bios)
   for(const row of teams.slice(0,5).flatMap(bios)){

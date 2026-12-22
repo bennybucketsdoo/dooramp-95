@@ -209,7 +209,7 @@ function passBall(g:Game,p:Player):Fact {
   const location=vec(land.x+dir.x*reach+aim.x*.8,land.y+dir.y*reach+aim.y*.8,land.z+height)
   const v=solveArc(from,location,t)
   // A good passer compensates for more of their own sideways momentum.
-  const drift=(.08+.024*(9-p.passing)+.065*fatigue(p))*(specialty(p)==='playmaker'?.45:1)
+  const drift=(.08+.024*(9-p.control)+.065*fatigue(p))*(specialty(p)==='playmaker'?.45:1)
   v.x+=p.v.x*drift;v.y+=p.v.y*drift
   const tip=live && input.shoot && !redirect && !low && human(g,p)
   g.pass={from:p.id,to:target.id,tick:g.tick,arrive:g.tick+Math.round(HZ*t),redirect,tip,aim}

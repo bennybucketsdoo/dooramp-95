@@ -16,13 +16,13 @@ test('release notes fit the native menu without clipping or squeezing',()=>{
 })
 
 test('What’s New opens on Season Mode and keeps team photos separate',()=>{
-  assert.equal(releaseLabel,'V1.8 ALPHA 1')
+  assert.equal(releaseLabel,'V1.8 ALPHA 2')
   assert.equal(newsPages,updates.length)
   assert.equal(photoClubs.length,15)
   assert.equal(updates[0][0],'Season Mode')
   assert.doesNotMatch(updates.flat(2).join(' '),/\b(alpha|beta)\b/i)
   const text=updates.flat(2).join(' ')
-  for(const item of ['One league','Home and away','Save slots','Standings','Playoff bracket','Championship'])
+  for(const item of ['One league','Home and away','Save slots','Standings','Playoff bracket','Championship','Player ratings','Pop Ups','Stamina'])
     assert.ok(text.includes(item),item)
   for(const retired of ['Home courts','The v1.5 rosters','Six new teams','Quarter breaks'])
     assert.ok(!text.includes(retired),retired)

@@ -5,7 +5,7 @@ import { feetAt } from '../physics/index.ts'
 import { createLesson } from '../practice/index.ts'
 import { beginInbound } from '../rules/index.ts'
 import { createGame, defaultSetup, lineUp, place } from './flow.ts'
-import { Replay, featuredKeys, nearest } from './replay.ts'
+import { Replay, featuredKeys, nearest, recordedStarters } from './replay.ts'
 import { stepGame } from './step.ts'
 
 // All clips come from real inputs. Keep just the short windows
@@ -23,13 +23,13 @@ interface Play {
 export const hustlePlays:Play[]=[
   {title:'TWO-HAND BLOCK',player:2,tick:664,lead:32,source:'cutters'},
   {title:'ONE-HAND SWAT',player:3,tick:642,lead:28,source:'alley'},
-  {title:'EDGE SAVE',player:0,tick:182,lead:22,source:'save'},
+  {title:'EDGE SAVE',player:0,tick:180,lead:22,source:'save'},
   {title:'LOOSE-BALL SLIDE',player:2,tick:700,lead:26,source:'alley'},
   {title:'INTERCEPTION',player:2,tick:745,lead:27,source:'sewer'},
   {title:'LOW SCOOP',player:1,tick:715,lead:27,source:'vatos'},
   {title:'SHOULDER CHECK',player:2,tick:804,lead:26,source:'alley'},
   {title:'BITES ON THE FAKE',player:2,tick:346,lead:22,source:'fake'},
-  {title:'THE HUNTSMAN',player:0,tick:189,lead:29,source:'huntsman'},
+  {title:'THE HUNTSMAN',player:0,tick:187,lead:29,source:'huntsman'},
 ]
 const length=64,slow=4,loop=(length+8)*slow
 const clips=hustlePlays.map(():Snapshot[]=>[])
@@ -54,6 +54,14 @@ function recordPlays(source:Play['source']){
   const g=source==='huntsman'?huntsmanFeed():source==='save'?createLesson(5):
     source==='fake'?createGame({...games.alley,humans:2}):
     createGame({...games[source],humans:0})
+  if(source==='alley'||source==='fake')recordedStarters(g,[
+    [6,7,5,5,7,5,1],[7,9,8,7,9,8,2],
+    [9,9,10,9,8,9,3],[8,9,8,7,7,8,3],
+  ])
+  if(source==='sewer')recordedStarters(g,[
+    [9,9,9,8,10,8,3],[6,7,5,5,8,4,1],
+    [8,10,9,9,8,9,3],[8,9,7,9,7,8,2],
+  ])
   if(source==='fake'){beginInbound(g.ref,0,0);lineUp(g)}
   const windows=hustlePlays.flatMap((p,i)=>p.source===source?[{start:p.tick-p.lead,clip:clips[i]}]:[])
   const end=Math.max(...windows.map(w=>w.start+length))

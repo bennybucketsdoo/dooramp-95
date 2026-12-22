@@ -104,8 +104,10 @@ export function buildReaches(g:Game):Reach[] {
       if(!r.mat && input.mod){a.want='kick';add('foot','kick');continue}
       a.want=high?'header':'knee'
       if((auto || !human(g,p) || input.redirect) && ball.v.z>=-.08) continue
-      if(recentMat || !high) add('knee','pop',.77)
-      if(!recentMat) add('head','pop',.53)
+      // Only a pop-up gets the extra reach. Live headers and kicks use their own contacts.
+      const tracking=(p.popUps-7)*.015
+      if(recentMat || !high) add('knee','pop',.77+tracking)
+      if(!recentMat) add('head','pop',.53+tracking)
       continue
     }
     if(p.name==='Eli Huntsman'&&(!wantsI||ball.p.z-p.p.z<1.3)&&

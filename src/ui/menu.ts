@@ -116,7 +116,7 @@ function lineupScreen(v:View) {
   print(c,'#',53,149,1.52,P.ice,'center')
   print(c,'PLAYER',84,149,1.52,P.ice)
   print(c,'OVR',283,149,1.52,P.mint,'center')
-  for(const [i,title] of ['SPD','JMP','SHT','PAS','DEF','CTL','STA'].entries()){
+  for(const [i,title] of ['SPD','JMP','SHT','POP','DEF','CTL','STA'].entries()){
     print(c,title,329+i*43,149,1.5,P.ice,'center')
   }
   const spacing=Math.floor(196/members.length), compact=spacing<33
@@ -138,13 +138,17 @@ function lineupScreen(v:View) {
     }else print(c,role+'   /   '+specialties[assignments[name]][0],84,mid+4,1.32,sel?P.navy:picked===j?P.mint:active===-1?P.muted:P.yellow,'left',173)
     for(let i=0;i<7;i++){
       const xx=329+i*43, n=bio[2+i] as number
-      print(c,n,xx,mid-(compact?7:11),compact?1.65:2,ink,'center',34,true)
-      if(!compact)for(let k=0;k<10;k++) box(c,xx-19+4*k,mid+7,3,4,k<n?(sel?P.night:n>=9?P.mint:shade):sel?'#d48829':P.steel)
+      const stamina=i===6
+      print(c,stamina?n+'/3':n,xx,mid-(compact?7:11),compact?1.65:2,ink,'center',34,true)
+      if(compact)continue
+      const steps=stamina?3:10, step=stamina?13:4
+      const filled=sel?P.night:n>=steps*.9?P.mint:shade
+      for(let k=0;k<steps;k++)box(c,xx-19+step*k,mid+7,step-1,4,k<n?filled:sel?'#d48829':P.steel)
     }
     area(v,j,28,y,585,spacing-2)
   })
   const focus=members[l.row]
-  const summary=focus?specialties[assignments[focus[0]]].slice(compact?0:1).join('  /  '):'SPEED   JUMP   SHOT   PASS   DEFENSE   CONTROL   STAMINA'
+  const summary=focus?specialties[assignments[focus[0]]].slice(compact?0:1).join('  /  '):'SPEED   JUMP   SHOT   POP UPS   DEFENSE   CONTROL   STAMINA 1-3'
   const instruction=picked===null?(bennyTeam(p)===side && l.row===benIndex(team)?'BEN MARTINSEN STARTS   •   BEN RULE ON':summary):
     'SWAP '+members[picked][0]+' WITH ANOTHER PLAYER'
   print(c,instruction,320,382,1.52,picked===null?P.white:P.mint,'center',591)

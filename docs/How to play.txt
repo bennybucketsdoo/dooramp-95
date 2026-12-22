@@ -1,5 +1,5 @@
 DOORAMP '95
-Two on two in the backyard    v1.8 Alpha 1
+Two on two in the backyard    v1.8 Alpha 2
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.
@@ -261,8 +261,13 @@ Press G to retry a drill.
 CHOOSE YOUR TEAM
 The nine original rosters have years beside their names. Both Murray Mice
 teams can play each other. Each year has its own lineup and game plan.
-OVR shows a player's overall rating out of 100. All seven skills count.
-Shooting and ball control count twice. The energy bar tracks fatigue.
+OVR combines six skills rated from 1 to 10 into a score out of 100.
+Speed, Jump and Pop Ups count once each. Shooting and Defense count
+twice each. Ball Control counts 1.5 times.
+
+Pop Ups (POP) helps a player reach the ball with a knee or head.
+Ball Control (CTL) helps secure catches and steady passes on the run.
+Stamina (STA) uses a separate 1 to 3 scale and has no effect on OVR.
 
 On Team Select, press Down from Start Game to highlight the home team.
 Use Left and Right to change teams. Press Down again for the away team.
@@ -272,8 +277,7 @@ Pickers, Centerville Sharks and Vatos come before the 2025 rosters.
 Press Enter on either team to choose starters. Select a starter and the
 player you want to swap in, then choose Done. The order is saved separately
 for home and away. Gold dots mark starters. Each player has a signature
-style and seven ratings out of 10 for speed, jump, shooting, passing,
-defense, ball control and stamina. Highlight a player to see their specialty.
+style. Highlight a player to see their specialty.
 Shooters handle moving shots and Playmakers keep passes on target. Anchors
 block longer and recover sooner after a steal attempt. Kickers get extra
 time on low passes. Header and Spens specialists are more accurate on their
@@ -293,7 +297,8 @@ The game saves a plan for each club on each side. It guides CPU players.
 
 ENERGY AND SUBS
 Watch the bar under your player's name. Below 45% energy, movement slows
-and shots and passes are less forgiving. Reserves recover during play.
+and shots and passes are less forgiving. Players with higher Stamina
+lose energy more slowly and recover faster on the bench.
 CPU teams can make their own changes at timeouts and free throws.
 
 In League, the game waits for you before Q2, Q3, Q4 and each overtime,

@@ -39,7 +39,7 @@ export function overLine(g:Game,p:Player) {
 }
 
 // A player with more stamina can keep pressing on a smaller reserve.
-const effortCost = (p: Player) => Math.min(1, fatigue(p) * (1.3 - p.stamina*.05))
+const effortCost = (p: Player) => Math.min(1, fatigue(p) * (1.1 - p.stamina*.1))
 
 /** Both teammates read the same scoreboard and the same visible ball carrier.
  * Keep the selected order intact when the automatic plan changes. */
@@ -56,7 +56,7 @@ function strategy(g: Game, p: Player, friend: Player): Tactic {
     if (carrier?.team === p.team) {
       const outlet = carrier.id === p.id ? friend : p
       if (effortCost(carrier) > .25 && outlet.energy > carrier.energy + 15) return 'passing'
-      if (outlet.shooting > carrier.shooting + 2 && carrier.passing >= 7 &&
+      if (outlet.shooting > carrier.shooting + 2 && carrier.control >= 7 &&
           g.players.some(o => o.active && o.team !== p.team && distance(o.p,carrier.p) < 2.35)) return 'passing'
     }
   }
@@ -212,18 +212,18 @@ function plan(g: Game, p: Player, m: Mind, tune: Tune) {
     return
   }
   if (r.phase === 'inbound') {
-    const entry = style.entryPass + (passing ? .24 : attack ? -.12 : 0) + (p.passing-7)*.018
+    const entry = style.entryPass + (passing ? .24 : attack ? -.12 : 0) + (p.control-7)*.018
     m.action = roll < entry && laneSpace(g,p,friend.p,tune.look) > .85 ? 'pass' : 'inbound'
     m.start += 22 + Math.floor(random(g)*28)
     return
   }
   const room = laneSpace(g,p,friend.p,tune.look)
   const lane = insidePlane(friend.p) && distance(friend.p,p.p) > 2.9 &&
-    room > 1.38 - p.passing*.06 + effortCost(friend)*.38
+    room > 1.38 - p.control*.06 + effortCost(friend)*.38
   const clean = lane && !r.hands[friend.id] && legal(friend) && !overLine(g,friend)
   const marked = clean && g.players.some(o=>o.active && o.team!==p.team && distance(o.p,friend.p)<2.7)
   const forcedPass = r.mustBobble === p.id && (pressure || timeToLand(p) < .28)
-  const advantage = (p.passing-7)*.032 + (friend.shooting-p.shooting)*.025 +
+  const advantage = (p.control-7)*.032 + (friend.shooting-p.shooting)*.025 +
     (tired - effortCost(friend))*.2
   const role=specialty(p)
   const passChance = clamp(style.pass + advantage + (pressure ? .22 : 0) + (role==='playmaker'?.1:0) +

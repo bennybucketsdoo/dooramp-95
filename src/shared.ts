@@ -1,5 +1,6 @@
 /** Shared serializable data. No DOM, event emitters or random sources in the simulation. */
 export type TeamId = 0 | 1
+export type Stamina = 1 | 2 | 3
 export type Tactic = 'balanced' | 'pressure' | 'passing' | 'attack'
 export type Signature = 'windmill' | 'scissor' | 'arch' | 'snap' | 'glide'
 export type PlayerId = number // Index in this game's roster. Stable through substitutions.
@@ -23,9 +24,9 @@ export interface Team {
 export interface Player {
   id: PlayerId; team: TeamId; name: string; number: number; active: boolean; ben: boolean
   skin: string; hair: string; signature: Signature
-  speed: number; jump: number; shooting: number; passing: number; defense: number; control: number; stamina: number
+  speed: number; jump: number; shooting: number; popUps: number; defense: number; control: number; stamina: Stamina
   ovr: number // permanent roster rating, independent of energy and form
-  energy: number // current reserve 0–100, independent of the seven 1–10 ratings
+  energy: number // current reserve 0–100
   impactSpeed?: number
   p: Vec; v: Vec; face: V2; grounded: boolean; feet: Feet; launch: Feet
   compress: number; pump: number; stolen: boolean; launchTick: number; landTick: number

@@ -23,14 +23,17 @@ function changed(s:Snapshot,training=true,replay=false){
 
 test('a first airborne catch shows a provisional guide until the exact natural landing, including replay',()=>{
   const game=createLesson(3)
+  let caught=0,landed=0
   for(let i=1;i<=120;i++){
     stepGame(game,[{...neutral(),pass:i===1},neutral()])
     const s=snapshot(game)
-    assert.equal(s.linePlayer,i<50?0:1)
-    assert.equal(s.linePending,i>=50&&i<95)
-    if(i>=50 && i<95)assert.equal(s.lines[1],null)
-    if(i===95)assert.ok(s.lines[1]!=null)
-    if(i===50 || i===95){
+    if(!caught && game.contacts.some(c=>c.player===1 && c.kind==='catch'))caught=i
+    if(caught && !landed && game.contacts.some(c=>c.player===1 && c.kind==='land'))landed=i
+    assert.equal(s.linePlayer,caught?1:0)
+    assert.equal(s.linePending,!!caught && !landed)
+    if(caught && !landed)assert.equal(s.lines[1],null)
+    if(i===landed)assert.ok(s.lines[1]!=null)
+    if(i===caught || i===landed){
       const before=structuredClone(s)
       assert.ok(changed(s,true,true)>40)
       assert.equal(changed(s,false,true),0)
@@ -38,21 +41,30 @@ test('a first airborne catch shows a provisional guide until the exact natural l
     }
     assert.ok(changed(s)>40,'missing guide at step '+i)
   }
+  assert.ok(caught>0 && landed>caught)
 })
 
 test('switching control during a bobble keeps the handler’s guide until the re-catch',()=>{
   const game=createLesson(3)
   const line=game.ref.lines[0]
   assert.ok(line!=null)
-  for(let i=1;i<=94;i++){
-    stepGame(game,[{...neutral(),pass:i===58},neutral()])
-    if(i<56)continue
+  let switched=false
+  for(let i=1;i<=120;i++){
+    const pass=game.contacts.some(c=>c.player===0 && c.action==='bobble')
+    stepGame(game,[{...neutral(),pass},neutral()])
+    if(!switched && !pass)continue
     const s=frame(game)
     assert.equal(s.lines[0],line)
-    if(i===58)assert.equal(s.controlled[0],1)
+    if(pass){
+      assert.equal(s.controlled[0],1)
+      switched=true
+    }
     assert.equal(s.linePlayer,0)
     assert.ok(changed(s)>40,'switch hid the line at step '+i)
+    if(game.ball.holder===0)break
   }
+  assert.ok(switched)
+  assert.equal(game.ball.holder,0)
 })
 
 test('the CPU keeps its line after a solo pass and during an exhibition bobble',()=>{

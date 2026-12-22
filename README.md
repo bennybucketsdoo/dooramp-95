@@ -1,6 +1,8 @@
 # Dooramp ’95
 
-## v1.8 Alpha 1 · Season Mode
+## v1.8 Alpha 2 · Player ratings and Season Mode
+
+All 39 roster spots on the 2025 and 2026 teams have [updated ratings](docs/rosters.md). **Pop Ups** replaces Passing. Six skills determine OVR, with a separate 1–3 Stamina rating. The six undated teams still use provisional Pop Ups and Stamina values.
 
 Open [the standalone game](Play/Dooramp%2095.html) locally and select **Season Mode → New Season**. Pick a team, quarter length and difficulty, then choose **Start Season**. All 15 teams share one league, including both Murray Mice rosters.
 
@@ -265,7 +267,7 @@ Use **Options → Court audio** to adjust venue sounds separately from music and
 | --- | --- |
 | ![A live shot above the court](docs/evidence/one-point-arc.png) | ![Rebinding a mouse button](docs/evidence/mouse-controls.png) |
 
-**OVR** is each player's overall rating out of 100. Shooting and ball control each count twice in the average of the seven skills. A player's ratings come from that season's roster. Ben Martinsen is 60 OVR in 2025 and 80 OVR in 2026. Both versions can play in the same match.
+The two Murray Mice rosters can face each other. Each season has its own [player ratings](#teams-and-starters).
 
 | 2025 Murray Mice and Reno Reapers | Jolly Jackracker and Bowling Bobblers |
 | --- | --- |
@@ -320,7 +322,11 @@ League starts with four two-minute quarters and repeat one-minute overtimes. Cha
 
 ## Teams and starters
 
-The [15 rosters](docs/rosters.md) include 71 spots for 58 players. Each player has a signature animation and seven ratings out of 10 for speed, jump, shooting, passing, defense, ball control and stamina. The first two players on each roster start by default.
+The [15 rosters](docs/rosters.md) include 71 spots for 58 players. The first two players on each roster start by default. Each player has a signature animation and six skills rated from 1 to 10.
+
+**OVR** rates a player out of 100. Speed, Jump and Pop Ups count once each, Shooting and Defense count twice each, and Ball Control counts 1.5 times. Ben Martinsen has 56 OVR on the 2025 Mice and 68 OVR on the 2026 Mice.
+
+Look for **Pop Ups** to reach the ball with a knee or head and **Ball Control** to keep passes on target while moving. **Stamina** has its own 1–3 scale. A higher rating slows energy loss and speeds up recovery on the bench. Stamina stays out of OVR.
 
 1. On **Team Select**, press **Down** from **Start Game** to highlight the home team. Use **Left** and **Right** to change teams, **E** to edit the name and **Enter** to open the lineup. Press **Down** again from the home team to select the visitors.
 2. Select a starter and a teammate to swap their spots. **Done** returns to **Start Game**. The game remembers separate home and away lineups for each club and year. The ten individual practice drills use these starters. The guided rally uses the fixed replay lineup.

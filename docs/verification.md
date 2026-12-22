@@ -1,5 +1,11 @@
 # Playtest record
 
+## v1.8 Alpha 2 · Player ratings
+
+TypeScript and all 483 automated tests passed. All 273 rating values across the 39 dated roster entries matched the supplied table. The roster tests check all 71 OVRs and verify that switching Stamina between 1, 2 and 3 leaves OVR unchanged.
+
+The [season](../tools/verify-season.mjs) and [touch](../tools/verify-touch.mjs) checks passed on the extracted play ZIP in offline Chrome. These covered season completion and reload, lineup changes, overwrite cancellation, emulated touch, rotation and timing controls. Both offline entry points and the website ZIP passed their launch checks, including desktop and emulated phone layouts. The standalone HTML SHA-256 is `f4502f29aaf4df6c419ec2892b2a17eb75ab917f5a52003274deab7e3c748538`.
+
 ## v1.8 Alpha 1 · Season Mode
 
 All 481 automated tests and TypeScript checks passed. The [offline season check](../tools/verify-season.mjs) used the extracted play ZIP to create a save, edit the lineup, simulate a full season with a midseason reload and verify a [completed bracket](evidence/season-bracket.png). It also verified that canceling a replacement preserves the season.

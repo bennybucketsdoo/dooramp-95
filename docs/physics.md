@@ -34,9 +34,15 @@ Players choose most of their horizontal movement at takeoff. Air steering is lim
 
 Shoulder contacts exchange momentum along the line between players. A limited friction impulse reduces sideways slip. A player braced on the mat can hold their ground. Up to five separation passes resolve a crowd without repeating the impact impulse.
 
-Energy falls during play and recovers on the bench and at breaks. Stamina changes the drain rate. Below 45% energy, horizontal mobility decreases linearly to 90% at zero. Vertical lift still follows jump rating, timing and nearby landings. The fatigue factor increases from zero to one over this same range.
+Energy falls during play and recovers on the bench and at breaks. Stamina 2 sets the baseline. At the same workload, players with Stamina 1 lose energy 15.2% faster and those with Stamina 3 lose it 15.2% slower. Reserves recover 1.24, 1.31 or 1.38 energy points per second of play at levels 1, 2 and 3 respectively. Neither Stamina nor current energy changes [OVR](rosters.md).
 
-The shooting rating scales the effect of releasing above or below the ideal vertical speed. The optional meter marks speeds within 1.6 ft/s of the jump apex as on time. It reads the hand’s release event, so a buffered input can produce a different time from the original keypress. A pass inherits a fraction of the passer’s horizontal velocity equal to `0.08 + 0.024 × (9 − passing) + 0.065 × fatigue`. Control affects tracking and the regrab window. Defense affects tracking, block duration and the recovery between steal attempts.
+Below 45% energy, horizontal mobility decreases linearly to 90% at zero. Vertical lift still follows jump rating, timing and nearby landings. The fatigue factor increases from zero to one over this same range.
+
+The shooting rating scales the effect of releasing above or below the ideal vertical speed. The optional meter marks speeds within 1.6 ft/s of the jump apex as on time. It reads the hand’s release event, so a buffered input can produce a different time from the original keypress.
+
+A pass inherits a fraction of the passer’s horizontal velocity equal to `0.08 + 0.024 × (9 − Ball Control) + 0.065 × fatigue`. The Playmaker specialty multiplies that fraction by 0.45. Ball Control also affects tracking and the regrab window. Defense affects tracking, block duration and the recovery between steal attempts.
+
+Before the ball goes live, a Pop Ups rating of 7 gives a knee reach of 0.77 ft and a head reach of 0.53 ft for pop-ups. Each point above or below 7 adds or subtracts 0.015 ft. Live headers and kicks use separate contact checks.
 
 Held balls follow the active hand or leg anchor. A release creates a loose ball with a short per-player cooldown. Other players can still intercept it. Active regions are swept along their motion. The caller decides whether to take a catch, redirect, block, ignore the encounter or accept a passive deflection. A player’s collider approximates their reachable pose with spheres. Contact testing uses interpolated world positions even when a sprite turns or a touch occurs partway through a tick.
 

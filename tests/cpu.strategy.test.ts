@@ -34,7 +34,8 @@ test('the teammate cuts wide, one defender shades the ball and one helps', () =>
 test('both sides leave the old passing lane and chase a missed feed before the next bounce',()=>{
   const g=start(),r=g.ref
   place(g.players[0],-2,0)
-  place(g.players[1],3,0)
+  // Keep the missed ball within the receiver's recovery range before its first bounce.
+  place(g.players[1],3,-.75)
   place(g.players[2],-2,2.6)
   place(g.players[3],3,2.6)
   g.tick=r.tick=r.clockTick=100

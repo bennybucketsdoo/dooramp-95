@@ -1,5 +1,5 @@
-export const version='V1.8.0-alpha.1'
-export const releaseLabel='V1.8 ALPHA 1'
+export const version='V1.8.0-alpha.2'
+export const releaseLabel='V1.8 ALPHA 2'
 
 // At native resolution each story has space for three 34-character lines.
 type Story=readonly [title:string,...lines:string[]]
@@ -14,6 +14,11 @@ export const updates:readonly Page[]=[
     ['Standings','Track wins, losses and point','differential. The top eight earn','a spot in the playoffs.'],
     ['Playoff bracket','Win two games to advance in the','quarterfinals and semifinals.','The higher seed hosts Game 1.'],
     ['Championship','First to three wins takes the','title. Reopen a completed slot','to see the final bracket.'],
+  ],
+  ['Player ratings',
+    ['New ratings','All 39 roster spots on the 2025','and 2026 teams have new ratings.','See them in Set Starters.'],
+    ['Pop Ups','POP replaces Passing. It helps','with knee and head pop-ups. Ball','Control steadies moving passes.'],
+    ['Overall','Shooting and Defense count twice.','Ball Control counts 1.5 times.','Stamina (1-3) is separate.'],
   ],
 ]
 export const newsPages=updates.length

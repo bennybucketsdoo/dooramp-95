@@ -1,4 +1,11 @@
-DOORAMP ’95 v1.8.0-alpha.1
+DOORAMP ’95 v1.8.0-alpha.2
+
+PLAYER RATINGS
+• All 39 roster spots on the 2025 and 2026 teams have new ratings. Pop Ups and Stamina remain provisional on the six undated teams.
+• Pop Ups replaces Passing and helps players reach knee and head pop-ups. Ball Control steadies passes on the move.
+• Shooting and Defense count twice toward OVR. Ball Control counts 1.5 times. Speed, Jump and Pop Ups count once each.
+• Stamina runs from 1 to 3 and affects fatigue and recovery. It stays separate from OVR.
+• Clean Header, Timed Kick and Drop-Kick now wait for takeoff when a player catches the ball during mat compression.
 
 SEASON MODE
 • All 15 teams compete in one league, including both Murray Mice rosters.

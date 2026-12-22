@@ -69,8 +69,8 @@ test('a three can tie, flip the lead, cross ten, or bring a Classic team to game
 })
 
 test('a rapid exchange holds one confirmed defensive stat and leaves a quiet interval',()=>{
-  // Titans score first, defend a shot, then complete a five-point run.
-  const g=createGame({humans:0,seed:2051,config:{...defaultConfig,difficulty:'rookie'}})
+  // The Kings score first, defend a shot, then complete a five-point run.
+  const g=createGame({humans:0,home:2,away:4,seed:2119,config:{...defaultConfig,difficulty:'rookie'}})
   const calls:string[]=[]
   for(let i=0;i<50*HZ && calls.length<3;i++){
     stepGame(g)
