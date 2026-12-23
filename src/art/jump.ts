@@ -10,7 +10,7 @@ function ease(t:number){
   return v*v*(3-2*v)
 }
 
-// Derive the motion entirely from the recorded soles and velocity. A replay
+// Derive the motion entirely from the recorded player state. A replay
 // can enter this sequence anywhere, even halfway through a stolen bounce.
 export function jumpPose(p:Player,tick:number){
   let weight=1,load=0,drive=0,gather=0,reach=0
@@ -30,6 +30,13 @@ export function jumpPose(p:Player,tick:number){
     swing=mix(swing,1.18,push)
     spread-=.17*pull+.16*push
     drive=ease((phase-.6)/.4)
+    // Coil a little deeper as the jump charges. Blend the extra knee bend
+    // and backswing out during push-off, keeping both feet on the mat.
+    if(p.jumpCharge){
+      const effort=ease(p.jumpCharge/PHYSICS.jumpChargeTicks)*(1-ease((phase-.5)*2))
+      load+=.48*effort
+      swing-=.52*effort
+    }
     // At the first step onto the mat there was no preceding fall.
     if(!impact)weight=ease(phase/.38)
   }else if(!p.grounded){

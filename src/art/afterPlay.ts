@@ -1,14 +1,14 @@
 import { COURT } from '../preset.ts'
 import { vec } from '../shared.ts'
 import type { Player, RuleEvent, Snapshot, Team, V2 } from '../shared.ts'
-import type { Celebration } from './celebrations.ts'
+import type { Celebration, StageMove } from './celebrations.ts'
 import { salutes } from './celebrations.ts'
 import { personality } from './personality.ts'
 import type { Reaction } from './personality.ts'
 import { clamp, mix } from './pixels.ts'
 import { fromScreen, projectWorld, SIDE } from './projection.ts'
 
-export type Act={kind:Celebration;t:number;side?:number}
+export type Act={kind:StageMove;t:number;side?:number}
 export type Performer={player:Player;act?:Act}
 export const danceLength=152
 export const showLength=188

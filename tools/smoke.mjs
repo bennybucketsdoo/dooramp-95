@@ -33,6 +33,7 @@ await page.addInitScript(()=>{
   window.simulatedPads=[]
   Object.defineProperty(navigator,'getGamepads',{value:()=>window.simulatedPads})
   window.advance=ms=>{
+    const startingScreen=document.querySelector('canvas').dataset.screen
     do{
       const dt=Math.min(100,ms)
       now+=dt;ms-=dt
@@ -40,7 +41,7 @@ await page.addInitScript(()=>{
       if(!list.length)throw Error('The browser stopped scheduling frames')
       pending.clear()
       for(const fn of list)fn(now)
-      if(document.querySelector('canvas').dataset.screen==='result')break
+      if(startingScreen!=='result' && document.querySelector('canvas').dataset.screen==='result')break
     }while(ms>1e-6)
     return {...document.querySelector('canvas').dataset}
   }
@@ -117,7 +118,7 @@ async function broadcast(){
   await clock(180)
   await expect({phase:'opening',tick:225})
   await home()
-  await key(prev,ok,prev,prev,prev,prev,prev)
+  await key(prev,ok,prev,prev,prev,prev,prev,prev)
   await expect({screen:'options',focus:11})
   await shot('broadcast-setting')
   await key(left)
@@ -231,6 +232,10 @@ async function gameplay(){
   await shot('release')
   await home()
   await key(prev,ok,prev)
+  await expect({screen:'options',focus:16})
+  await key(left)
+  assert.equal((await prefs()).ndlNews,false)
+  await key(right,prev)
   await expect({screen:'options',focus:15})
   await shot('options')
   await key(left,prev,right,prev,left,prev,right,back)
@@ -601,17 +606,18 @@ async function celebrations(){
   await expect({focus:3})
   await shot('high-five')
   await pads()
-  for(let i=4;i<10;i++){
-    await key(right);await clock(i===9?62:55)
+  for(let i=4;i<11;i++){
+    await key(right);await clock(i===10?113:i===9?62:55)
     await expect({screen:'celebrations',focus:i,tick:start.tick})
     if(i===8)await shot('los-vatos')
     if(i===9)await shot('fnphtw')
+    if(i===10)await shot('chair-toss')
   }
   await key(right)
   await expect({screen:'celebrations',focus:0})
   await key(back)
   await expect({screen:'chooser',focus:5})
-  console.log('All ten celebrations, pause, keyboard, mouse, gamepad and returning to the booth passed.')
+  console.log('All eleven celebrations, pause, keyboard, mouse, gamepad and returning to the booth passed.')
 }
 async function replays(){
   await home()
@@ -765,19 +771,20 @@ async function signature(){
   for(const run of ['skip','bar','auto','blur','pad','off']){
     const bar=run==='bar'
     await home()
-    if(run==='off')await key(prev,ok,prev,prev,prev,prev,left,back,next)
+    if(run==='off')await key(prev,ok,prev,prev,prev,prev,prev,left,back,next)
     await key(ok,ok,'l')
     await clock(186)
     await expect({phase:'stoppage',possession:0,players:1})
     await key(ok)
     await down('Space');await clock(11);await up('Space');await clock(34)
     await down('j');await clock(50);await up('j');await clock(10)
-    await down('i');await clock(158);await up('i');await clock(9)
-    await expect({status:'live',holder:0,tick:458})
+    // The current starters recover the knee pop on tick 461. Pass just after the catch.
+    await down('i');await clock(158);await up('i');await clock(15)
+    await expect({status:'live',holder:0,tick:464})
     await down('k');await clock(7);await up('k');await clock(3)
     if(bar)await down('a')
     await down('i');await clock(47)
-    await expect({tick:515,holder:'',controlled:'0,'})
+    await expect({tick:521,holder:'',controlled:'0,'})
     if(run==='skip')await shot('quick-header')
     await clock(13);await up('i')
     if(bar)await up('a')
@@ -975,12 +982,12 @@ async function forwarding(){
     for(let i=0;i<p.length;i+=4) if(p[i]===r&&p[i+1]===g&&p[i+2]===b)n++
     return n
   },pending)
-  await clock(290)
-  await expect({tick:290,holder:3})
+  await clock(288)
+  await expect({tick:288,holder:3})
   const pre=await countBlue()
   await shot('forward-hold')
   await clock(1)
-  await expect({tick:291,holder:''})
+  await expect({tick:289,holder:''})
   const post=await countBlue()
   await shot('forward-pass')
   console.log('Blue line core pixels before/after CPU release',pre,post)
@@ -1089,6 +1096,32 @@ async function quarterSubs(duo){
   }
   console.log((duo?'Two seats without broadcast':'Solo Q2 through Q4')+' passed quarter subs, clock, saved starters and Ben Rule inbounds.')
 }
+async function jackLoss(){
+  // The Kings and Jackracker each have a Jack. Whichever team loses,
+  // its chair sequence must finish before the victory lineup and paper.
+  await home()
+  await key(ok,next,right,right,next,...Array(6).fill(right),next,right,next,next,left,next,ok)
+  await expect({players:0,screen:'game',mode:'classic'})
+  const p=await prefs()
+  assert.deepEqual([p.home,p.away],[2,7])
+  for(let part=0;part<14;part++)if((await clock(120*90)).screen==='result')break
+  const {tick,score}=await expect({screen:'result',phase:'final'})
+  await clock(110)
+  await shot('jack-loss')
+  await clock(230)
+  await expect({screen:'result',tick,score})
+  await shot('jack-victory')
+  await clock(190)
+  await expect({screen:'paper',tick,score})
+  await clock(95)
+  await shot('jack-paper')
+  await pads([]);await pads([0]);await pads([])
+  await clock(600)
+  await expect({screen:'result',tick,score})
+  await key(back)
+  await expect({screen:'home'})
+  console.log('Chair toss, victory lineup and a single postgame paper passed on the same final score.')
+}
 async function fullMatch(classic){
   await home()
   if(!classic && !values.full){
@@ -1129,6 +1162,13 @@ async function fullMatch(classic){
   else assert.ok(Number(state.period)>=4 && Number(state.clock)===0)
   const label=classic?'classic':'league'
   await shot(label+'-final')
+  await clock(312)
+  await expect({screen:'paper'})
+  await shot(label+'-paper-slap')
+  await clock(100)
+  await shot(label+'-paper')
+  await key(ok)
+  await expect({screen:'result'})
   await key(ok)
   await expect({screen:'stats',tab:0})
   await shot(label+'-stats')
@@ -1166,6 +1206,7 @@ try{
   await quarterSubs(true)
   await fullMatch(false)
   await fullMatch(true)
+  if(values.full)await jackLoss()
   assert.deepEqual(requests,[])
   assert.deepEqual(errors,[])
   console.log('No external requests or browser errors. Captures in '+directory+'.')

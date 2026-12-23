@@ -106,6 +106,7 @@ function menuButtons(v:View){
     confirm=['PLAY','SIM','LINEUP','SLOTS'][row]
   }
   if(page==='seasonConfirm')confirm=row?'YES':'CANCEL'
+  if(page==='paper'){confirm='CONTINUE';back=''}
   if(page==='news'){
     if(tab===0)extra=button('extra','PHOTOS')
     confirm=tab===2?'ZOOM':tab?'NOTES':'COURT'

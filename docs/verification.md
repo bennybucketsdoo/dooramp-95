@@ -1,5 +1,19 @@
 # Playtest record
 
+## v1.8 Beta 1 · NDL News, self headers, charged jumps and the dome
+
+TypeScript and all 505 automated tests passed. Both offline entry points and the website package passed their launch checks. The standalone HTML SHA-256 is `46d3ae3845ebc723b8d3a5212fdf411d40e37864cd115ea925176b346882d891`.
+
+The [self-header check](../tools/verify-self-header.mjs) scored two in Quick Game on Rookie with both keyboard and [two-finger touch](evidence/self-header.png). The engine tests check a defender stealing the exposed toss, a header on the next bounce, and scoring without a self-assist. A clean header off a teammate’s pass still scored three.
+
+The paper lands in the center in 135 milliseconds and settles at a tilt of about three degrees. Both tilt directions keep all four corners on screen. The [news tests](../tests/paper.test.ts) check Sid’s column against the score, corrected quarter totals, box scores, and the series record.
+
+The [front supports and bolts](evidence/dome-beta1.png) stay visible over the towels in every venue. The [art tests](../tests/dome.art.test.ts) sample the angled support from top to bottom in a preview and at two points in the towel swing. They also check that an approaching ball remains visible and that the three scoring bars still match the goal.
+
+The [jump check](../tools/verify-jump.mjs) used the same matchup with keyboard and emulated touch. A full [charge](evidence/jump-beta1.png) held the player in place until release. At the same point after takeoff, the jersey was 23 pixels higher than after a tap.
+
+Offline Chrome finished a League exhibition 82–77 and a Classic exhibition 9–7. A separate 7–2 game between Jolly Jackracker and the River Kings showed [Jack's chair toss](evidence/jack-loss.png), the winning lineup and [one final edition](evidence/ndl-news.png) in order. The [season check](../tools/verify-season.mjs) also turned off NDL News, reloaded, simulated a game in another save slot and checked both saves.
+
 ## v1.8 Alpha 2 · Player ratings
 
 TypeScript and all 483 automated tests passed. All 273 rating values across the 39 dated roster entries matched the supplied table. The roster tests check all 71 OVRs and verify that switching Stamina between 1, 2 and 3 leaves OVR unchanged.

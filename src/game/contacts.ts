@@ -4,7 +4,7 @@ import type { Hit, Move, Reach, Response } from '../physics/index.ts'
 import { vec } from '../shared.ts'
 import type { Action, Body, Contact, Player } from '../shared.ts'
 import { overLine } from './cpu.ts'
-import { contactPose, shotVelocity } from './controls.ts'
+import { contactPose, selfHeader, shotVelocity } from './controls.ts'
 import { assisted, enabled } from './assists.ts'
 import { swinging } from './kicking.ts'
 import { scoopTicks } from './specialties.ts'
@@ -49,6 +49,11 @@ export function buildReaches(g:Game):Reach[] {
     if(r.openingRebound && p.id!==r.shooter) continue
     const add=(part:Body,action:Action,radius?:number) => out.push({player:id,part,action,radius})
     const pass=g.pass?.to===id, ownToss=r.lastRelease?.player===p.id
+    if(selfHeader(g,p)){
+      a.want='header'
+      if(!p.grounded && p.launchTick<g.tick)add('head','header',.63)
+      continue
+    }
     // Check again after movement. A queued lob or kick can span a landing.
     // Human-directed redirects (including a controlled pass) still face review.
     const queuedShot=input.redirect || a.redirectUntil>=t || (pass && g.pass?.redirect) || a.drop==='dropkick'
@@ -279,6 +284,10 @@ function evidence(g:Game,c:Fact):Fact {
 
 export function handleFact(g:Game,c:Contact) {
   const f=evidence(g,c)
+  if(c.kind==='catch' || c.kind==='touch' || c.kind==='bounce'){
+    const id=g.ref.lastRelease?.player
+    if(id!=null)delete g.agents[id].headerUntil
+  }
   g.contacts.push(f)
   g.recent.push(f)
   const r=g.ref

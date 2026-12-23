@@ -71,7 +71,7 @@ try{
   await tap('ok')
   await screen('options')
   await tap('up')
-  await page.locator('#game[data-focus="16"]').waitFor()
+  await page.locator('#game[data-focus="17"]').waitFor()
   const padWidth=async()=>(await page.locator('[data-stick]').boundingBox()).width
   const medium=await padWidth()
   await tap('right')
@@ -220,7 +220,7 @@ try{
   await tap('up')
   await tap('ok')
   await screen('options')
-  for(let n=0;n<3;n++)await tap('up')
+  for(let n=0;n<4;n++)await tap('up')
   await page.locator('#game[data-focus="14"]').waitFor()
   await tap('right')
   await rally()

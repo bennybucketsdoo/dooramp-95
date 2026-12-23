@@ -4,6 +4,7 @@ import type { Action, Body, Player, PlayerId, Vec, V2 } from '../shared.ts'
 /** Normalized world direction. Array index is the player's stable roster id. */
 export interface Move extends V2 {
   pump?: boolean       // a press buffered into the upcoming launch
+  chargeJump?: boolean // keep the mat loaded until Jump is released
   face?: V2            // independent look direction, e.g. backing up for a free throw
   hold?: boolean       // stand at the current location once grounded
   edge?: boolean       // permit leaving the trampoline without a high pump

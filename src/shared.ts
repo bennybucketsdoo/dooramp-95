@@ -30,6 +30,7 @@ export interface Player {
   impactSpeed?: number
   p: Vec; v: Vec; face: V2; grounded: boolean; feet: Feet; launch: Feet
   compress: number; pump: number; stolen: boolean; launchTick: number; landTick: number
+  jumpCharge?: number // ticks stored at the bottom of this compression, cleared on takeoff
   pose: Pose; poseAge: number; poseTicks: number; // soles center anchor; timings in 120 Hz ticks
 }
 export interface Ball {

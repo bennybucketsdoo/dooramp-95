@@ -78,7 +78,8 @@ function adjust(app:App,d:number) {
       case 13: p.landing=!p.landing;break
       case 14: p.meter=!p.meter;break
       case 15: p.nameplates=!p.nameplates;break
-      case 16: p.touchSize=cycle([...touchSizes],p.touchSize,d);break
+      case 16: p.ndlNews=!p.ndlNews;break
+      case 17: p.touchSize=cycle([...touchSizes],p.touchSize,d);break
     }
     app.sound.set(p.music,p.effects,p.mute)
   }
@@ -117,6 +118,7 @@ function chooseStarter(app:App) {
 }
 function dialogAction(app:App,name:string){
   const v=app.v, l=v.layer,g=v.game,r=g.ref
+  if(l.page==='result' && ['season','home','rematch'].includes(name) && app.openPaper(name))return
   switch(name){
     case 'back':app.back();break
     case 'cancel':l.note='';l.row=0;break
@@ -134,7 +136,9 @@ function dialogAction(app:App,name:string){
       const t=reviewTeam(v)
       if(command(g,{kind:name==='normal'?'challenge':'computer',team:t})){
         l.row=0;l.note='done'
-        if(v.seasons?.active && v.stack.some(a=>a.page==='result'))v.seasons.record(r.score,r.winner)
+        const result=v.stack.find(a=>a.page==='result')
+        if(v.seasons?.active && result)v.seasons.record(r.score,r.winner)
+        if(result && r.review?.result==='overturned')result.paperRead=false
         if(r.phase!=='final') v.stack=v.stack.filter(a=>a.page!=='result')
         if(!r.freeThrow)v.stack=v.stack.filter(a=>a.page!=='throws')
       }
@@ -192,6 +196,13 @@ export function navigate(app:App,key:Nav){
   const delta=key==='left'||key==='prev'||key==='up'?-1:1
   const ok=key==='ok'||key==='start',side=key==='left'||key==='right'
   const tab=key==='next'||key==='prev'
+  if(page==='paper'){
+    if(ok||key==='back'){
+      app.back()
+      if(l.note!=='simulation' && l.note!=='result')dialogAction(app,l.note)
+    }
+    return
+  }
   if(page==='seasonSlots'||page==='seasonSetup'||page==='seasonHub'||page==='seasonConfirm'){
     seasonNav(app,key);return
   }
@@ -207,8 +218,7 @@ export function navigate(app:App,key:Nav){
       return
     }
     if(page==='result'){
-      if(v.seasons?.active)returnToSeason(app)
-      else app.root('home')
+      dialogAction(app,v.seasons?.active?'season':'home')
       return
     }
     if(page==='throws' && v.stack.at(-2)?.page==='game') {

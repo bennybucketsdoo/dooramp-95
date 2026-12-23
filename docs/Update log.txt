@@ -1,4 +1,11 @@
-DOORAMP ’95 v1.8.0-alpha.2
+DOORAMP ’95 v1.8.0-beta.1
+
+NEW IN THIS BUILD
+• NDL News lands with a slap after each game. Read Sid's take on the result, including your Season simulations. Turn it off in Options > NDL News.
+• Press J + I or tap Bobble + Drop with a live ball for a self header worth 2. Clean headers off a teammate's pass still score 3.
+• Hold Space or Jump without the ball as you land on the mat or springs. Release to jump. A full 0.6-second charge adds 20% to your pumped takeoff speed.
+• The climbing dome has a rounder frame, sloping shoulders and a raised crown. Goal size and rebounds stay the same.
+• When Jack Baker's team loses, he throws a chair. His opponent ducks and the chair bounces off the mat. Try Chair Toss in Replay Booth > Celebrations.
 
 PLAYER RATINGS
 • All 39 roster spots on the 2025 and 2026 teams have new ratings. Pop Ups and Stamina remain provisional on the six undated teams.

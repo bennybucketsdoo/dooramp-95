@@ -10,7 +10,8 @@ import { projectWorld, renderScene } from '../art/scene.ts'
 import type { Review } from '../rules/state.ts'
 import { footer, mast } from './brand.ts'
 import { P, bevel, box, clockText, dim, panel, periodText, print, shadow, stripe } from './pixel.ts'
-import { victoryLine } from './showcase.ts'
+import { chairCutaway, victoryLine } from './showcase.ts'
+import { jackDelay } from '../art/chair.ts'
 import { playerOfGame, quarterBreak } from './breaks.ts'
 import { badge } from './badges.ts'
 import { button, tabs } from './menu.ts'
@@ -174,13 +175,17 @@ export function result(v:View){
     box(c,509,54,11,3,P.ice)
   }else print(c,r.score[winning]+' - '+r.score[other(winning)],592,39,3.8,P.white,'right',169,true)
   const roster=g.players.filter(p=>p.team===winning)
-  victoryLine(c,roster,team,v.layer.elapsed??0)
-  if(v.prefs.broadcast)playerOfGame(v,roster)
-  else {
-    const mvp=roster.reduce((a,b)=>r.stats[a.id].points>=r.stats[b.id].points?a:b)
-    const stats=r.stats[mvp.id]
-    print(c,'#'+mvp.number+' '+mvp.name+'    '+stats.points+' PTS    '+stats.assists+' AST    '+stats.steals+' STL',
-      320,254,1.7,P.ice,'center',557)
+  const tick=Math.floor(v.layer.elapsed??0),delay=jackDelay(g)
+  if(tick<delay)chairCutaway(v,tick)
+  else{
+    victoryLine(c,roster,team,tick-delay)
+    if(v.prefs.broadcast)playerOfGame(v,roster)
+    else {
+      const mvp=roster.reduce((a,b)=>r.stats[a.id].points>=r.stats[b.id].points?a:b)
+      const stats=r.stats[mvp.id]
+      print(c,'#'+mvp.number+' '+mvp.name+'    '+stats.points+' PTS    '+stats.assists+' AST    '+stats.steals+' STL',
+        320,254,1.7,P.ice,'center',557)
+    }
   }
   const items=choices(v)
   const y=280+(5-items.length)*17

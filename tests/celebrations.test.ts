@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { celebration } from '../src/art/celebrations.ts'
-import type { Celebration } from '../src/art/celebrations.ts'
+import type { StageMove } from '../src/art/celebrations.ts'
 
 test('the Bobblers strain twice, lift the same wide boulder and roll it along the ground',()=>{
   const poses=[.21,.255,.31,.51,.745,.88].map(t=>celebration('boulder',t))
@@ -78,7 +78,7 @@ test('the outstretched arms close into a double flex',()=>{
 })
 
 test('every full celebration can be posed within the existing arm and leg lengths',()=>{
-  const moves:Celebration[]=['boulder','ears','doublePump','pump','spread','point','cool','five','vatos','fnphtw']
+  const moves:StageMove[]=['boulder','ears','doublePump','pump','spread','point','cool','five','vatos','fnphtw','chairToss','duck']
   for(const kind of moves){
     assert.equal(celebration(kind,0).weight,0)
     assert.equal(celebration(kind,1).weight,0)

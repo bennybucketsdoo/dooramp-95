@@ -3,6 +3,7 @@ import type { Pair, Vec } from '../shared.ts'
 import { clamp, tau } from './pixels.ts'
 
 export type Celebration='boulder'|'ears'|'doublePump'|'pump'|'spread'|'point'|'cool'|'five'|'vatos'|'fnphtw'
+export type StageMove=Celebration|'chairToss'|'duck'
 
 interface Move {
   lean:number; tilt:number; twist:number; drop:number; shift:number; lift:number
@@ -31,7 +32,7 @@ export function flourish(t:number) {
 
 // Targets use the rig's local feet. The hip is at (0, shift, 2.62-drop).
 // Lift moves the whole sprite while the physical soles stay in the replay.
-export function celebration(kind:Celebration,t:number,side=1):Move {
+export function celebration(kind:StageMove,t:number,side=1):Move {
   const rise=(a:number,b:number)=>{
     const x=clamp((t-a)/(b-a))
     return x*x*(3-2*x)
@@ -43,6 +44,31 @@ export function celebration(kind:Celebration,t:number,side=1):Move {
   const base={legs,weight,pitch:[0,0] as Pair<number>,lift:0,open:0}
 
   switch(kind){
+    case 'chairToss': {
+      // Lift the seat by its two hinges. The shoulders move back under the
+      // load, then the arms follow through as the knees bend again.
+      const lift=rise(.13,.31),drive=rise(.32,.45),rest=rise(.49,.74)
+      const lean=1.04-1.45*lift+1.45*drive-.72*rest
+      const drop=1.12-1.03*lift+.55*drive-.47*rest
+      const shift=-.29+.18*lift+.26*drive-.19*rest
+      const angle=-1.04+3.14*lift-2.31*drive-.91*rest
+      const chest=2.57-drop+Math.sqrt(1.63**2-lean**2)
+      const hands=sides(s=>vec(s*(.68+.18*drive),shift+lean+1.64*Math.cos(angle),
+        chest+1.64*Math.sin(angle)))
+      return {...base,lean,drop,shift,hands,tilt:0,twist:0,open:rise(.385,.43)-rest,
+        poles:sides(s=>vec(s*.72,-.87,-.64))}
+    }
+    case 'duck': {
+      const down=rise(.37,.49)-rise(.70,.87)
+      const startle=beat(.27,.36,.48),peek=beat(.62,.69,.79)
+      const lean=.13+1.17*down-.4*startle-.15*peek
+      const drop=.13+1.20*down,shift=-.57*down
+      const chest=2.57-drop+Math.sqrt(1.63**2-lean**2)
+      const hands=sides(s=>vec(s*(.81+.39*startle-.26*down),
+        shift+lean+.27+.58*startle,chest-1.25+1.99*startle+2.34*down))
+      return {...base,lean,drop,shift,hands,tilt:0,twist:0,open:down+startle,
+        poles:sides(s=>vec(.80*s,.85,-.51))}
+    }
     case 'vatos':
     case 'fnphtw': {
       const {raised,wave,kick}=flourish(t)

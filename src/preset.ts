@@ -25,6 +25,7 @@ export const PHYSICS = {
   fatigueThreshold: 45, fatigueLoss: .10,
   yardLeap: 8.7, awayLimit: 9.7, approach: 10.2,
   pumpWindow: 35, springScale: .84, carry: .17,
+  jumpChargeTicks: Math.round(.6 * HZ), jumpChargeBoost: .2,
   safeMargin: .37, shoulderWidth: 1.24,
   shoulderRestitution: .05, shoulderFriction: .12, shoulderPasses: 5,
   stealRadius: 3.65, stealWindow: 11, stealScale: .62, boostScale: 1.075,

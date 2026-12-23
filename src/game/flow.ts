@@ -32,6 +32,7 @@ export function createGame(options:Partial<Setup>={}):Game {
   return g
 }
 export function place(p:Player,x:number,y:number) {
+  delete p.jumpCharge
   const feet=stillFeet(x,y)
   Object.assign(p,{p:vec(x,y),v:vec(),face:{x:0,y:1},feet,launch:structuredClone(feet),
     grounded:true,compress:0,impactSpeed:0,pump:0,stolen:false,launchTick:-120,landTick:0,poseAge:0})
@@ -131,6 +132,8 @@ export function command(g:Game, cmd:Command):boolean {
     case 'sub': {
       if(!substitute(r,cmd.out,cmd.into)) return false
       const a=g.players[cmd.out], b=g.players[cmd.into]
+      delete a.jumpCharge
+      delete b.jumpCharge
       a.active=false;b.active=true
       // An injury stop may freeze the match in mid-air. Keep the same point
       // in flight and any control obligations while swapping roster identity.

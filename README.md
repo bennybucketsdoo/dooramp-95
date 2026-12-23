@@ -1,6 +1,14 @@
 # Dooramp ’95
 
-## v1.8 Alpha 2 · Player ratings and Season Mode
+## v1.8 Beta 1 · NDL News and charged jumps
+
+- **[NDL News](docs/evidence/ndl-news.png)** lands with a slap after each game, including your Season simulations. Look for Sid’s take on a comeback, a breakout game or the playoff race. Press **Enter**, press **A** or tap to continue. Turn it off in **Options → NDL News** independently of Broadcast.
+- **Self headers** score two. With a live ball, press **J + I** together to toss it up and head it yourself. On touch, tap **Bobble + Drop**. A clean header off a teammate’s pass still scores three.
+- **Charged jumps** let you wait for a rebound. Without the ball, hold **Space** or **Jump** as you land on the mat or springs. Release to launch. The meter reaches **JUMP MAX** in 0.6 seconds for 20% more takeoff speed than a regular pump.
+- **[The dome](docs/evidence/dome-beta1.png)** has a raised crown and sloping shoulders. The original towels tuck behind the front supports. The goal and rebounds work as before.
+- **Chair Toss** plays when Jack Baker’s team loses, even if he’s on the bench. His opponent ducks and the chair bounces off the mat. Preview it in **Replay Booth → Celebrations**.
+
+### Player ratings and Season Mode
 
 All 39 roster spots on the 2025 and 2026 teams have [updated ratings](docs/rosters.md). **Pop Ups** replaces Passing. Six skills determine OVR, with a separate 1–3 Stamina rating. The six undated teams still use provisional Pop Ups and Stamina values.
 
@@ -54,8 +62,9 @@ All 58 players blink and change expression during play. Watch their faces after 
 | Replay Booth | From the first clip | What to look for |
 | --- | --- | --- |
 | Defense & Hustle | **←** once | **The Huntsman**. With Eli Huntsman on the River Kings or Reno Reapers, move to the rim as a live loose ball drops just outside. He plants both palms on the mat and spreads his legs sideways automatically. His shoe has to make contact. |
-| Celebrations | **←** twice | [Los Vatos](docs/evidence/los-vatos.png). Both teammates draw pixel knives, wave them out to the sides and put them away. |
-| Celebrations | **←** once | [FNPHTW](docs/evidence/fnphtw.png). Frank Patrone fires three arcade bursts overhead. Start him or sub him in on either Mice team. |
+| Celebrations | **←** once | [Chair Toss](docs/evidence/jack-loss.png). Jack Baker throws a chair and his opponent ducks. |
+| Celebrations | **←** twice | [FNPHTW](docs/evidence/fnphtw.png). Frank Patrone fires three arcade bursts overhead. Start him or sub him in on either Mice team. |
+| Celebrations | **←** three times | [Los Vatos](docs/evidence/los-vatos.png). Both teammates draw pixel knives, wave them out to the sides and put them away. |
 
 Press **Enter** to pause. In **Defense & Hustle**, use **↑ ↓** to step through the contact. The celebration props only appear after play stops and in the previews.
 
@@ -188,7 +197,7 @@ Try **Practice → 05 Block and Bobble** with **J** to intercept and **J** again
 
 ### v1.6 Alpha 4.3 · Player personalities and celebrations
 
-Open **Replay Booth → Celebrations**. Use **← →** to cycle through ten moves, **Enter** to pause and **Esc** to return. On a controller use the D-pad, A and B.
+Open **Replay Booth → Celebrations**. Use **← →** to cycle through the moves, **Enter** to pause and **Esc** to return. On a controller use the D-pad, A and B.
 
 | The Double Pump | Mouse Ears | Boulder Roll |
 | --- | --- | --- |

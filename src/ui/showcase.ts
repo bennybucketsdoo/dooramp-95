@@ -1,5 +1,6 @@
 import { previewPixels } from '../art/scene.ts'
 import { drawPlayer } from '../art/players.ts'
+import { chairCast, chairLength, drawChairToss } from '../art/chair.ts'
 import { Pixels, c as color, clamp, tint } from '../art/pixels.ts'
 import { fromScreen, SIDE } from '../art/projection.ts'
 import { boothLength, celebrationFace, danceLength, lineupWidth, victoryDelay, victoryLength, victoryPoses } from '../art/afterPlay.ts'
@@ -27,6 +28,7 @@ const moves=[
   ['cool','ICE COLD','scooters',1],
   ['vatos','LOS VATOS','vatos',0],
   ['fnphtw','FNPHTW','mice',4],
+  ['chairToss','CHAIR TOSS','kings',2],
 ] as const
 
 export const showcase=moves.map(([kind,title,logo,index])=>{
@@ -61,13 +63,17 @@ function stage(){
   return art
 }
 
+const guest=playerAt(1,0,0,1,bios(teams[0])[0])
+
 export function gallery(v:View) {
   const c=v.ctx,i=v.layer.row,{kind,title,team,players,court}=showcase[i]
-  const tick=Math.floor(v.layer.elapsed??0)%boothLength
+  const toss=kind==='chairToss'
+  const tick=Math.floor(v.layer.elapsed??0)%(toss?chairLength:boothLength)
   mast(c,'CELEBRATIONS')
   const g=stage()
   previewPixels(g,court,tick)
-  for(const [j,p] of players.entries()){
+  if(toss)drawChairToss(g,players[0],team,guest,teams[0],tick)
+  else for(const [j,p] of players.entries()){
     const side=players.length===1?1:j===0?-1:1
     const offset=kind==='vatos'?2.32:1.87
     performer(g,p,team,tick,kind,264+(players.length===1?0:side*offset*SIDE),300,kind==='vatos'?-side:side)
@@ -75,7 +81,8 @@ export function gallery(v:View) {
   paint.putImageData(image,0,0)
   panel(c,16,83,608,351,P.night)
   c.imageSmoothingEnabled=false
-  c.drawImage(screen,113,169,302,149,18,85,604,298)
+  if(toss)c.drawImage(screen,89,150,352,174,18,85,604,298)
+  else c.drawImage(screen,113,169,302,149,18,85,604,298)
   stripe(c,23,91,96,25,P.night)
   stripe(c,119,91,5,25,P.red)
   print(c,String(i+1).padStart(2,'0')+' / '+showcase.length,74,97,1.75,P.white,'center',77,true,true)
@@ -86,13 +93,32 @@ export function gallery(v:View) {
     area(v,-2,x-23,180,46,100,side===1?'right':'left')
   }
   box(c,18,379,604,4,P.steel)
-  box(c,18,379,Math.round(604*clamp(tick/danceLength)),4,P.yellow)
+  box(c,18,379,Math.round(604*clamp(tick/(toss?chairLength:danceLength))),4,P.yellow)
   badge(c,team,54,408,1.05)
   print(c,title,89,397,2.6,P.yellow,'left',244,true,true)
   print(c,players.map(p=>p.name).join(' + '),606,391,1.75,P.white,'right',258,true)
   print(c,teamLabel(team),606,412,1.55,P.ice,'right',258)
   area(v,-2,75,85,490,345)
   footer(v,'← →  MOVE     ENTER  '+(v.layer.paused?'PLAY':'PAUSE'))
+}
+
+/** The postgame cutaway occupies only the roster strip. Result actions
+ * are available throughout, even before the winner's lineup appears. */
+export function chairCutaway(v:View,tick:number){
+  const cast=chairCast(v.game)
+  if(!cast)return
+  const {jack,target}=cast,{teams,setup}=v.game,c=v.ctx
+  const g=stage()
+  previewPixels(g,setup.court??'original',tick)
+  drawChairToss(g,jack,teams[jack.team],target,teams[target.team],tick)
+  paint.putImageData(image,0,0,0,159,lineupWidth,151)
+  c.drawImage(screen,0,159,lineupWidth,151,26,92,lineupWidth,151)
+  box(c,26,245,588,30,P.steel)
+  box(c,26,245,167,30,P.yellow)
+  stripe(c,179,245,20,30,P.yellow)
+  print(c,'CHAIR TOSS',49,253,1.83,P.night,'left',134,true,true)
+  print(c,jack.name,218,253,1.95,P.white,'left',160,true)
+  print(c,teamLabel(teams[jack.team]),601,254,1.74,P.yellow,'right',205,true)
 }
 
 export function victoryLine(c:Ctx,roster:Player[],team:Team,elapsed:number){

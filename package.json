@@ -1,6 +1,6 @@
 {
   "name": "dooramp95",
-  "version": "1.8.0-alpha.2",
+  "version": "1.8.0-beta.1",
   "private": true,
   "type": "module",
   "engines": { "node": ">=22.18.0" },
@@ -11,6 +11,8 @@
     "build": "vite build && node tools/standalone.mjs",
     "website": "vite build && node tools/standalone.mjs && node tools/package-website.mjs",
     "test:courts": "node tools/verify-courts.mjs",
+    "test:jump": "node tools/verify-jump.mjs",
+    "test:self-header": "node tools/verify-self-header.mjs",
     "test:touch": "node tools/verify-touch.mjs",
     "test:season": "node tools/verify-season.mjs",
     "test:website": "node tools/verify-website.mjs",

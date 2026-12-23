@@ -1,10 +1,20 @@
-export const version='V1.8.0-alpha.2'
-export const releaseLabel='V1.8 ALPHA 2'
+export const version='V1.8.0-beta.1'
+export const releaseLabel='V1.8 BETA 1'
 
 // At native resolution each story has space for three 34-character lines.
 type Story=readonly [title:string,...lines:string[]]
 type Page=readonly [heading:string,first:Story,second:Story,third:Story]
 export const updates:readonly Page[]=[
+  ['NDL News',
+    ['Sid at Courtside','Read Sid’s take after each game.','Turn NDL News off in Options','to skip the front page.'],
+    ['Self headers','Press J + I or tap Bobble + Drop','with a live ball. Toss it up','and head it yourself for two.'],
+    ['Clean headers','Pass to your teammate for a','hands-free header worth three.','Use K + I or Pass + Drop.'],
+  ],
+  ['Around the yard',
+    ['Charge your jump','Off the ball, hold Jump as you','land to stop bouncing. Release','for a higher leap.'],
+    ['New dome','Look for the raised crown and','towels tucked behind the bars.','The goal is the same size.'],
+    ['Chair toss','Jack Baker throws a chair after','a loss. See the move in Replay','Booth under Celebrations.'],
+  ],
   ['Season Mode',
     ['One league','Choose from 15 teams, including','both Murray Mice rosters. Set','quarter length and difficulty.'],
     ['Home and away','Play each opponent twice. Take','the court or simulate your next','game from the season overview.'],

@@ -15,11 +15,12 @@ test('release notes fit the native menu without clipping or squeezing',()=>{
   }
 })
 
-test('What’s New opens on Season Mode and keeps team photos separate',()=>{
-  assert.equal(releaseLabel,'V1.8 ALPHA 2')
+test('What’s New opens on NDL News and keeps team photos separate',()=>{
+  assert.equal(releaseLabel,'V1.8 BETA 1')
   assert.equal(newsPages,updates.length)
   assert.equal(photoClubs.length,15)
-  assert.equal(updates[0][0],'Season Mode')
+  assert.equal(updates[0][0],'NDL News')
+  assert.ok(updates.some(page=>page[0]==='Season Mode'))
   assert.doesNotMatch(updates.flat(2).join(' '),/\b(alpha|beta)\b/i)
   const text=updates.flat(2).join(' ')
   for(const item of ['One league','Home and away','Save slots','Standings','Playoff bracket','Championship','Player ratings','Pop Ups','Stamina'])

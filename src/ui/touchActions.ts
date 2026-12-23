@@ -1,10 +1,10 @@
-import { nextHint } from '../game/controls.ts'
+import { nextHint, ownToss, selfHeader } from '../game/controls.ts'
 import { restartTeam, stopped } from '../game/flow.ts'
 import { kickTiming } from '../game/kicking.ts'
 import { attempt } from '../game/model.ts'
 import type { Game } from '../game/model.ts'
 import { releaseLabel } from '../game/shooting.ts'
-import { insidePlane } from '../physics/index.ts'
+import { insidePlane, jumpPower } from '../physics/index.ts'
 import { HZ } from '../preset.ts'
 
 export const actionSlots=['toss','pump','pass','redirect','shoot'] as const
@@ -33,7 +33,8 @@ export function touchActions(g:Game,shift=false):TouchActions{
     return {...idle,pump:'JUMP',shoot,redirect:foot?(g.attempting?'RELEASE':'KICK'):'DROP'}
   }
   if(r.openingRebound && defense)return idle
-  const pump=held && r.phase==='inbound'?'ENTER':'JUMP'
+  const pump=held && r.phase==='inbound'?'ENTER':jumpPower(p)?'RELEASE':'JUMP'
+  if(selfHeader(g,p))return {...idle,pump,redirect:'HEADER'}
   if(held){
     if(r.clamp===id)return {...idle,pump,redirect:'RELEASE'}
     return {pump,toss:'BOBBLE',pass:live && shift?'LOW PASS':'PASS',shoot,redirect:shift?'SPENS':'DROP'}
@@ -47,7 +48,8 @@ export function touchActions(g:Game,shift=false):TouchActions{
   const receiver=feed?g.players[feed.to]:p
   const behind=(ball.p.x-receiver.p.x)*receiver.face.x+(ball.p.y-receiver.p.y)*receiver.face.y<-.08
   let redirect='-'
-  if(kicking)redirect='KICK'
+  if(!shift && ownToss(g,p) && g.tick<ball.ignoreUntil)redirect='HEADER'
+  else if(kicking)redirect='KICK'
   else if(ball.holder==null && (feed || g.tick-a.popAt>=.76*HZ)){
     if(!live && shift && !r.shot && (r.entitled==null || r.entitled===p.team))redirect='SPENS'
     else if(!live && !defense && (r.mat || g.tick-a.matAt<2.25*HZ))redirect='POP UP'
@@ -60,9 +62,10 @@ export function touchActions(g:Game,shift=false):TouchActions{
 
 // Follow the meter's live timing window. A recorded grade can stay on the
 // meter after a tap, but the button should only invite an actionable input.
-export function touchTiming(g:Game,keys:TouchActions):'shoot'|'redirect'|undefined{
+export function touchTiming(g:Game,keys:TouchActions):'shoot'|'redirect'|'pump'|undefined{
   const id=g.controlled[0]
   if(id==null || stopped(g) || g.ref.mustBobble===id)return
+  if(keys.pump==='RELEASE' && jumpPower(g.players[id])===1)return 'pump'
   if(keys.redirect==='KICK'){
     const target=g.pass?.low && g.pass.from===id?g.pass:g.agents[id].kick
     if(!target)return
@@ -81,6 +84,9 @@ export function touchTiming(g:Game,keys:TouchActions):'shoot'|'redirect'|undefin
 // into "BLOCK BLOCK", or describing a future tap with the current button name.
 export function touchHint(g:Game,keys:TouchActions):[string,string]{
   const id=g.controlled[0]!,a=g.agents[id],r=g.ref
+  if(keys.pump==='RELEASE')return ['RELEASE','LIFT YOUR THUMB TO JUMP']
+  if(selfHeader(g,g.players[id]))return ['HEADER','AIM YOUR SELF HEADER FOR TWO']
+  if(keys.redirect==='HEADER' && ownToss(g,g.players[id]))return ['HEADER','TAP TO HEAD YOUR TOSS FOR TWO']
   if(a.kick || (g.pass?.low && g.pass.from===id)){
     const [key,note]=nextHint(g,g.players[id])
     return [key==='I'?'KICK':key,note.replace('TAP I','TAP KICK')]
@@ -101,7 +107,7 @@ export function touchHint(g:Game,keys:TouchActions):[string,string]{
   if(keys.redirect==='POP UP')return ['POP UP','KEEP HOLDING AS THE BALL FALLS']
   if(g.ball.holder===id){
     if(r.status!=='live')return ['DROP','HOLD THROUGH POP UP   SHIFT FOR SPENS']
-    return ['SHOOT','DROP TO KICK   PASS   SHIFT FOR LOW PASS']
+    return ['SHOOT','BOBBLE + DROP FOR A SELF HEADER']
   }
   if(g.pass && r.status==='live')return [keys.redirect,'OR TIP FOR ONE']
   return [keys.toss,keys.redirect==='-'?'MEET THE BALL IN THE AIR':'OR '+keys.redirect+' WITHOUT HANDS']

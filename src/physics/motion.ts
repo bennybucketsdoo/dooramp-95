@@ -11,8 +11,14 @@ const copyFeet = (feet: Feet): Feet => [{ ...feet[0] }, { ...feet[1] }]
 const rating = (value: number, weight: number) => 1 + (Math.max(1, Math.min(10, value)) - 7) * weight
 const bedTime = C.compressionTicks * DT
 const maxLift = C.pump * T.maxLiftRatio
+const lowPoint = Math.floor(C.compressionTicks / 2)
 const mobility = (p: Player) =>
   1 - T.fatigueLoss * Math.max(0, 1 - Math.max(0, p.energy) / T.fatigueThreshold)
+
+/** Show power only during the hold. The last few ticks of push-off keep the stored lift. */
+export function jumpPower(player:Player):number {
+  return player.grounded && player.compress === lowPoint ? (player.jumpCharge ?? 0) / T.jumpChargeTicks : 0
+}
 
 export function timeToLand(player: Pick<Player, 'p' | 'v' | 'grounded'>): number {
   if (player.grounded) return 0
@@ -23,6 +29,7 @@ export function timeToLand(player: Pick<Player, 'p' | 'v' | 'grounded'>): number
 /** Approximate the next automatic launch under current horizontal velocity.
  * A yard landing requires a deliberate jump, so it has no automatic deadline. */
 export function timeToLaunch(player: Player): number {
+  if (jumpPower(player)) return Infinity
   if (player.grounded) return onTramp(player.p) ? (player.compress || C.compressionTicks) * DT : Infinity
   const t = timeToLand(player)
   const landing = { x: player.p.x + t * player.v.x, y: player.p.y + t * player.v.y }
@@ -99,6 +106,7 @@ function launch(player: Player, move: Move, tick: number, takeoff: number, out?:
     action: player.pump ? 'pump' : 'move', before, after: { ...v }, surface: surfaceAt(p.x, p.y),
     feet: copyFeet(player.launch), launch: copyFeet(player.launch) })
   player.pump = player.compress = 0
+  delete player.jumpCharge
   player.impactSpeed = 0
 }
 
@@ -153,12 +161,14 @@ function advance(player: Player, move: Move, tick: number, out?: Contact[], othe
     p.z = 0
     player.v = vec()
     player.compress = player.pump = 0
+    delete player.jumpCharge
     player.impactSpeed = 0
     player.stolen = false
     player.feet = feetAt(player)
     return
   }
   if (!onTramp(p)) {
+    delete player.jumpCharge
     player.compress = 0
     player.impactSpeed = 0
     p.z = v.z = 0
@@ -178,6 +188,14 @@ function advance(player: Player, move: Move, tick: number, out?: Contact[], othe
     player.landTick = tick
     player.feet = feetAt(player)
   }
+  // Absorb the landing first. Hold the existing bent-knee pose, planted feet
+  // and fabric depression without generating another landing or freezing play.
+  if (move.chargeJump && player.compress === lowPoint) {
+    player.jumpCharge = Math.min(T.jumpChargeTicks, (player.jumpCharge ?? 0) + 1)
+    player.pump = C.compressionTicks
+    v.x = v.y = v.z = 0
+    return
+  }
   player.compress--
   let takeoff = (player.pump ? C.pump : C.launch) * rating(player.jump, T.jumpRating)
   if (surfaceAt(p.x, p.y) === 'springs') takeoff *= T.springScale
@@ -188,6 +206,7 @@ function advance(player: Player, move: Move, tick: number, out?: Contact[], othe
     mate.landTick < player.landTick && player.landTick - mate.landTick <= T.stealWindow &&
     Math.hypot(mate.p.x - p.x, mate.p.y - p.y) < T.stealRadius)) takeoff *= T.boostScale
   takeoff = Math.min(takeoff, maxLift)
+  if (player.jumpCharge) takeoff *= 1 + T.jumpChargeBoost * player.jumpCharge / T.jumpChargeTicks
   if (!player.compress) {
     launch(player, move, tick, takeoff, out)
     return

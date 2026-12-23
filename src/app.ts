@@ -31,6 +31,8 @@ import { guide } from './ui/guide.ts'
 import { navigate, bind } from './ui/navigation.ts'
 import { SeasonBook } from './seasonSaves.ts'
 import { drawSeasonMode } from './ui/seasonMode.ts'
+import { drawPaper } from './ui/paper.ts'
+import { chairBounce, chairLength, jackDelay } from './art/chair.ts'
 
 export function layer(page:Page,row=0,tab=0,note=''):Layer {
   return {page,row,tab,note}
@@ -74,6 +76,7 @@ export class App {
     if(v.stack.at(-1)?.page==='game' && quarterBreak(v.game))v.stack.push(layer('interval'))
     v.layer=v.stack.at(-1)!
     v.layer.entered=v.now
+    if(v.layer.page==='paper')this.sound.cue('paper')
     if(['pause','result','review','throws','sub','quit'].includes(v.layer.page))
       v.layer.row=Math.min(v.layer.row,Math.max(0,choices(v).length-1))
     v.input.clear();v.targets=[]
@@ -111,6 +114,13 @@ export class App {
     v.lesson=null;v.tape.reset();v.tape.record(v.game)
     this.root('game')
     if(v.prefs.broadcast)v.layer.opening=0
+  }
+  openPaper(destination='result'){
+    const {layer,prefs}=this.v
+    if(layer.page!=='result'||!prefs.ndlNews||layer.paperRead)return false
+    layer.paperRead=true
+    this.go('paper',0,0,destination)
+    return true
   }
   // The opener owns a presentation clock on the game layer. Pausing
   // suspends that clock. Exhibition reports use the dead ball clock.
@@ -387,11 +397,18 @@ export class App {
       const end=v.layer.elapsed??0
       if(page==='celebrations'&&showcase[v.layer.row].kind==='fnphtw'){
         if(saluteCrossed(elapsed%boothLength,end%boothLength))this.sound.cue('spark')
-      }else if(page==='result'&&elapsed<victoryLength){
+      }else if(page==='celebrations'&&showcase[v.layer.row].kind==='chairToss'){
+        if(elapsed%chairLength<chairBounce && end%chairLength>=chairBounce)this.sound.cue('mat')
+      }else if(page==='result'){
+        const intro=jackDelay(v.game)
+        if(intro && elapsed<chairBounce && end>=chairBounce)this.sound.cue('mat')
         // Play the victory accents just once, even if the screen stays up.
-        const spot=v.game.players.filter(p=>p.team===v.game.ref.winner).findIndex(p=>p.name==='Frank Patrone')
-        const delay=victoryDelay('fnphtw',spot)
-        if(spot>=0&&saluteCrossed(elapsed-delay,end-delay))this.sound.cue('spark')
+        if(elapsed<victoryLength+intro){
+          const spot=v.game.players.filter(p=>p.team===v.game.ref.winner).findIndex(p=>p.name==='Frank Patrone')
+          const delay=intro+victoryDelay('fnphtw',spot)
+          if(spot>=0&&saluteCrossed(elapsed-delay,end-delay))this.sound.cue('spark')
+        }
+        if(end>=intro+victoryLength+HZ*.75)this.openPaper()
       }
     }
     const music=v.stack[0]?.page==='home' && page!=='replay' && page!=='tour' && page!=='crowd'
@@ -466,6 +483,7 @@ export class App {
       if(part==='replay')replayWipe(v)
     }
     else if(page==='seasonSlots'||page==='seasonSetup'||page==='seasonHub'||page==='seasonConfirm')drawSeasonMode(v)
+    else if(page==='paper')drawPaper(v)
     else if(page==='controls')guide(v)
     else if(page==='stats')stats(v)
     else if(page==='review')review(v)

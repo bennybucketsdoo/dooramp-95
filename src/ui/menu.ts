@@ -273,6 +273,7 @@ export function options(v:View){
     ['Landing marker',toggle(p.landing),'Estimate the first bounce of a loose ball.'],
     ['Shot timing',toggle(p.meter),v.input.hasTouchPanel?'Show the meter and light up Kick or Release on green.':'Show the arc meter and timing for kicks and Spens.'],
     ['Player names',toggle(p.nameplates),'Show names and remaining energy below controlled players.'],
+    ['NDL News',toggle(p.ndlNews),'Read the paper after each game, including season simulations.'],
     ...(v.input.hasTouchPanel?[['Touch size',p.touchSize.toUpperCase(),'Resize the pad and buttons. The court stays in view.']]:[]),
   ]
 }

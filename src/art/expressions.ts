@@ -10,6 +10,8 @@ const [ink,lip,teeth,tongue]=colors('211727 6a3139 fff4cb ed876f')
 function mood({player:p,expression}:HeadPose,tick:number):Mood{
   const act=expression?.act,r=expression?.reaction
   if(act&&act.t>.04&&act.t<.98){
+    if(act.kind==='chairToss')return act.t<.52?'grit':'frown'
+    if(act.kind==='duck')return act.t<.28?'smile':act.t<.48?'shock':act.t<.7?'wince':'doubt'
     if(act.kind==='cool')return 'smile'
     if(act.kind==='boulder'&&act.t<.6)return 'grit'
     return act.t>.25&&act.t<.71?'cheer':'smile'

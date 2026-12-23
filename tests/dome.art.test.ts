@@ -2,13 +2,14 @@ import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {paintDome,drawTowels} from '../src/art/equipment.ts'
 import {dome} from '../src/art/dome.ts'
-import {Pixels,c} from '../src/art/pixels.ts'
+import {Pixels,c,lerp} from '../src/art/pixels.ts'
 import {drawBall} from '../src/art/play.ts'
 import {previewPixels,projectWorld,renderPixels} from '../src/art/scene.ts'
 import {courtIds} from '../src/courts.ts'
 import {ballAt,openingFixture} from '../src/fixture.ts'
 import {domeBars,goalBars} from '../src/physics/index.ts'
 import {COURT} from '../src/preset.ts'
+import {vec} from '../src/shared.ts'
 
 const options={training:false,replay:false,debug:false,showMarkers:false}
 const tip=projectWorld(goalBars[1].b)
@@ -29,16 +30,25 @@ test('the lower tier runs all the way around the dome with two triangular faces 
     assert.equal(feet[i].y,feet[i].shadow.y)
     assert.ok(belt[i].shadow.y-belt[i].y>32)
   }
-  // The left post must fan out to the foot, even from the oblique camera.
-  // Tucking either support inside the wrap makes it look disconnected.
-  assert.ok(feet[9].x < belt[9].x && belt[9].x < crown[4].x)
-  assert.ok(belt[8].x < crown[4].x && crown[4].x < belt[0].x)
-  assert.ok(crown[4].y < belt[9].y && belt[9].y < feet[9].y)
-  assert.ok(crown.every(v=>joined(top,v)))
+  // A regular five-sided shoulder ring sits below the apex and slopes
+  // inward from the belt. The scoring crossbar is independent of it.
+  assert.ok(crown.every(v=>joined(top,v)&&v.y>top.y+7))
+  assert.ok(top.y>5 && top.x===dome.origin.x)
+  for(let i=0;i<5;i++){
+    const node=crown[i],mid=belt[i*2+1]
+    assert.ok(joined(node,mid))
+    assert.ok(Math.abs(node.x-top.x)<Math.abs(mid.x-top.x))
+    assert.ok(node.y<mid.y)
+    const ringRadius=Math.hypot((node.x-top.x)/dome.radius.x,node.depth)
+    assert.ok(Math.abs(ringRadius-.525731)<.00001)
+  }
+  const {l,r,low}=dome.opening
+  assert.ok(feet[9].x<l.x && l.x<low.x && low.x<r.x)
+  assert.ok(feet[0].x+12<low.x && feet[1].x-12>low.x)
+  assert.equal(rails.filter(rail=>rail.brace).length,2)
   const pin=({x,y}:typeof top)=>({x,y})
-  assert.deepEqual([crown[4],crown[0],belt[0]].map(pin),
+  assert.deepEqual([l,r,low].map(pin),
     [goalBars[0].a,goalBars[0].b,goalBars[1].b].map(projectWorld))
-  assert.equal(rails.filter(r=>r.wrapped).length,3)
 })
 
 test('separate towel tails and lower braces leave the center open and the stands clear',()=>{
@@ -61,6 +71,40 @@ test('separate towel tails and lower braces leave the center open and the stands
   }
   for(let y=218;y<240;y++)for(let x=380;x<640;x++)
     assert.notEqual(light[y*640+x],dark[y*640+x],'opaque frame below the base at '+[x,y])
+})
+
+test('the angled support and bolted caps stay in front of the towels, even on impact',()=>{
+  const {l,r,low}=dome.opening
+  const foot=dome.feet[1],rows=Math.ceil(foot.y-r.y)
+  const g=new Pixels()
+  const pixel=({x,y}:typeof tip)=>Math.round(x)+g.w*Math.round(y)
+  // The next upright gives each court's tube color away from the cloth.
+  const adjacent=pixel(lerp(dome.belt[2],dome.feet[2],.5))
+  for(const court of courtIds){
+    // These two contact ticks swing the tassels in opposite directions.
+    for(const tick of [0,42,115]){
+      if(!tick)previewPixels(g,court,tick)
+      else{
+        const s=openingFixture()
+        s.court=court
+        s.tick=tick
+        s.contacts.push({kind:'bounce',surface:'bar',tick,p:vec(),before:vec(),after:vec()})
+        renderPixels(g,s,options)
+      }
+      const label=court+' at tick '+tick
+      // Skip the sockets. Check every scanline across the hanging fold.
+      for(let j=8;j<rows-8;j++){
+        const i=pixel(lerp(r,foot,j/rows))
+        assert.equal(g.a[i],g.a[adjacent],label+' support center at row '+j)
+        assert.equal(g.a[i+1],g.a[adjacent+1],label+' support edge at row '+j)
+      }
+      for(const corner of [l,r,low,dome.belt[0]]){
+        const i=pixel(corner)
+        assert.equal(g.a[i],c('f9f6d7'),label+' silver bolt at '+i)
+        assert.equal(g.a[i+2],c('222737'),label+' dark cap at '+i)
+      }
+    }
+  }
 })
 
 test('all courts show the same lower triangles in preview and play without masking approaching shots',()=>{

@@ -352,6 +352,9 @@ async function exhibition(){
   }
   await expect({screen:'result',phase:'final',court})
   await key(up,up,ok)
+  // An immediate rematch goes through the unread final edition once.
+  await expect({screen:'paper',phase:'final',court})
+  await key(ok)
   await expect({screen:'game',court,phase:'opening',tick:0,score:'0-0'})
   assert.equal(await fingerprint(),opening,'The rematch must keep the same court')
   console.log('Random selection, exhibition and rematch passed on '+court+'.')

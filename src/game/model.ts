@@ -20,6 +20,7 @@ export interface Agent {
   charge:number; fire:number; got:number; lastBobble:number; stealAt:number
   drop:'dropkick'|'clamp'|'ground'|null; matAt:number; explosionAt:number; popAt:number
   kick?:KickTarget
+  headerUntil?:number
   waitRedirectUp?:boolean
   want:'hands'|'header'|'knee'|'redirect'|'block'|'steal'|'save'|'huntsman'|'spens'|'kick'|'rear'|'tip'|null
 }

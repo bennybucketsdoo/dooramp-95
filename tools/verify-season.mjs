@@ -36,6 +36,7 @@ try{
       await frame()
     }
     const shot=async name=>{
+      if(name.endsWith('paper'))await page.waitForTimeout(360)
       await frame()
       if(phone)return page.screenshot({path:out+'/phone-'+name+'.png'})
       const data=await page.locator('#game').evaluate(c=>c.toDataURL().split(',')[1])
@@ -63,6 +64,9 @@ try{
       await tap(250,421)
       await screen('seasonConfirm')
       await tap(436,324)
+      await screen('paper')
+      await shot('paper')
+      await tap(320,450)
       await screen('seasonHub')
       const season=(await read(1)).season
       assert.equal(season.games.filter(g=>g.score).length,7)
@@ -115,6 +119,9 @@ try{
     assert.deepEqual(await read(),original)
     for(let i=0;i<39;i++){
       await key(ok,right,ok)
+      await screen('paper')
+      if(i===0||i===28)await shot(i?'playoff-paper':'paper')
+      await key(ok)
       await screen('seasonHub')
       const {season}=await read()
       assert.equal(season.games.filter(g=>g.score&&(g.away===season.team||g.home===season.team)).length,i+1)
@@ -142,6 +149,20 @@ try{
     await screen('seasonConfirm')
     await key(back,back)
     await screen('seasonSlots')
+    assert.deepEqual((await read()).season,completed)
+    // Disable the paper through Options. A reload and a new season should
+    // preserve the switch without losing the finished season in slot one.
+    await key(back,down,down,ok,up,right)
+    await screen('options')
+    await shot('paper-off')
+    await page.reload()
+    await screen('home')
+    await slots()
+    await key(down,ok,up,ok)
+    await screen('seasonHub')
+    await key(down,ok,right,ok)
+    await screen('seasonHub')
+    assert.equal((await read(1)).season.games.filter(g=>g.score).length,7)
     assert.deepEqual((await read()).season,completed)
     assert.deepEqual(errors,[])
     console.log('Full season, standings, schedule, playoffs, saves, lineup and overwrite cancellation passed.')

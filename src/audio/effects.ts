@@ -2,7 +2,7 @@ import { decay, fit, hz, limit, noise, rate, tau, wave } from './wave.ts'
 import type { AudioData } from './wave.ts'
 
 export type Effect='move'|'confirm'|'back'|'buzzer'|'whistle'|'score'|'mat'|'spring'|'shoe'
-  |'spark'|'bounce'|'hand'|'kick'|'head'|'bar'|'towel'|'crowd'
+  |'spark'|'bounce'|'hand'|'kick'|'head'|'bar'|'towel'|'crowd'|'paper'
 
 const sin=Math.sin
 const chime=(t:number,note:number,body:number)=>{
@@ -55,6 +55,14 @@ export function renderEffect(key:Effect):AudioData {
     return (sin(phase)+.24*sin(phase*2.18))*decay(t,fall)
   }
   switch(key){
+    case 'paper':return [wave(.38,t=>{
+      // A short rustle, the flat slap, then a lighter flutter of loose sheets.
+      const impact=t-.135
+      const noise=dust()
+      if(impact<0)return (noise*.19+low*.49)*(t/.135)**2
+      const pages=decay(impact,20)*(.27+.18*sin(impact*205))+.2*decay(Math.abs(impact-.088),80)
+      return .42*knock(impact,124,1.64,41)+noise*(.76*decay(impact,157)+pages)
+    })]
     case 'move': return [wave(.075,t=>.43*chime(t,76,57)+.22*dust()*decay(t,95))]
     case 'confirm':return [wave(.25,t=>.44*chime(t,71,18)+.37*chime(t-.065,76,16))]
     case 'back':return [wave(.22,t=>.38*chime(t,69,27)+.39*chime(t-.063,62,19))]

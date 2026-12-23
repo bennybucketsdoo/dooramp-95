@@ -1,5 +1,5 @@
 import { COURT, HZ, PHYSICS, TIMING } from '../preset.ts'
-import { aimShot, bodyPoint, predictPlayer, solveArc, timeToLand } from '../physics/index.ts'
+import { aimShot, bodyPoint, jumpPower, predictPlayer, solveArc, timeToLand } from '../physics/index.ts'
 import type { Move } from '../physics/index.ts'
 import { neutral, vec } from '../shared.ts'
 import type { Action, Body, Contact, Input, Player, V2, Vec } from '../shared.ts'
@@ -16,6 +16,14 @@ const open = (g:Game,p:Player) => g.ref.phase==='inbound' && g.ball.holder===p.i
 const goal={x:0,y:COURT.goalY}
 const center={x:0,y:0}
 export const fired = (input:Input,old:Input,key:Exclude<keyof Input,'x'|'y'>) => input[key] && !old[key]
+
+export function ownToss(g:Game,p:Player) {
+  const a=g.agents[p.id],r=g.ref,last=r.lastRelease
+  return r.phase==='play' && r.status==='live' && !a.drop && g.ball.holder==null &&
+    g.ball.ignore===p.id && last?.player===p.id && last.tick===a.lastBobble &&
+    (last.action==='bobble' || last.action==='explosion')
+}
+export const selfHeader=(g:Game,p:Player)=> (g.agents[p.id].headerUntil??-1)>=g.tick && ownToss(g,p)
 
 /** Switch only on an explicit press or a secured change of control. A redirect
  * requested during a pass belongs to the intended receiver until ball contact. */
@@ -69,6 +77,9 @@ export function route(g:Game, inputs:[Input,Input], cpu:(p:Player)=>Input) {
     if(fired(input,old,'pass') && held) a.passUntil=g.tick+buffer
     if(fired(input,old,'redirect')) {
       a.redirectUntil=g.tick+buffer
+      // A later press can meet an existing toss without changing its trajectory.
+      if(who && !input.mod && ownToss(g,p) && g.tick<=g.ball.ignoreUntil)
+        a.headerUntil=g.ball.ignoreUntil+Math.round(.22*HZ)
       if(attempt(g) && held) a.redirectUntil=g.tick+HZ
       if(!held && a.drop==='dropkick' && a.kick && a.kick.kickAt==null){
         a.waitRedirectUp=true
@@ -125,9 +136,12 @@ export function motion(g:Game,p:Player):Move {
   } else if(input.mod && input.redirect && !(receiving && g.pass?.low)) face=v.x||v.y?v:receiving?p.face:toward(p.p,g.ball.p)
   else if(receiving || g.ball.holder==null || input.shoot || input.toss || !(v.x||v.y)) face=toward(p.p,g.ball.p)
   const move:Move={...v,pump:fired(input,a.previous,'pump'),face,edge:input.pump && input.mod}
-  if(receiving) {
-    // The pass was led to the receiver's ballistic position. Cutting again
-    // while the pass is in flight can pull their head away from it.
+  // A tap still pumps the bounce. A sustained press loads the bed only
+  // off the ball, so a carrier cannot stall the referee's grounding clock.
+  if(human(g,p) && !held && !receiving && !input.mod && input.pump && a.previous.pump)
+    move.chargeJump=true
+  if(receiving || selfHeader(g,p)) {
+    // Keep the forecast course under a pass or toss. Direction now aims the finish.
     move.x=move.y=0;move.pump=false
   }
   return move
@@ -251,6 +265,22 @@ function tossBall(g:Game,p:Player,move:Move,explosion:boolean):Fact {
   return release(g,p,explosion?'explosion':'bobble','hands',v,
     explosion?TIMING.explosionLock:Math.max(18,Math.round(HZ*(t-.135))),from)
 }
+// Lead the forehead on this rise, or the next bounce if there's no time
+// left before landing. Only the thrower has a lockout on the exposed toss.
+function tossHeader(g:Game,p:Player):Fact{
+  const a=g.agents[p.id],near=timeToLand(p)
+  const next=near<.4 || g.ref.mustBobble===p.id
+  const seconds=next?near+.48:Math.max(.18,Math.min(.3,p.v.z/COURT.gravity))
+  const from=bodyPoint(p,'hands')
+  const dest=predictPlayer(p,seconds)
+  const target=vec(dest.x+p.face.x*.76,dest.y+p.face.y*.76,dest.z+5.15)
+  const flight=Math.round(seconds*HZ)
+  a.headerUntil=g.tick+flight+12
+  a.lastBobble=g.tick
+  a.redirectUntil=-1
+  pose(p,'bobble',Math.min(26,flight))
+  return release(g,p,'bobble','hands',solveArc(from,target,seconds),flight-4,from)
+}
 function drop(g:Game,p:Player,clamp:boolean):Fact {
   const a=g.agents[p.id]
   const from=bodyPoint(p,'hands')
@@ -314,6 +344,8 @@ export function releaseIntent(g:Game,p:Player,move:Move):Fact|null {
     return release(g,p,'kick','foot',shotVelocity(g,p,from,'kick'),24,from)
   }
   const redirect=a.redirectUntil>=t || (input.redirect && !a.previous.redirect)
+  if(!ft && human(g,p) && r.phase==='play' && r.status==='live' && !input.mod &&
+      redirect && (input.toss || a.tossUntil>=t))return tossHeader(g,p)
   if(redirect && (!ft || p.v.z<7)){
     if(ft || (r.status==='live' && (!input.y || input.y>-.5 || input.mod))) return drop(g,p,!ft && input.mod)
     if(p.v.z<4.2 || !assisted(g,p,'pop') || (age>2 && near<.17)) return matDrop(g,p,move)
@@ -376,6 +408,9 @@ export function nextHint(g:Game,p:Player):[string,string] {
   }
   if(attempt(g)) return g.ball.setupFoot?['I','RELEASE AT PEAK FOR THREE']:g.attempting?['L','RELEASE AT APEX']:['L','HOLD TO LEAP']
   if(open(g,p)) return ['K','PASS  SPACE ENTER  SHIFT+I SPENS']
+  if(jumpPower(p))return ['SPACE','RELEASE TO JUMP']
+  if(selfHeader(g,p))return ['QUEUED','SELF HEADER']
+  if(ownToss(g,p) && g.tick<g.ball.ignoreUntil)return ['I','SELF HEADER FOR TWO']
   if(g.pass && g.pass.to===mate(g,p).id && r.status==='live') {
     if(g.pass.low){
       const grade=kickTiming(g,g.pass,g.pass.kickAt).grade
@@ -391,7 +426,7 @@ export function nextHint(g:Game,p:Player):[string,string] {
     if(a.charge>=0) return ['L','GREEN FOR HIGH ARC']
     if(r.mustBobble===p.id) return ['J','BOBBLE OR K PASS']
     if(r.status!=='live') return ['I','SEND TO MAT  SHIFT+I SPENS']
-    return ['L','SHOOT   I DROP   K PASS   SHIFT+K LOW']
+    return ['L','SHOOT   I DROP   K PASS   J+I SELF HEADER']
   }
   if(a.drop==='ground')return ['SHIFT+I','HOLD TO CATCH WITH LEGS']
   if(g.ref.possession!==p.team) return ['L','BLOCK   J STEAL   K SWITCH']

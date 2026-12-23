@@ -1,6 +1,7 @@
 import { appearance } from '../art/appearance.ts'
 import { projectWorld } from '../art/scene.ts'
 import { HZ } from '../preset.ts'
+import { jumpPower } from '../physics/index.ts'
 import type { Snapshot, TeamId } from '../shared.ts'
 import type { Game } from '../game/model.ts'
 import { arcStrength, releaseLabel, timingWindow } from '../game/shooting.ts'
@@ -64,10 +65,23 @@ export function nameplates(c:Ctx,s:Snapshot,bottom:number){
 export { releaseLabel, timingWindow }
 /** Live hand shots lock the meter when Shoot is released. Kicks and
  * set plays keep their separate timing and feedback. */
-function meter(c:Ctx,s:Snapshot,g:Game,t:TeamId,y:number){
+function meter(c:Ctx,s:Snapshot,g:Game,t:TeamId,y:number,timing:boolean){
   const id=s.controlled[t]
   if(id==null || !s.players[id].active)return
   const x=g.setup.humans===2 && g.practice==null?45+t*312:199
+  const power=jumpPower(s.players[id])
+  if(power && (s.phase==='play' || s.phase==='inbound')){
+    const tint=power===1?P.mint:t===0?P.yellow:P.cyan
+    box(c,x,y,242,22,P.black)
+    box(c,x+1,y+1,240,20,P.night)
+    print(c,power===1?'JUMP MAX':'JUMP',x+40,y+6,1.4,tint,'center',68,true)
+    for(let i=0;i<15;i++){
+      const h=5+Math.floor(i*.6)
+      box(c,x+80+10*i,y+17-h,8,h,i<Math.floor(power*15)?tint:P.steel)
+    }
+    return
+  }
+  if(!timing)return
   const kick=g.pass?.low && g.pass.from===id?g.pass:g.agents[id].kick
   if(kick){
     const at=kick.low && kick.kickAt!=null && kickTiming(g,kick,kick.kickAt).grade==='EARLY'?undefined:kick.kickAt
@@ -131,7 +145,7 @@ export function playerCues(c:Ctx,s:Snapshot,g:Game,names:boolean,timing:boolean)
   const stopped=['stoppage','period','final'].includes(s.phase)
   const top=g.practice!=null?379:stopped?371:407
   if(names)nameplates(c,s,top-2)
-  if(timing)for(const t of [0,1] as const)meter(c,s,g,t,top)
+  for(const t of [0,1] as const)meter(c,s,g,t,top,timing)
   if(g.practice!=null || stopped)return
   const incoming=s.events.filter(e=>e.kind==='sub' && e.player!=null && e.team!=null &&
     e.team>=g.setup.humans && s.tick-e.tick<HZ*1.65)

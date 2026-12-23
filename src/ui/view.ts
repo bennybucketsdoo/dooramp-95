@@ -7,10 +7,11 @@ import type { Ctx } from './pixel.ts'
 import type { SeasonBook } from '../seasonSaves.ts'
 
 export type Page='home'|'seasonSlots'|'seasonSetup'|'seasonHub'|'seasonConfirm'|'news'|'matchup'|'courts'|'tour'|'options'|'controls'|'lessons'|'game'|'interval'|'replay'|'pause'|'result'|
-  'stats'|'remap'|'rename'|'lineup'|'plans'|'sub'|'review'|'quit'|'chooser'|'crowd'|'hustle'|'celebrations'|'throws'|'assists'
+  'stats'|'remap'|'rename'|'lineup'|'plans'|'sub'|'review'|'quit'|'chooser'|'crowd'|'hustle'|'celebrations'|'throws'|'assists'|'paper'
 export interface Layer {
   page:Page; row:number; tab:number; note:string
   newsPage?:number; portraitAngle?:number; closeUp?:boolean
+  paperRead?:boolean
   elapsed?:number; paused?:boolean; opening?:number; entered?:number
 }
 export interface HitArea {x:number;y:number;w:number;h:number;row:number;action?:Nav}

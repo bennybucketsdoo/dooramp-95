@@ -62,6 +62,7 @@ function simulate(app:App){
   const v=app.v
   v.layer.tab=0;v.layer.newsPage=0
   v.layer.row=book.current!.champion!=null?3:1
+  if(v.prefs.ndlNews)app.go('paper',0,0,'simulation')
 }
 
 export function seasonNav(app:App,key:Nav){

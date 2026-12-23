@@ -1,5 +1,5 @@
 DOORAMP '95
-Two on two in the backyard    v1.8 Alpha 2
+Two on two in the backyard    v1.8 Beta 1
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.
@@ -9,6 +9,30 @@ For a GitHub download, double-click index.html or open Play > Dooramp 95.html.
 Use Chrome or Edge. No installation, server or account is needed.
 On a desktop website, click the game first. Use Shift + Tab to move
 keyboard focus back to the website.
+
+CHARGED JUMPS
+Tap Jump to pump a bounce as usual. Without the ball, hold Jump as
+you land on the mat or springs. Your player stays down until you let
+go. Release early for a smaller boost or wait 0.6 seconds for JUMP MAX.
+At full charge you take off 20% faster than a normal pumped jump.
+Use Space for P1, Num 0 for P2 or A on a controller. On a phone, hold
+Jump and lift your thumb when it says Release. Grounding rules still apply.
+
+NDL NEWS
+Read one paper after each Quick Game, Versus game and Season game you
+play or simulate for your team. Press Enter, press A or tap to continue.
+Sid at Courtside gives his take below the photo. Season editions cover
+the playoff race and other games from the same round.
+The paper is on by default. Switch it off under Options > NDL News.
+Changing Broadcast leaves the paper setting alone.
+
+SELF HEADERS
+With the ball live, press Toss and Redirect together to toss the ball
+above your own head and meet it in the air. Give yourself room first.
+Defenders can reach the toss. Leave the stick neutral to aim at center.
+Use J + I for P1, Num 1 + Num 5 for P2, X + RB on a controller or
+Bobble + Drop on touch. A self header is worth 2. A clean header off
+a teammate's pass is worth 3.
 
 SEASON MODE
 Pick an empty save slot, choose one of 15 teams and set the quarter
@@ -46,6 +70,7 @@ tap it. The timing window is the same as the on-court meter.
 Before the ball is live, hold Drop as it changes to Pop Up. Reach for
 the ball with Catch. Tap Bobble before landing to toss it up again.
 With a live ball, tap Drop, lift your thumb and tap Kick on green for 2.
+Tap Bobble and Drop together for a self header worth 2.
 Tap Pass and hold Header for 3, or tap Pass and Drop together. To tip
 the pass for 1, tap Tip while the ball is in the air.
 Hold Shift and tap Low Pass, then tap Kick on green for 3. For Spens,
@@ -70,7 +95,7 @@ or switching players keeps the line visible. A new possession resets it.
 
 WHAT'S NEW AND DOME CAM
 On the title screen, press R, press Y on a gamepad or click WHAT'S NEW.
-Read the Season Mode notes with Up and Down. Left and
+Read the update notes with Up and Down. Left and
 Right switch courts. Enter or A opens Dome Cam. Tap the court to enlarge
 it and tap the center of the enlarged court to return.
 Select TEAM PHOTOS, press E or use gamepad X for the gallery. Up and
@@ -79,8 +104,8 @@ switches between full body and close-up. Esc or B returns to the notes.
 Browsing leaves your next match settings alone.
 
 From the title screen, press R then Enter. Right once shows The
-Backyard. Look for triangles all the way around the base of the dome.
-The bars and shot timing are unchanged. From the first court, press Left
+Backyard. Look for the dome's rounder frame and raised crown. The goal
+and shot timing are unchanged. From the first court, press Left
 three times to see the money disappear down the drain below the tractor
 on The Berry Farm (13/15).
 
@@ -147,7 +172,11 @@ From the title, choose Replay Booth. Press Up once and Enter to open
 Celebrations. Left and Right change moves. Enter pauses and resumes.
 Esc returns to the booth. On a controller, use the D-pad, A and B.
 
-Press Left once from the first move for Frank Patrone's FNPHTW. He
+Press Left once from the first move for Chair Toss. When Jack Baker's
+team loses, he throws a chair even if he's on the bench. His opponent
+ducks and the chair bounces off the trampoline.
+
+Press Left again for Frank Patrone's FNPHTW. He
 fires three bursts overhead. Start Frank or sub him in on either Mice
 roster. Press Left again for Los Vatos. Both teammates wave pixel knives
 outward. The props only appear in celebrations.
@@ -333,6 +362,7 @@ When the ball is LIVE, choose a finish.
     I then I   Drop, wait for KICK, then tap again for 2
     Shift+K    Pass low, then tap I when prompted for a clean kick worth 3
     K then I   Pass to your teammate for a clean header worth 3
+    J + I      Toss to yourself and head the ball for 2
     K then L   Pass for a hand tip worth 1
 
 Keep movement neutral to aim at center. For the bar rebound, hold A while

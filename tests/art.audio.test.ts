@@ -11,7 +11,7 @@ import { vec } from '../src/shared.ts'
 import type { Contact } from '../src/shared.ts'
 
 test('synth voices are distinct finite waveforms and the title resolves into stereo music',()=>{
-  const presets=['mat','spring','shoe','bounce','hand','kick','head','bar','towel','whistle','crowd','score','spark'] as const
+  const presets=['mat','spring','shoe','bounce','hand','kick','head','bar','towel','whistle','crowd','score','spark','paper'] as const
   const signatures=new Set<number>()
   for(const name of presets) {
     const [clip]=renderEffect(name)
