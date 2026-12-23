@@ -6,6 +6,7 @@ import type { RefState } from '../rules/state.ts'
 export interface Setup {
   config: MatchConfig; home:number; away:number; labels:string[]
   humans:0|1|2; seed:number; lineups?:Pair<Pair<number>>; benny?:boolean
+  benBenchSlot?:0|1 // Confirmed replacement in the Mice starting pair for Q1 only.
   tactics?:Pair<Tactic>; court?:Snapshot['court']; road?:boolean
 }
 export interface Agent {
@@ -45,8 +46,8 @@ export interface Game {
 }
 export type Command =
   | { kind:'next'|'decline'|'resume'|'injury'|'referee'|'false injury' }
-  | { kind:'timeout'|'challenge'|'computer'; team:TeamId }
-  | { kind:'sub'; out:number; into:number }
+  | { kind:'timeout'; team:TeamId }
+  | { kind:'sub'; out:number; into:number; confirmBen?:boolean }
   | { kind:'shooter'; player:number }
 
 export function unit(x:number,y:number):V2 {

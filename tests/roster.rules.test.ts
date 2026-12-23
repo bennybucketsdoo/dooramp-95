@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { defaultConfig, stillFeet } from '../src/fixture.ts'
-import { COURT, PRESET } from '../src/preset.ts'
+import { COURT } from '../src/preset.ts'
 import {
-  beginFreeThrow, beginInbound, callPenalty, challenge, closeTimeout, createRef,
+  beginFreeThrow, beginInbound, callPenalty, closeTimeout, createRef,
   nextPeriod, officiate, reconcile, requestTimeout, resolvePenalty, sideOf, substitute, tickRef,
 } from '../src/rules/index.ts'
 import type { Fact, RefState } from '../src/rules/index.ts'
@@ -141,7 +141,7 @@ for (const team of [0,1] as const) {
   })
 }
 
-test('The visiting fifth player can intercept a home shot and lose a close make on review', () => {
+test('The visiting fifth player can intercept a home shot and be called for forwarding by a fraction of an inch', () => {
   const r = createRef(defaultConfig,8,[...eight,1])
   beginInbound(r,0)
   pop(r,0)
@@ -156,12 +156,11 @@ test('The visiting fifth player can intercept a home shot and lose a close make 
   assert.equal(r.stats[8].blocks,1)
   assert.equal(r.stats[8].rebounds,1)
   assert.equal(r.lines[8],2)
-  emit(r,'launch',{player:8,feet:stillFeet(0,2+PRESET.liveLineTolerance/2)})
+  emit(r,'launch',{player:8,feet:stillFeet(0,2.015)})
   emit(r,'catch',{player:8,part:'hands'})
   emit(r,'release',{player:8,part:'hands',action:'shot',after:goalward})
   goal(r)
-  assert.deepEqual(r.score,[0,1])
-  assert.ok(challenge(r,0))
+  assert.equal(r.review?.disallowed?.forwarded,true)
   assert.deepEqual(r.score,[0,0])
   assert.equal(r.stats[8].turnovers,1)
   assert.equal(r.possession,0)

@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { paintBackyard } from '../src/art/backyards.ts'
+import { rampSign } from '../src/art/ramp.ts'
+import { previewPixels } from '../src/art/scene.ts'
+import { courtIds } from '../src/courts.ts'
 import { c, Pixels, tint } from '../src/art/pixels.ts'
 import { paintRiver } from '../src/art/river.ts'
 import { paintYard, turf } from '../src/art/yard.ts'
@@ -8,6 +11,23 @@ import { projectWorld, SX, SY, world } from '../src/art/projection.ts'
 import { courtWalls, sweepWalls } from '../src/physics/walls.ts'
 import { COURT } from '../src/preset.ts'
 import { vec } from '../src/shared.ts'
+
+test('the RAMP sign and four-color seal are visible only in The Backyard',()=>{
+  const sign=new Pixels(),court=new Pixels()
+  rampSign(sign)
+  const colors=['a20f24','192c6b','c18b37','8e2038','196047'].map(c)
+  const marks:number[]=[]
+  for(const color of colors){
+    const start=marks.length
+    sign.a.forEach((v,i)=>{if(v===color)marks.push(i)})
+    assert.ok(marks.length-start>80,'missing lettering or seal quadrant')
+  }
+  for(const id of courtIds){
+    previewPixels(court,id,0)
+    const matches=marks.filter(i=>court.a[i]===sign.a[i]).length
+    assert.equal(matches,id==='bdt'?marks.length:0,id)
+  }
+})
 
 test('the raised Mouse House wall has a mulched border on the grass side',()=>{
   const wall=courtWalls.mice.at(-1)!

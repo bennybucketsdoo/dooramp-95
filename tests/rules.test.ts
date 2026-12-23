@@ -3,8 +3,8 @@ import { describe, test } from 'node:test'
 import { defaultConfig, stillFeet } from '../src/fixture.ts'
 import { COURT, HZ, PRESET } from '../src/preset.ts'
 import {
-  ballPrompt, beginFreeThrow, beginInbound, beginOpening, callPenalty, canChallenge,
-  challenge, closeTimeout, createRef, endPlay, finishAttempt, meaningful, nextPeriod,
+  ballPrompt, beginFreeThrow, beginInbound, beginOpening, callPenalty,
+  closeTimeout, createRef, endPlay, finishAttempt, meaningful, nextPeriod,
   officialStop, officiate, reconcile, requestTimeout, resolvePenalty, substitute,
   tickRef, towardDome,
 } from '../src/rules/index.ts'
@@ -744,7 +744,7 @@ describe('§9 blocks, legal follows, and transitions', () => {
     block(reach,{feet:mat(5.9),surface:'zone',zone:true,p:vec(0,7.3,5)})
     assert.equal(reach.score[0],0)
     assert.equal(reach.stats[2].blocks,1)
-    for(const [y,x,points] of [[8,0,2],[7,2.6,2],[4,0,0]]){
+    for(const [y,x,points] of [[8,0,2],[7,2.6,0],[8,-3.1,0],[8,3.1,0],[4,0,0]]){
       const r=withShot(2)
       block(r,{feet:mat(y,x),p:vec(x,6.95,5),part:'torso',action:'deflect',intentional:false})
       assert.equal(r.score[0],points)
@@ -865,13 +865,25 @@ describe('§9 blocks, legal follows, and transitions', () => {
       assert.equal(r.score[0], legal ? 0 : 1)
     }
   })
-  test('red area incidental three survives. Deliberate return and controlled drop do not', () => {
+  test('a block beside the goal strip still requires both feet on black at takeoff and landing',()=>{
+    for(const x of [-3.1,3.1])for(const valid of [true,false]){
+      const r=withShot(),feet=air(8)
+      for(const foot of feet)foot.x+=x
+      block(r,{feet,launch:mat(4),p:vec(x,8,5)})
+      assert.equal(r.score[0],0)
+      assert.equal(r.block?.player,2)
+      land(r,2,valid?mat(4):yard())
+      assert.equal(r.score[0],valid?0:1)
+      assert.equal(r.stats[2].blocks,valid?1:0)
+    }
+  })
+  test('an incidental deflection in the goal strip preserves a three, a deliberate return or catch does not', () => {
     const r = withShot(3)
-    block(r, {feet:yard(),surface:'red'})
+    block(r, {feet:mat(8),surface:'zone'})
     goal(r)
     assert.equal(r.score[0], 3)
     const q = withShot(3)
-    block(q, {feet:yard(),surface:'red',deliberateOwnGoal:true})
+    block(q, {feet:mat(8),surface:'zone',deliberateOwnGoal:true})
     assert.equal(q.phase,'play')
     goal(q)
     assert.equal(q.score[0], 0)
@@ -935,7 +947,7 @@ function advance(r: RefState, otShooter?: number) {
   assert.equal(r.phase, 'period')
   nextPeriod(r, otShooter)
 }
-describe('§10 clock, possession, timeout and challenge decisions', () => {
+describe('§10 clock, possession, and timeout decisions', () => {
   test('each inbound waits for the ball itself to touch the bed, including after an expired quarter', () => {
     const r = inbound({quarter:1})
     for (const surface of ['mat','springs'] as const) {
@@ -1256,51 +1268,28 @@ describe('§10 clock, possession, timeout and challenge decisions', () => {
     assert.equal(r.stats[2].blocks,1)
     assert.equal(r.phase,'period')
   })
-  test('a challenge is available until restart. Two wrong calls or a failed computer end it', () => {
-    for (const computer of [true, false]) {
-      const r = withShot()
+  test('the line is legal and even a slight step past it is called on the first whistle', () => {
+    for(const gap of [0,1e-9,.015]){
+      const r=lined(),feet=mat(1+gap)
+      launch(r,0,feet)
+      const deciding=r.tick
+      grab(r)
+      shoot(r)
+      tickRef(r,r.tick+12)
+      const clock=r.clock-1
       goal(r)
-      assert.equal(canChallenge(r, 1), true)
-      assert.equal(challenge(r, 1), false)
-      assert.equal(canChallenge(r, 1, true), true)
-      beginInbound(r)
-      assert.equal(canChallenge(r, 1), false)
-      endPlay(r, 0, 'OUT')
-      assert.equal(challenge(r, 1, computer), false)
-      assert.equal(canChallenge(r, 1), false)
-      assert.equal(canChallenge(r, 0), true)
+      feet[0].y=feet[1].y=-4
+      assert.equal(r.review?.tick,deciding)
+      assert.equal((r.review?.shot??r.review?.disallowed)?.launch?.[0].y,1+gap)
+      assert.deepEqual(r.score,[gap?0:1,0])
+      assert.equal(r.clock,clock)
+      assert.equal(r.stats[0].turnovers,gap?1:0)
+      assert.equal(r.stats[0].made[0],gap?0:1)
+      assert.equal(r.stats[0].attempts[0],1)
+      assert.equal(r.possession,1)
+      assert.equal(r.freeThrow,null)
+      checkBook(r)
     }
-    const q = withShot()
-    goal(q)
-    challenge(q, 1, true)
-    assert.equal(canChallenge(q, 1), false)
-  })
-  test('close call overturned by the stored launch, with exact score, clock, stats and inbound', () => {
-    const r = lined()
-    const feet = mat(1 + PRESET.liveLineTolerance / 2)
-    launch(r, 0, feet)
-    const deciding = r.tick
-    grab(r)
-    shoot(r)
-    tickRef(r, r.tick+12)
-    const clock = r.clock - 1
-    goal(r)
-    assert.equal(r.score[0], 1)
-    assert.equal(r.review?.tick, deciding)
-    feet[0].y = -4
-    feet[1].y = -4
-    assert.equal(challenge(r, 1), true)
-    assert.deepEqual(r.score, [0,0])
-    assert.equal(r.clock, clock)
-    assert.equal(r.stats[0].turnovers, 1)
-    assert.equal(r.stats[0].made[0], 0)
-    assert.equal(r.stats[0].attempts[0], 1)
-    assert.equal(r.possession, 1)
-    assert.equal(r.freeThrow, null)
-    assert.equal(r.wrong[1], 0)
-    assert.equal(canChallenge(r, 1), false)
-    assert.equal(r.review?.result, 'overturned')
-    checkBook(r)
   })
   test('Classic is untimed, first to seven with a two-point margin', () => {
     const r = inbound({mode:'classic'})

@@ -25,7 +25,7 @@ export function keyName(code:string) {
   return name[code]??code.replace(/^Key|^Digit/g,'').replace('Numpad','NUM ').toUpperCase()
 }
 export const reserved=['Escape','Enter','Backspace','Tab','F1','F2','F3','F4','F5','F6','F7','F8','F9','F10','F11','F12',
-  'KeyC','KeyT','KeyG','KeyM','KeyP','KeyR','KeyB','KeyF','KeyZ','MetaLeft','MetaRight','ContextMenu']
+  'KeyT','KeyG','KeyM','KeyP','KeyR','KeyB','KeyF','KeyZ','MetaLeft','MetaRight','ContextMenu']
 
 export type Nav='up'|'down'|'left'|'right'|'ok'|'back'|'start'|'extra'|'prev'|'next'|'view'|'courts'
 export type Device='keyboard'|'pad'|'touch'
@@ -58,6 +58,7 @@ export class Controls {
   held=new Set<string>()
   tapped=new Set<string>()
   blocked=new Set<string>()
+  private skipHeld=new Set<string>()
   pads:Pad[]=[]
   device:Device='keyboard'
   hasTouchPanel=false
@@ -65,17 +66,27 @@ export class Controls {
   private padsBlocked=false
   constructor(bindings:Bindings){this.bindings=bindings}
   press(code:string){
+    // A shot pressed while the intro skip is still held belongs to that
+    // gesture. Keep it blocked until release, without delaying a fresh pass.
+    if(this.skipHeld.size || this.suppressPads && this.pads.some(p=>p.buttons[0])){
+      const shoot=actions.indexOf('shoot')
+      if(code===touchCode('shoot') || this.bindings.keys.some(row=>row[shoot]===code) ||
+          this.bindings.mouse.some(row=>mouseCode(row[shoot])===code))this.blocked.add(code)
+    }
     if(!this.blocked.has(code)) {this.held.add(code);this.tapped.add(code)}
     this.device=code.startsWith('Touch.')?'touch':'keyboard'
     return navKeys[code]
   }
-  release(code:string){this.blocked.delete(code);this.held.delete(code)}
-  clear() {
-    for(const code of this.held) this.blocked.add(code)
+  release(code:string){this.blocked.delete(code);this.held.delete(code);this.skipHeld.delete(code)}
+  clear(skipIntro=false) {
+    for(const code of this.held){
+      this.blocked.add(code)
+      if(skipIntro)this.skipHeld.add(code)
+    }
     this.held.clear();this.tapped.clear()
     this.suppressPads=this.pads.some(p=>p.buttons.some(Boolean))
   }
-  blur(){this.clear();this.blocked.clear()}
+  blur(){this.clear();this.blocked.clear();this.skipHeld.clear()}
   poll(onPress:(nav:Nav|undefined,id:number,seat:number)=>void, lost:()=>void) {
     const old=this.pads
     // Hosts can deny controller access to an iframe. Do not let that stop
@@ -92,6 +103,7 @@ export class Controls {
     const list=available.filter((p):p is Gamepad=>!!p?.connected)
     this.pads=list.slice(0,2).map(p=>({id:p.index+' '+p.id,axes:[...p.axes],buttons:p.buttons.map(b=>b.pressed||b.value>.54)}))
     if(old.some(prev=>!this.pads.some(p=>p.id===prev.id))) lost()
+    if(this.skipHeld.size && this.pads.some(p=>p.buttons[this.bindings.pad[actions.indexOf('shoot')]]))this.suppressPads=true
     if(this.suppressPads) {
       if(!this.pads.some(p=>p.buttons.some(Boolean))) this.suppressPads=false
       return

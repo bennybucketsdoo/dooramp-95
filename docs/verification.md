@@ -1,5 +1,23 @@
 # Playtest record
 
+## v1.8.0 stable
+
+TypeScript and all 527 automated tests passed. The standalone game and the HTML extracted from the play ZIP have the same SHA-256 of `19ff232e128d0de64eeaa0ddd2770b4be5bad93e3871ab741abc5985e9c5d155`. Both offline entry points and the website package passed their launch checks. The [winter title](evidence/title.png) shows v1.8.0 in the standalone game and website preview. The stable release carries forward the tested gameplay from Beta 2.
+
+The [shot tests](../tests/shot.flight.test.ts) cover 145 locations, four starting heights and four flight settings. All 2,320 unopposed, centered shots cleared the goal without a bounce. The old camera made 1,037 of those shots turn upward again without contact. The new camera produced zero such turns. The [opening shot comparison](evidence/shot-approach.png) shows the same tick with identical input in both builds. The tests also cover three release timings, a replay longer than the contact history, a deliberate bar rebound and a defender’s block.
+
+The [intro tests](../tests/intro.input.test.ts) check held, repeated and overlapping inputs. The [offline browser check](../tools/verify-intro.mjs) runs 16 scenarios, including a remapped numeric keypad Enter, simulated gamepad buttons, mouse clicks and touch. With the Ben Rule on, Ben keeps the inbound until the first deliberate pass. A normal possession shot can still start directly from the intro.
+
+The [goal-area tests](../tests/physics.motion.test.ts) cover both edges of the strip between the trampoline and goal. Incidental contact on either side stays in play. In **Replay Booth → On the Line**, the clip loops through the entire play. The [menu and replay tests](../tests/qa.closecall.test.ts) check that **C** opens the courts in Team Select, leaves a game or replay alone with default controls, and that the booth preserves the original match and recording.
+
+The [Backyard preview](evidence/backyard-ramp.png) shows the [RAMP sign](evidence/ramp-sign.png) by the white fence. The [art test](../tests/lawns.test.ts) checks the red lettering and four seal colors across all 15 courts. The [Christmas Court tests](../tests/christmas.walls.test.ts) check the [cocoa stand](evidence/christmas-cocoa.png) from the base to the roof. Shots rebound off both walls, disappear behind the timber and stay visible above the sloped roof.
+
+[What’s New](evidence/v18-news.png) uses one v1.8 label across all nine pages. The [update tests](../tests/updates.test.ts) check the label and the space available for each line. The browser checks visit every page, confirm that the old photo shortcuts are gone and return from Full Court to the same page of notes.
+
+The [dome tests](../tests/dome.art.test.ts) check that the [goal](evidence/dome-beta2.png) uses exactly three of the frame’s 65 bars and that all 26 joints belong to the frame. They sample 21 positions along each scoring bar. The fence tests also check that lifting the goal leaves the walls upright. Offline Chrome passed previews, timed shots and replays on all 15 courts.
+
+The [match tests](../tests/ben.rule.test.ts) cover both Mice rosters, home and away, a Mice matchup, both starter slots, cancelling a change and overtime. In Chrome, [Bench Ben](evidence/ben-warning.png) gave the replacement the inbound during a timeout and at the next quarter break. Reopening the bench left the substitution intact. Switching the rule off during Q2 changed Q3 possession. [Turning it back on in Q3](evidence/ben-next-quarter.png) restored Ben for Q4. Full League and Classic games, touch controls, Season saves and rematches passed offline.
+
 ## v1.8 Beta 1 · NDL News, self headers, charged jumps and the dome
 
 TypeScript and all 505 automated tests passed. Both offline entry points and the website package passed their launch checks. The standalone HTML SHA-256 is `46d3ae3845ebc723b8d3a5212fdf411d40e37864cd115ea925176b346882d891`.

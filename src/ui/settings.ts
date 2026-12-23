@@ -2,7 +2,7 @@ import { courtChoices } from '../courts.ts'
 import type { CourtChoice } from '../courts.ts'
 import { defaultConfig, teams } from '../fixture.ts'
 import { assistKeys } from '../game/assists.ts'
-import { bennySide, startingPair, validLineup } from '../game/roster.ts'
+import { benIndex, bennySide, startingPair, validLineup } from '../game/roster.ts'
 import type { MatchConfig, Pair, Tactic, TeamId } from '../shared.ts'
 import { defaultKeys } from './input.ts'
 import type { Bindings } from './input.ts'
@@ -13,6 +13,8 @@ export interface Preferences {
   touchSize:TouchSize
   court:CourtChoice; config:MatchConfig; labels:string[]; home:number; away:number
   lineups:Pair<Pair<number>[]>; benny:boolean
+  // A saved pair alone may predate the rule. Only a confirmed swap overrides it.
+  benBench:Pair<Record<number,0|1>>
   tactics:Pair<Tactic[]>; meter:boolean; nameplates:boolean
   broadcast:boolean; highlights:boolean; landing:boolean; ndlNews:boolean
   training:boolean; ambience:number; music:number; effects:number; mute:boolean; bindings:Bindings
@@ -22,18 +24,20 @@ export const plans:Tactic[]=['balanced','pressure','passing','attack']
 export function defaults():Preferences{
   return {touchSize:'medium',court:'home',config:{...defaultConfig},home:0,away:1,labels:[],training:true,ambience:.6,music:.4,effects:.8,mute:false,
     tactics:[teams.map(()=>'balanced'),teams.map(()=>'balanced')],meter:true,nameplates:true,broadcast:true,highlights:true,landing:true,ndlNews:true,
-    lineups:[teams.map(()=>[0,1]),teams.map(()=>[0,1])],benny:false,bindings:structuredClone(defaultKeys)}
+    lineups:[teams.map(()=>[0,1]),teams.map(()=>[0,1])],benny:false,benBench:[{},{}],bindings:structuredClone(defaultKeys)}
 }
 export const bennyTeam=(p:Preferences)=>bennySide([teams[p.home],teams[p.away]],p.benny)
 export function starters(p:Preferences,side:TeamId):Pair<number> {
   const i=side===0?p.home:p.away
-  return startingPair(teams[i],p.lineups[side][i],bennyTeam(p)===side)
+  return startingPair(teams[i],p.lineups[side][i],bennyTeam(p)===side && p.benBench[side][i]==null)
 }
 export function matchSettings(p:Preferences){
   const {home,away,labels,config,benny}=p
   const lineups:Pair<Pair<number>>=[starters(p,0),starters(p,1)]
   const tactics:Pair<Tactic>=[p.tactics[0][home],p.tactics[1][away]]
-  return {home,away,labels,lineups,config,benny,tactics}
+  const side=bennyTeam(p)
+  const benBenchSlot=side==null?undefined:p.benBench[side][side?away:home]
+  return {home,away,labels,lineups,config,benny,tactics,benBenchSlot}
 }
 export function loadPrefs():Preferences {
   try{
@@ -50,7 +54,11 @@ export function loadPrefs():Preferences {
     if(Array.isArray(data.labels))opt.labels=data.labels.slice(0,teams.length).map((s:unknown)=>typeof s==='string'?s.slice(0,18):'')
     for(const side of [0,1] as const)teams.forEach((team,i)=>{
       const pair=data.lineups?.[side]?.[i]
-      if(validLineup(team,pair))opt.lineups[side][i]=pair
+      if(validLineup(team,pair)){
+        opt.lineups[side][i]=pair
+        const slot=data.benBench?.[side]?.[i],ben=benIndex(team)
+        if((slot===0||slot===1)&&ben>=0&&!pair.includes(ben))opt.benBench[side][i]=slot
+      }
       const plan=data.tactics?.[side]?.[i]
       if(plans.includes(plan))opt.tactics[side][i]=plan
     })

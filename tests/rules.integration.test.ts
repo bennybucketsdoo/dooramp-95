@@ -7,7 +7,7 @@ import { featured, featuredGame } from '../src/game/replay.ts'
 import { stepGame } from '../src/game/step.ts'
 import { createLesson } from '../src/practice/index.ts'
 import { COURT, HZ, PRESET } from '../src/preset.ts'
-import { beginInbound, callPenalty, canChallenge, endPlay, officiate, reconcile, tickRef } from '../src/rules/index.ts'
+import { beginInbound, callPenalty, endPlay, officiate, reconcile, tickRef } from '../src/rules/index.ts'
 import { neutral, vec } from '../src/shared.ts'
 import type { Input } from '../src/shared.ts'
 
@@ -197,7 +197,7 @@ test('A last-tick penalty may decide Q4 at the line. A decline on a tie starts O
     assert.equal(r.phase,'final')
     assert.equal(r.winner,0)
     assert.equal(r.review?.shot?.free,true)
-    assert.equal(canChallenge(r,1),true)
+    assert.equal(r.review?.rule,'5')
     audit(g)
   }
 })
@@ -207,13 +207,13 @@ function buzzer(ticks: number, excess = 0) {
   g.practice = null
   g.ref.period = 4
   g.ref.clock = ticks
-  // Deliberately offset the measured landing within the live line tolerance.
+  // Offset the measured landing by a fraction of an inch.
   // The subsequent takeoff, flight, contact times and basket are all simulated.
   g.ref.lines[0] = g.ref.lines[0]! - excess
   for (let t=0;t<200 && !stopped(g);t++) frame(g,t<54 ? {x:1,y:1,shoot:true} : {})
   return g
 }
-test('The Q4 clock consumes the scoring step. An exact buzzer winner can be upheld', () => {
+test('The Q4 clock consumes the scoring step. An exact buzzer winner stands', () => {
   const reference = buzzer(200)
   const duration = reference.tick - reference.start
   assert.equal(reference.ref.clock,200-duration)
@@ -221,9 +221,7 @@ test('The Q4 clock consumes the scoring step. An exact buzzer winner can be uphe
   assert.equal(g.ref.phase,'final')
   assert.equal(g.ref.clock,0)
   assert.equal(g.ref.winner,0)
-  assert.equal(command(g,{kind:'challenge',team:1}),true)
-  assert.equal(g.ref.review?.result,'upheld')
-  assert.equal(g.ref.winner,0)
+  assert.ok(g.ref.review?.shot)
   assert.equal(command(g,{kind:'next'}),false)
   audit(g)
 })
@@ -260,12 +258,10 @@ test('Advancing a whistle at zero cannot skip the newly opened quarter break', (
   assert.ok(g.players[4].active)
   audit(g)
 })
-test('Full-precision review changes a buzzer win to a tie. Next immediately starts OT', () => {
-  const g = buzzer(80,PRESET.liveLineTolerance/2)
-  assert.equal(g.ref.winner,0)
-  assert.equal(canChallenge(g.ref,1,true),true)
-  assert.equal(command(g,{kind:'computer',team:1}),true)
-  assert.equal(g.ref.review?.result,'overturned')
+test('A slight overstep at the buzzer is a tie from the first whistle. Next starts OT', () => {
+  const g = buzzer(80,.015)
+  assert.equal(g.ref.review?.disallowed?.forwarded,true)
+  assert.ok(!g.ref.events.some(e=>e.kind==='score'||e.kind==='final'))
   assert.deepEqual(g.ref.score,[0,0])
   assert.equal(g.ref.winner,null)
   assert.equal(g.ref.phase,'period')
@@ -277,6 +273,6 @@ test('Full-precision review changes a buzzer win to a tie. Next immediately star
   assert.equal(g.ref.period,5)
   assert.equal(g.ref.phase,'opening')
   assert.equal(g.ref.clock,g.ref.config.overtime*HZ)
-  assert.equal(canChallenge(g.ref,1),false)
+  assert.equal(g.ref.review,null)
   audit(g)
 })

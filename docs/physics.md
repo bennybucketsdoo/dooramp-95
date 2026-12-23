@@ -6,7 +6,9 @@ The editable [game preset](../src/preset.ts) contains the dimensions, clock, mov
 
 The optional landing cue solves the current free flight down to the ball radius above the local surface. It estimates the mat depression from the current players and updates with each change of velocity. It skips held balls, short hops, projected landings beyond the goal plane and distant flights. The amber mark is directly under the ball. Neither marker affects catches or collisions.
 
-The 640 × 480 court view gives the grass between the trampoline and the goal ten extra pixels of vertical space. The dome, towels, ball, impact flashes and shadows share the same projection. The physical gap and 34-inch crossbar are unchanged.
+The 640 × 480 court view maps the scoring triangle onto three existing bars just below the crown of the dome. A lofted shot aims for the center of the panel, with more clearance below the crossbar on a steep descent. Movement, aim and release timing still affect the shot. The physical gap, 34-inch crossbar height and collision rules are unchanged.
+
+During a free flight, the camera projects the ball’s actual crossing point and spreads the change in perspective along the arc. This keeps the path smooth over the rim and through the opening. The ball, streak and goal flash share that projection. The shadow stays on the grass. A block, catch or bounce ends the projection for that flight, including in replays.
 
 During live play, releasing Shoot locks the arc to the height of the bar at that instant. The green band covers vertical speeds within 1.6 ft/s of the apex. Lift tapers linearly to zero at 9.6 ft/s in either direction. Assistance can delay the throw while preserving that input. Tips get 55% lift. The launch calculation includes aim, motion, pressure and timing, with up to 0.43 seconds of extra flight for lift. Flight is capped at 1.12 seconds and shortened close to goal. A defender can time a block in the lane even on green. Opening shots, free throws and body redirects keep their original trajectories.
 
@@ -24,7 +26,7 @@ During live play, releasing Shoot locks the arc to the height of the bar at that
 | Ball | Radius 0.31 ft as a size 3 approximation |
 | Marked bars | Radius 0.075 ft including towel |
 
-The planner supplies the 14 ft diameter, gap, crossbar height and ball size. The other dimensions are game choices. For officiating, the central strip beyond Y = 7 spans the width of the goal. Adjacent red areas run from Y = 6.2 to 11 outside the boundary cylinder and within 4.7 ft of the middle. The referee still tests the shot, feet and applicable exceptions.
+The planner supplies the 14 ft diameter, gap, crossbar height and ball size. The other dimensions are game choices. The only goal area is the strip from the front of the ring to the goal, where 7 < Y ≤ 11 ft and |X| < 2.35 ft. The referee uses the midpoint between the defender’s feet for this check. The usual takeoff and landing rules for a block apply across the court.
 
 ## Bounce, bodies and timing
 

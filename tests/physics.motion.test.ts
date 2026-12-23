@@ -135,9 +135,14 @@ test('two overlapping blocks cannot create a ping-pong of repeated touches', () 
   assert.deepEqual(contacts.map(e => e.tick), [1, 1])
 })
 
-test('the goaltending strip, red flanks, black mat and yard have separate rule tags', () => {
-  assert.equal(zoneAt(vec(0, 8)), 'zone')
-  assert.equal(zoneAt(vec(3.1, 8)), 'red')
-  assert.equal(zoneAt(vec(0, 6)), undefined)
-  assert.equal(zoneAt(vec(8, 0)), undefined)
+test('only the central strip between the ring and goal is a goal area', () => {
+  assert.equal(zoneAt(vec(0, C.ring)), undefined)
+  assert.equal(zoneAt(vec(0, C.goalY)), 'zone')
+  assert.equal(zoneAt(vec(0, C.goalY+.01)), undefined)
+  for(const sign of [-1,1]){
+    assert.equal(zoneAt(vec(sign*(C.halfWidth-.01), 8)), 'zone')
+    assert.equal(zoneAt(vec(sign*C.halfWidth, 8)), undefined)
+    assert.equal(zoneAt(vec(sign*3.1, 8)), undefined)
+    assert.equal(zoneAt(vec(sign*4, C.black)), undefined)
+  }
 })

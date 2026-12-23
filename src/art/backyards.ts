@@ -1,6 +1,7 @@
 import { Pixels, c, colors, point, clamp, tint, random, tau } from './pixels.ts'
 import type { Color } from './pixels.ts'
 import { turf, canopy, bush, field } from './yard.ts'
+import { rampSign } from './ramp.ts'
 
 type Backyard='mice'|'bdt'|'cutters'
 const shade=c('192638')
@@ -368,6 +369,7 @@ function bdt(g:Pixels) {
   bush(g,344,63,22,14,319,-1);bush(g,639,439,50,47,926,-1)
   bush(g,4,480,27,66,231,-1)
   bush(g,39,501,50,43,675,-1)
+  rampSign(g)
 }
 
 function scooter(g:Pixels,x:number,y:number,d:number,color:Color) {

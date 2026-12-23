@@ -45,7 +45,7 @@ test('manual replay follows the training option and the recorded forwarding line
   s.phase='play'
   const id=s.controlled[0]!
   v.clip={frames:[s],name:'INSTANT REPLAY',tick:s.tick,speed:1,paused:true,
-    repeat:false,zoom:false,challenge:false,classic:false}
+    repeat:false,zoom:false,classic:false}
   const render=(training:boolean,line:number|null)=>{
     s.lines[id]=line
     v.prefs.training=training

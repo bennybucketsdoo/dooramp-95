@@ -1,5 +1,5 @@
 DOORAMP '95
-Two on two in the backyard    v1.8 Beta 1
+Two on two in the backyard    v1.8.0
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.
@@ -84,7 +84,7 @@ device in Local Versus. The touch buttons stay hidden on desktop.
 KEYBOARD
 Press Enter twice for Quick Game. Normally the first shot decides possession
 and earns no points. Hold L to jump. Let go when the meter says RELEASE.
-With Ben Rule on and the Mice playing, Ben inbounds right away instead.
+With Ben Rule on, Ben or his replacement inbounds for the Mice right away.
 The meter shows EARLY, ON TIME or LATE when the ball leaves your hand.
 In Options, switch Shot timing and Player names on or off separately.
 Choose Options > Training cues to show or hide hints and the forwarding
@@ -95,19 +95,15 @@ or switching players keeps the line visible. A new possession resets it.
 
 WHAT'S NEW AND DOME CAM
 On the title screen, press R, press Y on a gamepad or click WHAT'S NEW.
-Read the update notes with Up and Down. Left and
-Right switch courts. Enter or A opens Dome Cam. Tap the court to enlarge
-it and tap the center of the enlarged court to return.
-Select TEAM PHOTOS, press E or use gamepad X for the gallery. Up and
-Down browse 15 rosters. Left and Right turn the lineup. Enter or A
-switches between full body and close-up. Esc or B returns to the notes.
+Use Up and Down for the v1.8 notes. Left and Right switch courts.
+Press Enter or A, or tap FULL COURT to enlarge the Dome Cam preview.
+Press Enter or A again, or tap the center to return to the same page.
 Browsing leaves your next match settings alone.
 
-From the title screen, press R then Enter. Right once shows The
-Backyard. Look for the dome's rounder frame and raised crown. The goal
-and shot timing are unchanged. From the first court, press Left
-three times to see the money disappear down the drain below the tractor
-on The Berry Farm (13/15).
+From the title screen, press R then Enter. Press Right once to see the
+RAMP sign in The Backyard (02/15). Christmas Court (08/15)
+has a cocoa stand with two walls you can bank shots off. On The Berry
+Farm (13/15), watch the money disappear down the drain by the tractor.
 
 LEAGUE CLOCK
 Each play starts with the clock paused. Time starts when the ball first
@@ -124,7 +120,7 @@ shots. Computer teams now try three-point headers less often.
 TRY CROWD CAM
 Choose Replay Booth, then press Up three times and Enter for Crowd Cam.
 Left and Right switch courts. Up and Down switch between a home three,
-an away three, a block, a reversed call and a close finish. Enter pauses
+an away three, a block, a waved-off shot and a close finish. Enter pauses
 and resumes. Esc takes you back. On a controller use the D-pad, A and B.
 With a mouse, click an arrow, the blue play label or the scene.
 
@@ -137,7 +133,9 @@ and the victory theme. M mutes all audio.
 NDL '95 BROADCAST
 Quick Game and Local Versus open with your court and starting lineups.
 The intro lasts five seconds. Press Enter, press A on a controller or
-click SKIP. Holding your shoot button also starts the opening attempt.
+click SKIP. Hold Shoot to start a normal opening attempt right away.
+With Ben Rule on, skip the intro and the Mice still have the inbound.
+Press K to pass or Space to step onto the mat.
 The underline beneath a team abbreviation shows who has possession.
 
 Look for short callouts after big plays. In League, quarter reports show
@@ -251,8 +249,10 @@ READ THE PLAY
 For a live one-pointer, hold L or left click. Release in green for the
 highest arc. Earlier or later gives you a flatter shot. Shooting assistance
 keeps the arc you chose. Even a green shot can be blocked with good timing.
-Block on black with both feet. If you jump, take off and land with both
-feet on black. Falling out afterward is legal. You can follow a shooter
+The goal area is the center strip between the trampoline and the dome.
+Incidental deflections outside it stay in play. Block with both feet on
+black. If you jump, take off and land with both feet on black. Falling
+out afterward is legal. You can follow a shooter
 off the tramp parallel to their jump or toward them. Passes, wide misses,
 threes and butt ins are exempt from goaltending.
 Training cues show the ball handler's forwarding line. Launch with both
@@ -341,12 +341,19 @@ Between plays with possession, press T to take a timeout. Select the player
 coming out, pick a reserve, then choose End Timeout. Press B for player stats.
 Gold jersey numbers in the box score mark the two players on court.
 
-Options > Ben Rule is off by default. With either Murray Mice roster,
-turn it on to skip the opening shot. The BEN RULE banner means #95 Ben
-Martinsen has the ball. Press K to pass or Space to step onto the mat.
-He returns for every regulation inbound that starts a quarter, so you can
-choose his teammate at the break. In a Mice matchup the home team gets
-the ball. Overtime uses the normal opening shot.
+Options > Ben Rule is off by default. Turn it on to skip the opening shot
+and give #95 Ben Martinsen the inbound for either Murray Mice roster.
+If both teams are the Mice, the home team gets the ball. Press K to pass
+or Space to step onto the mat.
+
+To replace Ben for an opening inbound, choose Bench Ben at the warning.
+His replacement takes that inbound. Keep Ben or Esc cancels the change.
+Ben returns for the next regulation quarter if the rule is still on.
+Set Starters remembers a confirmed swap for that lineup's first quarter.
+
+Changing Ben Rule during play takes effect next quarter. Switch it back
+before the break to cancel. In Q4, overtime or Classic, a change applies
+to the next game. Overtime always uses the normal opening shot.
 
 LEARN ONE RALLY
 Choose Practice, press Up once to select 11 The Full Rally, then press Enter.
@@ -396,13 +403,13 @@ For three, hold Shift + I from the start and release I at the top.
 
 MATCH KEYS
 F1       Controls and rules        F3       Physics and court view
-B        Box score                 C        Review the last whistle
+B        Box score                 R        Instant replay
 T        Timeout or break subs     Esc      Pause or go back
 M        Mute                      F        Fullscreen
 F4       Game Plan                 G        Retry a practice drill
 
-After a whistle, press C before the next play to review. The offended side
-can accept with its pass button or play on with its toss button.
+After a whistle, the offended side can accept a penalty with its pass
+button or play on with its toss button.
 In manual replay, Space pauses, Left and Right step through recorded frames,
 Up and Down change speed, Z zooms in, and Escape returns to play.
 

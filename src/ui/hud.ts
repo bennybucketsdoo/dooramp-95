@@ -46,7 +46,7 @@ export function scoreboard(c:Ctx,s:Snapshot,status:string,classic=false) {
 // footprint as the standard HUD. Never paint over the dome or shot meter.
 function broadcastScore(c:Ctx,s:Snapshot,g:Game,status:string) {
   const r=g.ref
-  const goal=r.phase==='stoppage'&&r.review?.result!=='overturned'?
+  const goal=r.phase==='stoppage'?
     s.events.slice().reverse().find(e=>e.kind==='score'&&e.tick===r.review?.callTick):undefined
   const flash=goal?Math.max(0,1-(s.tick-goal.tick)/54):0
   box(c,10,10,388,36,P.black)
@@ -116,7 +116,8 @@ export function playHud(c:Ctx,s:Snapshot,g:Game,training:boolean,button:(k:strin
   // Let the call linger through a quick CPU inbound. Keep the regular
   // ball status and input hints visible as soon as the ball is in play.
   if(status==='BEN RULE' || (r.phase==='play' && s.tick-g.start<1.5*HZ &&
-    s.events.some(e=>e.tick===g.start && e.kind==='restart' && e.text==='BEN RULE'))){
+    s.events.some(e=>e.tick===g.start && e.kind==='restart' && e.text==='BEN RULE' &&
+      e.player!=null && g.players[e.player].active))){
     const x=broadcast?249:262
     stripe(c,x-2,45,138,28,P.black,.26)
     stripe(c,x,45,134,25,P.yellow,.26)

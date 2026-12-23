@@ -1,5 +1,19 @@
 # David Anderegg on the Dooramp ’95 cover
 
+## Winter cover
+
+The [winter title screen](evidence/title.png) uses the [snowy illustration](../src/assets/cover-winter.png). The built-in OpenAI image generation tool edited the original game illustration. The game draws the lettering and controls separately. The [winter box cover](evidence/david-anderegg-winter.png) uses the same art, wordmark and BDT’s badge.
+
+### Winter edit prompt
+
+Use case: identity-preserve and lighting-weather edit. This is the actual 4:3 background plate for a 1995 pixel-art sports game. Edit this original cover illustration into its snowy winter edition. Keep its exact composition, crop, likeness of Dave (adult male, swept brown hair with a salt-and-pepper beard, same smiling face), anatomy, midair scissor kick, hands, shoes, red basketball kit with the exact cream numeral “9”, single soccer ball close to his extended foot with kick spark, towel-wrapped geodesic dome structure and trampoline. Fit a festive, clearly legible bright red Santa hat with a fluffy white fur brim snugly on Dave's head, its soft cone flopping out to the right with a round white pom-pom. Keep the whole hat in frame with a little sky over it. Leave his face and both eyes entirely clear.
+
+Make the whole backyard a beautiful winter scene during gently falling snow. A blanket of fresh blue-white snow covers all the grass, piles up on branches, fence rails and the trampoline rim, dusts the teal dome tubes, with a few powdery footprints and cool lavender-blue cast shadows. Keep dark spring gaps and most of the mat visible. Keep the dome's V towel and the crossbar readable. Snow-laden evergreens beyond the white fence, a few small warm glowing festive bulbs along the fence, a rich cobalt evening sky with pale winter clouds, bright rim light and warm highlights on Dave. Scatter distinct hand-drawn white pixel snowflakes of varied sizes in front of and behind the action. Preserve original beautiful crisp retro DOS pixel-art illustration, hand-clustered dithered pixels and stepped edges, no blur or 3D rendering.
+
+The entire leftmost 43 percent MUST remain a very dark quiet navy gradient with sparse, tiny dim blue snow specks and subtle original diagonal speed streaks, clear for a menu that the game adds later. Preserve the original diagonal transition. Keep all subjects to the right. Full bleed 4:3 landscape. No UI, lettering, title, logo or watermark, no extra people, extra equipment or other numbers. Only text allowed is the original single cream jersey "9".
+
+## Original cover
+
 The [cover art](../src/assets/cover.png) uses David Anderegg’s supplied portrait, his No. 9 BDT’s uniform, his scissor kick and the backyard goal reference. OpenAI’s built-in image generation tool produced the illustration in two passes. The game draws the wordmark, league badge, buttons and controls separately. The [box cover](evidence/david-anderegg.png) uses the same illustration and the game's own lettering and team badge.
 
 ## Initial illustration

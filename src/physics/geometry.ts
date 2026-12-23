@@ -96,10 +96,8 @@ export function insidePlane(p: V2): boolean {
   return p.x*p.x + p.y*p.y <= C.ring**2
 }
 
-/** Tunable game interpretation of the strip under the goal and its flanks.
- * The referee, not this tag, decides whether a particular touch interfered. */
-export function zoneAt(p: V2): 'zone' | 'red' | undefined {
+/** The goal area is the strip between the ring and the goal, one goal wide. */
+export function zoneAt(p: V2): 'zone' | undefined {
   if (p.y > C.ring && p.y <= C.goalY && Math.abs(p.x) < C.halfWidth) return 'zone'
-  if (!insidePlane(p) && p.y >= C.black && p.y <= C.goalY && Math.abs(p.x) <= C.domeRadius) return 'red'
   return undefined
 }

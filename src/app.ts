@@ -26,7 +26,7 @@ import { Sound } from './audio/index.ts'
 import { createLesson, inspectLesson, lessons } from './practice/index.ts'
 import { createRally, inspectRally, rallyCue, rallyIndex, rallyLesson } from './practice/rally.ts'
 import { drawMenu, nameScreen } from './ui/menu.ts'
-import { breakMenu, choices, defaultReviewTeam, pauseMenu, result, review, stats } from './ui/overlay.ts'
+import { benWarning, breakMenu, choices, pauseMenu, result, stats } from './ui/overlay.ts'
 import { guide } from './ui/guide.ts'
 import { navigate, bind } from './ui/navigation.ts'
 import { SeasonBook } from './seasonSaves.ts'
@@ -70,14 +70,14 @@ export class App {
   }
   pageChanged() {
     const v=this.v
-    // Reviews and penalty decisions can change whether the horn ends a
+    // Penalty decisions can change whether the horn ends a
     // quarter. Reconcile the report with the ruling before resuming play.
     if(v.stack.at(-1)?.page==='interval' && !quarterBreak(v.game))v.stack.pop()
     if(v.stack.at(-1)?.page==='game' && quarterBreak(v.game))v.stack.push(layer('interval'))
     v.layer=v.stack.at(-1)!
     v.layer.entered=v.now
     if(v.layer.page==='paper')this.sound.cue('paper')
-    if(['pause','result','review','throws','sub','quit'].includes(v.layer.page))
+    if(['pause','result','throws','sub','quit'].includes(v.layer.page))
       v.layer.row=Math.min(v.layer.row,Math.max(0,choices(v).length-1))
     v.input.clear();v.targets=[]
     v.tipUntil=0;v.binding=false
@@ -140,8 +140,17 @@ export class App {
     if(part==='pregame')this.v.layer.opening=undefined
     else if(part==='interval' && this.v.layer.page==='game')command(this.v.game,{kind:'next'})
     else return false
-    this.v.input.clear()
+    this.v.input.clear(part==='pregame')
     return true
+  }
+  // A regular opening lets the player go straight into the possession
+  // shot. Ben starts with an inbound, where that same shot is a turnover.
+  openingInput(){
+    const {layer,game}=this.v
+    if(layer.opening==null)return
+    if(game.ref.phase==='inbound')this.skipShow()
+    // Let an explicit skip arriving before the next frame take priority.
+    else layer.opening=openingLength
   }
   practice(index:number) {
     const v=this.v
@@ -164,14 +173,6 @@ export class App {
     const p=this.v.seasons.active?.prefs??this.v.prefs
     this.go('plans',plans.indexOf(p.tactics[side][side?p.away:p.home]),side)
   }
-  openReview(booth=false){
-    const v=this.v
-    if(v.game.ref.review) {
-      if(booth && v.layer.page==='replay'){v.stack.pop();v.clip=null}
-      this.go('review',booth?0:2,defaultReviewTeam(v))
-    }
-    else this.notify('REVIEW AFTER A WHISTLE')
-  }
   timeout(){
     const g=this.v.game,r=g.ref
     if(r.possession>=g.setup.humans || !command(g,{kind:'timeout',team:r.possession})){
@@ -182,27 +183,18 @@ export class App {
   }
   manualReplay(){
     const v=this.v,frames=v.tape.available()
-    this.clip(v.game.ref.review?.result==='overturned'?frames:withReactions(frames),'INSTANT REPLAY')
+    this.clip(withReactions(frames),'INSTANT REPLAY')
   }
   clip(frames:Snapshot[],name:string,repeat=false,pauseAt?:number){
     if(frames.length<3){this.notify('PLAY A FEW SECONDS FIRST');return}
     const v=this.v
     v.clip={frames:frames.slice(),tick:pauseAt??frames[0].tick,speed:.5,paused:pauseAt!=null,name,
-      repeat,zoom:false,challenge:false,classic:repeat?false:v.game.ref.config.mode==='classic'}
+      repeat,zoom:false,classic:repeat?false:v.game.ref.config.mode==='classic'}
     this.go('replay')
   }
   showFeature(index:number){
-    if(index===2){
-      // This is a real stopped game. Run the same challenge command as a match.
-      const v=this.v,{game,frames}=closeCall()
-      v.lesson=null;v.game=game;v.tape.reset();v.tape.frames=frames;v.tape.last=frames
-      this.clip(frames,'CHALLENGE',false)
-      v.clip!.challenge=true
-      v.clip!.speed=1
-      return
-    }
-    const bar=index===1,{frames}=featured(bar)
-    this.clip(withReactions(frames),bar?'BAR REBOUND':'CLEAN HEADER',true)
+    const {frames}=index===2?closeCall():featured(index===1)
+    this.clip(withReactions(frames),['CLEAN HEADER','BAR REBOUND','ON THE LINE'][index],true)
   }
   nav(key:Nav){
     const v=this.v, {layer:l,clip}=v
@@ -225,7 +217,6 @@ export class App {
       if(key==='back'||key==='start'||key==='view') {this.back();return}
       if(key==='extra')clip.zoom=!clip.zoom
       if(key==='ok') {
-        if(clip.tick>=to && clip.challenge){this.openReview(true);return}
         if(clip.tick>=to){clip.tick=from;clip.paused=false}
         else clip.paused=!clip.paused
       }
@@ -242,7 +233,7 @@ export class App {
   key(code:string,nav:Nav|undefined,raw:string){
     const v=this.v
     if(v.binding){bind(this,code);return}
-    if(v.layer.page==='interval' && v.input.blocked.has(code))return
+    if((v.layer.page==='interval'||v.layer.page==='game') && v.input.blocked.has(code))return
     if(v.layer.page==='rename'){
       if(code==='Enter'||code==='Escape')this.nav(code==='Enter'?'ok':'back')
       else if(code==='Backspace'){v.editing=v.editing.slice(0,-1);v.layer.note=''}
@@ -265,7 +256,6 @@ export class App {
     if(v.layer.page==='replay') {
       if(code==='KeyZ'){this.nav('extra');return}
       if(code==='KeyR'){this.back();return}
-      if(code==='KeyC' && v.clip?.challenge){this.openReview(true);return}
     }
     if(code==='KeyF'){this.fullscreen();return}
     if(code==='KeyM'){
@@ -276,14 +266,12 @@ export class App {
     if(v.layer.page==='interval'){
       if(code==='KeyT'){this.nav('extra');return}
       if(code==='KeyR'){this.manualReplay();return}
-      if(code==='KeyC'){this.openReview();return}
       if(code==='KeyB'){this.go('stats');return}
       if(code==='F1'){this.openGuide();return}
     }
     if(v.layer.page==='game'){
       if((code==='Enter'||code==='NumpadEnter')&&this.skipShow())return
-      if(v.layer.opening!=null&&v.input.bindings.keys.some(row=>row.includes(code)))
-        v.layer.opening=undefined
+      if(v.layer.opening!=null&&v.input.bindings.keys.some(row=>row.includes(code)))this.openingInput()
       if(code==='F3'){v.debug=!v.debug;return}
       if(code==='KeyR'){this.nav('view');return}
       if(code==='F1'){this.openGuide();return}
@@ -292,7 +280,6 @@ export class App {
         if(code==='Enter' && v.lesson.result!=='playing'){this.nav('ok');return}
       }else{
         if(code==='KeyT'){this.timeout();return}
-        if(code==='KeyC'){this.openReview();return}
         if(code==='KeyB'){this.go('stats');return}
         if(code==='Enter'){
           const g=v.game
@@ -383,7 +370,7 @@ export class App {
       if(v.binding){bind(this,id);return}
       if(v.layer.page==='game'){
         if(id===0&&this.skipShow())return
-        if(v.layer.opening!=null&&(id===-1||v.input.bindings.pad.includes(id)))v.layer.opening=undefined
+        if(id===-1||v.input.bindings.pad.includes(id))this.openingInput()
         if(id===9)this.nav('start')
         if(id===8)this.nav('view')
         if(id===0 && v.lesson && v.lesson.result!=='playing')this.nav('ok')
@@ -455,7 +442,6 @@ export class App {
         }
         else {
           c.tick=c.frames.at(-1)!.tick;c.paused=true
-          if(c.challenge)this.openReview(true)
         }
       }
     }
@@ -468,8 +454,7 @@ export class App {
     const time=part==='pregame'?v.layer.opening!:part==='interval'&&page==='game'?g.stopped:
       part==='replay'?(v.clip!.tick-v.clip!.frames[0].tick)/v.clip!.speed:v.layer.elapsed??0
     this.sound.broadcast(document.hidden?undefined:part,time/HZ)
-    const live=!v.lesson&&(page==='game'&&v.layer.opening==null||page==='interval'||page==='result'||v.clip?.highlight||
-      page==='review'&&v.layer.note==='done')
+    const live=!v.lesson&&(page==='game'&&v.layer.opening==null||page==='interval'||page==='result'||v.clip?.highlight)
     const watching=page==='crowd'&&!v.layer.paused
     this.sound.atmosphere(document.hidden?undefined:watching?crowdFrame(v.layer):live?frame(g):undefined)
     let call:string|undefined
@@ -486,7 +471,13 @@ export class App {
     else if(page==='paper')drawPaper(v)
     else if(page==='controls')guide(v)
     else if(page==='stats')stats(v)
-    else if(page==='review')review(v)
+    else if(page==='benWarning'){
+      // Keep the lineup visible without exposing controls behind the dialog.
+      const parent={...v,layer:v.stack.at(-2)!,targets:[]}
+      if(parent.layer.page==='lineup')drawMenu(parent)
+      else {gameView(parent);pauseMenu(parent)}
+      benWarning(v)
+    }
     else if(page==='rename'){
       drawMenu(v,'matchup')
       v.targets=[];nameScreen(v)
@@ -512,7 +503,6 @@ export class App {
     c.canvas.dataset.focus=String(v.layer.row)
     c.canvas.dataset.lesson=v.lesson?.result??''
     c.canvas.dataset.period=String(r.period)
-    c.canvas.dataset.review=page==='review'?(r.review?.result??''):''
     c.canvas.dataset.highlight=v.clip?.highlight?.title??''
     c.canvas.dataset.frame=v.clip?String(Math.round(v.clip.tick)):''
     c.canvas.dataset.zoom=v.clip?.zoom?'on':'off'

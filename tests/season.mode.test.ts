@@ -140,6 +140,34 @@ test('a corrected ruling replaces the same fixture and a resumed game removes th
   book.record([1,2],null)
   assert.deepEqual(new SeasonBook(disk).current,s)
 })
+
+test('the season slot remembers a confirmed Ben replacement separately from quick play',()=>{
+  for(const team of [0,5]){
+    const disk=memory(),{v,nav}=boot(disk)
+    v.prefs.benny=true
+    const season=createSeason(team,25,60,'pro')
+    v.seasons.start(season)
+    nav('ok','down','down','ok')
+    assert.equal(v.layer.page,'lineup')
+    nav('down','ok','down','ok')
+    assert.equal(v.layer.page,'benWarning')
+    nav('right','ok','back')
+    assert.equal(v.seasons.active,undefined)
+    assert.deepEqual(v.prefs.lineups[0][team],[0,1])
+    assert.equal(v.prefs.benBench[0][team],undefined)
+    const sim=new SeasonBook(disk)
+    sim.simulate(true)
+    assert.deepEqual(sim.current,simulateNext(season,[0,2]))
+    v.seasons=new SeasonBook(disk)
+    nav('up','up','ok')
+    assert.equal(v.layer.page,'game')
+    const g=v.game
+    assert.deepEqual(g.setup.lineups![0],[0,2])
+    assert.equal(g.setup.benBenchSlot,1)
+    assert.equal(g.players[g.ref.config.ben!].active,false)
+    assert.equal(g.ref.holder,1)
+  }
+})
 test('blocked browser storage keeps a playable season for this session',()=>{
   const book=new SeasonBook({getItem:()=>{throw Error()},setItem:()=>{throw Error()}})
   assert.equal(book.saved,false)

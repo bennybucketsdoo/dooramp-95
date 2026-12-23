@@ -1,10 +1,10 @@
 import type { App } from '../app.ts'
-import { command, preparePeriodSubs } from '../game/flow.ts'
+import { command, preparePeriodSubs, queueBenRule, requiresBenWarning } from '../game/flow.ts'
 import { assistKeys, preset, setAll, toggleAssist } from '../game/assists.ts'
 import { benIndex, bios } from '../game/roster.ts'
 import type { TeamId } from '../shared.ts'
 import { previewId } from './courtPicker.ts'
-import { newsPages, photoClubs } from './updates.ts'
+import { newsPages } from './updates.ts'
 import { courtChoices, courtIds } from '../courts.ts'
 import { teams } from '../fixture.ts'
 import { rallyIndex } from '../practice/rally.ts'
@@ -17,7 +17,7 @@ import { showcase } from './showcase.ts'
 import { homes } from './brand.ts'
 import { options, selectedTeam, teamName, teamPrefs } from './menu.ts'
 import { returnToSeason, seasonNav } from './seasonMode.ts'
-import { choices, reviewTeam } from './overlay.ts'
+import { choices } from './overlay.ts'
 import { guideDevice } from './guide.ts'
 
 export function bind(app:App,key:string|number) {
@@ -65,7 +65,13 @@ function adjust(app:App,d:number) {
       case 2: setAll(c,preset(c)!=='ASSISTED');break
       case 3: c.buffer=cycle([6,12,20,24,30,36],c.buffer,d);break
       case 4: p.training=!p.training;break
-      case 5: p.benny=!p.benny;break
+      case 5:
+        p.benny=!p.benny
+        if(!v.lesson && v.stack.some(item=>item.page==='game')){
+          queueBenRule(v.game,p.benny)
+          if(v.seasons.active)v.seasons.active.prefs.benny=p.benny
+        }
+        break
       case 6: case 7: case 8: {
         const key=l.row===6?'ambience':l.row===7?'music':'effects'
         p[key]=Math.max(0,Math.min(1,Math.round((p[key]+d*.1)*10)/10))
@@ -88,7 +94,7 @@ function adjust(app:App,d:number) {
   }
   app.persist()
 }
-function chooseStarter(app:App) {
+function chooseStarter(app:App,confirmed=false) {
   const v=app.v, l=v.layer, p=teamPrefs(v), side=l.tab as TeamId
   const index=selectedTeam(v,side), count=bios(teams[index]).length
   if(l.row===count+1){app.openPlans(side);return}
@@ -99,6 +105,7 @@ function chooseStarter(app:App) {
   }
   if(l.row===count){
     p.lineups[side][index]=[0,1]
+    delete p.benBench[side][index]
     l.note='';app.saveTeam();return
   }
   if(l.note===''){l.note=String(l.row);return}
@@ -108,10 +115,12 @@ function chooseStarter(app:App) {
   if(!pair.includes(from) && !pair.includes(to)){
     app.notify('CHOOSE A STARTER TO SWAP');return
   }
+  const ben=benIndex(teams[index]),slot=pair.indexOf(ben)
   for(const n of [0,1])pair[n]=pair[n]===from?to:pair[n]===to?from:pair[n]
-  if(bennyTeam(p)===side && !pair.includes(benIndex(teams[index]))){
-    app.notify('TURN OFF BEN RULE TO BENCH MARTINSEN')
-    l.note='';return
+  if(bennyTeam(p)!==side||pair.includes(ben))delete p.benBench[side][index]
+  else if(slot===0||slot===1){
+    if(!confirmed){app.go('benWarning');return}
+    p.benBench[side][index]=slot
   }
   p.lineups[side][index]=pair
   l.note='';v.tipUntil=0;app.saveTeam()
@@ -121,7 +130,7 @@ function dialogAction(app:App,name:string){
   if(l.page==='result' && ['season','home','rematch'].includes(name) && app.openPaper(name))return
   switch(name){
     case 'back':app.back();break
-    case 'cancel':l.note='';l.row=0;break
+    case 'cancel':l.note='';l.row=0;l.confirmBen=false;break
     case 'home':v.lesson=null;app.root('home');break
     case 'season':returnToSeason(app);break
     case 'rematch':app.newGame(g.setup.court);break
@@ -131,19 +140,6 @@ function dialogAction(app:App,name:string){
     case 'plans':app.openPlans();break
     case 'options':app.go('options');break
     case 'quit':app.go('quit');break
-    case 'review':app.openReview();break
-    case 'normal':case 'computer': {
-      const t=reviewTeam(v)
-      if(command(g,{kind:name==='normal'?'challenge':'computer',team:t})){
-        l.row=0;l.note='done'
-        const result=v.stack.find(a=>a.page==='result')
-        if(v.seasons?.active && result)v.seasons.record(r.score,r.winner)
-        if(result && r.review?.result==='overturned')result.paperRead=false
-        if(r.phase!=='final') v.stack=v.stack.filter(a=>a.page!=='result')
-        if(!r.freeThrow)v.stack=v.stack.filter(a=>a.page!=='throws')
-      }
-      break
-    }
     case 'timeout':app.timeout();break
     case 'throws':app.go('throws');break
     case 'quarter':
@@ -170,14 +166,13 @@ function dialogAction(app:App,name:string){
         if(l.page==='throws'){
           if(command(g,{kind:'shooter',player:id}))app.root('game')
         }else if(l.note===''){
-          if(r.benRequired && id===r.config.ben){app.notify('BEN RULE   /   MARTINSEN INBOUNDS');return}
+          if(requiresBenWarning(g,id)){app.go('benWarning');return}
           l.note=String(id);l.row=0
-        }else if(command(g,{kind:'sub',out:Number(l.note),into:id})){
-          app.notify(g.players[id].name+' CHECKS IN',1300)
-          l.note='';l.row=2
         }else{
-          app.notify('PLAYER REQUIRED FOR CURRENT PLAY')
-          l.note='';l.row=0
+          const changed=command(g,{kind:'sub',out:Number(l.note),into:id,confirmBen:l.confirmBen})
+          l.note='';l.row=changed?2:0;l.confirmBen=false
+          if(changed)app.notify(g.players[id].name+' CHECKS IN',1300)
+          else app.notify('PLAYER REQUIRED FOR CURRENT PLAY')
         }
       }
   }
@@ -196,6 +191,21 @@ export function navigate(app:App,key:Nav){
   const delta=key==='left'||key==='prev'||key==='up'?-1:1
   const ok=key==='ok'||key==='start',side=key==='left'||key==='right'
   const tab=key==='next'||key==='prev'
+  if(page==='benWarning'){
+    if(side||tab||key==='up'||key==='down')l.row=1-l.row
+    else if(ok||key==='back'){
+      const confirm=ok&&l.row===1
+      app.back()
+      const parent=v.layer
+      if(!confirm)parent.note=''
+      else if(parent.page==='lineup')chooseStarter(app,true)
+      else if(parent.page==='sub'){
+        parent.note=choices(v)[parent.row][0].slice(4)
+        parent.confirmBen=true;parent.row=0
+      }
+    }
+    return
+  }
   if(page==='paper'){
     if(ok||key==='back'){
       app.back()
@@ -214,7 +224,7 @@ export function navigate(app:App,key:Nav){
   if(key==='back'){
     if((page==='sub'||page==='lineup') && l.note!==''){
       l.note='';v.tipUntil=0
-      if(page==='sub')l.row=0
+      if(page==='sub'){l.row=0;l.confirmBen=false}
       return
     }
     if(page==='result'){
@@ -239,17 +249,10 @@ export function navigate(app:App,key:Nav){
   }
   if(page==='home'&&key==='view'){app.go('news');return}
   if(page==='news'){
-    const index=l.newsPage??0, photo=l.tab===2
-    if(!l.tab&&key==='extra'){app.go('news',l.row,2);return}
-    if(ok||key==='view'){
-      if(photo)l.closeUp=!l.closeUp
-      else l.tab=1-l.tab
-    }else if(photo&&side){
-      l.portraitAngle=((l.portraitAngle??0)+delta+8)%8
-    }else if(l.tab!==1&&(tab||key==='up'||key==='down')){
-      const count=photo?photoClubs.length:newsPages
-      l.newsPage=(index+delta+count)%count
-    }else if(side||tab||key==='up'||key==='down')l.row=(l.row+delta+courtIds.length)%courtIds.length
+    const turn=tab||key==='up'||key==='down'
+    if(ok||key==='view')l.tab=1-l.tab
+    else if(!l.tab&&turn)l.newsPage=((l.newsPage??0)+delta+newsPages)%newsPages
+    else if(side||turn)l.row=(l.row+delta+courtIds.length)%courtIds.length
     return
   }
   if(page==='crowd'){
@@ -296,10 +299,6 @@ export function navigate(app:App,key:Nav){
     }else if(key==='up'||key==='down')l.row=(l.row+delta+plans.length)%plans.length
     return
   }
-  if(page==='review' && tab && g.setup.humans===2 && l.note!=='done') {
-    l.tab=1-l.tab;l.row=choices(v).length-1
-    return
-  }
   if(page==='controls'){
     const device=guideDevice(v)
     if(ok)app.go('remap',0,device===3?0:device)
@@ -312,7 +311,7 @@ export function navigate(app:App,key:Nav){
   }
   if(page==='remap' && (tab||side)){l.tab=(l.tab+delta+3)%3;return}
   if(page==='sub' && (tab||side)){
-    if(g.setup.humans===2 || g.setup.humans===0){l.tab=1-l.tab;l.note='';l.row=0}
+    if(g.setup.humans===2 || g.setup.humans===0){l.tab=1-l.tab;l.note='';l.row=0;l.confirmBen=false}
     else app.notify('OPPONENT IS CPU CONTROLLED')
     return
   }

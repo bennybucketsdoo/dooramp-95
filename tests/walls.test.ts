@@ -11,7 +11,7 @@ import { officiate } from '../src/rules/index.ts'
 import { vec } from '../src/shared.ts'
 import { drawBall, landingSpot } from '../src/art/play.ts'
 import { Pixels } from '../src/art/pixels.ts'
-import { projectWorld, SX, SY, world } from '../src/art/projection.ts'
+import { projectWorld, SX, SY, SZ, world } from '../src/art/projection.ts'
 
 const near=(a:number,b:number)=>assert.ok(Math.abs(a-b)<1e-6,`${a} should be near ${b}`)
 const fence=courtWalls.bdt[0]
@@ -42,14 +42,17 @@ test('both faces of each visible wall rebound below the top and clear the ring a
   }
 })
 
-test('the projected dome footprint is clear of wall runs, including their top edges',()=>{
+test('the upper goal leaves every fence upright and clear of the dome',()=>{
   const center=world(0,C.domeY)
   for(const court of courtIds){
     for(const panel of courtWalls[court]){
       for(const [a,b] of [[panel.a,panel.b],[panel.topA,panel.topB]]){
         for(let i=0;i<=80;i++){
-          const f=i/80
-          const {x,y}=projectWorld(vec(a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f,a.z))
+          const f=i/80,z=a.z+(b.z-a.z)*f
+          const {x,y}=projectWorld(vec(a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f,z))
+          const foot=world(a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f)
+          near(x,foot.x)
+          near(y,foot.y-z*SZ)
           const backyard=court==='mice'||court==='bdt'||court==='cutters'
           const behind=backyard&&y<center.y&&Math.hypot((x-center.x)/SX,(y-center.y)/SY)>C.domeRadius+1
           assert.ok(x<380||y>190||behind,court+' wall crosses the dome at '+x+', '+y)

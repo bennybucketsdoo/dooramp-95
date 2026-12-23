@@ -1,16 +1,42 @@
 # Dooramp ’95
 
-## v1.8 Beta 1 · NDL News and charged jumps
+## Latest stable release
+
+**[v1.8.0](https://github.com/bennybucketsdoo/dooramp-95/releases/tag/v1.8.0)** · Play a full season, start a two-on-two game against the computer, share the screen with a friend or watch a CPU exhibition. There are 15 teams and 15 courts.
+
+[Download the game](https://github.com/bennybucketsdoo/dooramp-95/releases/download/v1.8.0/Dooramp95-play.zip) · [Website package](https://github.com/bennybucketsdoo/dooramp-95/releases/download/v1.8.0/Dooramp95-website.zip) · [Short update log](docs/Update%20log.txt) · [Control guide](docs/How%20to%20play.txt)
+
+Extract **Dooramp95-play.zip** and open **Dooramp 95.html** to play offline.
+
+![Dooramp ’95 title screen](docs/evidence/title.png)
+
+## What’s new in v1.8
+
+Press **R** at the title screen to open [What’s New](docs/evidence/v18-news.png). Use **↑ ↓** to browse the v1.8 changes and **← →** to switch courts in Dome Cam.
+
+### Winter cover, courts and Ben Rule
+
+- **[Winter cover](docs/evidence/david-anderegg-winter.png)** puts Dave in a Santa hat above a snow-covered backyard. The [title screen](docs/evidence/title.png) uses the same artwork.
+- **Goaltending** uses the strip directly between the trampoline and the goal. Incidental deflections to either side stay in play. Take off and land with both feet on black to block.
+- **[The Backyard](docs/evidence/backyard-ramp.png)** has a RAMP thank-you sign. On **[Christmas Court](docs/evidence/christmas-cocoa.png)** the ball can rebound off the front and side of the cocoa stand.
+- **Forwarding** uses the exact position of the leading foot at takeoff.
+- **Skipping the intro** with Enter leaves the Mice holding the Ben Rule inbound. Press **K** to pass or **Space** to step in.
+- **[The goal](docs/evidence/dome-beta2.png)** uses the upside-down triangle just below the crown. The towels tuck behind the adjoining bars, leaving the lower row open. [Shots follow a smooth arc](docs/evidence/shot-approach.png) into the upper opening.
+- **[Bench Ben](docs/evidence/ben-warning.png)** lets you confirm a swap before his inbound. His replacement starts with the ball. Ben returns the following quarter if the rule stays on.
+- **Options → Ben Rule** takes effect at the next regulation quarter when changed mid-match. In Q4, overtime or Classic the change applies to the next game.
+
+### NDL News and charged jumps
 
 - **[NDL News](docs/evidence/ndl-news.png)** lands with a slap after each game, including your Season simulations. Look for Sid’s take on a comeback, a breakout game or the playoff race. Press **Enter**, press **A** or tap to continue. Turn it off in **Options → NDL News** independently of Broadcast.
 - **Self headers** score two. With a live ball, press **J + I** together to toss it up and head it yourself. On touch, tap **Bobble + Drop**. A clean header off a teammate’s pass still scores three.
 - **Charged jumps** let you wait for a rebound. Without the ball, hold **Space** or **Jump** as you land on the mat or springs. Release to launch. The meter reaches **JUMP MAX** in 0.6 seconds for 20% more takeoff speed than a regular pump.
-- **[The dome](docs/evidence/dome-beta1.png)** has a raised crown and sloping shoulders. The original towels tuck behind the front supports. The goal and rebounds work as before.
 - **Chair Toss** plays when Jack Baker’s team loses, even if he’s on the bench. His opponent ducks and the chair bounces off the mat. Preview it in **Replay Booth → Celebrations**.
 
-### Player ratings and Season Mode
+### Player ratings
 
 All 39 roster spots on the 2025 and 2026 teams have [updated ratings](docs/rosters.md). **Pop Ups** replaces Passing. Six skills determine OVR, with a separate 1–3 Stamina rating. The six undated teams still use provisional Pop Ups and Stamina values.
+
+### Season Mode
 
 Open [the standalone game](Play/Dooramp%2095.html) locally and select **Season Mode → New Season**. Pick a team, quarter length and difficulty, then choose **Start Season**. All 15 teams share one league, including both Murray Mice rosters.
 
@@ -18,17 +44,7 @@ Play or simulate 28 games across 30 rounds. Your lineup and game plan are saved 
 
 Use **← →** for tabs, **E** for the next page, and **↑ ↓** to choose an action. On a controller, press **X** for the next page. On touchscreens, tap the tabs and page counter. The three save slots are local to your browser. Reopen the same file or site to resume after a completed game.
 
-## Latest stable release
-
-**[v1.7.1](https://github.com/bennybucketsdoo/dooramp-95/releases/tag/v1.7.1)** · Two teams of two, 15 courts and a single towel-marked goal. Play solo against the computer, share the screen with a friend or watch a CPU exhibition. The game uses a 640 × 480 canvas, a 120 Hz simulation and locally synthesized audio.
-
-[Download the game](https://github.com/bennybucketsdoo/dooramp-95/releases/download/v1.7.1/Dooramp95-play.zip) · [What’s new](#whats-new-since-v16) · [Short update log](docs/Update%20log.txt) · [Control guide](docs/How%20to%20play.txt)
-
-Extract **Dooramp95-play.zip** and open **Dooramp 95.html** to play offline.
-
-![Dooramp ’95 title screen](docs/evidence/title.png)
-
-## What’s new since v1.6
+## v1.7 release history
 
 **v1.7.1** corrects the spelling of Cooper Armijo’s name on Jolly Jackracker. His number, ratings and appearance stay the same.
 
@@ -42,13 +58,13 @@ The buttons stay in place and change names as you play. Before the ball is live,
 
 - **League clock.** Time starts on the ball’s first mat or spring contact each play. Ground contact outside the trampoline pauses it. A ball in the air or bouncing off a wall keeps the clock running. Classic stays untimed.
 - **CPU opponents.** Teammates spread out and defenders cover passing lanes. Three-point headers are rare. Choose **Easy** at Team Select to face less aggressive defenders and less accurate shooters.
-- **What’s New.** Press **R** on the title screen, press **Y** on a gamepad or tap **What’s New**. Use **↑ ↓** to read the notes. Open **Team Photos** from any page.
+- **What’s New.** Press **R** on the title screen, press **Y** on a gamepad or tap **What’s New**. Use **↑ ↓** to read the notes. Tap **Full Court** to enlarge the preview.
 
 ![v1.7.1 notes and Dome Cam](docs/evidence/v17-news.png)
 
 ## David Anderegg on the cover
 
-David Anderegg wears No. 9 for the BDT’s and goes up for a scissor kick. [Download the cover without the menu](docs/evidence/david-anderegg.png).
+David Anderegg wears No. 9 for the BDT’s and goes up for a scissor kick. Download the [winter cover](docs/evidence/david-anderegg-winter.png) or the [original cover](docs/evidence/david-anderegg.png) without the menu.
 
 Press **R → Enter** from the title screen to open Dome Cam. From The Mouse House, try either view.
 
@@ -70,11 +86,7 @@ Press **Enter** to pause. In **Defense & Hustle**, use **↑ ↓** to step throu
 
 ![Eli stretches sideways to save the ball at the rim](docs/evidence/the-huntsman.png)
 
-## Team photos
-
-From **What’s New**, press **E** on a keyboard, press **X** on a controller or tap **Team Photos**. Use **↑ ↓** to browse all 15 rosters. The Scooter Cutters come first. Press **↓** once for the [Kruckbuckles](docs/evidence/portrait-kruck.png). **← →** turns the lineup through eight angles. Press **Enter** or **A**, or tap the players to switch between full body and close-up. **Back** returns to the same page of notes.
-
-![All eight Scooter Cutters in the close-up view](docs/evidence/portrait-scooters.png)
+## Player artwork
 
 All 58 players have individual pixel art. Returning players keep their look across teams, on the bench and in replays. [Owen Simmons](docs/evidence/roster-bobblers.png) (#11) and [Orion Anderegg](docs/evidence/roster-mice25.png) have smaller frames. [Cooper Armijo](docs/evidence/roster-jackracker.png) and [Zachary Armijo](docs/evidence/roster-bdt.png) have wider builds. The changes are cosmetic. Ratings, reach, collisions and timing stay the same.
 
@@ -105,9 +117,8 @@ Open **What’s New** on the title screen to browse the courts without changing 
 | --- | --- | --- | --- |
 | Open What’s New | R | Y | Click What’s New |
 | Turn the page | ↑ ↓ | D-pad up/down | Click the page arrows |
-| Team photos | E | X | Click Team Photos |
 | Browse the 15 courts | ← → | D-pad left/right | Click the court arrows |
-| Switch between close-up and full court | Enter | A | Click the picture |
+| Switch between close-up and full court | Enter | A | Click the picture or Full Court |
 | Return to the title | Esc | B | Click Back |
 
 ## Previous update · v1.6.0
@@ -161,13 +172,13 @@ Open **Replay Booth → Crowd Cam** to watch all 15 courts from the sidelines. P
 | --- | --- | --- |
 | ![Two Mice fans cup their hands by their ears](docs/evidence/crowd-mice.png) | ![Fans throw their arms up on the river](docs/evidence/crowd-river.png) | ![A Titans fan toasts the home crowd](docs/evidence/crowd-titans.png) |
 
-Compare a home three with a visiting three, watch a block, overturn a call or listen as the clock runs down. These are staged previews that use the game's crowd and sound effects. In matches, the stands follow the actual calls. The benches get up in a close fourth quarter or overtime, and near game point in Classic.
+Compare a home three with a visiting three, watch a block or a waved-off shot, or listen as the clock runs down. These are staged previews that use the game's crowd and sound effects. In matches, the stands follow the actual calls. The benches get up in a close fourth quarter or overtime, and near game point in Classic.
 
 The **Court audio** slider controls the applause, chants and venue sounds. **Music** controls the short home scoring melodies and the victory theme. **M** mutes the game. All sounds are generated locally. There is no spoken commentary.
 
 ### v1.6 Alpha 5 · NDL ’95 Broadcast
 
-Start **Quick Game** or **Local Versus** for a five-second tour of the selected court and starting lineups. Press **Enter**, tap **A** on a controller or click **Skip** to go straight to the opening attempt. You can also hold your usual shoot button to start immediately.
+Start **Quick Game** or **Local Versus** for a five-second tour of the selected court and starting lineups. Press **Enter**, tap **A** on a controller or click **Skip** to go straight to play. For a normal opening shot, holding Shoot starts the attempt. With the Ben Rule, skipping leaves the inbound ready.
 
 | On the air | Starting lineups | First points |
 | --- | --- | --- |
@@ -346,7 +357,7 @@ Look for **Pop Ups** to reach the ball with a knee or head and **Ball Control** 
 | --- | --- |
 | ![Fredholers and Mice](docs/evidence/fredholers.png) | ![Changing the second starter](docs/evidence/lineup.png) |
 
-**Options → Ben Rule** is off by default. Turning it on skips the opening shot and gives Ben Martinsen (#95) the inbound each regulation quarter for either Murray Mice roster. If the Mice play themselves, it applies to the home side. The setting has no effect in overtime or games without the Mice.
+**Options → Ben Rule** is off by default. Turning it on skips the opening shot and gives Ben Martinsen (#95) the inbound for either Murray Mice roster. If the Mice play themselves, it applies to the home side. Confirm **Bench Ben** to give his replacement that inbound. Mid-game changes take effect next regulation quarter. The setting has no effect in overtime or games without the Mice.
 
 ## Game plans and shot timing
 
@@ -386,7 +397,7 @@ One connected pad controls player two in Local Versus. Two pads provide one per 
 - Face away from a loose live ball and press **Shift + I** to request a rear redirect.
 - Release **L** in the air on a free throw, tap **I** twice with a timed gap for a drop-kick or hold **Shift + I** and release **I** near the peak for a three-point foot attempt.
 - Press **F3** for wall boundaries and physical contact markers, **B** for the box score, **T** for a team timeout, **M** to mute and **F** for fullscreen.
-- At a whistle, the offended team can accept with its pass button or play on with its toss button. Use **C** before restart to review. **Replay Booth → Challenge the Call** lets you overturn a real close call.
+- At a whistle, the offended team can accept with its pass button or play on with its toss button. Press **R** for instant replay. **Replay Booth → On the Line** loops a close forwarding play.
 - In manual replay, **Space** pauses, **Left/Right** step through stored frames, **Up/Down** change playback speed and **Z** zooms. **Esc** returns.
 
 ## How to verify it

@@ -31,8 +31,7 @@ const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(h
 const signed = (g: Game) => random(g) * 2 - 1
 const legal = (p: Player) => p.launch.every(f => f.surface === 'mat' || f.surface === 'springs')
 
-// Use the same leading foot as a review. The live official's tolerance
-// isn't extra room for the CPU, and drifting after a legal launch is fine.
+// Use the same leading foot as the referee. Airborne drift after takeoff is legal.
 export function overLine(g:Game,p:Player) {
   const line=g.ref.lines[p.id]
   return line!=null && g.ref.possession===p.team && front(p.grounded?p.feet:p.launch)>line

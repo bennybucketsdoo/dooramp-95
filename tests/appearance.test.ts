@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {appearance} from '../src/art/appearance.ts'
 import type {Look} from '../src/art/appearance.ts'
-import {photoClubs} from '../src/ui/updates.ts'
 import {details} from '../src/art/headwear.ts'
 import {Pixels,c,tones} from '../src/art/pixels.ts'
 import {drawPlayer} from '../src/art/players.ts'
@@ -74,8 +73,7 @@ test('all five looks keep the exact same head position and body silhouette at ev
   }
 })
 
-test('the gallery covers every roster with 58 shared player looks and four size overrides',()=>{
-  assert.deepEqual([...photoClubs].sort(),teams.map(team=>team.logo).sort())
+test('every roster uses the 58 shared player looks and four size overrides',()=>{
   const sizes=new Map([['Orion Anderegg','small'],['Owen Simmons','small'],
     ['Zachary Armijo','heavy'],['Cooper Armijo','extraHeavy']])
   const seen=new Map<string,ReturnType<typeof appearance>>()

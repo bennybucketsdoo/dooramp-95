@@ -344,7 +344,8 @@ async function exhibition(){
   const {court}=await expect({screen:'game',mode:'classic',players:0,tick:0})
   assert.ok(courts.includes(court),'Random must resolve before gameplay starts')
   const opening=await fingerprint()
-  for(let i=0;i<120;i++){
+  // A win-by-two Classic match and its winning replay can run past two minutes.
+  for(let i=0;i<240;i++){
     const state=await clock(120)
     assert.equal(state.court,court)
     if(state.screen==='result')break

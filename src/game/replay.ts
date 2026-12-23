@@ -74,10 +74,10 @@ export function nearest(frames:Snapshot[],tick:number) {
   return lo
 }
 /** Use the actual decision and this possession's recorded frames. A later
- * whistle, an awarded goal or a challenge must never replay a stale score. */
+ * whistle or an awarded goal must never replay a stale score. */
 export function highlight(g:Game,tape:Replay){
   const r=g.ref,shot=r.review?.shot
-  if(g.practice!=null || !shot || r.review?.result==='overturned' || r.review?.callTick!==g.tick)return
+  if(g.practice!=null || !shot || r.review?.callTick!==g.tick)return
   const event=r.events.slice(-6).find(e=>e.tick===g.tick && e.kind==='score' && e.player===shot.player)
   if(!event || event.rule==='9.1' || event.rule==='8.6')return
   const league=r.config.mode==='league'

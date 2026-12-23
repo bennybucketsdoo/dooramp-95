@@ -176,7 +176,7 @@ export function afterPlay(s:Snapshot){
   return actors
 }
 
-/** Extend only a viewer's copy. The recorded call, challenge evidence,
+/** Extend only a viewer's copy. The recorded call, decisive frame,
  * automatic highlight and game clock all end at their original tick. */
 export function withReactions(frames:Snapshot[]){
   const last=frames.at(-1)

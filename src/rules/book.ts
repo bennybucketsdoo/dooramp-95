@@ -1,8 +1,8 @@
-import { COURT, HZ, PRESET } from '../preset.ts'
+import { HZ, PRESET } from '../preset.ts'
 import { other } from '../shared.ts'
 import type { PlayerId, Surface, TeamId } from '../shared.ts'
-import { activePlayer, clearHands, clearLines, front, log, planted, setInbound, sideOf, stat } from './state.ts'
-import type { Fact, Penalty, RefState, Review, Shot } from './state.ts'
+import { activePlayer, clearHands, clearLines, log, setInbound, sideOf, stat } from './state.ts'
+import type { Fact, Penalty, RefState, Shot } from './state.ts'
 
 function resetPlay(r: RefState, player: PlayerId, tick: number) {
   r.tick = r.startTick = tick
@@ -109,17 +109,33 @@ function closePeriod(r: RefState) {
   r.phase = 'period'
   log(r, {kind: 'period', text: r.period < 4 ? 'END OF QUARTER' : 'OVERTIME', rule: '10.2'})
 }
-/** Restore Ben in the slot he started in. The other starter or substitute
- * keeps their spot. An overtime has its own shoot-off and no locked slot. */
+/** A pending setting belongs to the next regulation start only. The current
+ * inbound, timeout, whistle and overtime shoot-off retain their own rules. */
+export function nextQuarterBen(r: RefState) {
+  if (r.config.mode !== 'league' || r.period >= 4 || r.phase === 'final') return null
+  return r.pendingBen === undefined ? r.config.ben : r.pendingBen
+}
+function returnSlot(r:RefState, ben:PlayerId) {
+  const current = r.active.indexOf(ben)
+  if (current >= 0) return current
+  const team = sideOf(r, ben)
+  // Mid-match activation may find Ben on the bench with no starting slot.
+  return r.benSlot >= 0 && sideOf(r, r.active[r.benSlot]) === team ? r.benSlot : 2 * team + 1
+}
 export function benReturn(r: RefState) {
-  const ben = r.config.ben
-  if (r.phase !== 'period' || r.period >= 4 || ben == null || r.active.includes(ben)) return null
-  return {out: r.active[r.benSlot], into: ben}
+  const ben = nextQuarterBen(r)
+  if (r.phase !== 'period' || r.benchBenNext || ben == null || r.active.includes(ben)) return null
+  return {out: r.active[returnSlot(r, ben)], into: ben}
 }
 export function nextPeriod(r: RefState, otShooter?: PlayerId) {
   if (r.phase !== 'period') return
   const entry = benReturn(r)
   if (entry) substitute(r, entry.out, entry.into)
+  const ben = nextQuarterBen(r)
+  if (r.period < 4) r.config.ben = ben
+  if (ben != null) r.benSlot = returnSlot(r, ben)
+  delete r.pendingBen
+  delete r.benchBenNext
   r.period++
   const ot = r.period > 4
   r.clock = Math.round(HZ * (ot ? r.config.overtime : r.config.quarter))
@@ -129,8 +145,8 @@ export function nextPeriod(r: RefState, otShooter?: PlayerId) {
     beginOpening(r, otShooter != null && r.active.includes(otShooter)
       ? otShooter : activePlayer(r, alternate))
   } else {
-    const id = r.config.ben ?? activePlayer(r, r.period === 4 ? r.openingTeam : other(r.openingTeam))
-    r.benRequired = r.config.ben != null
+    const id = ben != null ? r.active[r.benSlot] : activePlayer(r, r.period === 4 ? r.openingTeam : other(r.openingTeam))
+    r.benRequired = id === ben
     beginInbound(r, sideOf(r, id), id)
   }
 }
@@ -147,7 +163,7 @@ function stop(r: RefState, team: TeamId, text: string, rule: string, shot: Shot 
   r.phase = 'stoppage'
   r.possession = team
   r.restartPlayer = activePlayer(r, team)
-  r.review = { tick: shot ? shotFrame(shot) : r.tick, callTick: r.tick, result: 'pending',
+  r.review = { tick: shot ? shotFrame(shot) : r.tick, callTick: r.tick,
     text, rule, shot: shot && structuredClone(shot), clock: r.clock }
   r.holder = r.shooter = r.shot = r.attempt = r.block = r.groundTick = null
   r.mustBobble = null
@@ -235,8 +251,6 @@ export function through(r: RefState, c: Fact) {
   if (!r.penalty) return settleCrossing(r)
   if (!r.review || c.tick !== r.review.callTick) return
   r.penaltyGoal = true
-  if (!r.block && (!r.attempt || r.attempt.landed === true))
-    r.review.crossing ??= structuredClone(r.shot)
 }
 
 const penaltyNames = {
@@ -258,7 +272,7 @@ export function callPenalty(r: RefState, p: Penalty, contact?: Fact) {
   r.penalty = { ...p, text: p.text ?? text, rule: p.rule ?? rule }
   r.penaltyPhase = r.phase
   r.penaltyGoal = false
-  r.review = {tick: r.tick, callTick: r.tick, result: 'pending', shot: null,
+  r.review = {tick: r.tick, callTick: r.tick, shot: null,
     text: r.penalty.text!, rule: r.penalty.rule!, clock: r.clock, penalty:{...r.penalty}}
   if (contact && contact.tick === r.tick && contact.player === p.player)
     r.review.fact = structuredClone(contact)
@@ -299,126 +313,10 @@ export function resolvePenalty(r: RefState, accept: boolean): boolean {
   }
   const lostBall = sideOf(r, p.player) === r.possession
   endPlay(r, team, p.text!, p.rule, lostBall ? p.player : undefined)
-  if (whistle?.penalty) {
-    whistle.accepted = {personal:personal ? victim : null, technical:technical ? team : null, turnover:lostBall}
-    r.review = whistle
-  }
+  if (whistle?.penalty) r.review = whistle
   r.penalty = null
   if (!r.clock && !r.freeThrow) closePeriod(r)
   return true
-}
-
-export function canChallenge(r: RefState, team: TeamId, _computer = false): boolean {
-  return !!r.review && r.review.result !== 'overturned' && r.wrong[team] < 2 &&
-    (r.phase === 'stoppage' || r.phase === 'period' || r.phase === 'final')
-}
-
-/** Only contrary evidence can reverse a whistle. Missing measurements, an
- * unrelated contact and subjective calls without contrary facts all stand. */
-function contradictsPenalty(review: Review) {
-  const p = review.penalty, c = review.fact
-  if (!p || !c || c.player !== p.player || c.tick !== review.callTick) return false
-  if (p.kind === 'screen')
-    return c.kind === 'collision' && c.action === 'screen' && !c.crowded && (c.forced || c.moved === false)
-  if (p.kind === 'foul')
-    return c.kind === 'collision' && c.other === p.victim && (c.interference === false || c.intentional === false)
-  if (p.kind === 'hands' || p.kind === 'np')
-    return c.kind === 'touch' && !c.delay && c.part === 'hands' && (c.action === 'bdt' || c.intentional === false)
-  if (p.kind !== 'grounding') return false
-  if (p.rule === '7' && c.kind === 'touch' && c.action === 'save' && c.feet) {
-    // The live official sees the surface tag. Review uses raw sole locations.
-    const onBlack = c.feet.some(f => planted(f) && f.x*f.x + f.y*f.y <= COURT.black**2)
-    const validLeap = c.feet.every(f => !planted(f)) &&
-      c.launch?.every(f => planted(f) && f.x*f.x + f.y*f.y <= COURT.springs**2)
-    return (c.part !== 'hands' && onBlack) || validLeap
-  }
-  if (p.rule !== '8.1' || c.down) return false
-  if (c.kind === 'land') return c.grassOnly || c.contested
-  if (c.kind === 'catch' || c.kind === 'release')
-    return c.grassOnly || c.contested || c.feet?.every(f => !planted(f) || f.z > 0)
-  return false
-}
-
-function preciseForwarding(s: Shot) {
-  return s.action !== 'spens' && s.line != null && s.launch != null && front(s.launch) > s.line
-}
-
-/** Keep a settled quarter or final if the corrected score leaves its outcome
- * unchanged. Only a new winner or a newly tied game needs another decision. */
-function settleReviewClock(r: RefState, phase: RefState['phase'], winner: TeamId | null) {
-  if (r.clock || r.config.mode !== 'league' || r.phase === 'final') return
-  if (phase === 'period' && (r.period < 4 || r.score[0] === r.score[1])) r.phase = 'period'
-  else if (winner != null && r.score[winner] > r.score[other(winner)]) {
-    r.phase = 'final'
-    r.winner = winner
-  } else closePeriod(r)
-}
-
-function overturnPenalty(r: RefState, review: Review, team: TeamId) {
-  const p = review.penalty!, applied = review.accepted
-  if (applied) {
-    if (applied.personal != null) r.personal[applied.personal]--
-    if (applied.technical != null) r.teamInfractions[applied.technical]--
-    if (applied.personal != null || applied.technical != null) stat(r, p.player, 'fouls', -1)
-    if (applied.turnover) stat(r, p.player, 'turnovers', -1)
-  }
-  r.penalty = r.freeThrow = null
-  r.penaltyGoal = false
-  review.result = 'overturned'
-  review.text = 'NO PENALTY'
-  r.clock = review.clock
-  if (review.crossing) {
-    // A complete, already released shot can cross later in the whistle tick.
-    // Apply the ordinary scoring rules exactly once, including the inbound.
-    r.phase = r.penaltyPhase
-    if (r.clockTick != null) r.clockTick = r.tick
-    r.winner = null
-    award(r, {...review.crossing, forwarded:preciseForwarding(review.crossing)})
-    if (r.review) review.text += ' • ' + r.review.text
-  } else {
-    if (r.phase === 'stoppage') stop(r, team, review.text, review.rule, null)
-    r.possession = team
-    r.restartPlayer = activePlayer(r, team)
-  }
-  r.review = review
-  log(r, {kind:'review', player:p.player, team, rule:review.rule,
-    text:'OVERTURNED • NO PENALTY', restart:r.possession})
-}
-
-export function challenge(r: RefState, team: TeamId, computer = false): boolean {
-  if (!canChallenge(r, team, computer) || !r.review) return false
-  const review = r.review
-  const phase = r.phase, winner = r.winner
-  if (review.penalty && sideOf(r, review.penalty.player) === team && contradictsPenalty(review)) {
-    overturnPenalty(r, review, team)
-    settleReviewClock(r, phase, winner)
-    return true
-  }
-  const s = review.shot
-  // Live calls have an observation tolerance. A review remeasures the actual
-  // feet at full stored precision, even if players have since landed or moved.
-  if (s && s.team !== team && preciseForwarding(s)) {
-    review.result = 'overturned'
-    review.text = 'FORWARDING • NO SCORE'
-    review.rule = '2.3'
-    review.tick = shotFrame(s)
-    r.winner = null
-    r.phase = 'stoppage'
-    r.possession = team
-    r.restartPlayer = activePlayer(r, team)
-    r.clock = review.clock
-    log(r, {kind: 'review', team: s.team, player: s.player, value: -s.value, stat: 'void',
-      rule: '2.3', text: 'OVERTURNED • FORWARDING', restart: team})
-    if (s.assist != null) stat(r, s.assist, 'assists', -1)
-    if (s.instant) stat(r, s.player, 'specials', -1)
-    stat(r, s.player, 'turnovers')
-    settleReviewClock(r, phase, winner)
-    return true
-  }
-  review.result = 'upheld'
-  r.wrong[team] = computer ? 2 : r.wrong[team] + 1
-  log(r, {kind: 'review', team, text: 'CALL STANDS', rule: '10.4'})
-  return false
 }
 
 export function requestTimeout(r: RefState, team: TeamId) {
@@ -471,14 +369,28 @@ function transferPlay(r: RefState, from: PlayerId, to: PlayerId) {
   move(r.lineAwait, false)
 }
 
-export function substitute(r: RefState, outId: PlayerId, inId: PlayerId): boolean {
+export function requiresBenConfirmation(r:RefState, outId:PlayerId) {
+  if (!r.active.includes(outId)) return false
+  if (r.phase === 'period' && !r.penalty && !r.freeThrow) return outId === nextQuarterBen(r)
+  return r.benRequired && outId === r.config.ben
+}
+export function substitute(r: RefState, outId: PlayerId, inId: PlayerId, confirmBen=false): boolean {
   const idx = r.active.indexOf(outId)
   const interval = r.phase === 'period' && !r.penalty && !r.freeThrow
-  const required = r.benRequired || (interval && r.period < 4)
+  const required = requiresBenConfirmation(r, outId)
   if ((!interval && r.timeout == null && r.phase !== 'freeThrow' && !r.freeThrow) ||
       idx < 0 || !Number.isInteger(inId) || inId < 0 || inId >= r.stats.length || r.active.includes(inId) ||
       sideOf(r, outId) !== sideOf(r, inId) || r.freeThrow?.player === outId || r.shooter === outId ||
-      awaitingLanding(r, outId) || (required && r.config.ben === outId)) return false
+      awaitingLanding(r, outId) || (required && !confirmBen)) return false
+  if (required) {
+    r.benSlot = idx
+    r.benRequired = false
+    if (interval) r.benchBenNext = true
+  } else if (interval && inId === nextQuarterBen(r)) {
+    r.benSlot = idx
+    r.benRequired = true
+    delete r.benchBenNext
+  }
   r.active[idx] = inId
   transferPlay(r, outId, inId)
   log(r, {kind: 'sub', player: inId, team: sideOf(r, inId), text: 'SUBSTITUTION', rule: '10.3'})

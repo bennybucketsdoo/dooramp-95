@@ -10,7 +10,7 @@ export type Vec = V2 & { z: number }
 export type Surface = 'mat' | 'springs' | 'ring' | 'ground' | 'air'
 export type Foot = Vec & { surface: Surface }
 export type Feet = Pair<Foot>
-export type SurfaceTag = Surface | 'bar' | 'dome' | 'wall' | 'goal' | 'plane' | 'red' | 'zone'
+export type SurfaceTag = Surface | 'bar' | 'dome' | 'wall' | 'goal' | 'plane' | 'zone'
 export type Body = 'hands' | 'head' | 'knee' | 'foot' | 'torso' | 'rear' | 'legs'
 export type Pose = 'idle' | 'run' | 'rise' | 'fall' | 'land' | 'pump' | 'hold' | 'bobble'
   | 'shoot' | 'pass' | 'knee' | 'kick' | 'header' | 'clamp' | 'spens' | 'rear'
@@ -34,6 +34,7 @@ export interface Player {
   pose: Pose; poseAge: number; poseTicks: number; // soles center anchor; timings in 120 Hz ticks
 }
 export interface Ball {
+  shotFrom?: Vec // release point for the camera, retained in replay until the next contact
   scoop?:{tick:number; offset:Vec; duration?:number}
   p: Vec; v: Vec; holder: PlayerId | null; ignore: PlayerId | null; ignoreUntil: number
   crossing: boolean; spin: number; omega?:Vec; locks?: number[]; setupFoot?:boolean

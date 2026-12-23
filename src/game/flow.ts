@@ -3,14 +3,14 @@ import { HZ, TIMING } from '../preset.ts'
 import { bodyPoint } from '../physics/index.ts'
 import { createRef } from '../rules/state.ts'
 import {
-  beginFreeThrow, beginInbound, benReturn, canChallenge, challenge, closeTimeout, nextPeriod,
-  officialStop, requestTimeout, resolvePenalty, substitute,
+  beginFreeThrow, beginInbound, benReturn, closeTimeout, nextPeriod,
+  nextQuarterBen, officialStop, requestTimeout, requiresBenConfirmation, resolvePenalty, substitute,
 } from '../rules/book.ts'
 import { neutral, other, vec } from '../shared.ts'
 import type { Player, TeamId } from '../shared.ts'
 import { flash, newAgent, pose, select } from './model.ts'
 import type { Command, Game, Setup } from './model.ts'
-import { matchup, roster } from './roster.ts'
+import { benPlayer, matchup, roster } from './roster.ts'
 import { rest, rotateBench } from './conditioning.ts'
 
 export const defaultSetup: Setup = {
@@ -19,11 +19,12 @@ export const defaultSetup: Setup = {
 export function createGame(options:Partial<Setup>={}):Game {
   const setup=structuredClone({...defaultSetup,...options})
   const teams=matchup(setup.home,setup.away,setup.labels)
-  const players=roster(teams,setup.benny??(setup.config.ben!==null),setup.lineups)
+  const benchSlot=setup.benBenchSlot===0 || setup.benBenchSlot===1?setup.benBenchSlot:undefined
+  const players=roster(teams,setup.benny??(setup.config.ben!==null),setup.lineups,benchSlot!=null)
   setup.config.ben=players.find(p=>p.ben)?.id??null
   const g:Game={
     tactics:setup.tactics?[...setup.tactics]:['balanced','balanced'],
-    setup,ref:createRef(setup.config,0,players.map(p=>p.team)),teams,players,tick:0,ball:ballAt(0,0,4),
+    setup,ref:createRef(setup.config,0,players.map(p=>p.team),benchSlot),teams,players,tick:0,ball:ballAt(0,0,4),
     controlled:[null,null],inputs:[neutral(),neutral()],agents:players.map(newAgent),
     start:0,stopped:0,attempting:false,pass:null,rng:setup.seed>>>0,releaseAt:-1,
     contacts:[],recent:[],lastAction:0,lastMotion:0,practice:null,freeze:[],note:'',noteUntil:0,
@@ -74,13 +75,27 @@ export function lineUp(g:Game) {
 }
 export const stopped = (g:Game) => ['stoppage','period','final'].includes(g.ref.phase)
 export const restartTeam = (g:Game):TeamId => g.ref.penalty ? other(g.players[g.ref.penalty.player].team) : g.ref.possession
+export const nextBen=(g:Game)=>nextQuarterBen(g.ref)
+export const requiresBenWarning=(g:Game,out:number)=>requiresBenConfirmation(g.ref,out)
+/** Settings may change during play. Don't change a live roster, possession,
+ * score or pending ruling to apply a future quarter's opening rule. */
+export function queueBenRule(g:Game,enabled:boolean):boolean {
+  const r=g.ref
+  if(g.practice!=null || r.config.mode!=='league' || r.period>=4 || r.phase==='final')return false
+  const ben=benPlayer(g.teams,g.players)
+  if(ben==null)return false
+  const requested=enabled?ben:null
+  if(requested===r.config.ben)delete r.pendingBen
+  else r.pendingBen=requested
+  return true
+}
 /** Show any mandatory return before the coach selects the other starter. */
 export function preparePeriodSubs(g:Game) {
   const r=g.ref
   if(r.phase!=='period' || r.penalty || r.freeThrow)return
   const entry=benReturn(r)
   if(entry)command(g,{kind:'sub',...entry})
-  r.benRequired=r.period<4 && r.config.ben!=null
+  r.benRequired=nextBen(g)!=null && !r.benchBenNext
 }
 export function command(g:Game, cmd:Command):boolean {
   const r=g.ref
@@ -98,6 +113,11 @@ export function command(g:Game, cmd:Command):boolean {
       if(r.phase==='period'){
         rest(g,r.period===2?30:12)
         nextPeriod(r)
+        if(g.setup.config.ben!==r.config.ben){
+          g.setup.config.ben=r.config.ben
+          g.setup.benny=r.config.ben!=null
+          for(const p of g.players)p.ben=p.id===r.config.ben
+        }
       }
       else if(r.freeThrow) beginFreeThrow(r)
       else beginInbound(r)
@@ -117,20 +137,12 @@ export function command(g:Game, cmd:Command):boolean {
       if(r.timeout===null) return false
       if(typeof r.timeout==='number')rest(g,5)
       closeTimeout(r);return true
-    case 'challenge': case 'computer': {
-      const computer=cmd.kind==='computer'
-      if(!canChallenge(r,cmd.team,computer)) return false
-      const changed=challenge(r,cmd.team,computer)
-      g.stopped=0
-      flash(g,changed?'OVERTURNED':'CALL STANDS',180)
-      return true
-    }
     case 'shooter':
       if(!r.freeThrow || !beginFreeThrow(r,cmd.player,g.tick)) return false
       rotateBench(g)
       lineUp(g);return true
     case 'sub': {
-      if(!substitute(r,cmd.out,cmd.into)) return false
+      if(!substitute(r,cmd.out,cmd.into,cmd.confirmBen)) return false
       const a=g.players[cmd.out], b=g.players[cmd.into]
       delete a.jumpCharge
       delete b.jumpCharge

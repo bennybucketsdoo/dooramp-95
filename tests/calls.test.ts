@@ -28,10 +28,9 @@ test('a featured header credits the real passer and the graphic ends at the rest
   assert.equal(broadcastCall(g),undefined)
 })
 
-test('a successful challenge immediately removes a scoring graphic',()=>{
+test('a disallowed shot never displays a scoring graphic',()=>{
   const {game:g}=closeCall()
-  assert.equal(broadcastCall(g)?.title,'FIRST POINTS')
-  assert.ok(command(g,{kind:'challenge',team:1}))
+  assert.equal(g.ref.review?.disallowed?.forwarded,true)
   assert.equal(broadcastCall(g),undefined)
   assert.deepEqual(g.ref.score,[0,0])
 })

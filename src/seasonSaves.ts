@@ -1,6 +1,6 @@
 import { teamCourt } from './courts.ts'
 import { teams } from './fixture.ts'
-import { startingPair, validLineup } from './game/roster.ts'
+import { benIndex, startingPair, validLineup } from './game/roster.ts'
 import { advance, nextGame, simulateNext, validSeason } from './season.ts'
 import type { Season } from './season.ts'
 import type { Pair, Tactic, TeamId } from './shared.ts'
@@ -9,7 +9,7 @@ import type { Preferences } from './ui/settings.ts'
 
 // One entry per slot. A damaged or unavailable slot must not prevent opening the others.
 export const slotKey=(slot:number)=>'dooramp95.season.v1.'+slot
-type Save={season:Season;lineup:Pair<number>;tactic:Tactic}
+type Save={season:Season;lineup:Pair<number>;tactic:Tactic;benBenchSlot?:0|1}
 type StoragePort=Pick<Storage,'getItem'|'setItem'>
 function storage(){
   try{return globalThis.localStorage}catch{return undefined}
@@ -31,8 +31,11 @@ export class SeasonBook {
       if(!raw)continue
       try{
         const f=JSON.parse(raw)
-        if(validSeason(f?.season)&&validLineup(teams[f.season.team],f.lineup)&&plans.includes(f.tactic))
+        if(validSeason(f?.season)&&validLineup(teams[f.season.team],f.lineup)&&plans.includes(f.tactic)){
+          const ben=benIndex(teams[f.season.team])
+          if((f.benBenchSlot!==0&&f.benBenchSlot!==1)||ben<0||f.lineup.includes(ben))delete f.benBenchSlot
           this.files[i]=f
+        }
       }catch{ /* Ignore invalid data until this slot is explicitly reused. */ }
     }
   }
@@ -51,11 +54,11 @@ export class SeasonBook {
   }
   simulate(benny=false){
     const f=this.files[this.slot]!
-    const lineup=startingPair(teams[f.season.team],f.lineup,benny)
+    const lineup=startingPair(teams[f.season.team],f.lineup,benny&&f.benBenchSlot==null)
     if(nextGame(f.season))this.write({...f,season:simulateNext(f.season,lineup)})
   }
   prepare(base:Preferences){
-    const {season,lineup,tactic}=this.files[this.slot]!
+    const {season,lineup,tactic,benBenchSlot}=this.files[this.slot]!
     const game=nextGame(season)!
     const away=game.away===season.team
     // Input, subs and CPU logic use seat 0 for P1. The venue and the saved
@@ -64,6 +67,8 @@ export class SeasonBook {
     prefs.home=season.team
     prefs.away=away?game.home:game.away
     prefs.labels=[]
+    prefs.benBench=[{},{}]
+    if(benBenchSlot!=null)prefs.benBench[0][prefs.home]=benBenchSlot
     prefs.lineups[0][prefs.home]=[...lineup]
     prefs.lineups[1][prefs.away]=[0,1]
     prefs.tactics[0][prefs.home]=tactic
@@ -73,7 +78,8 @@ export class SeasonBook {
   }
   saveTeam(){
     const {prefs}=this.active!
-    this.write({season:this.current!,lineup:[...prefs.lineups[0][prefs.home]],tactic:prefs.tactics[0][prefs.home]})
+    this.write({season:this.current!,lineup:[...prefs.lineups[0][prefs.home]],tactic:prefs.tactics[0][prefs.home],
+      benBenchSlot:prefs.benBench[0][prefs.home]})
   }
   setup(){
     const {season,prefs,away}=this.active!
@@ -81,7 +87,7 @@ export class SeasonBook {
     const seed=(season.seed+Math.imul(season.games.indexOf(game)+1,2654435761))>>>0
     return {...matchSettings(prefs),humans:1 as const,seed,court:teamCourt(teams[game.home]),road:away}
   }
-  // Recompute from the same checkpoint if the referee overturns a final call.
+  // Record from the match checkpoint so reopening the result cannot advance twice.
   record(score:Pair<number>,winner:TeamId|null){
     const {season,prefs,away}=this.active!
     const next=winner==null?season:advance(season,away?[score[1],score[0]]:[...score],winner===0?prefs.home:prefs.away)

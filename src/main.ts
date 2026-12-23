@@ -20,7 +20,7 @@ window.addEventListener('resize',layout)
 window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey||['F5','F11','F12'].includes(e.code)) return
   // Keep keyboard navigation back to the host page available when embedded.
-  if(e.code==='Tab' && window.self!==window.top && (e.shiftKey || !['remap','review'].includes(v.layer.page)))return
+  if(e.code==='Tab' && window.self!==window.top && (e.shiftKey || v.layer.page!=='remap'))return
   e.preventDefault()
   app.unlock()
   if(e.repeat && !['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','Backspace'].includes(e.code))return
@@ -61,10 +61,9 @@ canvas.addEventListener('mousedown',e=>{
     // A click on the skip label never fires a mouse-bound shot. Elsewhere
     // a bound button can go straight into the opening possession attempt.
     const {x,y}=point(e)
-    if(e.button===0&&(app.segment()==='interval'||x>=508&&y<=57)&&app.skipShow())return
-    if(v.layer.opening!=null&&v.input.bindings.mouse.some(row=>row.includes(e.button)))
-      v.layer.opening=undefined
     v.input.press(mouseCode(e.button))
+    if(e.button===0&&(app.segment()==='interval'||x>=508&&y<=57)&&app.skipShow())return
+    if(v.layer.opening!=null&&v.input.bindings.mouse.some(row=>row.includes(e.button)))app.openingInput()
     return
   }
   if(e.button===0)activate(e)

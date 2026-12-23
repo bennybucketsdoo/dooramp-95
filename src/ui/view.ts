@@ -7,18 +7,19 @@ import type { Ctx } from './pixel.ts'
 import type { SeasonBook } from '../seasonSaves.ts'
 
 export type Page='home'|'seasonSlots'|'seasonSetup'|'seasonHub'|'seasonConfirm'|'news'|'matchup'|'courts'|'tour'|'options'|'controls'|'lessons'|'game'|'interval'|'replay'|'pause'|'result'|
-  'stats'|'remap'|'rename'|'lineup'|'plans'|'sub'|'review'|'quit'|'chooser'|'crowd'|'hustle'|'celebrations'|'throws'|'assists'|'paper'
+  'stats'|'remap'|'rename'|'lineup'|'plans'|'sub'|'benWarning'|'quit'|'chooser'|'crowd'|'hustle'|'celebrations'|'throws'|'assists'|'paper'
 export interface Layer {
   page:Page; row:number; tab:number; note:string
-  newsPage?:number; portraitAngle?:number; closeUp?:boolean
+  newsPage?:number
   paperRead?:boolean
+  confirmBen?:boolean
   elapsed?:number; paused?:boolean; opening?:number; entered?:number
 }
 export interface HitArea {x:number;y:number;w:number;h:number;row:number;action?:Nav}
 export interface Clip {
   highlight?:Highlight
   frames:Snapshot[]; tick:number; speed:number; paused:boolean; name:string
-  classic:boolean; repeat:boolean; zoom:boolean; challenge:boolean
+  classic:boolean; repeat:boolean; zoom:boolean
 }
 export interface LessonState {
   name:string; goal:string; keys:string; hint:string; message:string; result:'playing'|'success'|'miss'

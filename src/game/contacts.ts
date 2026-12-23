@@ -292,6 +292,11 @@ export function handleFact(g:Game,c:Contact) {
   g.recent.push(f)
   const r=g.ref
   officiate(r,f)
+  if(c.kind==='release'||c.kind==='touch'||c.kind==='catch'||c.kind==='bounce'){
+    if((c.kind==='release'||c.kind==='touch') && r.shot?.tick===c.tick && r.shot.player===c.player)
+      g.ball.shotFrom=r.shot.origin
+    else delete g.ball.shotFrom
+  }
   contactPose(g,c)
   // A bank changes the arrival point. Release the old pass routing and
   // timing window so either side can play the actual rebound.

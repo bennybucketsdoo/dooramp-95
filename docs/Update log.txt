@@ -1,22 +1,27 @@
-DOORAMP ’95 v1.8.0-beta.1
+DOORAMP ’95 v1.8.0
 
-NEW IN THIS BUILD
-• NDL News lands with a slap after each game. Read Sid's take on the result, including your Season simulations. Turn it off in Options > NDL News.
-• Press J + I or tap Bobble + Drop with a live ball for a self header worth 2. Clean headers off a teammate's pass still score 3.
-• Hold Space or Jump without the ball as you land on the mat or springs. Release to jump. A full 0.6-second charge adds 20% to your pumped takeoff speed.
-• The climbing dome has a rounder frame, sloping shoulders and a raised crown. Goal size and rebounds stay the same.
-• When Jack Baker's team loses, he throws a chair. His opponent ducks and the chair bounces off the mat. Try Chair Toss in Replay Booth > Celebrations.
+COURTS AND RULES
+• Dave returns in a Santa hat on the snowy winter cover.
+• The towels wrap the dome's existing upper triangle. Shots now follow a smooth arc into that opening.
+• Only the strip between the trampoline and the goal counts as the goal area. Keep both feet on black for blocks.
+• Look for the RAMP sign in The Backyard. Bank shots off both walls of the cocoa stand on Christmas Court.
+• Forwarding now uses exact takeoff positions.
+• Press Enter to skip the intro with Ben Rule on. The Mice keep the ball for the inbound.
+• Choose Bench Ben at the warning to give his replacement that inbound. Ben returns next quarter if the rule stays on.
+• Change Ben Rule during a game to apply it next quarter. In Q4, overtime or Classic, the change takes effect next game.
+
+GAMEPLAY AND NDL NEWS
+• Read Sid's take after each game, including Season simulations. Turn off NDL News in Options to skip the paper.
+• Press J + I or tap Bobble + Drop with a live ball for a self header worth 2. A clean header off a teammate's pass scores 3.
+• Without the ball, hold Space or Jump as you land on the mat or springs. Release to jump. A full 0.6-second charge adds 20% to your pumped takeoff speed.
+• Jack Baker throws a chair after a loss. Try Chair Toss in Replay Booth > Celebrations.
 
 PLAYER RATINGS
-• All 39 roster spots on the 2025 and 2026 teams have new ratings. Pop Ups and Stamina remain provisional on the six undated teams.
-• Pop Ups replaces Passing and helps players reach knee and head pop-ups. Ball Control steadies passes on the move.
-• Shooting and Defense count twice toward OVR. Ball Control counts 1.5 times. Speed, Jump and Pop Ups count once each.
-• Stamina runs from 1 to 3 and affects fatigue and recovery. It stays separate from OVR.
-• Clean Header, Timed Kick and Drop-Kick now wait for takeoff when a player catches the ball during mat compression.
+• All 39 roster spots on the 2025 and 2026 teams have new ratings. Pop Ups replaces Passing.
+• Shooting and Defense count twice toward OVR. Ball Control counts 1.5 times. Speed, Jump and Pop Ups count once each. Stamina runs from 1 to 3 and stays separate from OVR.
 
 SEASON MODE
-• All 15 teams compete in one league, including both Murray Mice rosters.
-• Choose your team, quarter length and CPU difficulty. Set your own starters and game plan.
-• Play 28 regular-season games, one home and one away against each opponent. Simulate individual games or take the court yourself.
-• Browse standings, your schedule and the playoff bracket. The top eight qualify for best-of-three quarterfinals and semifinals. Win three games in the finals to take the title.
-• Three local slots save completed games automatically in your browser.
+• Choose from 15 teams. Set starters, game plan, quarter length and difficulty.
+• Play or simulate 28 games, one home and one away against each opponent.
+• The top eight qualify for best-of-three quarterfinals and semifinals. Win three games in the finals for the title.
+• Three local slots save completed games automatically.

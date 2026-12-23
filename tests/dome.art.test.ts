@@ -30,8 +30,7 @@ test('the lower tier runs all the way around the dome with two triangular faces 
     assert.equal(feet[i].y,feet[i].shadow.y)
     assert.ok(belt[i].shadow.y-belt[i].y>32)
   }
-  // A regular five-sided shoulder ring sits below the apex and slopes
-  // inward from the belt. The scoring crossbar is independent of it.
+  // One edge of the regular upper pentagon is the scoring crossbar.
   assert.ok(crown.every(v=>joined(top,v)&&v.y>top.y+7))
   assert.ok(top.y>5 && top.x===dome.origin.x)
   for(let i=0;i<5;i++){
@@ -43,12 +42,22 @@ test('the lower tier runs all the way around the dome with two triangular faces 
     assert.ok(Math.abs(ringRadius-.525731)<.00001)
   }
   const {l,r,low}=dome.opening
-  assert.ok(feet[9].x<l.x && l.x<low.x && low.x<r.x)
-  assert.ok(feet[0].x+12<low.x && feet[1].x-12>low.x)
-  assert.equal(rails.filter(rail=>rail.brace).length,2)
-  const pin=({x,y}:typeof top)=>({x,y})
-  assert.deepEqual([l,r,low].map(pin),
-    [goalBars[0].a,goalBars[0].b,goalBars[1].b].map(projectWorld))
+  assert.equal(l,crown[4])
+  assert.equal(r,crown[0])
+  assert.equal(low,belt[0])
+  const wraps=rails.filter(rail=>rail.wrapped)
+  assert.equal(wraps.length,3)
+  assert.ok(wraps.every(({a,b})=>[l,r,low].includes(a)&&[l,r,low].includes(b)))
+  assert.equal(rails.filter(e=>e.a===low||e.b===low).length,6)
+  for(const [i,[a,b]] of [[l,r],[l,low],[r,low]].entries()){
+    assert.ok(joined(a,b))
+    const bar=goalBars[i]
+    for(let j=0;j<=20;j++){
+      const t=j/20,mark=lerp(a,b,t)
+      const hit=projectWorld({...lerp(bar.a,bar.b,t),z:bar.a.z+(bar.b.z-bar.a.z)*t})
+      assert.ok(Math.hypot(mark.x-hit.x,mark.y-hit.y)<1e-6)
+    }
+  }
 })
 
 test('separate towel tails and lower braces leave the center open and the stands clear',()=>{
@@ -61,10 +70,10 @@ test('separate towel tails and lower braces leave the center open and the stands
     drawTowels(g,0,0,'bdt')
     return g.a
   })
-  for(const [x,y] of [[-25,-16],[29,-5],[-23,0],[27,12]]){
+  for(const [x,y] of [[-10,-16],[29,-5],[-16,0],[40,12]]){
     assert.equal(dark[index(x,y)],light[index(x,y)],'fabric at '+[x,y])
   }
-  assert.notEqual(dark[index(0,17)],light[index(0,17)],'space between the feet')
+  assert.notEqual(dark[index(-3,20)],light[index(-3,20)],'space between the feet')
   for(const node of [...dome.feet,...dome.belt,...dome.crown,dome.top]){
     const i=Math.round(node.y)*640+Math.round(node.x)
     assert.equal(dark[i],light[i],'missing hub at '+[node.x,node.y])
@@ -75,7 +84,7 @@ test('separate towel tails and lower braces leave the center open and the stands
 
 test('the angled support and bolted caps stay in front of the towels, even on impact',()=>{
   const {l,r,low}=dome.opening
-  const foot=dome.feet[1],rows=Math.ceil(foot.y-r.y)
+  const foot=dome.belt[1],rows=Math.ceil(foot.y-r.y)
   const g=new Pixels()
   const pixel=({x,y}:typeof tip)=>Math.round(x)+g.w*Math.round(y)
   // The next upright gives each court's tube color away from the cloth.
@@ -98,7 +107,7 @@ test('the angled support and bolted caps stay in front of the towels, even on im
         assert.equal(g.a[i],g.a[adjacent],label+' support center at row '+j)
         assert.equal(g.a[i+1],g.a[adjacent+1],label+' support edge at row '+j)
       }
-      for(const corner of [l,r,low,dome.belt[0]]){
+      for(const corner of [l,r,low]){
         const i=pixel(corner)
         assert.equal(g.a[i],c('f9f6d7'),label+' silver bolt at '+i)
         assert.equal(g.a[i+2],c('222737'),label+' dark cap at '+i)
@@ -115,7 +124,7 @@ test('all courts show the same lower triangles in preview and play without maski
     s.court=court
     previewPixels(preview,court,s.tick)
     renderPixels(frame,s,options)
-    for(let y=139;y<214;y++){
+    for(let y=49;y<214;y++){
       const start=y*640+400
       assert.deepEqual(frame.a.subarray(start,start+146),preview.a.subarray(start,start+146),court+' row '+y)
     }
@@ -140,7 +149,7 @@ test('all courts show the same lower triangles in preview and play without maski
         assert.ok(opening.a[i],court+' wrap missing at '+j)
       }
     }
-    assert.equal(opening.a[index(0,-30)],0,'clear center')
+    assert.equal(opening.a[index(22,-40)],0,'clear center')
     assert.equal(opening.a[index(11,12)],0,'lower brace stays behind the ball')
   }
   assert.deepEqual([...goalBars,...domeBars],bars)

@@ -11,14 +11,16 @@ interface Panel {
 }
 
 // Trace the visible foot of each wall in court feet, with the same origin
-// and height scale as the trampoline. Separate runs leave real gaps.
-function run(height:number,...points:[number,number][]):Panel[] {
+// and height scale as the trampoline. A third coordinate raises a post
+// above its neighbors, e.g. the ridge of the cocoa stall's end wall.
+function run(height:number,...points:[number,number,number?][]):Panel[] {
   const panels:Panel[]=[]
   for(let i=1;i<points.length;i++){
-    const a=vec(...points[i-1]),b=vec(...points[i])
+    const [x1,y1,h1=height]=points[i-1],[x2,y2,h2=height]=points[i]
+    const a=vec(x1,y1),b=vec(x2,y2)
     const length=Math.hypot(b.x-a.x,b.y-a.y)
-    panels.push({a,b,topA:{...a,z:height},topB:{...b,z:height},
-      height,length,nx:(b.y-a.y)/length,ny:(a.x-b.x)/length})
+    panels.push({a,b,topA:{...a,z:h1},topB:{...b,z:h2},
+      height:Math.max(h1,h2),length,nx:(b.y-a.y)/length,ny:(a.x-b.x)/length})
   }
   return panels
 }
@@ -46,7 +48,9 @@ export const courtWalls:Record<Court,readonly Panel[]>={
     ...run(4,[-11.36,-2.68],[-9.43,5.06]),
     ...run(1.25,[-9.43,5.06],[-7.29,11.28],[-9.28,18.04]),
   ],
-  christmas:run(5.8,[-10.56,2.91],[-6.29,9.73]),
+  // Cocoa stall: gable, corner post, then the counter wall split at Y=7
+  // where the court projection changes its depth scale.
+  christmas:run(6.057,[-12.308,4.311],[-11.209,3.776,7.953],[-9.686,3.035],[-7.813,7],[-6.273,9.393]),
   titans:run(3.6,[-13.64,1.47],[-10.21,4.25]),
   graveyard:run(2.1,[-13.56,.03],[-5.64,8.93]),
   alley:run(6,[-16.62,3.81],[-12.69,7],[-6.66,11],[-5.05,12.31]),
@@ -78,7 +82,8 @@ export function sweepWalls(court:Court,from:Vec,to:Vec,lift:number):Sweep|null {
       if(t<=1 && (!first || t<first.fraction)){
         const along=(from.y-a.y+t*dy)*nx-(from.x-a.x+t*dx)*ny
         const z=from.z+t*(to.z-from.z+lift*(1-t))
-        if(along>=0 && along<=length && z<=height){
+        const top=topA.z+(topB.z-topA.z)*along/length
+        if(along>=0 && along<=length && z<=top){
           first={fraction:t,normal:vec(side*nx,side*ny,0)}
         }
       }

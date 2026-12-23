@@ -45,7 +45,6 @@ function run(seed) {
   function restart() {
     if (r.penalty && chance()<.32) return send({kind:'decline'})
     const team=restartTeam(g)
-    if (r.review && chance()<.04) send({kind:chance()<.05?'computer':'challenge',team})
     if (r.freeThrow || (chance()<.23 && send({kind:'timeout',team}))) {
       const active=r.active.filter(id=>g.players[id].team===team)
       const reserves=g.players.filter(p=>!p.active && p.team===team)

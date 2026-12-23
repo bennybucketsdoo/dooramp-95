@@ -32,12 +32,11 @@ export interface Penalty {
   player: PlayerId; victim?: PlayerId; text?: string; rule?: string
 }
 export interface Review {
-  tick: number; callTick: number; result: 'pending' | 'upheld' | 'overturned'
+  tick: number; callTick: number
   shot: Shot | null; text: string; rule: string; clock: number
   // The deciding frame can precede the whistle, which can itself precede
   // penalty acceptance. Keep its evidence separate from mutable play state.
-  fact?: Fact; penalty?: Penalty; disallowed?: Shot; crossing?: Shot
-  accepted?: { personal: PlayerId | null; technical: TeamId | null; turnover: boolean }
+  fact?: Fact; penalty?: Penalty; disallowed?: Shot
 }
 export interface RefState {
   tick: number; config: MatchConfig; phase: Phase; status: Eligibility; clock: number
@@ -48,11 +47,13 @@ export interface RefState {
   restartPlayer: PlayerId | null; shooter: PlayerId | null
   freeThrow: {team: TeamId; player: PlayerId | null} | null
   winner: TeamId | null; openingRebound: boolean; active: PlayerId[]; sides: TeamId[]
-  timeouts: Pair<number>; wrong: Pair<number>; review: Review | null
+  timeouts: Pair<number>; review: Review | null
   penalty: Penalty | null; timeout: TeamId | 'referee' | 'injury' | null
 
   // Administration outlives individual plays.
   openingTeam: TeamId; benRequired: boolean; benSlot: number; personal: number[]; teamInfractions: Pair<number>
+  pendingBen?:PlayerId|null // Undefined keeps the current rule. Null turns it off next quarter.
+  benchBenNext?:boolean // A confirmed substitution at this break only.
   penaltyPhase: Phase; penaltyGoal: boolean; stoppedAt: number; startTick: number
   // Last accounted tick, or null while waiting for the ball to touch the trampoline.
   clockTick: number | null
@@ -185,12 +186,10 @@ export function setInbound(r: RefState, id: PlayerId) {
     ...(!r.events.length && {sides: [...r.sides]})})
 }
 
-export function createRef(config: MatchConfig, openingShooter = 0, sides: TeamId[] = oldSix): RefState {
-  const first = config.ben ?? openingShooter
-  const team = sides[first]
-  if (team == null || sides[openingShooter] == null)
+export function createRef(config: MatchConfig, openingShooter = 0, sides: TeamId[] = oldSix, benBenchSlot?:0|1): RefState {
+  if (sides[config.ben ?? openingShooter] == null || sides[openingShooter] == null)
     throw new RangeError('Opening player is absent from the roster')
-  const required = [config.ben, openingShooter]
+  const required = [benBenchSlot == null ? config.ben : null, openingShooter]
   const active = ([0, 1] as const).flatMap(side => {
     const pair = sides.flatMap((owner, id) => owner === side ? [id] : []).slice(0, 2)
     if (pair.length < 2) throw new RangeError('Each team needs two players')
@@ -200,6 +199,13 @@ export function createRef(config: MatchConfig, openingShooter = 0, sides: TeamId
     }
     return pair
   })
+  // A confirmed pregame swap keeps both chosen starters and gives the
+  // replacement the opening inbound. Ben retains that slot for Q2.
+  const ben = config.ben
+  const benSlot = ben != null && benBenchSlot != null && !active.includes(ben)
+    ? 2 * sides[ben] + benBenchSlot : active.indexOf(ben ?? -1)
+  const first = ben == null ? openingShooter : active[benSlot]
+  const team = sides[first]
   const slots = <T>(value: T): T[] => Array<T>(sides.length).fill(value)
   const r: RefState = {
     tick: 0, config: {...config}, phase: 'opening', status: 'half',
@@ -208,8 +214,8 @@ export function createRef(config: MatchConfig, openingShooter = 0, sides: TeamId
     hands: slots(false), lastHand: null, lastTouch: first, shot: null, mustBobble: null,
     events: [], sides: [...sides], stats: sides.map(emptyLine), restartPlayer: null, shooter: null,
     freeThrow: null, winner: null, openingRebound: false, active, timeouts: [1, 1],
-    wrong: [0, 0], review: null, penalty: null, timeout: null, openingTeam: team,
-    benRequired: config.ben != null, benSlot: active.indexOf(config.ben ?? -1),
+    review: null, penalty: null, timeout: null, openingTeam: team,
+    benRequired: ben != null && first === ben, benSlot,
     personal: slots(0), teamInfractions: [0, 0], penaltyPhase: 'play', penaltyGoal: false, stoppedAt: 0,
     startTick: 0, clockTick: null,
     launch: slots(null), landed: slots(null), launchTick: slots(-1), lineAwait: slots(false),
@@ -219,7 +225,7 @@ export function createRef(config: MatchConfig, openingShooter = 0, sides: TeamId
     inbound: false, crossed: false, outsidePass: false, recovery: false, groundTick: null,
     attempt: null, block: null,
   }
-  if (r.benRequired) setInbound(r, first)
+  if (ben != null) setInbound(r, first)
   else {
     r.shooter = first
     r.attempt = { released: false, landed: null, through: false, reboundShot: false, missTick: null }

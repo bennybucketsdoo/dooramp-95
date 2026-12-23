@@ -37,9 +37,20 @@ const clamp = (v: number) => Math.max(-1, Math.min(1, v))
 const height = C.top - C.tip
 const incenterZ = C.top - C.halfWidth * height /
   (C.halfWidth + Math.hypot(C.halfWidth, height))
+const centerZ = C.top - height / 3
 
-/** Neutral aim starts at the incenter of the triangular opening. Very steep
- * descending shots need a slightly lower target to clear the top bar. */
+// Aim through the centroid of the new upper panel. A descending ball passes
+// closest to the crossbar *before* its center reaches the scoring plane.
+// Reserve the swept radius along the arrival tangent and another radius
+// for release error. The existing loft target is the lower limit so a
+// close, steep shot never gets pushed down into the narrowing tip.
+function entryHeight(from: Vec, seconds: number, lift: number) {
+  const descent = (from.z - centerZ + .5 * C.gravity * seconds**2) / Math.max(1, C.goalY - from.y)
+  const clearance = (C.ball + C.bar) * (Math.hypot(1, descent) + 1)
+  return Math.max(1.68 - .08 * lift, Math.min(centerZ, C.top - clearance))
+}
+
+/** Solve once at release. Aim, motion and mistiming can still clip a rail. */
 export function aimShot(from: Vec, options: Aim = {}): Vec {
   const { aim, velocity, speed = T.nominalShotSpeed, timing = 0, assist = 0 } = options
   const target = vec(clamp(aim?.x ?? 0) * C.halfWidth * .76, C.goalY, incenterZ)
@@ -61,6 +72,6 @@ export function aimShot(from: Vec, options: Aim = {}): Vec {
   const high=Math.min(1.12,.32+.026*distance+.43*lift,.105*(C.goalY-from.y))
   if(crossing<=0 || crossing>=high)return release
   const end=projectBall({p:from,v:release},crossing)
-  end.z=1.68-.08*lift+(end.z-incenterZ)*.58+.34*clamp(aim?.y??0)
+  end.z=entryHeight(from,high,lift)+(end.z-incenterZ)*.58+.34*clamp(aim?.y??0)
   return solveArc(from,end,high)
 }

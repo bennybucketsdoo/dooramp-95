@@ -116,7 +116,7 @@ export function crowdState(s:Snapshot):CrowdState {
     const side=e.team??(e.player!=null?s.players[e.player]?.team:undefined)
     const opposite=side==null?null:other(side)
     if(e.kind==='review'){
-      // Voids debit the original scorer. Other reviews name the challenger.
+      // Older replay journals can include a correction to the original score.
       const overturned=e.stat==='void'||e.restart!=null
       const team=e.stat==='void'?e.restart??opposite:overturned?side??null:opposite
       return reaction('review',team,age,overturned?1:.65,overturned,overturned)

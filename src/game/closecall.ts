@@ -14,8 +14,7 @@ export function closeCallKeys(t:number):Pair<Input> {
   return [attack,neutral()]
 }
 
-/** Leave the original decision pending so the booth can challenge it live.
- * The referee's review.tick identifies the disputed takeoff in the replay. */
+/** The third booth clip plays the full sequence through the whistle. */
 export function closeCall() {
   const game=featuredGame(), replay=new Replay()
   replay.record(game)

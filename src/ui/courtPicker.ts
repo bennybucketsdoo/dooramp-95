@@ -9,8 +9,7 @@ import { footer, mast } from './brand.ts'
 import { bevel, box, chevron, panel, print, stripe, P } from './pixel.ts'
 import type { View } from './view.ts'
 import { area } from './view.ts'
-import { updates, newsPages, releaseLabel } from './updates.ts'
-import { photoTeams, teamPhoto } from './teamPhoto.ts'
+import { updates, newsPages, updatesLabel } from './updates.ts'
 
 function selected(v:View,choice:CourtChoice){
   const {home,away}=v.prefs
@@ -86,7 +85,7 @@ export function news(v:View){
   const {ctx:c,layer:{row,tab,newsPage=0}}=v
   const id=courtIds[row],venue=courts[id]
   const host=teams.find(t=>t.logo===venue.club)?.name??'Neutral court'
-  const count=(i:number,n:number)=>String(i+1).padStart(2,'0')+'/'+n
+  const count=(i:number,n:number)=>String(i+1).padStart(2,'0')+'/'+String(n).padStart(2,'0')
   c.imageSmoothingEnabled=false
   if(tab===1){
     preview??=createPreview()
@@ -105,18 +104,14 @@ export function news(v:View){
     return
   }
 
-  const team=tab===2?photoTeams[newsPage]:undefined,note=updates[newsPage]
-  mast(c,team?'TEAM PHOTOS':"WHAT'S NEW")
-  print(c,team?releaseLabel:'SINCE V1.7',211,31,1.75,P.ice,'left',155,true,true)
-  const y=team?96:102
+  const [heading,...stories]=updates[newsPage]
+  mast(c,"WHAT'S NEW")
+  const y=102
   panel(c,15,y-19,610,39,P.night)
-  stripe(c,19,y-15,94,30,team?.color??P.red)
-  if(team){
-    badge(c,team,44,y,.72)
-    print(c,team.year??team.short,88,y-7,1.9,team.ink,'center',48,true,true)
-  }else print(c,'V1.8',71,y-8,2.1,P.white,'center',80,true,true)
-  print(c,team?.name??note[0],138,y-9,2.45,P.white,'left',319,true,true)
-  print(c,count(newsPage,team?photoTeams.length:newsPages),545,y-7,2,P.yellow,'center',62,true)
+  stripe(c,19,y-15,94,30,P.red)
+  print(c,updatesLabel,71,y-8,2.25,P.white,'center',80,true,true)
+  print(c,heading,138,y-9,2.45,P.white,'left',319,true,true)
+  print(c,count(newsPage,newsPages),545,y-7,2,P.yellow,'center',62,true)
   for(const side of [-1,1]){
     const x=545+side*55
     bevel(c,x-18,y-15,36,31)
@@ -124,8 +119,6 @@ export function news(v:View){
     area(v,-2,x-22,y-20,44,40,side<0?'prev':'next')
   }
 
-  if(team)return teamPhoto(v,newsPage)
-  const [,...stories]=note
   preview??=createPreview()
   const shot=preview(id,v.now)
   panel(c,15,130,255,307,P.night)
@@ -138,15 +131,12 @@ export function news(v:View){
   c.drawImage(shot,303,0,337,222,18,166,248,163)
   box(c,18,329,248,2,P.yellow)
   print(c,venue.name,142,339,2.04,P.white,'center',229,true,true)
-  print(c,count(row,courtIds.length),32,367,1.55,P.ice,'left',78,true)
-  print(c,'FULL COURT',226,365,1.78,P.mint,'right',119,true,true)
-  chevron(c,242,371,1,P.mint,5)
-  area(v,-2,15,166,255,224)
+  print(c,host,29,366,1.55,P.ice,'left',168,true)
+  print(c,count(row,courtIds.length),254,366,1.55,P.yellow,'right',50,true)
   bevel(c,22,392,241,38)
-  box(c,31,400,25,22,P.night)
-  print(c,v.input.device==='touch'?'→':v.input.device==='pad'?'X':'E',44,405,1.75,P.yellow,'center',18,true)
-  print(c,'TEAM PHOTOS',152,404,2.06,P.white,'center',182,true,true)
-  area(v,-2,15,390,255,47,'extra')
+  print(c,'FULL COURT',140,404,2.06,P.white,'center',182,true,true)
+  chevron(c,242,411,1,P.yellow,6)
+  area(v,-2,15,166,255,271)
 
   stories.forEach(([title,...lines],i)=>{
     const y=130+104*i

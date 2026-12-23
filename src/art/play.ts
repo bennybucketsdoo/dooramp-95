@@ -4,9 +4,9 @@ import { courtWalls, sweepWalls } from '../physics/walls.ts'
 import { feetAt, goalBars, matHeight, predictPlayer, projectBall, timeToLand } from '../physics/index.ts'
 import type { Feet, Player, SceneOptions, Snapshot } from '../shared.ts'
 import { vec } from '../shared.ts'
-import { Pixels, c, colors, point, clamp, lerp, tint, tau } from './pixels.ts'
+import { Pixels, c, colors, point, clamp, lerp, mix, tint, tau } from './pixels.ts'
 import type { Color, Pt } from './pixels.ts'
-import { CX, CY, SX, SY, SZ, world, projectWorld } from './projection.ts'
+import { CX, CY, SX, SY, SZ, world, projectWorld, shotPoint, shotShadow } from './projection.ts'
 
 const dark=c('080e21'),shadow=c('030919'),white=c('fff8d8')
 const amber=c('ffcd39'),blue=c('60edff'),mint=c('80facc'),cream=c('fff9dd')
@@ -176,7 +176,7 @@ function wallLip(s:Snapshot,ground:Pt){
     const a=projectWorld(panel.a),b=projectWorld(panel.b)
     const t=(ground.x-a.x)/(b.x-a.x)
     if(t<0||t>1||!Number.isFinite(t))continue
-    const base=a.y+t*(b.y-a.y),top=base-panel.height*SZ
+    const base=a.y+t*(b.y-a.y),top=base-mix(panel.topA.z,panel.topB.z,t)*SZ
     if(ground.y<base && ground.y>=top-9)lip=Math.min(lip,top)
   }
   return lip
@@ -200,7 +200,8 @@ export function drawSurfaceCues(g:Pixels,s:Snapshot,options:SceneOptions,players
     }
   }
   const b=s.ball
-  const ground=world(b.p.x,b.p.y,matHeight(s.players,b.p.x,b.p.y))
+  const bed=matHeight(s.players,b.p.x,b.p.y)
+  const ground=b.shotFrom?shotShadow(b.p,bed):world(b.p.x,b.p.y,bed)
   const r=clamp(1-b.p.z*.047,.57,1)
   const visible=wallLip(s,ground)===Infinity
   if(visible){
@@ -257,12 +258,12 @@ function leather(spin:number) {
 
 export function drawBall(g:Pixels,s:Snapshot) {
   const {ball}=s
-  const b=projectWorld(ball.p)
+  const b=shotPoint(ball)
   const sheet=leather(ball.spin),r=(sheet.w-1)/2
   const speed=Math.hypot(ball.v.x,ball.v.y,ball.v.z)
   const lip=wallLip(s,world(ball.p.x,ball.p.y))
   if(speed>15&&ball.holder==null&&b.y+r<lip){
-    const next=world(ball.p.x+ball.v.x/40,ball.p.y+ball.v.y/40,ball.p.z+ball.v.z/40)
+    const next=shotPoint(ball,1/40)
     for(const sign of [-1,1]){
       const p=point(b.x+sign*(next.y-b.y)*.42,b.y-sign*(next.x-b.x)*.42)
       const q=point(p.x+b.x-next.x,p.y+b.y-next.y)
@@ -276,8 +277,11 @@ export function drawBall(g:Pixels,s:Snapshot) {
   }
   // Leave a dotted locator when the whole ball drops out of sight.
   if(b.y-r>=lip)for(let i=0;i<8;i++)g.arc(b.x,b.y,8,8,amber,1,i*tau/8,i*tau/8+.36)
-  if(b.y<55||b.y>450||b.x<10||b.x>630){
-    const x=clamp(b.x,13,627),y=clamp(b.y,54,446)
+  // To the right of the scoreboard, high shots stay visible all the way
+  // to the top of the screen, including the left end of the crossbar.
+  const ceiling=b.x<420?54:12
+  if(b.y<ceiling||b.y>450||b.x<10||b.x>630){
+    const x=clamp(b.x,13,627),y=clamp(b.y,ceiling,446)
     const theta=Math.atan2(b.y-y,b.x-x),sin=Math.sin(theta),cos=Math.cos(theta)
     const corner=(u:number,v:number)=>point(x+u*cos-v*sin,y+u*sin+v*cos)
     g.poly([corner(4,0),corner(-6,-8),corner(-6,8)],dark)
@@ -287,7 +291,7 @@ export function drawBall(g:Pixels,s:Snapshot) {
 
 /** A very small four-corner locator for aerial duels and obscured rebounds. */
 export function locate(g:Pixels,s:Snapshot,players:Player[]) {
-  const b=projectWorld(s.ball.p)
+  const b=shotPoint(s.ball)
   const crowded=players.some(p=>{
     const a=projectWorld(p.p)
     return Math.abs(a.x-b.x)<23&&a.y-b.y>=-5&&a.y-b.y<=102&&p.id!==s.ball.holder
@@ -303,7 +307,7 @@ export function locate(g:Pixels,s:Snapshot,players:Player[]) {
 export function chevron(g:Pixels,s:Snapshot,p:Player,head:Pt) {
   if(s.controlled[p.team]!==p.id||p.grounded||p.p.z<.68)return
   const hat=appearance(p,s.teams[p.team])?.hat
-  const ball=projectWorld(s.ball.p),x=head.x,y=Math.max(54,head.y-(hat?24:18))
+  const ball=shotPoint(s.ball),x=head.x,y=Math.max(54,head.y-(hat?24:18))
   if(hat&&y>head.y-23)return
   if(Math.hypot(ball.x-x,ball.y-y)<18)return
   for(let i=0;i<5;i++)g.span(x-6+i,x+6-i,y+i,dark)
@@ -348,7 +352,8 @@ export function drawImpacts(g:Pixels,s:Snapshot) {
   for(const hit of s.contacts){
     const age=s.tick-hit.tick
     if(age<0||age>36)continue
-    const p=projectWorld(hit.p)
+    const p=hit.kind==='goal'&&s.ball.shotFrom
+      ?shotPoint({...s.ball,p:hit.p,v:hit.before}):projectWorld(hit.p)
     if(hit.kind==='bounce'&&(hit.surface==='bar'||hit.surface==='dome')){
       burst(g,p,age/29,11,22,amber)
       if(age<9){g.arc(p.x,p.y,9+age,9+age,white,2)}

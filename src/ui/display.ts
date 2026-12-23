@@ -125,7 +125,7 @@ export function drawReplay(v:View) {
   const pad=v.input.device==='pad'
   const controls=v.input.device==='touch'?'← → STEP  ↑ ↓ SPEED  TAP TIMELINE TO SEEK':
     pad?'← → STEP  ↑ ↓ SPEED  A PLAY  X ZOOM  B BACK':
-    clip.challenge?'C REVIEW    SPACE PLAY   Z ZOOM   ESC BACK':'← → STEP  ↑ ↓ SPEED  SPACE PLAY  Z ZOOM  ESC'
+    '← → STEP  ↑ ↓ SPEED  SPACE PLAY  Z ZOOM  ESC'
   print(c,controls,611,432,1.38,P.ice,'right',307)
   const x=26+Math.round(586*Math.min(1,Math.max(0,(clip.tick-from)/Math.max(1,end-from))))
   box(c,26,453,588,5,P.steel);box(c,26,453,x-26,5,P.yellow);box(c,x-2,450,5,11,P.white)
@@ -168,12 +168,11 @@ function stoppageLine(v:View) {
   const pad=usesPad(v,team)
   const button=(k:string)=>v.input.label(k,team,pad)
   const touch=v.input.device==='touch'
-  const review=r.review?(touch?'PAUSE TO REVIEW   ':v.input.device==='pad'?'START REVIEW   ':'C REVIEW   '):''
   const choices=touch && team===0?'ACCEPT OR PLAY ON':button('K')+' ACCEPT   '+button('J')+' PLAY ON'
   const hints=r.penalty?(team<g.setup.humans?choices:'CPU DECISION'):
     r.freeThrow?(team<g.setup.humans?'CHOOSE SHOOTER':'CPU SHOOTER'):g.setup.humans?
       touch?'TAP NEXT':(pad?'VIEW REPLAY   ':'R REPLAY   ')+v.input.label('K',0,usesPad(v,0))+' NEXT':'CPU EXHIBITION'
-  const text=g.teams[team].short+(r.penalty?' CHOICE':' '+word)+'     '+review+hints
+  const text=g.teams[team].short+(r.penalty?' CHOICE':' '+word)+'     '+hints
   panel(c,67,398,506,28,P.night)
   print(c,text,320,406,1.55,P.white,'center',486)
 }

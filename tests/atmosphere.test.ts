@@ -40,19 +40,13 @@ test('crowd intensity tracks the scoring side, shot value and the clock at the h
   assert.equal(crowdState(s).team,1)
 })
 
-test('an actual challenge supersedes the scoring crowd and clears at the next inbound',()=>{
+test('a disallowed shot gets a whistle reaction without a scoring cheer',()=>{
   const {game}=closeCall()
   for(let i=0;i<34;i++)stepGame(game)
-  const original=frame(game)
-  assert.ok(venueCheer(original)>0)
-  assert.ok(command(game,{kind:'challenge',team:1}))
-  const corrected=frame(game)
-  const state=crowdState(corrected)
-  assert.equal(state.kind,'review')
-  assert.ok(state.overturned)
+  const s=frame(game),state=crowdState(s)
+  assert.equal(state.kind,'call')
   assert.equal(state.team,1)
-  assert.equal(venueCheer(corrected),0)
-  assert.ok(venueCheer(original)>0)
+  assert.equal(venueCheer(s),0)
   assert.ok(command(game,{kind:'next'}))
   assert.equal(crowdState(frame(game)).kind,'idle')
 })
@@ -104,7 +98,7 @@ test('Crowd Cam has one shot per court, five moments, stable rosters and repeata
       assert.equal(snap.teams,s.teams)
       return crowdState(snap).kind
     })
-    assert.deepEqual(momentsSeen,['score','score','block','review','idle'])
+    assert.deepEqual(momentsSeen,['score','score','block','call','idle'])
     assert.ok(crowdState(cam(4,230)).tension>crowdState(cam(4,32)).tension)
     assert.equal(crowdState(cam(1)).team,1)
     assert.equal(crowdState(cam(3)).team,0)

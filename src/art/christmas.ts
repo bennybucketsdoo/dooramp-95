@@ -179,19 +179,63 @@ function cocoa(g:Pixels){
   const face=(l:number,r:number,h:number,z:number,col:Color)=>g.poly([at(l,h),at(r,h),at(r,z),at(l,z)],col)
   const post=(x:number,h:number,z:number,col:Color,w=1)=>g.line(at(x,h),at(x,z),col,w)
   glow(g,213,151,137,49,ink,.71)
-  face(106,124,11,114,wood[1])
-  for(let i=12;i<113;i+=7)bar(106,123,i,wood[2],5)
-  face(123,290,0,122,wood[0])
+  // The end wall recedes from the corner to the left, under the gable.
+  // The sill and both posts reach the snow along the same line as the wall.
+  const end=(x:number,h:number)=>p(x,138+(floor(123)-138)*(x-92)/31-h)
+  const beam=(l:number,r:number,h:number,k:number,col:Color,w=1)=>g.line(end(l,h),end(r,k),col,w)
+  const peak=p(105,15)
+  g.poly([end(92,0),end(92,106),peak,end(123,106),end(123,0)],wood[0])
+  g.poly([end(92,106),peak,end(123,106)],wood[2])
+  for(let x=94;x<122;x+=4){
+    const slope=x<105?(x-92)/13:(123-x)/18
+    beam(x,x,106,106+33*slope,wood[1])
+  }
+  beam(105,105,104,136,wood[0],3)
+  beam(92,123,105,105,wood[0],4)
+  beam(92,123,103,103,wood[4])
+  for(let h=4;h<105;h+=7){
+    beam(92,123,h,h,h%3===0?wood[1]:wood[2],4)
+    beam(92,123,h+2,h+2,wood[3])
+  }
+  // Small frosted window on the shaded wall.
+  g.poly([end(98,42),end(98,78),end(116,78),end(116,42)],wood[0])
+  for(let x=100;x<=114;x++){
+    beam(x,x,45,75,gold[x<109?4:3])
+    beam(x,x,66,75,amber)
+  }
+  beam(107,107,44,77,wood[1],2)
+  beam(99,115,60,60,wood[1],2)
+  beam(101,101,63,73,ivory)
+  beam(110,110,48,58,amber)
+  glow(g,107,97,15,28,amber,.16)
+  beam(96,117,42,42,wood[0],4)
+  beam(96,117,44,44,snow[6],2)
+  beam(96,116,45,45,snow[9])
+  for(const x of [93,122]){
+    beam(x,x,0,106,wood[0],4)
+    beam(x,x,0,105,wood[3],2)
+    beam(x+1,x+1,2,103,wood[5])
+  }
+  beam(93,122,3,3,wood[0],5)
+  beam(93,122,6,6,snow[6],2)
+  for(const x of [93,100,107,113,120])drift(g,x,end(x,1).y,7,3)
+  face(123,290,0,106,wood[0])
   for(let i=0;i<106;i+=7){
     bar(124,289,i+4,wood[2+(rnd()*2|0)],5)
     bar(124,289,i+6,wood[4])
   }
   // roof and white icing
-  for(let i=0;i<35;i++){
-    const k=146-i*.88,b=265+i*.99
-    bar(k,b,137-i,red[i%4==0?1:2],2)
-    if(i%5===1)bar(k,b,137-i,wood[4])
+  for(let i=0;i<60;i++){
+    const k=105+i*18/59,b=k+177
+    bar(k,b,165-i,red[i%4==0?1:2],2)
+    if(i%5===1)bar(k,b,165-i,wood[4])
   }
+  bar(105,282,165,snow[8],3)
+  bar(105,282,167,snow[10],2)
+  g.line(p(89,36),peak,wood[0],5)
+  g.line(p(89,34),peak,snow[8],3)
+  g.line(peak,end(123,106),wood[0],5)
+  g.line(peak,end(123,106),snow[7],2)
   bar(114,300,106,snow[5],9);bar(114,298,109,snow[9],5)
   for(let i=115;i<299;i+=3+rnd()*4){
     post(i,106,100-rnd()*10,snow[6],2)

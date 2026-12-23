@@ -49,8 +49,8 @@ const plays=[
 ]
 const rules=[
   ['OPENING','Shoot for possession. The shot adds no points.'],
-  ['BEN RULE','Skip that shot. Martinsen inbounds for the Mice.'],
-  ['SUBS','Change players for free between quarters.'],
+  ['BEN RULE','Ben inbounds. Changes start next quarter.'],
+  ['SUBS','Free at breaks. Confirm Bench Ben to sub him out.'],
   ['CLOCK','Ball hits mat or springs to start. Ground pauses.'],
   ['MAKE IT LIVE','Touch mat or springs, then pop a falling ball upward.'],
   ['SCORING','Hand shot 1, drop-kick 2, clean body redirect 3.'],
@@ -63,7 +63,7 @@ const rules=[
 const system=[
   ['ESC','Pause, resume or go back. Gamepad uses Start.'],
   ['R','Replay. Space pauses, arrows step or set speed, Z zooms.'],
-  ['C','Team Select opens courts. In a match, review a call.'],
+  ['C','Open the court picker from Team Select.'],
   ['T','Team timeout with possession between plays.'],
   ['B / F4','Box score or game plan for CPU teammates.'],
   ['G','Reset the current practice drill.'],
@@ -113,7 +113,7 @@ const touchSystem=[
   ['BOBBLE','Look here for Catch, Steal or Rebound.'],
   ['SHIFT','Hold to see Low Pass, Spens or Rear.'],
   ['ACCEPT','Take the call or tap Play On to decline.'],
-  ['NEXT','Continue after a whistle. Pause for review.'],
+  ['NEXT','Continue after a whistle.'],
   ['REPLAY','Left/right steps. Up/down changes speed.'],
   ['RESET','Restart a practice drill.'],
   ['PAUSE','Resume, change players or open the game plan.'],

@@ -64,8 +64,7 @@ export function releaseShot(r: RefState, c: Fact, id: number) {
     handled || action === 'dropkick' ? 2 : 3
   if (part === 'hands') recordHand(r, id)
   const line = r.lines[id]
-  const forwarded = !spens && line != null && launch != null &&
-    front(launch) - line > PRESET.liveLineTolerance
+  const forwarded = !spens && line != null && launch != null && front(launch) > line
   const assist = r.passer != null && id !== r.passer && sideOf(r, r.passer) === team ? r.passer : null
   const shot: Shot = {
     player: id, team, value, tick: c.tick, clock: r.clock, action, part, instant: part === 'rear' && value === 3,
@@ -112,8 +111,7 @@ function midpoint(feet: Feet): V2 {
 // A reach can put the ball beyond the ring with the defender still on
 // the black. The zone belongs to the defender, never the reaching hand.
 export function inGoalArea(c:Fact){
-  return c.feet ? zoneAt(midpoint(c.feet))!=null :
-    !!c.zone || c.surface==='zone' || c.surface==='red'
+  return c.feet ? zoneAt(midpoint(c.feet))==='zone' : !!c.zone || c.surface==='zone'
 }
 /** §9.2. Evidence can mark a prior offence jump. Otherwise use the stored
  * shooter's launch and release point to test for a follow outside the plane. */

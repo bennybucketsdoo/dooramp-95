@@ -65,7 +65,7 @@ export class TouchHolds {
   }
 }
 
-type Command=Key|Nav|'pause'|'mute'|'full'|'reset'|'review'|'injury'
+type Command=Key|Nav|'pause'|'mute'|'full'|'reset'|'injury'
 const icons:Record<string,string>={
   '-':'M6 1h4v2H6z M4 3h2v4H4z M10 3h2v4h-2z M2 7h12v8H2z M7 9v4h2V9z',
   '↑':'M1 11L8 4l7 7v2H1z',
@@ -106,11 +106,9 @@ function menuButtons(v:View){
     confirm=['PLAY','SIM','LINEUP','SLOTS'][row]
   }
   if(page==='seasonConfirm')confirm=row?'YES':'CANCEL'
+  if(page==='benWarning')confirm=row?'BENCH':'KEEP'
   if(page==='paper'){confirm='CONTINUE';back=''}
-  if(page==='news'){
-    if(tab===0)extra=button('extra','PHOTOS')
-    confirm=tab===2?'ZOOM':tab?'NOTES':'COURT'
-  }
+  if(page==='news')confirm=tab?'NOTES':'COURT'
   if(page==='matchup'){
     extra=button('view','PLAN')+button(row<2?'extra':'courts',row<2?'RENAME':'COURT')
     if(row===5)confirm='START'
@@ -119,12 +117,11 @@ function menuButtons(v:View){
   if(page==='courts')extra=button('view','TOUR')
   if(page==='controls' && tab!==3)extra=button('extra','DEVICE')
   if(page==='interval')extra=button('extra','SUBS')+button('view','REPLAY')
-  if(page==='review' && v.game.setup.humans===2)extra=button('next','TEAM')
   if(page==='sub' && v.game.ref.timeout==='injury')extra=button('injury','FALSE')
   if(page==='replay'){
     if(v.clip?.highlight){confirm='SKIP';back=''}
     else{
-      extra=button('extra','ZOOM')+(v.clip?.challenge?button('review','REVIEW'):'')
+      extra=button('extra','ZOOM')
       confirm=v.clip?.paused?'PLAY':'PAUSE'
     }
   }
@@ -183,6 +180,7 @@ export function touchPanel(app:App,canvas:HTMLCanvasElement){
   let layer=v.layer,last='',stickID:number|undefined
   function clear(){
     holds.clear()
+    input.release('Touch.skip')
     fingers.clear()
     stickID=undefined
     paint()
@@ -265,7 +263,6 @@ export function touchPanel(app:App,canvas:HTMLCanvasElement){
     }
     if(id==='full')app.fullscreen()
     else if(id==='mute')app.key('KeyM',undefined,'')
-    else if(id==='review')app.key('KeyC',undefined,'')
     else if(id==='pause')app.nav('start')
     else if(id==='injury')app.key('F2',undefined,'')
     else if(id==='reset')app.key('KeyG',undefined,'')
@@ -298,15 +295,19 @@ export function touchPanel(app:App,canvas:HTMLCanvasElement){
     }else if(id){
       fingers.set(e.pointerId,[id])
       if(actions.includes(id as Key)){
-        if(v.layer.opening!=null)v.layer.opening=undefined
         holds.set(e.pointerId,[id as Key])
-      }else command(id)
+        app.openingInput()
+      }else{
+        if(id==='ok' && v.layer.opening!=null)input.press('Touch.skip')
+        command(id)
+      }
       paint()
     }
     update()
   })
   panel.addEventListener('pointermove',e=>{if(e.pointerId===stickID)move(e)})
   function end(e:PointerEvent){
+    if(fingers.get(e.pointerId)?.includes('ok'))input.release('Touch.skip')
     if(!fingers.delete(e.pointerId))return
     if(stickID===e.pointerId)stickID=undefined
     holds.set(e.pointerId,[])

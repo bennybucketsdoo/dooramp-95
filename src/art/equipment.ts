@@ -211,9 +211,7 @@ export function paintDome(g:Pixels,court:Court) {
     return tint(col,shade,.30*clamp((1-d)*2.4))
   })
   const shadows=new Pixels(g.w,g.h)
-  for(const {a,b,brace} of edges)shadows.line((brace?low:a).shadow,b.shadow,1,2)
-  shadows.line(l.shadow,r.shadow,1,5)
-  for(const tie of [l,r])shadows.line(tie.shadow,low.shadow,1,5)
+  for(const {a,b,wrapped} of edges)shadows.line(a.shadow,b.shadow,1,wrapped?5:2)
   for(let y=p.y-radius.y;y<=p.y+radius.y+3;y++){
     for(let x=p.x-radius.x-2;x<g.w;x++){
       const i=y*g.w+x
@@ -230,11 +228,12 @@ export function paintDome(g:Pixels,court:Court) {
   const hubs=[...feet,...belt,...crown,top]
   // The two hanging corners tuck behind the legs of the front bay.
   // Keep the rear metalwork behind the fabric, even on open-backed goals.
-  const front=edges.filter(({a,b,brace})=>brace || a===l && b===feet[0] || a===r && b===feet[1])
+  const front=edges.filter(({a,b})=>a===l && b===belt[9] || a===r && b===belt[1] ||
+    a===low && b===belt[1] || a===belt[9] && b===low)
   for(const near of [false,true]){
     for(const edge of edges){
       const {a,b,depth,hoop}=edge
-      if(front.includes(edge)||(depth>=0)!==near)continue
+      if(edge.wrapped || front.includes(edge)||(depth>=0)!==near)continue
       const palette=(near?rails:far)[hoop||a===top?0:rails.length-1]
       pole(g,a,b,near,palette)
     }
@@ -242,7 +241,7 @@ export function paintDome(g:Pixels,court:Court) {
   // Draw all of the fasteners after the struts so the joints on
   // the silhouette stay visible even at a shallow viewing angle.
   for(const node of hubs){
-    if(node!==l&&node!==r)cap(g,node,node.depth<-.42?3:4)
+    if(node!==l&&node!==r&&node!==low)cap(g,node,node.depth<-.42?3:4)
   }
   if(back){
     const high=lerp(l,r,.5)
@@ -255,10 +254,10 @@ export function paintDome(g:Pixels,court:Court) {
     }
     g.line(lerp(high,low,.2),low,back[1])
   }
-  flap(g,l,low,point(l.x+17,low.y+10),wraps[0],-1)
-  flap(g,r,low,point(r.x-9,low.y+29),wraps[1],1)
-  for(const {a,b,brace} of front)pole(g,brace?low:a,b,true,rails[rails.length-1])
-  for(const foot of [feet[0],feet[1]])cap(g,foot,4)
+  flap(g,l,low,point(low.x-26,low.y+8),wraps[0],-1)
+  flap(g,r,low,point(r.x-12,low.y+27),wraps[1],1)
+  for(const {a,b,hoop} of front)pole(g,a,b,true,rails[hoop?0:rails.length-1])
+  for(const node of [belt[9],belt[1]])cap(g,node,4)
 }
 
 function wrap(g:Pixels,a:Pt,b:Pt,color:Color[]) {
@@ -286,8 +285,8 @@ function wrap(g:Pixels,a:Pt,b:Pt,color:Color[]) {
 
 function tassel(g:Pixels,a:Pt,color:Color[],wave:number,dir:number){
   // Hang inside the folds. The right support leans farther into the fabric.
-  const knot=point(a.x-dir*(dir>0?7:4),a.y+5)
-  const end=point(a.x-dir*((dir>0?14:7)+wave),a.y+15+wave)
+  const knot=point(a.x-(dir>0?7:2),a.y+5)
+  const end=point(a.x-(dir>0?14:5)-wave,a.y+15+wave)
   g.line(knot,end,ink,4);g.line(knot,end,color[2],2)
   g.line(point(knot.x-1,knot.y),point(end.x-1,end.y),color[5])
 }
@@ -300,7 +299,6 @@ export function drawTowels(g:Pixels,tick:number,shake=0,court:Court='original') 
   tassel(g,a,left,wave,-1);tassel(g,b,right,-wave,1)
   // Exposed mounting bolts sit on top of the wraps when they flutter.
   for(const tie of [a,b,tip])cap(g,tie,5)
-  cap(g,dome.belt[0],4)
 }
 
 export function paintEquipment(g:Pixels,court:Court='original') {

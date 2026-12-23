@@ -148,16 +148,16 @@ test('Automatic replay selects a real header and assist without changing the gam
   assert.equal(highlight(g,tape),undefined)
 })
 
-test('Routine scores, practice, awards, overturned calls and incomplete tapes do not interrupt play',()=>{
+test('Routine scores, practice, awards, disallowed shots and incomplete tapes do not interrupt play',()=>{
   const {g,tape}=scored(),r=g.ref,review=r.review!,shot=review.shot!
   const score=r.events.find(e=>e.kind==='score')!
   assert.equal(highlight(g,new Replay()),undefined)
   g.practice=1
   assert.equal(highlight(g,tape),undefined)
   g.practice=null
-  review.result='overturned'
+  review.shot=null
   assert.equal(highlight(g,tape),undefined)
-  review.result='pending'
+  review.shot=shot
   for(const rule of ['9.1','8.6']){
     score.rule=rule
     assert.equal(highlight(g,tape),undefined)

@@ -1,16 +1,14 @@
 import {COURT} from '../preset.ts'
-import {goalBars} from '../physics/index.ts'
-import {projectWorld} from './projection.ts'
 import {point,tau} from './pixels.ts'
 import type {Pt} from './pixels.ts'
 
-// Two-frequency geodesic hemisphere. The game has a separate three-bar
-// scoring frame, so changes to this mesh never move a collision surface.
+// One of the five downward-facing panels below the crown is the goal.
+// Its three joints and rods belong to the same mesh as every other panel.
 type Hub=Pt & {depth:number; shadow:Pt}
-type Rail={a:Hub;b:Hub;hoop:boolean;brace:boolean;depth:number}
+type Rail={a:Hub;b:Hub;hoop:boolean;wrapped:boolean;depth:number}
 const origin=point(503,154)
 const radius=point(128,55)
-const altitude=131
+const altitude=122
 const rotation=Math.atan2(COURT.sin,COURT.cos)
 function hub(p:Pt,depth:number):Hub{
   const ground=origin.y+radius.y*depth
@@ -34,17 +32,13 @@ function buildFrame(){
   const belt=Array.from({length:10},(_,i)=>vertex(i*tau/10-rotation,i%2?z:mid))
   const crown=Array.from({length:5},(_,i)=>vertex((i+.5)*tau/5-rotation,high))
   const top=vertex(0,1)
-  // Attach the original crossbar to the two shoulders of the near bay.
-  // The towels tuck under the middle joint. The two front braces pick
-  // up again at the bottom tie, leaving an open triangle below.
-  const l=belt[9]=hub(projectWorld(goalBars[0].a),belt[9].depth)
-  const r=belt[1]=hub(projectWorld(goalBars[0].b),belt[1].depth)
-  const low=hub(projectWorld(goalBars[1].b),belt[0].depth)
+  const l=crown[4],r=crown[0],low=belt[0]
+  const corners=[l,r,low]
   const rails:Rail[]=[]
   function connect(a:Hub,b:Hub,hoop=false){
     const depth=(a.depth+b.depth)/2
-    const brace=a===belt[0] && feet.includes(b)
-    rails.push({a,b,hoop,brace,depth})
+    const wrapped=corners.includes(a)&&corners.includes(b)
+    rails.push({a,b,hoop,wrapped,depth})
   }
   for(let i=0;i<10;i++){
     const j=(i+1)%10

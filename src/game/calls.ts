@@ -24,7 +24,7 @@ function run(g:Game,team:number){
 
 function scoreCall(g:Game):BroadcastCall|undefined {
   const r=g.ref,review=r.review,shot=review?.shot
-  if(!shot||review.result==='overturned')return
+  if(!shot)return
   const {player,team,value}=shot,tick=review.callTick
   const duration=Math.round(HZ*(g.setup.humans?TIMING.whistleSeconds:TIMING.exhibitionSeconds))
   if(g.tick<tick||g.tick>=tick+duration||tick<g.start)return

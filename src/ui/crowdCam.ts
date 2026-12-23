@@ -32,7 +32,7 @@ export const cameras=[
   ['junkyard','Scrap Yard Sparks',162,94,212],
   ['original','Number One',198,110,292],
 ] as const satisfies ReadonlyArray<readonly [Court,string,number,number,number]>
-export const moments=['Home Three','Away Three','Big Block','Overturned','Close Finish'] as const
+export const moments=['Home Three','Away Three','Big Block','No Score','Close Finish'] as const
 const loop=288
 const setups=new Map<Court,Snapshot>()
 
@@ -50,17 +50,16 @@ export function crowdFrame({row,tab,elapsed=0}:Layer):Snapshot {
   const tick=Math.floor(elapsed)%loop,at=36,age=tick-at
   const events:RuleEvent[]=[]
   const play=moments[tab]
-  const review=play==='Overturned'
-  const side=play==='Away Three'||review?1:0
+  const side=play==='Away Three'?1:0
   const made=play==='Home Three'||play==='Away Three'
-  if(review||made&&age>=0)
-    events.push({kind:'score',team:side,value:3,text:'3 POINTS',tick:review?0:at})
+  if(made&&age>=0)
+    events.push({kind:'score',team:side,value:3,text:'3 POINTS',tick:at})
   if(age>=0){
-    if(review)events.push({kind:'review',stat:'void',team:1,restart:0,value:-3,text:'OVERTURNED',tick:at})
+    if(play==='No Score')events.push({kind:'call',rule:'2.3',team:1,restart:0,text:'FORWARDING • NO SCORE',tick:at})
     if(play==='Big Block')events.push({kind:'stat',team:0,stat:'blocks',value:1,tick:at,text:'BLOCKS'})
   }
   const score:Snapshot['score']=[42,42]
-  if(review?age<0:made&&age>=0)score[side]+=3
+  if(made&&age>=0)score[side]+=3
   // Time-lapse the last seconds to make the rise in tension audible in one loop.
   const clock=play==='Close Finish'?16*HZ-tick*6:32*HZ
   const last=events.at(-1)

@@ -4,7 +4,9 @@ import { App } from '../src/app.ts'
 import { command } from '../src/game/flow.ts'
 import { HZ } from '../src/preset.ts'
 import { callPenalty } from '../src/rules/book.ts'
+import { options } from '../src/ui/menu.ts'
 import { choices } from '../src/ui/overlay.ts'
+import { loadPrefs, starters } from '../src/ui/settings.ts'
 
 // Exercise the same menu stack, input clearing and fixed-step clock as a
 // browser. The separate browser runs cover the pixels and pointer targets.
@@ -90,8 +92,11 @@ test('local coaches can change both lineups and Ben stays available for the inbo
   assert.ok(r.active.includes(ben))
   v.layer.row=choices(v).findIndex(([action])=>action==='slot'+ben)
   app.nav('ok')
+  assert.equal(v.layer.page,'benWarning')
+  assert.equal(v.layer.row,0)
+  app.nav('ok')
+  assert.equal(v.layer.page,'sub')
   assert.equal(v.layer.note,'')
-  assert.match(v.tip,/BEN RULE/)
   v.layer.row=0
   app.nav('ok');app.nav('down');app.nav('ok')
   app.nav('right')
@@ -105,6 +110,119 @@ test('local coaches can change both lineups and Ben stays available for the inbo
   assert.equal(g.controlled[0],ben)
   assert.deepEqual(r.active,[6,ben,5,3])
   assert.equal(r.period,2)
+})
+
+test('a timeout warning can be cancelled twice before committing a replacement for this inbound',()=>{
+  const app=match(1,false,true),v=app.v,g=v.game,r=g.ref,ben=r.config.ben!
+  app.nav('back')
+  v.layer.row=choices(v).findIndex(([action])=>action==='timeout')
+  app.nav('ok')
+  assert.equal(v.layer.page,'sub')
+  const before=structuredClone(r)
+  app.nav('down');app.nav('ok')
+  assert.equal(v.layer.page,'benWarning')
+  idle(app)
+  app.nav('right');app.nav('back')
+  assert.equal(v.layer.page,'sub')
+  assert.deepEqual(r,before)
+  app.nav('ok');app.nav('right');app.nav('ok')
+  assert.equal(v.layer.note,String(ben))
+  app.nav('back')
+  assert.deepEqual(r,before)
+  app.nav('down');app.nav('ok')
+  assert.equal(v.layer.page,'benWarning')
+  app.nav('down');app.nav('ok')
+  const substitute=Number(choices(v)[0][0].slice(4))
+  app.nav('ok')
+  assert.equal(r.timeout,0)
+  assert.equal(r.holder,substitute)
+  assert.equal(g.ball.holder,substitute)
+  app.nav('ok');app.nav('back')
+  assert.equal(r.timeout,null)
+  assert.equal(v.layer.page,'game')
+  horn(app);app.nav('ok')
+  assert.equal(g.ball.holder,ben)
+})
+
+test('a quarter override survives reopening substitutions and expires after one quarter',()=>{
+  const app=match(2,false,true),v=app.v,g=v.game,r=g.ref,ben=r.config.ben!
+  horn(app)
+  app.nav('extra');app.nav('down');app.nav('ok')
+  assert.equal(v.layer.page,'benWarning')
+  app.nav('next');app.nav('ok')
+  const substitute=Number(choices(v)[0][0].slice(4))
+  app.nav('ok');app.nav('ok')
+  app.nav('extra')
+  assert.ok(!r.active.includes(ben))
+  app.nav('back');app.nav('ok')
+  assert.equal(g.ball.holder,substitute)
+  assert.equal(r.period,2)
+  horn(app);app.nav('ok')
+  assert.equal(g.ball.holder,ben)
+  assert.equal(r.period,3)
+})
+
+test('Options defers both Ben Rule switches until the next regulation quarter',()=>{
+  const app=match(1,false,true),v=app.v,g=v.game,r=g.ref,ben=r.config.ben!
+  const toggle=()=>{
+    app.nav('back')
+    v.layer.row=choices(v).findIndex(([action])=>action==='options')
+    app.nav('ok');v.layer.row=5
+    assert.match(options(v)[5][2],/next quarter/i)
+    app.nav('right');app.nav('back');app.nav('back')
+  }
+  toggle()
+  assert.equal(v.prefs.benny,false)
+  assert.equal(r.config.ben,ben)
+  assert.equal(g.ball.holder,ben)
+  assert.equal(r.benRequired,true)
+  horn(app);app.nav('ok')
+  assert.equal(r.config.ben,null)
+  const before=r.holder
+  toggle()
+  assert.equal(v.prefs.benny,true)
+  assert.equal(r.config.ben,null)
+  assert.equal(r.holder,before)
+  horn(app)
+  app.nav('extra');app.nav('down');app.nav('ok')
+  assert.equal(v.layer.page,'benWarning')
+  app.nav('back');app.nav('back');app.nav('ok')
+  assert.equal(r.period,3)
+  assert.equal(g.ball.holder,ben)
+})
+
+test('the starter warning saves explicit overrides by roster and seat, while reset restores automatic Ben',()=>{
+  for(const club of [0,5])for(const side of [0,1] as const){
+    const app=match(2,false,true),v=app.v,p=v.prefs
+    p.home=side?1:club;p.away=side?club:1
+    p.lineups[side][club]=[2,3]
+    app.root('matchup')
+    v.layer.row=side;app.nav('ok')
+    assert.deepEqual(starters(p,side),[2,1])
+    app.nav('down');app.nav('ok');app.nav('down');app.nav('down');app.nav('ok')
+    assert.equal(v.layer.page,'benWarning')
+    app.nav('back')
+    assert.deepEqual(starters(p,side),[2,1])
+    app.nav('ok');app.nav('up');app.nav('up');app.nav('ok')
+    assert.equal(v.layer.page,'benWarning')
+    app.nav('right');app.nav('ok')
+    assert.deepEqual(starters(p,side),[2,3])
+    const saved=JSON.stringify(p)
+    Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:()=>saved}})
+    try{v.prefs=loadPrefs()}finally{Reflect.deleteProperty(globalThis,'localStorage')}
+    app.newGame()
+    const g=v.game,ben=g.ref.config.ben!
+    assert.equal(g.players[ben].name,'Ben Martinsen')
+    assert.equal(g.players[ben].active,false)
+    assert.equal(g.ball.holder,2*side+1)
+    horn(app);app.nav('ok')
+    assert.equal(g.ball.holder,ben)
+    app.root('matchup');v.layer.row=side;app.nav('ok')
+    v.layer.row=g.players.filter(player=>player.team===side).length
+    app.nav('ok')
+    assert.deepEqual(starters(v.prefs,side),[0,1])
+    assert.equal(v.prefs.benBench[side][club],undefined)
+  }
 })
 
 test('a tied fourth quarter offers changes before the overtime shoot-off',()=>{

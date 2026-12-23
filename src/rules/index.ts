@@ -3,6 +3,6 @@ export { createRef, sideOf, ballPrompt, reconcile, meaningful, towardDome } from
 export { officiate } from './contacts.ts'
 export {
   beginInbound, beginOpening, beginFreeThrow, finishAttempt, endPlay, nextPeriod, tickRef,
-  canChallenge, challenge, requestTimeout, substitute, closeTimeout, officialStop,
+  requestTimeout, substitute, closeTimeout, officialStop,
   callPenalty, resolvePenalty,
 } from './book.ts'

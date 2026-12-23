@@ -23,7 +23,7 @@ import type { Ctx } from './pixel.ts'
 import { area } from './view.ts'
 import type { View } from './view.ts'
 
-const challenges={rookie:'EASY',pro:'NORMAL',allstar:'HARD'}
+const difficulties={rookie:'EASY',pro:'NORMAL',allstar:'HARD'}
 export const sides=['SOLO','LOCAL VS','CPU VS CPU']
 export const modes=['LEAGUE','CLASSIC']
 export const actionNames=['MOVE UP','MOVE DOWN','MOVE LEFT','MOVE RIGHT','PUMP / CONTEST','BOBBLE / CATCH','PASS / SWITCH','SHOOT / BLOCK','REDIRECT','MODIFIER']
@@ -149,7 +149,10 @@ function lineupScreen(v:View) {
   })
   const focus=members[l.row]
   const summary=focus?specialties[assignments[focus[0]]].slice(compact?0:1).join('  /  '):'SPEED   JUMP   SHOT   POP UPS   DEFENSE   CONTROL   STAMINA 1-3'
-  const instruction=picked===null?(bennyTeam(p)===side && l.row===benIndex(team)?'BEN MARTINSEN STARTS   •   BEN RULE ON':summary):
+  const benchSlot=p.benBench[side][selectedTeam(v,side)]
+  const benHint=benchSlot==null?'BEN RULE ON   •   CONFIRM TO BENCH MARTINSEN':
+    'BEN ON BENCH   •   STARTER '+(benchSlot+1)+' INBOUNDS'
+  const instruction=picked===null?(bennyTeam(p)===side && l.row===benIndex(team)?benHint:summary):
     'SWAP '+members[picked][0]+' WITH ANOTHER PLAYER'
   print(c,instruction,320,382,1.52,picked===null?P.white:P.mint,'center',591)
   button(v,members.length,'RESET',24,402,146,35)
@@ -227,7 +230,7 @@ function matchupScreen(v:View) {
   stripe(c,299,130,38,30,P.red)
   print(c,'VS',322,138,2,P.white,'center',33,true,true)
   row(v,2,'RULES',p.config.mode,19,342,292,32)
-  row(v,3,'CPU',challenges[p.config.difficulty],329,342,292,32)
+  row(v,3,'CPU',difficulties[p.config.difficulty],329,342,292,32)
   row(v,4,'PLAYERS',sides[v.humans===0?2:v.humans-1],19,381,198,39)
   courtButton(v)
   button(v,5,'START GAME',437,381,184,39)
@@ -256,13 +259,18 @@ export function options(v:View){
   const toggle=(n:boolean)=>n?'ON':'OFF'
   const future=v.stack.some(l=>l.page==='game')
   const timing=future?'Takes effect at the next game.':'League clock. Classic plays to seven, win by two.'
+  const r=v.game.ref
+  const canChange=future && !v.lesson && r.phase!=='final' && r.config.mode==='league' && r.period<4 &&
+    v.game.teams.some(t=>benIndex(t)>=0)
+  const benHelp=canChange?'Changes apply next quarter. Ben Rule is '+toggle(r.config.ben!=null)+' for Q'+r.period+'.':
+    future?timing:'Martinsen inbounds for the Mice each quarter. Confirm to bench him.'
   return [
     ['Quarter length',clockText(c.quarter*HZ),timing],
     ['Overtime',clockText(c.overtime*HZ),timing],
     ['Assistance',preset(c),v.input.device==='touch'?'Tap to edit each assist. Left or right changes them all.':'Enter to edit each assist. Left or right changes them all.'],
     ['Input buffer',Math.round(c.buffer*1000/HZ)+' MS','How long a button press waits for a legal contact.'],
     ['Training cues',toggle(p.training),'Show the forwarding line and hints for your next move.'],
-    ['Ben Rule',toggle(p.benny),future?timing:'Skip the opening shot. Ben Martinsen inbounds each quarter for the Mice.'],
+    ['Ben Rule',toggle(p.benny),benHelp],
     ['Court audio',Math.round(p.ambience*100)+'%','Cheering, chants and background sounds on court.'],
     ['Music',Math.round(p.music*100)+'%','Title theme, menu groove and broadcast music.'],
     ['Effects',Math.round(p.effects*100)+'%','Mat, shoes, ball, crowd, towels and whistle.'],
@@ -365,7 +373,7 @@ function booth(v:View) {
   const clips=[
     ['CLEAN HEADER','Pass to Martinsen. No hands, three points.','P1   /   PASS + REDIRECT'],
     ['BAR REBOUND','Same pass. A little left aim finds the bar.','P1   /   AIM LEFT ON CONTACT'],
-    ['CHALLENGE THE CALL','Was Swartzfager over the line at takeoff?','INTERACTIVE   /   YOU MAKE THE CALL'],
+    ['ON THE LINE','See where Swartzfager took off.','SLOW MOTION   /   FORWARDING'],
   ]
   clips.forEach(([name,caption,info],i)=>{
     const y=87+i*108,sel=v.layer.row===i,ink=sel?P.night:P.white
