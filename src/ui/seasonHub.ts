@@ -4,8 +4,9 @@ import { courts, teamCourt } from '../courts.ts'
 import { teams } from '../fixture.ts'
 import { clubRoster, totalPicks } from '../franchise.ts'
 import { teamLabel } from '../game/roster.ts'
-import { specialties, specialty } from '../game/specialties.ts'
+import { bioSpecialty, specialties } from '../game/specialties.ts'
 import { overall } from '../preset.ts'
+import { tradeOpen } from '../trades.ts'
 import { conferenceIndex, conferenceStandings, nextGame, playoffSize, qualifiersPerConference,
   seasonClubs, seasonSize, seriesPairings, stageNames, standings, winnerOf } from '../season.ts'
 import type { Fixture, Season, Stage, Standing } from '../season.ts'
@@ -413,7 +414,7 @@ function squads(v:View,s:Season,rows:Standing[]){
     if(j===0)box(c,30,y,4,step-1,P.yellow)
     print(c,String(no).padStart(2,'0'),52,mid-6,1.7,j===0?P.yellow:P.ice,'center')
     rosterName(c,team,no,name,80,mid-(compact?6:14),1.77,172)
-    if(!compact)print(c,ratingLabel(name,specialties[specialty({name})][0]),80,mid+5,1.4,P.ice)
+    if(!compact)print(c,ratingLabel(name,specialties[bioSpecialty(bio)][0]),80,mid+5,1.4,P.ice)
     box(c,257,mid-10,40,20,P.night)
     print(c,ratingLabel(name,overall(bio)),277,mid-7,1.95,P.mint,'center',36,true)
     for(const [i,label] of labels.entries()){
@@ -448,10 +449,19 @@ export function drawSeasonHub(v:View,s:Season,slot:number){
   if(f&&tab===4)history(v,s,rows)
   if(f&&tab===5)squads(v,s,rows)
   const complete=s.champion!=null
+  const trade=v.input.device==='pad'?'Y Trade':v.input.device==='touch'?'Trade':'T Trade'
   if(complete&&f){
-    button(v,0,'Start Year '+(f.year+1),26,401,291,39)
-    button(v,3,'Save Slots',320,401,294,39)
+    button(v,0,'Start Year '+(f.year+1),26,401,240,39)
+    button(v,4,trade,269,401,150,39)
+    button(v,3,'Save Slots',422,401,192,39)
   }else if(complete)button(v,3,'Save Slots',188,401,264,39)
+  else if(tradeOpen(s)){
+    button(v,0,'Play Game',26,401,131,39)
+    button(v,1,'Sim Game',160,401,120,39)
+    button(v,2,'Lineup',283,401,103,39)
+    button(v,4,trade,389,401,100,39)
+    button(v,3,'Save Slots',492,401,122,39)
+  }
   else{
     button(v,0,'Play Game',26,401,159,39)
     button(v,1,'Sim Game',188,401,141,39)

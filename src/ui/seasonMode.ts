@@ -2,7 +2,9 @@ import type { App } from '../app.ts'
 import { teams } from '../fixture.ts'
 import { teamLabel } from '../game/roster.ts'
 import { franchiseClubs } from '../franchise.ts'
-import { createFranchise, nextGame } from '../season.ts'
+import { createFranchise, nextGame, seasonClubs } from '../season.ts'
+import { tradeOpen } from '../trades.ts'
+import { drawTrades, openTrades, tradeNav } from './trades.ts'
 import { badge } from './badges.ts'
 import { homes } from './brand.ts'
 import { draftNav, drawDraft, drawExtras, extrasNav, selectedBio } from './draft.ts'
@@ -21,6 +23,7 @@ export function drawSeasonMode(v:View){
   if(page==='seasonExtras')return drawExtras(v)
   if(page==='seasonSetup')return drawSeasonSetup(v,draft.team,draft.quarter,draft.difficulty)
   const season=book.current!
+  if(page==='seasonTrade')return drawTrades(v)
   if(page==='seasonDraft')return drawDraft(v)
   if(page==='seasonHub')return drawSeasonHub(v,season,slot)
   const parent=v.stack.at(-2)!
@@ -39,7 +42,7 @@ export function drawSeasonMode(v:View){
     badge(c,teams[season.team],320,194,1.16)
     const name=year||pass?teamLabel(teams[season.team]):selectedBio(v,parent)[0]
     print(c,name,320,230,2.32,P.white,'center',430,true,true)
-    const message=year?'Keep your team. Unfilled picks will be skipped.':
+    const message=year?'Keep your roster and bring in a new draft class.':
       pass?'Give up this pick and leave all players available.':
       cut?'This player will leave the league.':'The CPU will draft until your next turn.'
     print(c,message,320,264,1.58,P.ice,'center',448)
@@ -111,6 +114,18 @@ export function seasonNav(app:App,key:Nav){
   const v=app.v,l=v.layer,book=v.seasons,d=book.draft
   const ok=key==='ok'||key==='start',side=key==='left'||key==='right',tab=key==='next'||key==='prev'
   const vertical=key==='up'||key==='down',delta=key==='up'||key==='left'||key==='prev'?-1:1
+  if(l.page==='seasonTrade'){tradeNav(app,key);return}
+  if((l.page==='seasonDraft'||l.page==='seasonHub')&&(key==='trade'||
+      (l.page==='seasonDraft'?key==='prev'&&v.input.device==='pad':key==='view'||ok&&l.row===4))){
+    const season=book.current!
+    if(!season.franchise)return
+    if(!tradeOpen(season)){app.notify('TRADES CLOSED DURING PLAYOFFS');return}
+    const ids=seasonClubs(season),offset=l.page==='seasonHub'&&l.tab===5?l.newsPage??0:0
+    const other=offset?ids[(ids.indexOf(season.team)+offset)%ids.length]:undefined
+    if(l.page==='seasonDraft'&&l.tab===2)l.row=0
+    openTrades(app,other)
+    return
+  }
   if(l.page==='seasonDraft'){draftNav(app,key);return}
   if(l.page==='seasonExtras'){extrasNav(app,key);return}
   if(key==='back'){app.back();return}
@@ -163,8 +178,10 @@ export function seasonNav(app:App,key:Nav){
   }
   if(side||tab){l.tab=(l.tab+delta+tabs)%tabs;l.newsPage=0}
   if(key==='extra')l.newsPage=((l.newsPage??0)+1)%hubPages(s,l.tab)
-  if(vertical&&s.champion==null)l.row=(l.row+delta+4)%4
-  else if(vertical&&s.franchise)l.row=l.row===0?3:0
+  if(vertical){
+    const actions=s.champion!=null?s.franchise?[0,4,3]:[3]:tradeOpen(s)?[0,1,2,4,3]:[0,1,2,3]
+    l.row=cycle(actions,l.row,delta)
+  }
   if(!ok)return
   if(s.franchise&&s.champion!=null&&l.row===0){app.go('seasonConfirm',0,0,'year');return}
   if(l.row===3||s.champion!=null){app.back();return}

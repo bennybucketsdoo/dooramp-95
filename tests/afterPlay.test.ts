@@ -9,7 +9,8 @@ import { fromScreen, projectWorld } from '../src/art/projection.ts'
 import { proportions } from '../src/art/proportions.ts'
 import { rig } from '../src/art/rig.ts'
 import { renderPixels } from '../src/art/scene.ts'
-import { clubRoster, draftPlayer, draftUntilTurn, openingDraft, pickTeam } from '../src/franchise.ts'
+import { clubRoster, draftPlayer, draftUntilTurn, pickTeam } from '../src/franchise.ts'
+import { openingDraftWith } from './draftFixtures.ts'
 import { createGame, place } from '../src/game/flow.ts'
 import { frame, snapshot } from '../src/game/model.ts'
 import { featured } from '../src/game/replay.ts'
@@ -148,7 +149,7 @@ test('Tyler Herd points both hands at the camera after a goal with a teammate in
 test('the double point follows Tyler through the draft and respects the KruckBuckles shadow win',()=>{
   for(const logo of ['mice','kruck']){
     const home=teams.findIndex(t=>t.logo===logo),away=3
-    const draft=openingDraft()
+    const draft=openingDraftWith('Tyler Herd')
     while(pickTeam(draft)!==home)draftPlayer(draft,null)
     draftPlayer(draft,'Tyler Herd')
     draftUntilTurn(draft,-1,1995)
@@ -161,7 +162,7 @@ test('the double point follows Tyler through the draft and respects the KruckBuc
 })
 
 test('McCullough pours after his own goal on either side of the mat and the replay leaves the game intact',()=>{
-  const draft=openingDraft(),home=pickTeam(draft),away=draft.order[1]
+  const draft=openingDraftWith('Daniel McCullough'),home=pickTeam(draft),away=draft.order[1]
   draftPlayer(draft,'Daniel McCullough')
   draftUntilTurn(draft,-1,1995)
   const s=score(createGame({home,away,benny:false,rosters:[clubRoster(draft,home),clubRoster(draft,away)]}))

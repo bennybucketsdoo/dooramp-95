@@ -1,10 +1,12 @@
 # Dooramp ’95
 
-## v1.9 Alpha 3 · Franchise Extras
+## v1.9 Alpha 4 · Trades and draft classes
 
-Open [the game](Play/Dooramp%2095.html) and choose **Franchise Mode → Extras** below the save slots to browse 33 players, bringing the opening draft to 100. Existing drafts keep their picks and player pool. The new players join at the next draft.
+Open [the game](Play/Dooramp%2095.html) and choose **Franchise Mode**. Select **Trade** or press **T** during the draft, cuts, regular season or after the Finals. Offer up to two players or future picks per side. Captains stay with their teams. The CPU considers player value and team needs and may send a [counteroffer](docs/evidence/trade-counter.png).
 
-![Franchise Extras with Evan Kuhnke wearing number 15](docs/evidence/franchise-evan-kuhnke.png)
+![Two rosters and their picks for the next two years](docs/evidence/franchise-trades.png)
+
+Use **Q / E** to change teams, **← / →** to switch sides and **Enter** to toggle each item. Press **R** to review and confirm. On a controller, use the bumpers, D-pad, A and Y. On touchscreens, tap rows and **Review Trade**. Picks show the year, round, original team and estimated value. The original club’s record sets the position and the new owner gets the pick.
 
 Use **Q / E** or the arrows on the **Teams** tab to browse in either direction. Score with Tyler Herd for [Double Point](docs/evidence/double-point.png) or Daniel McCullough for [Baby Oil](docs/evidence/baby-oil.gif).
 
@@ -12,12 +14,12 @@ Use **Q / E** or the arrows on the **Teams** tab to browse in either direction. 
 
 Open [the game](Play/Dooramp%2095.html), choose **Franchise Mode**, select a save slot and choose your team. You start with your captain. The other 15 teams draft automatically.
 
-![Sleepy Hills choosing from 93 players at pick eight](docs/evidence/franchise-draft-alpha3.png)
+![Generated player on the first-year draft board](docs/evidence/draft-rookie.png)
 
 - **The league** splits 16 teams at random into two conferences of eight. Murray fields its 2026 team. Its 2025 team remains in Quick Game. The draw stays with your save across years.
 - **Playoffs** take the top four in each conference after 30 games. First plays fourth and second plays third. Both conference rounds are best of three. The conference champions meet in the best-of-five Finals.
 - **Year 1** has three rounds. The lowest-rated captain picks first. Every round reverses the order. Finn Anderegg’s Jolly Jackrackers get picks 1, 32 and 33.
-- **The player pool** combines 67 players from the [team rosters](docs/rosters.md) with 33 [Franchise Extras](docs/rosters.md#franchise-extras). Each noncaptain enters once at their highest OVR. Captains keep their team-specific ratings. If teams use all 48 picks in Year 1 and all 32 in Year 2, 20 of the original 100 players remain for Year 3.
+- **Draft classes** introduce the 100 named players in six random groups of 30, 20, 15, 15, 10 and 10. Undrafted players return. The game generates [new rookies](docs/rosters.md#draft-classes) for any open spots on the 48-player opening board and 32-player boards after that. Existing saves keep the draft already underway.
 - **Extras** include [Winston Mattews, Mikey Wilson and Uncle Jerry](docs/evidence/franchise-extras-ten.png). [Evan Kuhnke](docs/evidence/franchise-evan-kuhnke.png) is the 100th player to join the draft pool.
 - **Draft controls** use ↑ ↓ to browse players and ← → for pages. Enter reviews and confirms the pick. E switches between available players, draft results and your roster. R passes. On a controller use A, X and Y. You need at least one teammate to play.
 - **Year 2 onward** keeps your team together. The worst regular-season record picks first and the second round goes in reverse. Undrafted players return. Any picks left when the pool empties are skipped. After the draft choose cuts down to eight, with your captain protected.

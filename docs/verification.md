@@ -1,5 +1,13 @@
 # Playtest record
 
+## v1.9 Alpha 4 · Trades and draft classes
+
+TypeScript and all 605 tests passed. Eleven draft classes introduced all 100 named players over the first six years and filled the boards with [generated rookies](evidence/draft-rookie.png) inside the requested ranges. Tests covered saved appearances and ratings, two slots with the same generated name, returning players, older draft boards, roster limits and future pick ownership.
+
+In offline Chrome, [the trade screen](evidence/franchise-trades.png) opened from the draft and the Franchise hub. Declining a [counteroffer](evidence/trade-counter.png) kept the original rosters. Accepting it persisted the new terms after reloading. A touch run exchanged first-round picks and verified both owners after reloading. Run `node tools/verify-trades.mjs` to repeat those checks.
+
+A separate 11-season simulation finished 367 games, including 37 playoff games. Trading a Year 3 first-round pick for a Year 2 first-round pick gave the managed team three selections in Year 2 and one in Year 3. The save reopened after every pick and all 16 cuts. Trading closed during the playoffs and reopened after each championship.
+
 ## v1.9 Alpha 3 · Franchise Extras
 
 TypeScript and all 586 tests passed. The opening draft contains 100 unique players, including 33 Extras. The tests checked that each Extra appears once, keeps their ratings and appearance after being drafted and stays out of Quick Game. Drafts saved with earlier player pools retained their picks and gained the new players at the next draft.

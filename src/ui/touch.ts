@@ -109,9 +109,11 @@ function menuButtons(v:View){
   if(page==='seasonHub'){
     if(tab===5)extra=button('prev','PREV','Previous team')+button('extra','NEXT','Next team')
     else if(tab===1||tab===2||tab===4)extra=button('extra','PAGE')
-    confirm=['PLAY','SIM','LINEUP','SLOTS'][row]
+    confirm=['PLAY','SIM','LINEUP','SLOTS','TRADE'][row]
     if(row===0&&v.seasons.current?.champion!=null)confirm='NEXT'
   }
+  if(page==='seasonTrade'&&v.layer.trade?.phase==='select')
+    extra=button('prev','PREV','Previous team')+button('extra','NEXT','Next team')
   if(page==='seasonConfirm')confirm=row?'YES':'CANCEL'
   if(page==='benWarning')confirm=row?'BENCH':'KEEP'
   if(page==='paper'){confirm='CONTINUE';back=''}

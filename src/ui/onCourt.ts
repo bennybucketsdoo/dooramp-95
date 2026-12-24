@@ -3,6 +3,7 @@ import { projectWorld } from '../art/scene.ts'
 import { HZ } from '../preset.ts'
 import { jumpPower } from '../physics/index.ts'
 import type { Snapshot, TeamId } from '../shared.ts'
+import { shortPlayerName } from '../shared.ts'
 import type { Game } from '../game/model.ts'
 import { arcStrength, releaseLabel, timingWindow } from '../game/shooting.ts'
 import { attempt } from '../game/model.ts'
@@ -32,7 +33,7 @@ export function namePositions(s:Snapshot,bottom:number){
     if(!p.active)continue
     const base=projectWorld({...p.p,z:Math.min(0,p.p.z)})
     const [first,...rest]=p.name.split(' ')
-    const name=rest.length?first[0]+'. '+rest.join(' '):first
+    const name=p.rookie?p.name:rest.length?first[0]+'. '+rest.join(' '):first
     const w=width(name,1.28)+13,h=18
     let best:Rect|null=null, cost=Infinity
     for(const [dx,dy] of [[0,21],[-w*.53,20],[w*.53,20],[0,41],[-w*.5-24,-3],[w*.5+24,-3]]){
@@ -150,7 +151,7 @@ export function playerCues(c:Ctx,s:Snapshot,g:Game,names:boolean,timing:boolean)
   const incoming=s.events.filter(e=>e.kind==='sub' && e.player!=null && e.team!=null &&
     e.team>=g.setup.humans && s.tick-e.tick<HZ*1.65)
   if(incoming.length){
-    const text=incoming.map(e=>s.teams[e.team!].short+'  '+s.players[e.player!].name.split(' ').at(-1)).join('   /   ')
+    const text=incoming.map(e=>s.teams[e.team!].short+'  '+shortPlayerName(s.players[e.player!].name)).join('   /   ')
     const w=Math.min(566,width(text,1.42)+68)
     box(c,320-w/2,51,w,22,P.night)
     print(c,'IN',333-w/2,57,1.5,P.mint)

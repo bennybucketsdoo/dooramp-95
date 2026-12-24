@@ -27,7 +27,7 @@ export function keyName(code:string) {
 export const reserved=['Escape','Enter','Backspace','Tab','F1','F2','F3','F4','F5','F6','F7','F8','F9','F10','F11','F12',
   'KeyT','KeyG','KeyM','KeyP','KeyR','KeyB','KeyF','KeyZ','MetaLeft','MetaRight','ContextMenu']
 
-export type Nav='up'|'down'|'left'|'right'|'ok'|'back'|'start'|'extra'|'prev'|'next'|'view'|'courts'
+export type Nav='up'|'down'|'left'|'right'|'ok'|'back'|'start'|'extra'|'prev'|'next'|'view'|'courts'|'trade'
 export type Device='keyboard'|'pad'|'touch'
 // Touch buttons are fixed P1 actions, independent of both keyboard layouts.
 export const touchCode=(key:Key)=>'Touch.'+key

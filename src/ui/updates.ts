@@ -1,5 +1,5 @@
-export const version='V1.9.0-alpha.3'
-export const releaseLabel='V1.9 ALPHA 3'
+export const version='V1.9.0-alpha.4'
+export const releaseLabel='V1.9 ALPHA 4'
 
 // At native resolution each story has space for three 34-character lines.
 type Story=readonly [title:string,...lines:string[]]
@@ -8,12 +8,22 @@ const current:readonly Page[]=[
   ['Franchise Mode',
     ['Start with your captain','Finn Anderegg leads the Jolly','Jackrackers. His 76 OVR gives','them the first pick in Year 1.'],
     ['Three rounds in Year 1','Draft for your team. The CPU','picks for the other 15. Each','round reverses the order.'],
-    ['Year 2 and beyond','Keep your team. Draft twice,','worst record first. Cut back','to eight and keep your captain.'],
+    ['Year 2 and beyond','Two rounds, worst record first.','Traded picks follow their owner.','Cut back to eight per team.'],
   ],
   ['The playoff race',
     ['Two conferences','New franchises split 16 teams','at random into groups of eight.','Murray fields its 2026 team.'],
     ['Four spots per conference','First plays fourth. Second plays','third. The conference champs','meet in the best-of-five Finals.'],
     ['Sim Game','Your starters face theirs. Each','team’s attack goes up against','the other team’s defense.'],
+  ],
+  ['Franchise trades',
+    ['Players and picks','Offer up to two per side. Picks','from the next two drafts are','available. Captains stay put.'],
+    ['Make an offer','Choose Trade, then compare both','rosters. A rival can accept,','decline or send a counteroffer.'],
+    ['Trade window','Trade during the draft, cuts','and regular season. Deals pause','until the playoffs are over.'],
+  ],
+  ['Draft classes',
+    ['Six years of debuts','The 100 named players arrive in','random order. Each year adds','30, 20, 15, 15, 10, then 10.'],
+    ['Fresh faces','Rookies like Randy F. fill open','spots. They have unique looks','and keep their skills each year.'],
+    ['48 spots, then 32','Undrafted players return. New','rookies start at 30 to 70 OVR','and reach 70 to 100 in Year 10.'],
   ],
   ['Franchise Extras',
     ['100 draftable players','Open Extras below the save slots','to see 33 more players. Evan','Kuhnke wears 15 and has 15 OVR.'],

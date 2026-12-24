@@ -73,7 +73,11 @@ try{
         await screen('seasonDraft')
         const {season:{franchise:f,team}}=await read(slot)
         assert.equal(f.year,1)
-        if(!i)for(const [name] of extraPlayers)assert.equal(f.pool.filter(n=>n===name).length,1,name)
+        if(!i){
+          assert.equal(f.pool.length,48)
+          assert.equal(new Set(f.pool).size,48)
+          assert.equal(f.pool.filter(name=>f.development.rookies[name]).length,18)
+        }
         assert.equal(f.phase,'draft')
         assert.equal(pickTeam(f),team)
         assert.equal(f.members[team].length,i)
@@ -314,6 +318,8 @@ try{
     }
     await screen('seasonHub')
     const f=yearTwo.franchise
+    assert.equal(f.pool.length,32)
+    assert.equal(f.pool.filter(name=>f.development.rookies[name]).length,12)
     assert.equal(f.phase,'season')
     assert.deepEqual(f.conferences,completed.franchise.conferences)
     assert.equal(f.history.length,1)

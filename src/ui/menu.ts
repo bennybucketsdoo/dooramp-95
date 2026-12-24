@@ -8,7 +8,7 @@ import { rallyIndex } from '../practice/rally.ts'
 import { touchLessonButton } from './touchActions.ts'
 import { lessonText } from '../practice/index.ts'
 import { assistKeys, enabled, preset } from '../game/assists.ts'
-import { specialties, specialty } from '../game/specialties.ts'
+import { bioSpecialty, specialties } from '../game/specialties.ts'
 import { bennyTeam, lineupMembers, plans, starters } from './settings.ts'
 import type { Team, TeamId } from '../shared.ts'
 import { courtButton, courtPicker, courtTour, news } from './courtPicker.ts'
@@ -136,7 +136,7 @@ function lineupScreen(v:View) {
     if(compact){
       const mark=picked===j?'PICK':active===-1?'':'S'+(active+1)
       print(c,mark,251,mid-5,1.3,sel?P.navy:P.yellow,'right',28,true)
-    }else print(c,role+'   /   '+ratingLabel(name,specialties[specialty({name})][0]),84,mid+4,1.32,sel?P.navy:picked===j?P.mint:active===-1?P.muted:P.yellow,'left',173)
+    }else print(c,role+'   /   '+ratingLabel(name,specialties[bioSpecialty(bio)][0]),84,mid+4,1.32,sel?P.navy:picked===j?P.mint:active===-1?P.muted:P.yellow,'left',173)
     for(let i=0;i<7;i++){
       const xx=329+i*43, n=bio[2+i] as number
       const stamina=i===6
@@ -150,7 +150,7 @@ function lineupScreen(v:View) {
   })
   const focus=members[l.row]
   const summary=focus?.[0]===MYSTERY_PLAYER?'MICKEY GETS NEW HIDDEN RATINGS EACH GAME.':
-    focus?specialties[specialty({name:focus[0]})].slice(compact?0:1).join('  /  '):'SPEED   JUMP   SHOT   POP UPS   DEFENSE   CONTROL   STAMINA 1-3'
+    focus?specialties[bioSpecialty(focus)].slice(compact?0:1).join('  /  '):'SPEED   JUMP   SHOT   POP UPS   DEFENSE   CONTROL   STAMINA 1-3'
   const benchSlot=p.benBench[side][selectedTeam(v,side)]
   const benHint=benchSlot==null?'BEN RULE ON   •   CONFIRM TO BENCH MARTINSEN':
     'BEN ON BENCH   •   STARTER '+(benchSlot+1)+' INBOUNDS'

@@ -14,9 +14,28 @@ Each player has a signature animation and six skills rated from 0 to 10. Speed a
 
 Live matches and the ten individual practice drills use the current roster ratings. The Full Rally and the recorded Replay Booth plays keep their original timing so the same button cues still work.
 
+## Draft classes
+
+Each franchise shuffles 67 eligible roster players and 33 Extras. New names arrive over six years. Undrafted players keep their ratings and return alongside new arrivals. The game fills the remaining places with players such as Randy F. using 200 first names, 26 last initials, randomized skills, hair, skin tones and accessories. A player keeps the same appearance and skills across trades and saves.
+
+| Year | Board size | Named debuts | OVR for newly generated players |
+| ---: | ---: | ---: | ---: |
+| 1 | 48 | 30 | 30–70 |
+| 2 | 32 | 20 | 40–75 |
+| 3 | 32 | 15 | 50–80 |
+| 4 | 32 | 15 | 55–85 |
+| 5 | 32 | 10 | 60–90 |
+| 6 | 32 | 10 | 65–95 |
+| 7 | 32 | 0 | 65–96 |
+| 8 | 32 | 0 | 65–97 |
+| 9 | 32 | 0 | 65–98 |
+| 10 onward | 32 | 0 | 70–100 |
+
+An older franchise keeps its existing draft, roster and results. If returning players exceed the available spots after new debuts, the players who had to wait get priority next year.
+
 ## Franchise Extras
 
-Open **Extras** below the save slots to see all 33 players. They join the 67 eligible players from the team rosters for an opening draft of 100. If teams use all 48 picks in Year 1 and all 32 in Year 2, 20 players remain for Year 3. New players join existing franchises at the next draft.
+Open **Extras** below the save slots to see all 33 players, including those who have yet to enter your franchise.
 
 [Evan Kuhnke](evidence/franchise-evan-kuhnke.png) is the 100th player to join the draft pool. He wears #15 and has a 15 OVR rating.
 

@@ -127,8 +127,8 @@ const looks:Partial<Record<string,Look>>={
 }
 for(const {bio,look} of extraProfiles.values())looks[bio[0]]??={...look,skin:bio[10],hair:bio[11]}
 
-export function appearance(p:Pick<Player,'name'>,team:Pick<Team,'logo'|'draftedNames'>):Look|undefined {
-  const look=looks[p.name]
+export function appearance(p:Pick<Player,'name'|'rookie'>,team:Pick<Team,'logo'|'draftedNames'>):Look|undefined {
+  const look=p.rookie?.look??looks[p.name]
   const member=team.draftedNames?.includes(p.name)??ROSTER[team.logo]?.some(bio=>bio[0]===p.name)
   return member?look:undefined
 }

@@ -213,7 +213,7 @@ export function navigate(app:App,key:Nav){
     }
     return
   }
-  if(page==='seasonSlots'||page==='seasonExtras'||page==='seasonSetup'||page==='seasonHub'||page==='seasonDraft'||page==='seasonConfirm'){
+  if(page==='seasonSlots'||page==='seasonExtras'||page==='seasonSetup'||page==='seasonHub'||page==='seasonDraft'||page==='seasonTrade'||page==='seasonConfirm'){
     seasonNav(app,key);return
   }
   if(page==='interval'){

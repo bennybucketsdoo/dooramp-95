@@ -14,16 +14,17 @@ test('extras join fresh draft pools, keep their profiles after a reload and leav
     extraProfiles.set(existing[0],{...profile,bio:[...existing]})
   }
   const {annualDraft,availablePlayers,clubRoster,draftPlayer,draftUntilTurn,
-    extraPlayers,openingDraft,pickTeam,validFranchise}=await import('../src/franchise.ts')
+    extraPlayers,pickTeam,validFranchise}=await import('../src/franchise.ts')
+  const {legacyDraft,openingDraftWith}=await import('./draftFixtures.ts')
   const {appearance}=await import('../src/art/appearance.ts')
   const {specialty}=await import('../src/game/specialties.ts')
   const {createGame}=await import('../src/game/flow.ts')
 
-  const f=openingDraft(),team=pickTeam(f)
+  const f=openingDraftWith(bio[0]),team=pickTeam(f)
   assert.ok(extraPlayers.includes(bio))
   assert.ok(!extraPlayers.some(b=>b[0]===ROSTER.mice[0][0]||b[0]===ROSTER.mice[1][0]))
   assert.equal(f.pool.filter(name=>name===bio[0]).length,1)
-  const prior=structuredClone(f)
+  const prior=legacyDraft()
   prior.pool=prior.pool.filter(name=>name!==bio[0])
   assert.ok(validFranchise(prior,team,f.order.length))
   assert.throws(()=>draftPlayer(prior,bio[0]))

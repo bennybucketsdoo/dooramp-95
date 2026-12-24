@@ -3,6 +3,7 @@ import { teams } from './fixture.ts'
 import { random } from './game/model.ts'
 import { MYSTERY_PLAYER, overall, ROSTER } from './preset.ts'
 import type { Bio } from './preset.ts'
+import { generateRookies, validRookie } from './rookies.ts'
 
 // Team IDs are also used for courts, artwork and lineups. Keep the 2025
 // Mice in the base game and the player pool, but out of new franchise draws.
@@ -49,16 +50,21 @@ export interface Franchise {
   pool:string[]
   released:string[]
   history:FranchiseYear[]
+  // Missing on pre-Alpha 4 saves. The board is frozen until the next draft.
+  development?:{seed:number;rookies:Record<string,Bio>;waiting?:string[]}
+  // Picks stay with the original drafting club. Trades only change ownership.
+  trades?:{other:number;give:string[];receive:string[]}[]
+  // A transferred selection follows the original club's standings position.
+  rights?:Record<string,number>
 }
 export const draftRounds=(year:number)=>year===1?3:2
-export const playerBio=(name:string)=>players.get(name)!
+export const playerBio=(name:string,f?:Franchise):Bio=>players.get(name)??f!.development!.rookies[name]
 export const totalPicks=(f:Franchise)=>f.order.length*draftRounds(f.year)
 export function availablePlayers(f:Franchise){
   // An older save retains its draft pool and picks. Use the current rating
   // order when showing the remaining players after a roster update.
-  const remaining=new Set(f.pool)
-  for(const name of f.picks)if(name!==null)remaining.delete(name)
-  return draftClass.filter(([name])=>remaining.has(name))
+  const taken=new Set(f.picks)
+  return f.pool.filter(name=>!taken.has(name)).map(name=>playerBio(name,f)).sort(byRating)
 }
 
 export function clubRoster(f:Franchise,team:number):Bio[]{
@@ -66,7 +72,7 @@ export function clubRoster(f:Franchise,team:number):Bio[]{
   const captain=captainBio(team),numbers=new Set([captain[1]])
   const roster:Bio[]=[[...captain]]
   for(const name of f.members[team]){
-    const bio:Bio=[...playerBio(name)]
+    const bio:Bio=[...playerBio(name,f)]
     // Players keep their number unless an earlier pick already wears it.
     while(numbers.has(bio[1]))bio[1]=bio[1]%99+1
     numbers.add(bio[1])
@@ -79,6 +85,35 @@ export function openingOrder(ids=franchiseClubs()){
   return ids.slice().sort((a,b)=>overall(captainBio(a))-overall(captainBio(b))||a-b)
 }
 
+export const intake=[30,20,15,15,10,10] as const
+
+// A returning player is still in the prior pool. Players who left it are
+// accounted for on rosters or in released, so none can debut a second time.
+function populateDraft(f:Franchise,seed:number,previous?:Franchise){
+  const waiting=previous?.development?.waiting??[]
+  const carried=previous?[...waiting.map(n=>playerBio(n,previous)),...availablePlayers(previous)]:[]
+  const seen=new Set([...f.members.flat(),...f.released,...waiting,...(previous?.pool??[])])
+  const fresh=draftClass.filter(([name])=>!seen.has(name))
+  const rng={rng:Math.imul(seed,0x85ebca6b)^Math.imul(f.year,0x9e3779b1)}
+  // Draw without replacement. Once the original 100 have all debuted,
+  // leave space for later additions to the catalog in existing saves.
+  const count=Math.min(fresh.length,intake[f.year-1]??10)
+  for(let i=0;i<count;i++){
+    const j=i+Math.floor(random(rng)*(fresh.length-i))
+    const swap=fresh[i];fresh[i]=fresh[j];fresh[j]=swap
+  }
+  // A legacy board or a run of passes can leave more returning players than
+  // places. Reserve the debut slots and put overflow first in line next year.
+  const returning=carried.splice(0,totalPicks(f)-count)
+  const slots=totalPicks(f)-count-returning.length
+  const generated=generateRookies(f.year,slots,rng.rng^0x27d4eb2d,seen)
+  const rookies={...previous?.development?.rookies}
+  for(const bio of generated)rookies[bio[0]]=bio
+  f.development={seed:seed>>>0,rookies}
+  if(carried.length)f.development.waiting=carried.map(b=>b[0])
+  f.pool=[...returning,...fresh.slice(0,count),...generated].sort(byRating).map(b=>b[0])
+}
+
 export function openingDraft(seed=1):Franchise{
   // Shuffle once, independently of draft position and CPU picks.
   const ids=franchiseClubs(),rng={rng:Math.imul(seed,0x9e3779b1)}
@@ -88,25 +123,33 @@ export function openingDraft(seed=1):Franchise{
     ids[j]=id
   }
   const half=ids.length/2
-  return {year:1,phase:'draft',conferences:[ids.slice(0,half),ids.slice(half)],
+  const f:Franchise={year:1,phase:'draft',conferences:[ids.slice(0,half),ids.slice(half)],
     members:teams.map(()=>[]),order:openingOrder(),picks:[],
-    pool:draftClass.map(b=>b[0]),released:[],history:[]}
+    pool:[],released:[],history:[]}
+  populateDraft(f,seed)
+  return f
 }
 
-export function annualDraft(previous:Franchise,year:FranchiseYear,order:number[]):Franchise{
-  // Refresh the pool at the year boundary. Newly supplied players can join an
-  // existing franchise without changing the choices in a draft underway.
-  const taken=new Set([...previous.members.flat(),...previous.released])
-  const pool=draftClass.map(b=>b[0]).filter(name=>!taken.has(name))
-  const next:Franchise={year:year.year+1,phase:pool.length?'draft':'season',members:previous.members.map(row=>row.slice()),
-    order,picks:[],pool,released:[...previous.released],history:[...previous.history,year]}
+export function annualDraft(previous:Franchise,year:FranchiseYear,order:number[],seed=previous.development?.seed??1):Franchise{
+  const next:Franchise={year:year.year+1,phase:'draft',members:previous.members.map(row=>row.slice()),
+    order,picks:[],pool:[],released:[...previous.released],history:[...previous.history,year]}
   if(previous.conferences)next.conferences=structuredClone(previous.conferences)
+  populateDraft(next,seed,previous)
+  if(!next.pool.length)next.phase='season'
+  if(previous.rights){
+    next.rights=Object.fromEntries(Object.entries(previous.rights).filter(([key])=>Number(key.slice(1).split(':')[0])>=next.year))
+  }
   return next
 }
 
+export const pickKey=(year:number,round:number,club:number)=>'@'+year+':'+round+':'+club
+export function originalPick(order:number[],pick:number){
+  const round=Math.floor(pick/order.length),slot=pick%order.length
+  return order[round%2===1?order.length-1-slot:slot]
+}
 export const pickTeam=(f:Franchise,pick=f.picks.length)=>{
-  const round=Math.floor(pick/f.order.length),slot=pick%f.order.length
-  return f.order[round%2===1?f.order.length-1-slot:slot]
+  const round=Math.floor(pick/f.order.length),original=originalPick(f.order,pick)
+  return f.rights?.[pickKey(f.year,round+1,original)]??original
 }
 
 export function canPass(f:Franchise){
@@ -139,7 +182,7 @@ function cpuChoice(f:Franchise,seed:number){
     if(score>top){best=bio[0];top=score}
   }
   const current=f.members[club]
-  if(current.length>=rosterLimit-1&&current.every(name=>value(playerBio(name))>=value(playerBio(best))))return null
+  if(current.length>=rosterLimit-1&&current.every(name=>value(playerBio(name,f))>=value(playerBio(best,f))))return null
   return best
 }
 
@@ -148,7 +191,7 @@ export function draftUntilTurn(f:Franchise,team:number,seed:number){
   if(f.phase==='cuts')for(const id of f.order){
     if(id===team)continue
     const row=f.members[id]
-    const keep=new Set(row.map(playerBio).sort(byRating).slice(0,rosterLimit-1).map(b=>b[0]))
+    const keep=new Set(row.map(n=>playerBio(n,f)).sort(byRating).slice(0,rosterLimit-1).map(b=>b[0]))
     f.released.push(...row.filter(name=>!keep.has(name)))
     f.members[id]=row.filter(name=>keep.has(name))
   }
@@ -172,7 +215,7 @@ export function validFranchise(f:Franchise,team:number,count:number){
       !['draft','cuts','season'].includes(f.phase)||count!==ids.length||!club(team)||
       !Array.isArray(f.history)||f.history.length!==f.year-1||
       !Array.isArray(f.order)||f.order.length!==count||!f.order.every(club)||new Set(f.order).size!==count||
-      !Array.isArray(f.members)||f.members.length!==teams.length||!f.members.every(a=>Array.isArray(a)&&a.length<=rosterLimit+1)||
+      !Array.isArray(f.members)||f.members.length!==teams.length||!f.members.every(a=>Array.isArray(a)&&a.length<=rosterLimit+2*count)||
       !Array.isArray(f.picks)||f.picks.length>draftRounds(f.year)*count)return false
   const conf=f.conferences
   if(conf!==undefined&&(!Array.isArray(conf)||conf.length!==2||
@@ -181,19 +224,60 @@ export function validFranchise(f:Franchise,team:number,count:number){
   if(!f.history.every((h,i)=>h&&h.year===i+1&&club(h.champion)&&Number.isInteger(h.rank)&&h.rank>=1&&h.rank<=count&&
     (h.qualified===undefined||typeof h.qualified==='boolean')&&
     [h.wins,h.losses].every(n=>Number.isInteger(n)&&n>=0)))return false
-  const unique=(names:string[])=>Array.isArray(names)&&names.every(name=>players.has(name))&&new Set(names).size===names.length
+  const d=f.development
+  if(d!==undefined&&(!d||!Number.isInteger(d.seed)||d.seed<0||d.seed>0xffffffff||
+    !d.rookies||typeof d.rookies!=='object'||Array.isArray(d.rookies)||
+    !Object.entries(d.rookies).every(([n,b])=>validRookie(b)&&b[0]===n&&!players.has(n)&&!captains.has(n))))return false
+  const unique=(names:string[])=>Array.isArray(names)&&names.every(name=>typeof name==='string'&&
+    (players.has(name)||!!d&&Object.hasOwn(d.rookies,name)))&&new Set(names).size===names.length
   const names=f.members.flat(),used=new Set([...names,...(Array.isArray(f.released)?f.released:[])])
   const selected=f.picks.filter((name):name is string=>name!==null)
   if(!unique(f.pool)||!unique(selected)||!unique(f.released)||!unique(names)||
       names.length+f.released.length!==used.size||f.picks.length>totalPicks(f))return false
+  if(d?.waiting!==undefined&&(!unique(d.waiting)||d.waiting.some(n=>used.has(n)||f.pool.includes(n))))return false
+  if(d&&Object.keys(d.rookies).some(n=>!used.has(n)&&!f.pool.includes(n)&&!d.waiting?.includes(n)))return false
   if(f.year===1&&(f.released.length||openingOrder(ids).some((id,i)=>id!==f.order[i])))return false
   if(f.pool.some(name=>used.has(name)!==f.picks.includes(name)))return false
+  function validKey(key:string,minYear:number){
+    const [year,round,id]=key.slice(1).split(':').map(Number)
+    return key===pickKey(year,round,id)&&Number.isSafeInteger(year)&&year>=Math.max(2,minYear)&&
+      year<=f.year+2&&(round===1||round===2)&&club(id)
+  }
+  if(f.rights!==undefined&&(!f.rights||typeof f.rights!=='object'||Array.isArray(f.rights)||
+    !Object.entries(f.rights).every(([key,id])=>validKey(key,f.year)&&club(id))))return false
   const counts=f.members.map(()=>0)
+  const owner=new Map<string,number>()
   for(const [i,name] of f.picks.entries()){
     if(name===null)continue
     const id=pickTeam(f,i)
-    if(!f.pool.includes(name)||!(f.members[id].includes(name)||f.released.includes(name)))return false
+    if(!f.pool.includes(name))return false
+    owner.set(name,id)
     counts[id]++
+  }
+  if(f.trades!==undefined){
+    if(!Array.isArray(f.trades))return false
+    for(const deal of f.trades){
+      if(!deal||!club(deal.other)||deal.other===team||!Array.isArray(deal.give)||!Array.isArray(deal.receive)||
+        !deal.give.length||!deal.receive.length||deal.give.length>2||deal.receive.length>2||
+        new Set([...deal.give,...deal.receive]).size!==deal.give.length+deal.receive.length)return false
+      for(const [keys,from,to] of [[deal.give,team,deal.other],[deal.receive,deal.other,team]] as const){
+        for(const key of keys){
+          if(typeof key!=='string'||(owner.has(key)&&owner.get(key)!==from))return false
+          if(key.startsWith('@')){
+            if(!validKey(key,f.year+1))return false
+          }else{
+            if(!used.has(key))return false
+            counts[from]--;counts[to]++
+          }
+          owner.set(key,to)
+        }
+      }
+    }
+  }
+  for(const [key,id] of owner){
+    if(key.startsWith('@')){
+      if((f.rights?.[key]??Number(key.split(':')[2]))!==id)return false
+    }else if(!f.members[id].includes(key)&&!f.released.includes(key))return false
   }
   const done=f.picks.length===totalPicks(f)||selected.length===f.pool.length
   if(f.phase==='draft'?done||pickTeam(f)!==team:!done)return false
@@ -202,6 +286,6 @@ export function validFranchise(f:Franchise,team:number,count:number){
     if(!club(id))return row.length===0
     if(f.year===1)return row.length===counts[id]&&(!done||row.length>0)
     const cutting=f.phase==='draft'||(f.phase==='cuts'&&id===team)
-    return row.length>=1&&row.length<=(cutting?rosterLimit-1+counts[id]:rosterLimit-1)
+    return row.length>=1&&row.length<=(cutting?rosterLimit-1+Math.max(counts[id],0):rosterLimit-1)
   })
 }

@@ -3,6 +3,7 @@ import { teams } from './fixture.ts'
 import { clubRoster, cutPlayer, draftPlayer, draftUntilTurn, pickTeam } from './franchise.ts'
 import { benIndex, lineupVersion, restoreLineup, validLineup } from './game/roster.ts'
 import { advance, fixtureSeed, nextGame, nextYear, simulateNext, validSeason } from './season.ts'
+import { exchange } from './trades.ts'
 import type { Season } from './season.ts'
 import type { Pair, Tactic, TeamId } from './shared.ts'
 import { matchSettings, plans } from './ui/settings.ts'
@@ -79,6 +80,20 @@ export class SeasonBook {
     const missing=lineup.indexOf(-1)
     if(missing!==-1)lineup[missing]=after.findIndex((_,i)=>!lineup.includes(i))
     const ben=benIndex(teams[team],after)
+    this.write({...save,season,lineup,benBenchSlot:ben<0||lineup.includes(ben)?undefined:save.benBenchSlot})
+  }
+  trade(other:number,give:string[],receive:string[]){
+    const save=this.files[this.slot]!,season=structuredClone(save.season)
+    const before=clubRoster(season.franchise!,season.team)
+    exchange(season,other,give,receive)
+    const roster=clubRoster(season.franchise!,season.team)
+    const lineup=save.lineup.map(i=>roster.findIndex(b=>b[0]===before[i]?.[0])) as Pair<number>
+    for(const [slot,id] of lineup.entries())if(id<0){
+      const replacement=roster.findIndex(([n],i)=>receive.includes(n)&&!lineup.includes(i))
+      const spare=roster.findIndex((_,i)=>!lineup.includes(i))
+      lineup[slot]=replacement>=0?replacement:spare>=0?spare:1
+    }
+    const ben=benIndex(teams[season.team],roster)
     this.write({...save,season,lineup,benBenchSlot:ben<0||lineup.includes(ben)?undefined:save.benBenchSlot})
   }
   simulate(benny=false){

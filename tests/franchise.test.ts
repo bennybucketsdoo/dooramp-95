@@ -11,6 +11,7 @@ import { clubs, conferenceIndex, conferenceStandings, createFranchise, createSea
 import type { Season } from '../src/season.ts'
 import { SeasonBook } from '../src/seasonSaves.ts'
 import { defaults } from '../src/ui/settings.ts'
+import { legacyDraft, openingDraftWith } from './draftFixtures.ts'
 
 const jolly=teams.findIndex(t=>t.logo==='jackracker')
 function memory(){
@@ -96,7 +97,7 @@ test('top four per conference qualify even with uneven records, and only the fin
 })
 
 test('a 17-team franchise including Murray 25 can resume its draft and continue to Year 2',()=>{
-  const s=createSeason(5,123,30,'pro'),draft=openingDraft()
+  const s=createSeason(5,123,30,'pro'),draft=legacyDraft()
   delete draft.conferences
   draft.order=openingOrder(clubs())
   s.franchise=draft
@@ -112,26 +113,26 @@ test('a 17-team franchise including Murray 25 can resume its draft and continue 
   assert.equal(next.team,5)
 })
 
-test('all 16 franchise teams open with one club-specific captain and a single best edition of each noncaptain',()=>{
-  const f=openingDraft(),pool=availablePlayers(f)
+test('all 16 clubs retain their captain and the named draft class has only the best edition of each noncaptain',()=>{
+  const f=openingDraftWith('Jack Baker')
   const captains=franchiseClubs().map(captainBio)
   assert.equal(new Set(captains.map(b=>b[0])).size,13)
   const candidates=Object.values(ROSTER).flat()
   for(const {bio} of extraProfiles.values())candidates.push(bio)
   const eligible=new Set(candidates.map(b=>b[0]))
   for(const captain of captains)eligible.delete(captain[0])
-  assert.equal(pool.length,eligible.size)
-  assert.deepEqual(new Set(pool.map(b=>b[0])),eligible)
+  assert.equal(draftClass.length,eligible.size)
+  assert.deepEqual(new Set(draftClass.map(b=>b[0])),eligible)
   for(const id of franchiseClubs())assert.deepEqual(clubRoster(f,id),[captainBio(id)])
   assert.deepEqual(captains.filter(b=>b[0]==='Finn Anderegg').map(overall),[88,76])
   assert.deepEqual(captains.filter(b=>b[0]==='David Anderegg').map(overall),[96,100])
-  for(const bio of pool){
+  for(const bio of draftClass){
     assert.ok(!captains.some(c=>c[0]===bio[0]))
     const editions=candidates.filter(b=>b[0]===bio[0])
     assert.ok(editions.includes(bio))
     assert.equal(overall(bio),Math.max(...editions.map(overall)))
   }
-  assert.equal(overall(pool.find(b=>b[0]==='Jack Baker')!),69)
+  assert.equal(overall(availablePlayers(f).find(b=>b[0]==='Jack Baker')!),69)
   assert.throws(()=>draftPlayer(f,'Grant Bowers'))
   assert.equal(pickTeam(f),jolly)
   draftPlayer(f,'Jack Baker')
@@ -163,7 +164,8 @@ test('three rounds snake from the lowest captain and autosave at every human pic
     const s=book.current!,f=s.franchise!
     assert.equal(f.phase,'season')
     assert.equal(new Set(f.picks).size,48)
-    assert.equal(availablePlayers(f).length,draftClass.length-48)
+    assert.equal(f.pool.length,48)
+    assert.equal(availablePlayers(f).length,0)
     for(const id of f.order){
       const roster=clubRoster(f,id)
       assert.equal(roster.length,4)
@@ -192,17 +194,22 @@ test('a pass uses a turn, leaves the player available and keeps two-on-two playa
   book.pick(null)
   assert.equal(canPass(book.current!.franchise!),false)
   assert.throws(()=>book.pick(null))
-  book.pick('Tyler Thueson')
+  const teammate=availablePlayers(book.current!.franchise!).at(-1)![0]
+  book.pick(teammate)
   const current=book.current!
   assert.equal(current.franchise!.members[jolly].length,1)
   book.prepare(defaults())
-  assert.deepEqual(createGame(book.setup()).players.slice(0,2).map(p=>p.name),['Finn Anderegg','Tyler Thueson'])
+  assert.deepEqual(createGame(book.setup()).players.slice(0,2).map(p=>p.name),['Finn Anderegg',teammate])
   const over=finishYear(roundTrip(current))
   assert.equal(over.franchise!.picks.filter(p=>!p).length,2)
-  assert.equal(nextYear(over).franchise!.pool.length,draftClass.length-46)
+  const carryovers=availablePlayers(over.franchise!),next=nextYear(over).franchise!
+  assert.equal(carryovers.length,2)
+  assert.equal(next.pool.length,32)
+  assert.ok(carryovers.every(([name])=>next.pool.includes(name)))
+  assert.ok(!next.pool.includes(teammate))
 })
 
-test('worst record drafts first, the second round reverses, only undrafted players return, empty pools skip',()=>{
+test('worst record drafts first, the second round reverses and only undrafted players return alongside new arrivals',()=>{
   let s=createFranchise(jolly,1995,15,'pro')
   assert.throws(()=>nextYear(s))
   draftUntilTurn(s.franchise!,-1,s.seed)
@@ -216,10 +223,10 @@ test('worst record drafts first, the second round reverses, only undrafted playe
   assert.equal(totalPicks(f),32)
   assert.deepEqual(f.order,order)
   for(let i=0;i<16;i++)assert.equal(pickTeam(f,16+i),order[15-i])
-  assert.deepEqual(new Set(f.pool),fresh)
+  assert.deepEqual(new Set(f.pool.filter(n=>initial.pool.includes(n))),fresh)
   assert.equal(f.history[0].champion,s.champion)
   draftUntilTurn(f,-1,y2.seed)
-  assert.equal(f.picks.length,Math.min(fresh.size,totalPicks(f)))
+  assert.equal(f.picks.length,totalPicks(f))
   assert.equal(f.phase,'season')
   assert.equal(f.members.flat().length,48+f.picks.length)
   f.members.forEach((m,i)=>assert.deepEqual(m.slice(0,3),initial.members[i]))
@@ -229,12 +236,18 @@ test('worst record drafts first, the second round reverses, only undrafted playe
     s=roundTrip(nextYear(finishYear(s)))
     assert.equal(s.franchise!.year,year)
     assert.equal(s.franchise!.history.length,year-1)
-    assert.deepEqual(s.franchise!.pool,remaining.map(b=>b[0]))
-    if(!remaining.length){
-      assert.equal(s.franchise!.phase,'season')
-      assert.equal(s.franchise!.picks.length,0)
-      assert.deepEqual(s.franchise!.members,previous.members)
-    }else draftUntilTurn(s.franchise!,-1,s.seed)
+    const draft=s.franchise!
+    const returned=[...(previous.development?.waiting??[]),...remaining.map(b=>b[0])]
+    const eligible=[...draft.pool,...(draft.development?.waiting??[])]
+    assert.equal(draft.pool.length,32)
+    assert.ok(returned.every(name=>eligible.includes(name)))
+    assert.equal(new Set(eligible).size,eligible.length)
+    const unavailable=new Set([...previous.members.flat(),...previous.released])
+    assert.ok(eligible.every(n=>!unavailable.has(n)))
+    draftUntilTurn(draft,-1,s.seed)
+    assert.equal(draft.picks.length,totalPicks(draft))
+    assert.ok(draft.order.every(id=>clubRoster(draft,id).length<=8))
+    roundTrip(s)
     assert.ok(nextGame(s))
   }
 })
@@ -242,7 +255,8 @@ test('worst record drafts first, the second round reverses, only undrafted playe
 test('over-limit teams draft both rounds, then cut down to eight, protecting captains and excluding releases',()=>{
   // Small earlier classes leave enough available veterans to exercise both
   // rounds at the roster limit without generating any new names.
-  const s=createFranchise(jolly,471,30,'pro'),f=s.franchise!
+  const s=createFranchise(jolly,471,30,'pro'),f=legacyDraft()
+  s.franchise=f
 
   f.year=4
   f.history=[1,2,3].map(year=>({year,champion:0,rank:1,wins:20,losses:10}))
@@ -271,8 +285,26 @@ test('over-limit teams draft both rounds, then cut down to eight, protecting cap
   assert.equal(clubRoster(ready,jolly).length,8)
   assert.equal(clubRoster(ready,jolly)[0][0],'Finn Anderegg')
   const next=annualDraft(ready,{year:4,champion:0,rank:1,wins:20,losses:10},f.order)
-  assert.ok(next.pool.every(name=>!ready.released.includes(name)))
+  assert.ok([...next.pool,...(next.development?.waiting??[])].every(name=>!ready.released.includes(name)))
   assert.ok(ready.released.includes(first)&&ready.released.includes(second))
+})
+
+test('a legacy Year 3 draft skips its unfilled picks and the next draft brings in new players',()=>{
+  const f=legacyDraft()
+  f.year=3
+  f.history=[1,2].map(year=>({year,champion:0,rank:1,wins:20,losses:10}))
+  for(const team of f.order)f.members[team]=f.pool.splice(0,5)
+  const s=createSeason(f.order[0],995,15,'pro',f.order.length,f)
+  assert.ok(f.pool.length>0&&f.pool.length<totalPicks(f))
+  const resumed=roundTrip(s)
+  draftUntilTurn(resumed.franchise!,-1,resumed.seed)
+  assert.equal(resumed.franchise!.picks.length,f.pool.length)
+  assert.equal(resumed.franchise!.phase,'season')
+  assert.equal(availablePlayers(resumed.franchise!).length,0)
+  const next=roundTrip(nextYear(finishYear(resumed))).franchise!
+  assert.equal(next.year,4)
+  assert.equal(next.pool.length,totalPicks(next))
+  assert.ok(next.pool.every(name=>!draftClass.some(([known])=>known===name)))
 })
 
 test('corrupt draft data cannot introduce extra copies or unplayed results',()=>{

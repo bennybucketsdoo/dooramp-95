@@ -1,5 +1,6 @@
 import { COURT, HZ, PRESET, ROSTER, overall } from './preset.ts'
 import type { Bio } from './preset.ts'
+import { rookieProfile } from './rookies.ts'
 import { teamOf, vec } from './shared.ts'
 import type { Ball, Feet, Foot, MatchConfig, Player, Snapshot, Team } from './shared.ts'
 
@@ -41,6 +42,7 @@ export function playerAt(id:number,x:number,y:number,team=teamOf(id),bio?:Bio): 
   const [name,number,speed,jump,shooting,popUps,defense,control,stamina,signature,skin,hair]=
     bio??members[id<4?id%2:Math.floor(id/2)%members.length]
   return { id, team, active:id<4, name,number,ben:false,skin,hair,signature,energy:100,ovr:bio?overall(bio):70,
+    ...(bio?.[12]!==undefined?{rookie:rookieProfile(bio)}:{}),
     speed:bio?speed:7, jump:bio?jump:7, shooting:bio?shooting:7, popUps:bio?popUps:7,
     defense:bio?defense:7,control:bio?control:7,stamina:bio?stamina:2,
     p:vec(x,y), v:vec(), face:{x:0,y:1}, feet, launch:structuredClone(feet),

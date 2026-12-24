@@ -99,7 +99,7 @@ export function nextYear(s:Season):Season{
   const qualified=s.games.some(f=>f.stage==='quarter'&&involved(f,s.team))
   const record={year:s.franchise.year,champion:s.champion,rank:rank+1,wins,losses,qualified}
   const seed=(Math.imul(s.seed,1664525)+1013904223)>>>0
-  const draft=annualDraft(s.franchise,record,table.reverse().map(r=>r.team))
+  const draft=annualDraft(s.franchise,record,table.reverse().map(r=>r.team),seed)
   const next=createSeason(s.team,seed,s.quarter,s.difficulty,draft.order.length,draft)
   draftUntilTurn(draft,s.team,seed)
   return next

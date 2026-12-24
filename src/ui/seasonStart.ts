@@ -1,6 +1,6 @@
 import { courts, teamCourt } from '../courts.ts'
 import { playerAt, teams } from '../fixture.ts'
-import { captainBio, draftRounds, franchiseClubs, openingDraft, pickTeam } from '../franchise.ts'
+import { captainBio, draftRounds, franchiseClubs, openingOrder, originalPick } from '../franchise.ts'
 import { teamLabel } from '../game/roster.ts'
 import { specialties, specialty } from '../game/specialties.ts'
 import { HZ } from '../preset.ts'
@@ -52,7 +52,7 @@ export function drawSeasonSlots(v:View,slots:(Season|null)[],saved:boolean){
     box(c,x-15,120,30,3,team.color)
   })
   print(c,'Save slots',20,136,1.8,P.white,'left',136,true,true)
-  print(c,saved?'Auto-save after each pick and game':'Storage unavailable • Session only',617,137,1.6,
+  print(c,saved?'Picks, trades and games auto-save':'Storage unavailable • Session only',617,137,1.6,
     saved?P.mint:P.yellow,'right',433)
   slots.forEach((s,i)=>{
     const y=157+i*79,active=l.row===i
@@ -104,10 +104,10 @@ function teamCard(v:View,index:number){
     captain=playerAt(0,0,0,0,captainBio(index))
     captainTeam=index
     // Follow the same order as the draft, including back-to-back picks.
-    const draft=openingDraft()
+    const order=openingOrder()
     picks.length=0
-    for(let i=0;i<draft.order.length*draftRounds(draft.year);i++)
-      if(pickTeam(draft,i)===index)picks.push(i+1)
+    for(let i=0;i<order.length*draftRounds(1);i++)
+      if(originalPick(order,i)===index)picks.push(i+1)
   }
   panel(c,16,84,311,353,P.night)
   box(c,20,88,302,53,team.color)

@@ -3,7 +3,7 @@ import { courts, teamCourt } from '../courts.ts'
 import { teams } from '../fixture.ts'
 import { conferenceIndex, conferenceStandings, nextGame, stageNames, winnerOf } from '../season.ts'
 import type { Season } from '../season.ts'
-import { other } from '../shared.ts'
+import { other, shortPlayerName } from '../shared.ts'
 import type { Team, TeamId } from '../shared.ts'
 import { periodScores, teamLeader } from './broadcastStats.ts'
 import type { Game } from './model.ts'
@@ -47,7 +47,7 @@ function scoreStory(name:string,won:number,lost:number,venue:string,road:boolean
 
 function playerStory(g:Game,star:ReturnType<typeof teamLeader>,won:number,lost:number){
   const {line,player}=star
-  const who=surname(player.name)
+  const who=shortPlayerName(player.name)
   const cast=chairCast(g)
   if(cast)return column('Baker sends a seat flying',
     'My play of the day? '+cast.target.name+" ducking Jack Baker's flying chair.")
@@ -60,7 +60,7 @@ function playerStory(g:Game,star:ReturnType<typeof teamLeader>,won:number,lost:n
   const teammates=g.players.filter(p=>p.team===player.team)
   for(const stat of ['blocks','steals','assists','rebounds'] as const){
     const best=teammates.reduce((a,b)=>g.ref.stats[a.id][stat]>=g.ref.stats[b.id][stat]?a:b)
-    const count=g.ref.stats[best.id][stat],name=surname(best.name)
+    const count=g.ref.stats[best.id][stat],name=shortPlayerName(best.name)
     if(stat==='blocks'&&count>=3)return column(name+' shuts the door',
       count+' blocks for '+name+'. I would try a pump fake before the next shot.')
     if(stat==='steals'&&count>=4)return column(name+' picks off '+count,

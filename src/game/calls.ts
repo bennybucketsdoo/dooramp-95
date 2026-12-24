@@ -1,5 +1,6 @@
 import { HZ, PRESET, TIMING } from '../preset.ts'
 import type { RuleEvent } from '../shared.ts'
+import { shortPlayerName } from '../shared.ts'
 import type { Game } from './model.ts'
 
 export interface BroadcastCall {
@@ -41,12 +42,12 @@ function scoreCall(g:Game):BroadcastCall|undefined {
   if(!goal)return
   const p=g.players[player],points=r.stats[player].points
   const us=r.score[team],them=r.score[1-team],lead=us-them
-  const total=p.name.split(' ').at(-1)+'  '+points+(points===1?' PT':' PTS')
+  const total=shortPlayerName(p.name)+'  '+points+(points===1?' PT':' PTS')
   const club=g.teams[team].name
   const label=club.length>21?club.split(' ').at(-1)!:club
   const call=(title:string,detail=total)=>({tick,duration,player,title,detail})
   if(us+them===value)return call('FIRST POINTS',shot.assist==null?total:
-    'AST  '+g.players[shot.assist].name.split(' ').at(-1))
+    'AST  '+shortPlayerName(g.players[shot.assist].name))
   if(r.config.mode==='classic'&&us>=PRESET.classicTarget-1&&lead>=PRESET.margin-1)
     return call('GAME POINT',label)
   if(lead>0&&lead<value)return call('LEAD CHANGE')

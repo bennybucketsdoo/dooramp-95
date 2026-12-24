@@ -246,7 +246,8 @@ export class App {
     if(code==='F2' && v.layer.page==='sub' && v.game.ref.timeout==='injury'){
       command(v.game,{kind:'false injury'});this.back();this.notify('FALSE INJURY   SCORES STAND');return
     }
-    if(code==='KeyR' && ['home','news','courts','tour','seasonDraft'].includes(v.layer.page)){this.nav('view');return}
+    if(code==='KeyT' && ['seasonHub','seasonDraft'].includes(v.layer.page)){this.nav('trade');return}
+    if(code==='KeyR' && ['home','news','courts','tour','seasonDraft','seasonTrade'].includes(v.layer.page)){this.nav('view');return}
     if(code==='KeyC' && v.layer.page==='matchup'){this.nav('courts');return}
     if(code==='F2' && v.layer.page==='matchup'){this.nav('extra');return}
     if(code==='F4' && !v.lesson && ['lineup','matchup','game','interval','pause'].includes(v.layer.page)){
@@ -467,7 +468,7 @@ export class App {
       drawReplay(v)
       if(part==='replay')replayWipe(v)
     }
-    else if(page==='seasonSlots'||page==='seasonExtras'||page==='seasonSetup'||page==='seasonHub'||page==='seasonDraft'||page==='seasonConfirm')drawSeasonMode(v)
+    else if(page==='seasonSlots'||page==='seasonExtras'||page==='seasonSetup'||page==='seasonHub'||page==='seasonDraft'||page==='seasonTrade'||page==='seasonConfirm')drawSeasonMode(v)
     else if(page==='paper')drawPaper(v)
     else if(page==='controls')guide(v)
     else if(page==='stats')stats(v)

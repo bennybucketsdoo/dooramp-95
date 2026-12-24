@@ -1,14 +1,12 @@
-DOORAMP ’95 v1.9.0-alpha.3
+DOORAMP ’95 v1.9.0-alpha.4
 
 FRANCHISE MODE
-• Start with your captain. Finn Anderegg leads the Jolly Jackrackers. Jack Baker starts second in Quick Game.
-• Two random conferences of eight include Murray’s 2026 team. After 30 games, the top four in each advance.
-• Year 1 starts with a three-round snake draft, lowest-rated captain first. Pick or pass. The CPU drafts for rivals.
-• Captains keep club ratings. Others enter once at their best OVR. Use Q/E to browse Teams.
-• Browse 33 Extras below the save slots. Evan Kuhnke wears #15 at 15 OVR. Mikey Wilson has 10 Speed and Ball Control. Score with Daniel McCullough for his Baby Oil celebration.
-• The draft starts with 100 players. If teams use all 48 picks in Year 1 and all 32 in Year 2, 20 remain for Year 3.
-• Keep your roster. Draft two rounds, worst record first. Undrafted players return. Cut to eight and keep your captain.
-• Sim games use both lineups, bench minutes, attack and defense. Home court has a smaller edge.
+• Trade players and picks from the next two drafts outside the playoffs. Rivals weigh team needs and can counter your offer.
+• The 100 named players debut in random groups of 30, 20, 15, 15, 10 and 10 over six years.
+• Undrafted players return. Generated rookies fill the board to 48 in Year 1 and 32 later. Their OVR range rises from 30–70 to 70–100 by Year 10.
+• Start with your captain. Draft three rounds, lowest-rated captain first. Later drafts have two rounds, worst record first. Cut to eight.
+• Two conferences of eight play 30 games. The top four in each advance. Sim games weigh both lineups and bench minutes.
+• Browse 33 Extras below the save slots. Use Q/E to browse Teams. Score with Daniel McCullough for his Baby Oil celebration.
 
 SLEEPY HILLS BOBCATS
 • Tony Patchouli (87) and Justin Barrington (82) lead seven players at misty Pine Hollow.

@@ -23,9 +23,13 @@ export interface Team {
     | 'vatos' | 'sharks' | 'berries' | 'hoppers' | 'kruck' | 'scooters' | 'stallions' | 'bobcats'
   color: string; trim: string; ink: string; style: 'pace' | 'power' | 'passing' | 'pressure' | 'aerial'
 }
+// An initial alone is ambiguous on score banners and substitution notices.
+export const shortPlayerName=(name:string)=>name.endsWith('.')?name:name.split(' ').at(-1)!
+
 export interface Player {
   id: PlayerId; team: TeamId; name: string; number: number; active: boolean; ben: boolean
   skin: string; hair: string; signature: Signature
+  rookie?: import('./rookies.ts').RookieProfile
   speed: number; jump: number; shooting: number; popUps: number; defense: number; control: number; stamina: Stamina
   ovr: number // permanent roster rating, independent of energy and form
   energy: number // current reserve 0–100

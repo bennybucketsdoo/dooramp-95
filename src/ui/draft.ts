@@ -1,10 +1,11 @@
 import type { App } from '../app.ts'
 import { appearance } from '../art/appearance.ts'
 import { playerAt, teams } from '../fixture.ts'
-import { availablePlayers, canPass, captainBio, clubRoster, draftRounds, extraPlayers, pickTeam, playerBio, rosterLimit } from '../franchise.ts'
+import { availablePlayers, canPass, captainBio, clubRoster, draftRounds, extraPlayers, originalPick, pickTeam, playerBio, rosterLimit } from '../franchise.ts'
+import { rookieRange } from '../rookies.ts'
 import type { Franchise } from '../franchise.ts'
 import { teamLabel } from '../game/roster.ts'
-import { specialties, specialty } from '../game/specialties.ts'
+import { bioSpecialty, specialties, specialty } from '../game/specialties.ts'
 import { HZ, MYSTERY_PLAYER, overall } from '../preset.ts'
 import type { Bio } from '../preset.ts'
 import { badge } from './badges.ts'
@@ -21,7 +22,7 @@ let portrait:ReturnType<typeof portraitStage>|undefined
 
 function rows(v:View,tab:number){
   const s=v.seasons.current!,f=s.franchise!
-  if(tab===1)return f.picks.map((name,i)=>name===null?captainBio(pickTeam(f,i)):playerBio(name))
+  if(tab===1)return f.picks.map((name,i)=>name===null?captainBio(pickTeam(f,i)):playerBio(name,f))
   if(tab===2)return clubRoster(f,s.team)
   return f.phase==='cuts'?clubRoster(f,s.team).slice(1):availablePlayers(f)
 }
@@ -86,8 +87,8 @@ function playerCard(v:View,bio:Bio,id?:number){
     hands?32:36,top,hands?64:56,hands?70:61,341,145,100,108)
   box(c,441,145,3,108,team.trim)
   const split=name.lastIndexOf(' ')
-  print(c,name.slice(0,Math.max(0,split)),453,153,1.87,P.ice,'left',156,true)
-  print(c,name.slice(split+1),453,174,2.2,P.white,'left',156,true,true)
+  print(c,p.rookie?'Generated':name.slice(0,Math.max(0,split)),453,153,1.87,P.ice,'left',156,true)
+  print(c,p.rookie?name:name.slice(split+1),453,174,2.2,P.white,'left',156,true,true)
   print(c,ratingLabel(name,overall(bio)),453,203,3.8,P.mint,'left',58,true,true)
   print(c,'OVR',516,206,1.45,P.mint)
   print(c,ratingLabel(name,specialties[specialty(p)][0]),516,224,1.64,P.white,'left',97,true)
@@ -96,7 +97,7 @@ function playerCard(v:View,bio:Bio,id?:number){
   for(const [i,label] of stats.entries()){
     const x=360+i*40
     print(c,label,x,260,1.45,P.ice,'center')
-    print(c,ratingLabel(name,bio[2+i]),x,285,1.96,i===6?P.yellow:P.white,'center')
+    print(c,ratingLabel(name,bio[2+i] as number),x,285,1.96,i===6?P.yellow:P.white,'center')
   }
   box(c,341,307,278,1,P.steel)
   if(id===undefined){
@@ -134,7 +135,7 @@ function playerList(v:View,l:Layer,list:Bio[],title:string,f?:Franchise){
     print(c,String(i+1),45,y+7,1.42,selected?P.navy:P.muted,'right',23)
     print(c,passed?'Passed':name,51,y+6,1.56,ink,'left',149,true)
     const role=l.tab===1&&f?teams[pickTeam(f,i)].short:l.tab===2&&!i?'Captain':
-      ratingLabel(name,specialties[specialty({name})][0])
+      ratingLabel(name,specialties[bioSpecialty(bio)][0])
     print(c,role,242,y+7,1.39,selected?P.navy:P.ice,'center',63)
     print(c,passed?'-':ratingLabel(name,overall(bio)),303,y+6,1.73,selected?P.night:P.mint,'center',36,true)
     area(v,i,20,y,306,25,'courts')
@@ -198,8 +199,12 @@ export function drawDraft(v:View,l=v.layer){
   const c=v.ctx,s=v.seasons.current!,f=s.franchise!,team=teams[s.team],cut=f.phase==='cuts'
   const round=Math.floor(f.picks.length/f.order.length)+1
   mast(c,cut?'Roster cuts':'NDL Draft')
-  stripe(c,215,20,111,30,P.blue)
-  print(c,'Year '+f.year,275,28,2,P.white,'center',95,true,true)
+  stripe(c,193,20,86,30,P.blue)
+  print(c,'Year '+f.year,240,28,1.82,P.white,'center',76,true,true)
+  bevel(c,291,14,105,42)
+  const trade=v.input.device==='touch'?'Trade':v.input.device==='pad'?'LB Trade':'T Trade'
+  print(c,trade,344,29,1.72,P.yellow,'center',90,true,true)
+  area(v,-1,291,14,105,42,'trade')
   panel(c,16,82,608,52,P.night)
   box(c,20,86,316,43,team.color)
   box(c,20,86,58,43,P.navy)
@@ -209,8 +214,10 @@ export function drawDraft(v:View,l=v.layer){
   const status=cut?'Cut '+(f.members[s.team].length+1-rosterLimit)+' to reach '+rosterLimit:
     'Round '+round+' / '+draftRounds(f.year)+'   •   Pick '+(f.picks.length+1)
   print(c,status,478,92,1.85,P.yellow,'center',270,true,true)
+  const via=originalPick(f.order,f.picks.length)
   const info=!v.seasons.saved?'Session only':cut?'Released players leave the league':
-    f.year===1?'Captain OVR   •   Snake draft':'Worst record first   •   Snake'
+    via!==s.team?'Pick from '+teamLabel(teams[via]):
+    f.development?'New rookies   •   '+rookieRange(f.year).join('-')+' OVR':'Snake draft'
   print(c,info,478,114,1.36,P.ice,'center',270)
   const list=rows(v,l.tab)
   const title=l.tab===1?'Draft results':l.tab===2?'Your roster':cut?'Eligible cuts':'Available'

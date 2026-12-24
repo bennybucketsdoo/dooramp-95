@@ -6,6 +6,7 @@ import { annualDraft, availablePlayers, clubRoster, draftPlayer, draftUntilTurn,
 import { createGame } from '../src/game/flow.ts'
 import { specialty } from '../src/game/specialties.ts'
 import { overall, ROSTER } from '../src/preset.ts'
+import { legacyDraft, openingDraftWith } from './draftFixtures.ts'
 
 const spens=new Map([['Daniel Spens',77],['Mike Spens',46],['Patrick Spens',66],['Clark Spens',72]])
 const nineExtras=new Map([
@@ -25,13 +26,23 @@ const thirtyTwoExtras=new Map([
 ])
 const ratings=new Map([...thirtyTwoExtras,['Evan Kuhnke',15]])
 
-test('each extra has the requested OVR and enters the opening draft once, outside Quick Game',()=>{
-  const current=openingDraft()
+test('each extra has the requested OVR and appears once in the six-year intake, outside Quick Game',()=>{
+  let current=openingDraft(2026)
+  const introductions=new Map<string,number>()
+  let returning=new Set<string>()
+  for(let year=1;year<=6;year++){
+    for(const name of current.pool){
+      if(!returning.has(name))introductions.set(name,(introductions.get(name)??0)+1)
+    }
+    draftUntilTurn(current,-1,2025+year)
+    returning=new Set(availablePlayers(current).map(([name])=>name))
+    if(year<6)current=annualDraft(current,{year,champion:current.order[0],rank:1,wins:25,losses:5},current.order)
+  }
   assert.equal(extraPlayers.length,ratings.size)
   for(const [name,ovr] of ratings){
     assert.deepEqual(extraPlayers.filter(b=>b[0]===name).map(overall),[ovr],name)
     assert.ok(!Object.values(ROSTER).flat().some(b=>b[0]===name))
-    assert.equal(current.pool.filter(n=>n===name).length,1,name)
+    assert.equal(introductions.get(name),1,name)
   }
 })
 
@@ -52,14 +63,14 @@ test('Mikey Wilson has the requested skills, short build and ginger hair',()=>{
 })
 
 test('Evan Kuhnke wears number 15 in Extras and on his first club',()=>{
-  const f=openingDraft(),name='Evan Kuhnke',team=pickTeam(f)
+  const name='Evan Kuhnke',f=openingDraftWith(name),team=pickTeam(f)
   assert.equal(extraProfiles.get(name)!.bio[1],15)
   draftPlayer(f,name)
   assert.deepEqual(clubRoster(f,team)[1].slice(0,2),[name,15])
 })
 
 test('the current ratings reorder the undrafted players on a saved board without changing past picks',()=>{
-  const saved=openingDraft()
+  const saved=legacyDraft()
   saved.pool=['Matt Shannon','Jordan Nelson','Greg McKenzie','Dan Butcher','Jacob Anderegg']
   draftPlayer(saved,'Jordan Nelson')
   const before=structuredClone(saved)
@@ -69,13 +80,13 @@ test('the current ratings reorder the undrafted players on a saved board without
   assert.deepEqual(saved,before)
 })
 
-test('earlier draft pools keep their picks and add new extras next year',()=>{
+test('older draft pools retain past picks and gradually introduce any missing extras',()=>{
   const savedClasses=[
     [new Map<string,number>(),null],[spens,'Daniel Spens'],[nineExtras,'Matt Shannon'],[thirteenExtras,'Max Mitchell'],
-    [twentyOneExtras,'Creighton Wong'],[twentyTwoExtras,'Casey Watson'],[thirtyTwoExtras,'Mikey Wilson'],
+    [twentyOneExtras,'Creighton Wong'],[twentyTwoExtras,'Casey Watson'],[thirtyTwoExtras,'Mikey Wilson'],[ratings,'Evan Kuhnke'],
   ] as const
   for(const [included,pick] of savedClasses){
-    const old=openingDraft()
+    const old=legacyDraft()
     old.pool=old.pool.filter(name=>!extraProfiles.has(name)||included.has(name))
     if(pick)draftPlayer(old,pick)
     const team=pickTeam(old)
@@ -84,22 +95,42 @@ test('earlier draft pools keep their picks and add new extras next year',()=>{
       if(!included.has(name))assert.throws(()=>draftPlayer(old,name),/unavailable/)
     }
     draftUntilTurn(old,-1,2026)
-    const next=annualDraft(old,{year:1,champion:team,rank:1,wins:25,losses:5},old.order)
-    if(pick)assert.equal(next.members[old.order[0]][0],pick)
-    for(const name of ratings.keys()){
-      const drafted=old.members.flat().includes(name)
-      assert.equal(next.pool.filter(n=>n===name).length,drafted?0:1,name)
+    const unseen=new Set([...ratings.keys()].filter(name=>!included.has(name)))
+    let previous=old
+    for(let year=1;year<8;year++){
+      const next=annualDraft(previous,{year,champion:team,rank:1,wins:25,losses:5},old.order)
+      if(year===1&&pick)assert.equal(next.members[old.order[0]][0],pick)
+      const taken=new Set([...previous.members.flat(),...previous.released])
+      const remaining=[...(previous.development?.waiting??[]),...previous.pool.filter(name=>!taken.has(name))]
+      const waiting=next.development?.waiting??[],all=[...next.pool,...waiting]
+      assert.equal(next.pool.length,totalPicks(next))
+      assert.equal(new Set(all).size,all.length)
+      assert.ok(remaining.every(name=>all.includes(name)))
+      assert.ok(!all.some(name=>taken.has(name)))
+      assert.ok(waiting.every(name=>remaining.includes(name)))
+      if(year===1)assert.equal(next.pool.filter(name=>unseen.has(name)).length,Math.min(20,unseen.size))
+      for(const name of next.pool)unseen.delete(name)
+      draftUntilTurn(next,-1,2026+year)
+      assert.ok(validFranchise(next,team,old.order.length))
+      previous=next
+      if(!unseen.size&&!waiting.length)break
     }
+    assert.equal(unseen.size,0)
+    assert.equal(previous.development?.waiting?.length??0,0)
   }
 })
 
-test('16 teams make 48 opening picks and 32 Year 2 picks, leaving only undrafted players for Year 3',()=>{
-  const first=openingDraft()
+test('a 100-player Alpha 3 board keeps all named players and gains generated players when the pool runs low',()=>{
+  const first=legacyDraft()
   const rosterNoncaptains=67,openingPoolSize=rosterNoncaptains+ratings.size
   assert.equal(first.pool.length,openingPoolSize)
   assert.equal(new Set(first.pool).size,first.pool.length)
   draftUntilTurn(first,-1,2026)
   const second=annualDraft(first,{year:1,champion:first.order[0],rank:1,wins:25,losses:5},first.order)
+  const remainingFirst=availablePlayers(first).map(([name])=>name)
+  assert.equal(remainingFirst.length,52)
+  assert.deepEqual(second.pool,remainingFirst.slice(0,32))
+  assert.deepEqual(second.development?.waiting,remainingFirst.slice(32))
   draftUntilTurn(second,-1,2027)
   assert.equal(first.picks.length,48)
   assert.equal(second.picks.length,32)
@@ -112,21 +143,51 @@ test('16 teams make 48 opening picks and 32 Year 2 picks, leaving only undrafted
 
   const third=annualDraft(second,{year:2,champion:second.order[0],rank:1,wins:24,losses:6},second.order)
   const remaining=first.pool.filter(name=>!picks.includes(name))
-  assert.equal(third.pool.length,openingPoolSize-picks.length)
-  assert.deepEqual(third.pool,remaining)
+  assert.equal(remaining.length,openingPoolSize-picks.length)
+  assert.deepEqual(new Set(third.pool.filter(name=>first.pool.includes(name))),new Set(remaining))
+  assert.equal(third.pool.length,totalPicks(third))
+  assert.equal(third.pool.filter(name=>!first.pool.includes(name)).length,12)
+  assert.equal(third.development?.waiting?.length??0,0)
   draftUntilTurn(third,-1,2028)
-  assert.equal(third.picks.length,Math.min(remaining.length,totalPicks(third)))
+  assert.equal(third.picks.length,totalPicks(third))
   const all=[...picks,...third.picks]
   assert.ok(!all.includes(null))
   assert.equal(new Set(all).size,all.length)
+  assert.ok(first.pool.every(name=>all.includes(name)))
   assert.ok(validFranchise(third,third.order[0],third.order.length))
+})
+
+test('a full year of passes puts earlier overflow ahead of newly undrafted players after reload',()=>{
+  const first=legacyDraft(),team=first.order[0]
+  const record={champion:team,rank:1,wins:25,losses:5}
+  draftUntilTurn(first,-1,2026)
+  const second=annualDraft(first,{...record,year:1},first.order)
+  const waiting=second.development!.waiting!
+  assert.equal(waiting.length,20)
+  for(let i=0;i<totalPicks(second);i++)draftPlayer(second,null)
+  const saved:typeof second=JSON.parse(JSON.stringify(second))
+  assert.ok(validFranchise(saved,team,first.order.length))
+  const third=annualDraft(saved,{...record,year:2},first.order)
+  assert.deepEqual(new Set(third.pool),new Set([...waiting,...second.pool.slice(0,12)]))
+  assert.deepEqual(third.development?.waiting,second.pool.slice(12))
+  draftUntilTurn(third,-1,2028)
+  const fourth=annualDraft(third,{...record,year:3},first.order)
+  assert.equal(fourth.pool.length,32)
+  assert.ok(second.pool.slice(12).every(name=>fourth.pool.includes(name)))
+  assert.equal(fourth.development?.waiting?.length??0,0)
+  assert.ok(validFranchise(fourth,team,first.order.length))
+  for(const invalid of [saved.pool[0],saved.members[team][0],waiting[0],'Unknown Player']){
+    const damaged=structuredClone(saved)
+    damaged.development!.waiting!.push(invalid)
+    assert.equal(validFranchise(damaged,team,first.order.length),false)
+  }
 })
 
 test('drafted extras keep their appearance, specialty and ratings across clubs and cannot be picked twice',()=>{
   // Give each player a first-round slot so he starts alongside the captain.
   const pending=[...ratings]
   while(pending.length){
-    const f=openingDraft(),round=pending.splice(0,f.order.length)
+    const f=legacyDraft(),round=pending.splice(0,f.order.length)
     for(const [name] of round){
       draftPlayer(f,name)
       assert.throws(()=>draftPlayer(f,name),/unavailable/)

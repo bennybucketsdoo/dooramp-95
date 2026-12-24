@@ -17,13 +17,15 @@ test('release notes fit the native menu without clipping or squeezing',()=>{
 })
 
 test('What’s New covers the revamped teams and keeps the previous pages labeled v1.8',()=>{
-  const [franchise,playoffs,extras,...current]=updates.filter((_,i)=>updatesLabel(i)==='V1.9')
+  const [franchise,playoffs,trades,classes,extras,...current]=updates.filter((_,i)=>updatesLabel(i)==='V1.9')
   assert.equal(franchise[0],'Franchise Mode')
   for(const term of ['Finn Anderegg','first pick','Three rounds','Year 2','Cut back to eight'])
     assert.ok(franchise.flat().join(' ').includes(term))
   for(const term of ['16 teams','Four spots per conference','Sim Game','starters'])
     assert.ok(playoffs.flat().join(' ').includes(term))
   assert.equal(extras[0],'Franchise Extras')
+  for(const term of ['next two drafts','counteroffer','playoffs'])assert.ok(trades.flat().join(' ').includes(term))
+  for(const term of ['30, 20, 15, 15, 10, then 10','Randy F.','Year 10'])assert.ok(classes.flat().join(' ').includes(term))
   for(const term of ['100 draftable players','33 more players','Evan Kuhnke','Q and E','Baby Oil','Daniel McCullough'])
     assert.ok(extras.flat().join(' ').includes(term),term)
   assert.deepEqual(current.map(page=>page[0]),['Scooter Cutters','Centerville Sharks','Grasshoppers','Midwood Berry Pickers','KruckBuckles','Vatos','Midville Stallions','Sleepy Hills Bobcats'])
@@ -42,7 +44,7 @@ test('What’s New covers the revamped teams and keeps the previous pages labele
     assert.ok(current[6].flat().join(' ').includes(term))
   for(const term of ['Pine Hollow','Tony Patchouli','Justin Barrington','30 games','Older saves'])
     assert.ok(current[7].flat().join(' ').includes(term))
-  for(let page=current.length+3;page<newsPages;page++)assert.equal(updatesLabel(page),'V1.8')
+  for(let page=current.length+5;page<newsPages;page++)assert.equal(updatesLabel(page),'V1.8')
   assert.equal(newsPages,updates.length)
   const text=updates.flat(2).join(' ')
   assert.doesNotMatch(text,/\b(alpha|beta|team photos)\b/i)
@@ -58,7 +60,7 @@ test('What’s New covers the revamped teams and keeps the previous pages labele
 })
 
 test('the title matches the release and the update log fits a 2000-character post',()=>{
-  assert.equal(releaseLabel,'V1.9 ALPHA 3')
+  assert.equal(releaseLabel,'V1.9 ALPHA 4')
   const manifest=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8'))
   assert.equal(version,'V'+manifest.version)
   const log=readFileSync(new URL('../docs/Update log.txt',import.meta.url),'utf8')
