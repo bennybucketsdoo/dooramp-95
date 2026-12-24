@@ -1,25 +1,28 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { crc32 } from 'node:zlib'
-import { afterPlay, saluteCrossed, scoreSalute, scored, signatureMove, withReactions, victoryPoses, lineupWidth } from '../src/art/afterPlay.ts'
+import { afterPlay, celebrationFace, danceLength, saluteCrossed, scoreSalute, scored, signatureMove, withReactions, victoryPoses, lineupWidth } from '../src/art/afterPlay.ts'
 import { c, Pixels } from '../src/art/pixels.ts'
+import { drawPlayer } from '../src/art/players.ts'
 import { jackDelay } from '../src/art/chair.ts'
 import { fromScreen, projectWorld } from '../src/art/projection.ts'
+import { proportions } from '../src/art/proportions.ts'
 import { rig } from '../src/art/rig.ts'
 import { renderPixels } from '../src/art/scene.ts'
+import { clubRoster, draftPlayer, draftUntilTurn, openingDraft, pickTeam } from '../src/franchise.ts'
 import { createGame, place } from '../src/game/flow.ts'
 import { frame, snapshot } from '../src/game/model.ts'
 import { featured } from '../src/game/replay.ts'
 import { stepGame } from '../src/game/step.ts'
-import { teams } from '../src/fixture.ts'
+import { ballAt, teams } from '../src/fixture.ts'
 import type { Snapshot, Team } from '../src/shared.ts'
-import { victoryPixels } from '../src/ui/showcase.ts'
+import { showcase, victoryPixels } from '../src/ui/showcase.ts'
 
 function teamGame(logo:Team['logo']){
   return createGame({home:teams.findIndex(t=>t.logo===logo),away:3,benny:false,labels:teams.map(()=> 'CUSTOM')})
 }
-function score(logo:Team['logo'],player=1){
-  const s=snapshot(teamGame(logo))
+function score(source:Team['logo']|ReturnType<typeof createGame>,player=1){
+  const s=snapshot(typeof source==='string'?teamGame(source):source)
   s.phase='stoppage';s.score=[3,0];s.ball.holder=null
   s.tick=199;s.stopped=99
   s.events=[{tick:100,team:0,player,value:3,kind:'score',text:'GOAL'}]
@@ -114,6 +117,90 @@ test('Frank keeps FNPHTW after a substitution with three synchronized accents on
     s.events.push({...s.events[0],stat:'void'})
     assert.equal(scoreSalute(s,192,193),false)
     assert.equal(afterPlay(s)!.get(frank.id)?.act,undefined)
+  }
+})
+
+test('Tyler Herd points both hands at the camera after a goal with a teammate in high-five range',()=>{
+  const s=score('scooters'),team=s.teams[0]
+  const roster=s.players.filter(p=>p.team===0)
+  const tyler=roster.find(p=>p.name==='Tyler Herd')!
+  const preview=showcase.find(move=>move.kind==='doublePoint')!
+  assert.deepEqual(preview.players.map(p=>p.name),[tyler.name])
+  assert.equal(preview.team.logo,team.logo)
+  assert.equal(signatureMove(tyler,team,.5),'doublePoint')
+  assert.equal(victoryPoses(roster,team)[roster.indexOf(tyler)].kind,'doublePoint')
+  s.players[0].active=false
+  tyler.active=true
+  s.events[0].player=tyler.id
+  place(tyler,0,0)
+  place(s.players[1],2,0)
+  const actors=afterPlay(s)!,{player,act}=actors.get(tyler.id)!
+  assert.equal(act?.kind,'doublePoint')
+  assert.notEqual(actors.get(1)?.act?.kind,'five')
+  const pose=rig(player,s.tick,s.ball,undefined,false,undefined,{act},proportions.heavy)
+  assert.equal(pose.octant,0)
+  for(const arm of pose.arms){
+    assert.ok(arm.pointing>.9)
+    assert.ok(arm.palm.y>arm.shoulder.y+.7)
+  }
+})
+
+test('the double point follows Tyler through the draft and respects the KruckBuckles shadow win',()=>{
+  for(const logo of ['mice','kruck']){
+    const home=teams.findIndex(t=>t.logo===logo),away=3
+    const draft=openingDraft()
+    while(pickTeam(draft)!==home)draftPlayer(draft,null)
+    draftPlayer(draft,'Tyler Herd')
+    draftUntilTurn(draft,-1,1995)
+    const s=score(createGame({home,away,seed:1995,benny:false,rosters:[clubRoster(draft,home),clubRoster(draft,away)]}))
+    assert.equal(s.players[1].name,'Tyler Herd')
+    assert.equal(afterPlay(s)!.get(1)?.act?.kind,'doublePoint')
+    s.phase='final';s.winner=0
+    assert.equal(afterPlay(s)!.get(1)?.act?.kind,logo==='kruck'?undefined:'doublePoint')
+  }
+})
+
+test('McCullough pours after his own goal on either side of the mat and the replay leaves the game intact',()=>{
+  const draft=openingDraft(),home=pickTeam(draft),away=draft.order[1]
+  draftPlayer(draft,'Daniel McCullough')
+  draftUntilTurn(draft,-1,1995)
+  const s=score(createGame({home,away,benny:false,rosters:[clubRoster(draft,home),clubRoster(draft,away)]}))
+  const daniel=s.players[1]
+  assert.equal(daniel.name,'Daniel McCullough')
+  assert.equal(victoryPoses([daniel],s.teams[0])[0].kind,'babyOil')
+  for(const side of [-1,1]){
+    place(daniel,side*5,side*3)
+    place(s.players[0],side*4,side*2)
+    const saved=structuredClone(s)
+    const {player,act}=afterPlay(s)!.get(1)!
+    assert.equal(act?.kind,'babyOil')
+    assert.equal(act?.side,side)
+    assert.ok(Math.hypot(player.p.x,player.p.y)<5)
+    const mid=image(s)
+    assert.notEqual(image({...s,tick:s.tick+30}),mid)
+    assert.equal(image(s),mid)
+    assert.deepEqual(s,saved)
+  }
+  s.events[0].player=0
+  assert.notEqual(afterPlay(s)!.get(1)?.act?.kind,'babyOil')
+})
+
+test('the Baby Oil preview has a visible bottle, a falling stream and a splash that clears',()=>{
+  const {players:[p],team}=showcase.find(m=>m.kind==='babyOil')!
+  assert.equal(p.name,'Daniel McCullough')
+  const at=fromScreen(75,110)
+  for(const side of [-1,1]){
+    const player={...p,p:{...at,z:0},face:celebrationFace('babyOil',side)}
+    const frame=(t:number)=>{
+      const pixels=new Pixels(150,140)
+      drawPlayer(pixels,player,team,Math.round(t*danceLength),ballAt(0,0,0),undefined,false,undefined,{act:{kind:'babyOil',side,t}})
+      return pixels.a
+    }
+    for(const t of [.15,.25,.4,.5,.6,.7,.82])assert.ok(frame(t).includes(c('ff89a8')),'pink label at '+t)
+    const mat=frame(.64).slice(114*150)
+    assert.ok(mat.includes(c('ffe899'))&&mat.includes(c('4079af')))
+    assert.ok(!frame(.35).slice(114*150).includes(c('4079af')))
+    assert.ok(!frame(1).includes(c('ff89a8'))&&!frame(1).includes(c('4079af')))
   }
 })
 

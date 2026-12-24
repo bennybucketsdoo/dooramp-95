@@ -1,5 +1,5 @@
-export const version='V1.9.0-alpha.2'
-export const releaseLabel='V1.9 ALPHA 2'
+export const version='V1.9.0-alpha.3'
+export const releaseLabel='V1.9 ALPHA 3'
 
 // At native resolution each story has space for three 34-character lines.
 type Story=readonly [title:string,...lines:string[]]
@@ -15,10 +15,15 @@ const current:readonly Page[]=[
     ['Four spots per conference','First plays fourth. Second plays','third. The conference champs','meet in the best-of-five Finals.'],
     ['Sim Game','Your starters face theirs. Each','team’s attack goes up against','the other team’s defense.'],
   ],
+  ['Franchise Extras',
+    ['100 draftable players','Open Extras below the save slots','to see 33 more players. Evan','Kuhnke wears 15 and has 15 OVR.'],
+    ['Browse both ways','Use Q and E on the Teams tab','or tap the arrows beside the','team number to switch clubs.'],
+    ['Baby Oil','Score with Daniel McCullough','to see him pour baby oil on','the trampoline.'],
+  ],
   ['Scooter Cutters',
     ['Perfect 100','David Anderegg leads the league','with 100 OVR on the Cutters.','His BDT’s rating stays at 96.'],
     ['Two ways to 98','Creighton Strong has 10 Defense.','Tim Spens has 10 Speed and Pop','Ups. Both are 98 OVR.'],
-    ['New playmaker','Tyler Herd joins the Cutters','at 78 OVR. Look for number 5','in Set Starters.'],
+    ['Double Point','Tyler Herd joins at 78 OVR.','Score with number 5 to see him','point both hands at the camera.'],
   ],
   ['Centerville Sharks',
     ['One point from 100','Henry Richeston leads the Sharks','at 99 OVR. Joseph Garig has 97','and Tony Johnston has 96.'],

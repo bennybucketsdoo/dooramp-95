@@ -1,23 +1,25 @@
-DOORAMP ’95 v1.9.0-alpha.2
+DOORAMP ’95 v1.9.0-alpha.3
 
 FRANCHISE MODE
-• Start Year 1 with your captain. Finn Anderegg captains the Jolly Jackrackers and Jack Baker starts second in Quick Game.
-• New leagues split 16 teams into two random conferences. Murray fields its 2026 team. Play 30 games. The top four per conference advance.
-• Draft for your team. The CPU handles the other 15. Year 1 has three rounds, lowest-rated captain first. Reverse each round.
-• Captains keep their club ratings. Each other player enters once at their best OVR. Pass on a pick or confirm your selection. The draft ends when the pool runs out.
-• Carry your team into Year 2 and beyond. Draft for two rounds, worst record first. Undrafted players return. Cut back to eight after the draft and keep your captain.
-• Sim games use both starting lineups, bench minutes, attack and defense. Home court has a smaller edge.
+• Start with your captain. Finn Anderegg leads the Jolly Jackrackers. Jack Baker starts second in Quick Game.
+• Two random conferences of eight include Murray’s 2026 team. After 30 games, the top four in each advance.
+• Year 1 starts with a three-round snake draft, lowest-rated captain first. Pick or pass. The CPU drafts for rivals.
+• Captains keep club ratings. Others enter once at their best OVR. Use Q/E to browse Teams.
+• Browse 33 Extras below the save slots. Evan Kuhnke wears #15 at 15 OVR. Mikey Wilson has 10 Speed and Ball Control. Score with Daniel McCullough for his Baby Oil celebration.
+• The draft starts with 100 players. If teams use all 48 picks in Year 1 and all 32 in Year 2, 20 remain for Year 3.
+• Keep your roster. Draft two rounds, worst record first. Undrafted players return. Cut to eight and keep your captain.
+• Sim games use both lineups, bench minutes, attack and defense. Home court has a smaller edge.
 
 SLEEPY HILLS BOBCATS
-• Tony Patchouli (87) and Justin Barrington (82) lead seven players at Pine Hollow, a misty clearing between two pine-covered hills.
+• Tony Patchouli (87) and Justin Barrington (82) lead seven players at misty Pine Hollow.
 
 MIDVILLE STALLIONS
-• Markus Smith (85) and Mack Seymour (78) lead eight players at Midville Elementary. Watch the playground swings after a goal.
+• Markus Smith (85) and Mack Seymour (78) lead eight at Midville Elementary. Swings move after goals.
 
 TEAM UPDATES
-• Scooter Cutters David Anderegg has 100 OVR and stays at 96 with BDT’s. Creighton Strong and Tim Spens reach 98. Tyler Herd replaces Jordan Nelson.
-• Centerville’s Henry Richeston reaches 99. Joseph Garig has 97 and Tony Johnston 96. Benson Macklemore and Rodrick Hemsworth join the Sharks.
+• David Anderegg has 100 OVR on the Cutters and 96 with BDT’s. Creighton Strong and Tim Spens have 98. Tyler Herd gets a new look and Double Point.
+• Henry Richeston (99), Joseph Garig (97) and Tony Johnston (96) lead the Sharks. Benson Macklemore and Rodrick Hemsworth join.
 • Green Hollow starts Dakary Simons (98) and Markus Johnson (93). Zach Collier has 9 Shooting.
 • Midwood starts Alwick Inglewood (86) and Marcus Eubanc (95). Tyler Thueson has zero Shooting, Pop Ups and Ball Control.
-• KruckBuckles captain Doofus Kruckbuckles has 78. Masked Mickey Houston gets new hidden ratings each game. A lone shadow appears after a win.
+• Doofus Kruckbuckles (78) leads the KruckBuckles. Masked Mickey Houston’s hidden stats change each game. Wins show a lone shadow.
 • Marcus Lopez (85) and Bernardo Lopez (62) start for Vatos. Ben Quadernos joins as a kicker.

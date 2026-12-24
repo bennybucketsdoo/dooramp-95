@@ -188,7 +188,7 @@ export const ROSTER: Record<Team['logo'], Bio[]> = {
     ['John Spens',22,9,10,10,10,9,10,2,'scissor','#e1a677',brown],
     ['Brett Gold',34,9,10,9,10,10,10,3,'arch','#f2bc84',light],
     ['Joey Anderson',10,10,9,10,10,9,9,2,'snap','#b5734f',black],
-    ['Tyler Herd',5,8,7,8,8,7,9,2,'glide','#efb47f',brown],
+    ['Tyler Herd',5,8,7,8,8,7,9,2,'glide','#e5a58c','#332523'],
   ],
   stallions: [
     ['Markus Smith',1,9,8,9,8,8,9,3,'snap','#a56542',black],

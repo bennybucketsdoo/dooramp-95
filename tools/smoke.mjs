@@ -639,18 +639,20 @@ async function celebrations(){
   await expect({focus:3})
   await shot('high-five')
   await pads()
-  for(let i=4;i<11;i++){
-    await key(right);await clock(i===10?113:i===9?62:55)
+  for(let i=4;i<13;i++){
+    await key(right);await clock(i===12?98:i===10?113:i===9?62:55)
     await expect({screen:'celebrations',focus:i,tick:start.tick})
     if(i===8)await shot('los-vatos')
     if(i===9)await shot('fnphtw')
     if(i===10)await shot('chair-toss')
+    if(i===11)await shot('double-point')
+    if(i===12)await shot('baby-oil')
   }
   await key(right)
   await expect({screen:'celebrations',focus:0})
   await key(back)
   await expect({screen:'chooser',focus:5})
-  console.log('All eleven celebrations, pause, keyboard, mouse, gamepad and returning to the booth passed.')
+  console.log('All thirteen celebrations, pause, keyboard, mouse, gamepad and returning to the booth passed.')
 }
 async function replays(){
   await home()

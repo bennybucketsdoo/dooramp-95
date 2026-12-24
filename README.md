@@ -1,18 +1,27 @@
 # Dooramp ’95
 
-## v1.9 Alpha 2 · Franchise Mode
+## v1.9 Alpha 3 · Franchise Extras
+
+Open [the game](Play/Dooramp%2095.html) and choose **Franchise Mode → Extras** below the save slots to browse 33 players, bringing the opening draft to 100. Existing drafts keep their picks and player pool. The new players join at the next draft.
+
+![Franchise Extras with Evan Kuhnke wearing number 15](docs/evidence/franchise-evan-kuhnke.png)
+
+Use **Q / E** or the arrows on the **Teams** tab to browse in either direction. Score with Tyler Herd for [Double Point](docs/evidence/double-point.png) or Daniel McCullough for [Baby Oil](docs/evidence/baby-oil.gif).
+
+## Franchise Mode
 
 Open [the game](Play/Dooramp%2095.html), choose **Franchise Mode**, select a save slot and choose your team. You start with your captain. The other 15 teams draft automatically.
 
-![Franchise draft board](docs/evidence/franchise-draft.png)
+![Sleepy Hills choosing from 93 players at pick eight](docs/evidence/franchise-draft-alpha3.png)
 
 - **The league** splits 16 teams at random into two conferences of eight. Murray fields its 2026 team. Its 2025 team remains in Quick Game. The draw stays with your save across years.
 - **Playoffs** take the top four in each conference after 30 games. First plays fourth and second plays third. Both conference rounds are best of three. The conference champions meet in the best-of-five Finals.
 - **Year 1** has three rounds. The lowest-rated captain picks first. Every round reverses the order. Finn Anderegg’s Jolly Jackrackers get picks 1, 32 and 33.
-- **The player pool** includes one full ratings entry per noncaptain, chosen by highest OVR. Captains keep their team-specific ratings. All 67 eligible players come from the [game rosters](docs/rosters.md).
+- **The player pool** combines 67 players from the [team rosters](docs/rosters.md) with 33 [Franchise Extras](docs/rosters.md#franchise-extras). Each noncaptain enters once at their highest OVR. Captains keep their team-specific ratings. If teams use all 48 picks in Year 1 and all 32 in Year 2, 20 of the original 100 players remain for Year 3.
+- **Extras** include [Winston Mattews, Mikey Wilson and Uncle Jerry](docs/evidence/franchise-extras-ten.png). [Evan Kuhnke](docs/evidence/franchise-evan-kuhnke.png) is the 100th player to join the draft pool.
 - **Draft controls** use ↑ ↓ to browse players and ← → for pages. Enter reviews and confirms the pick. E switches between available players, draft results and your roster. R passes. On a controller use A, X and Y. You need at least one teammate to play.
 - **Year 2 onward** keeps your team together. The worst regular-season record picks first and the second round goes in reverse. Undrafted players return. Any picks left when the pool empties are skipped. After the draft choose cuts down to eight, with your captain protected.
-- **History** lists your record and the champion for every completed year. **Teams** lets you inspect any club's lineup. Your picks, lineup and results save to the selected slot. Existing single-season saves can still be finished.
+- **History** lists your record and the champion for every completed year. In **Teams**, use **Q / E**, the **LB / RB** bumpers or the arrows beside the team number to browse rosters in either direction. Your picks, lineup and results save to the selected slot. Existing single-season saves can still be finished.
 
 ## v1.9 Alpha 1 · Sleepy Hills Bobcats
 
@@ -88,7 +97,7 @@ All 39 roster spots on the 2025 and 2026 teams received [updated ratings](docs/r
 
 ### Season Mode
 
-Season Mode debuted in v1.8. In v1.9 Alpha 2, choose **Franchise Mode** to open an existing season or start a multi-year save.
+Season Mode debuted in v1.8. In v1.9, choose **Franchise Mode** to open an existing season or start a multi-year save.
 
 New franchises play 30 games, facing each opponent once at home and once away. Existing saves keep their original schedules and playoff brackets. Your lineup and game plan are saved with your slot. Simulations use the chosen starters and compare each team’s attack with the other’s defense. Stamina determines how much the bench contributes. CPU difficulty applies when you play.
 
@@ -130,9 +139,11 @@ All players blink and change expression during play. Watch their faces after a m
 | Replay Booth | From the first clip | What to look for |
 | --- | --- | --- |
 | Defense & Hustle | **←** once | **The Huntsman**. With Eli Huntsman on the River Kings or Reno Reapers, move to the rim as a live loose ball drops just outside. He plants both palms on the mat and spreads his legs sideways automatically. His shoe has to make contact. |
-| Celebrations | **←** once | [Chair Toss](docs/evidence/jack-loss.png). Jack Baker throws a chair and his opponent ducks. |
-| Celebrations | **←** twice | [FNPHTW](docs/evidence/fnphtw.png). Frank Patrone fires three arcade bursts overhead. Start him or sub him in on either Mice team. |
-| Celebrations | **←** three times | [Los Vatos](docs/evidence/los-vatos.png). Both teammates draw pixel knives, wave them out to the sides and put them away. |
+| Celebrations | **←** once | Draft Daniel McCullough in Franchise Mode and score with him to see [Baby Oil](docs/evidence/baby-oil.gif). He pours baby oil on the trampoline. The animation leaves the bounce and grip unchanged. |
+| Celebrations | **←** twice | [Double Point](docs/evidence/double-point.png). Tyler Herd grins and points both hands at the camera. Start number 5 on the Scooter Cutters or draft him in Franchise Mode. |
+| Celebrations | **←** three times | [Chair Toss](docs/evidence/jack-loss.png). Jack Baker throws a chair and his opponent ducks. |
+| Celebrations | **←** four times | [FNPHTW](docs/evidence/fnphtw.png). Frank Patrone fires three arcade bursts overhead. Start Frank or sub him in on either Mice team. |
+| Celebrations | **←** five times | [Los Vatos](docs/evidence/los-vatos.png). Both teammates draw pixel knives, wave them out to the sides and put them away. |
 
 Press **Enter** to pause. In **Defense & Hustle**, use **↑ ↓** to step through the contact. The celebration props only appear after play stops and in the previews.
 

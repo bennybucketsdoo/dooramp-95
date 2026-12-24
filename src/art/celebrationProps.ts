@@ -3,10 +3,11 @@ import { vec } from '../shared.ts'
 import type { Rig } from './rig.ts'
 import type { Act } from './afterPlay.ts'
 import { flourish } from './celebrations.ts'
+import { babyOil } from './babyOil.ts'
 import { colors, tau } from './pixels.ts'
 import type { Color } from './pixels.ts'
 
-interface Stage {
+export interface Stage {
   triangle(a:Vec,b:Vec,c:Vec,ink:Color):void
   paint(x:number,y:number,z:number,ink:Color):void
 }
@@ -16,6 +17,7 @@ const [rim,dark,metal,silver,white,red,gold,orange]=colors('090f20 27304a 63819c
 // Each silhouette turns about the projected palm. Keep the grip behind
 // the fingers and use the player's depth buffer so other limbs can cross it.
 export function celebrationProp(g:Stage,s:Rig,act:Act){
+  if(act.kind==='babyOil')return babyOil(g,s,act.t,act.side??1)
   if(act.kind!=='vatos'&&act.kind!=='fnphtw')return
   const {visible,raised,wave,kick,age}=flourish(act.t)
   if(!visible)return

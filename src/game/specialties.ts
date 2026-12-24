@@ -1,3 +1,4 @@
+import { extraProfiles } from '../extras.ts'
 import { COURT, MYSTERY_PLAYER, TIMING } from '../preset.ts'
 import type { Player } from '../shared.ts'
 import type { Game } from './model.ts'
@@ -43,7 +44,7 @@ export const assignments:Record<string,Specialty>={
   'Tony Patchouli':'shooter','Justin Barrington':'playmaker','Arthur Barrington':'aerial',
   'Clint Roughwood':'anchor','John Leon':'kicker','Parker Spens':'spens','Malaki Jackson':'aerial',
 }
-export const specialty=(p:Pick<Player,'name'>)=>assignments[p.name]
+export const specialty=(p:Pick<Player,'name'>)=>assignments[p.name]??extraProfiles.get(p.name)?.specialty
 
 export const scoopTicks=(p:Player)=>specialty(p)==='spens'?7:TIMING.scoopTicks
 

@@ -467,7 +467,7 @@ export class App {
       drawReplay(v)
       if(part==='replay')replayWipe(v)
     }
-    else if(page==='seasonSlots'||page==='seasonSetup'||page==='seasonHub'||page==='seasonDraft'||page==='seasonConfirm')drawSeasonMode(v)
+    else if(page==='seasonSlots'||page==='seasonExtras'||page==='seasonSetup'||page==='seasonHub'||page==='seasonDraft'||page==='seasonConfirm')drawSeasonMode(v)
     else if(page==='paper')drawPaper(v)
     else if(page==='controls')guide(v)
     else if(page==='stats')stats(v)

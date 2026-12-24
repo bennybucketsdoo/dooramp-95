@@ -48,7 +48,7 @@ type Motion=ReturnType<typeof hairMotion>
 // together. A lifted row stretches the one below it to avoid pinholes.
 export function crown(put:Paint,cut:Look['cut'],motion?:Motion):Paint {
   if(!motion||cut==='short'||cut==='bald'||cut==='receding')return put
-  const spring=cut==='brush'||cut==='crop'||cut==='coils'||cut==='side'||cut==='bowl'?.55:1
+  const spring=cut==='brush'||cut==='crop'||cut==='coils'||cut==='side'||cut==='bowl'||cut==='slick'||cut==='parted'?.55:1
   const dx=motion.sweep*spring,dy=motion.bounce*spring
   return (x,y,color,layer)=>{
     const w=clamp((3-y)/5)

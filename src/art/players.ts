@@ -15,6 +15,7 @@ const edge=c('0c1225')
 const sneakers=colors('202034 4a5067 888fa1 c6cbd0 efece3 fffce9')
 const hairShade=c('0d0c1c'),hairLight=c('b09874')
 const skinShade=c('371b2a'),skinLight=c('ffdfb4')
+const blood=colors('4d1226 791426 9f1022 bf1122 d9242d f0473b')
 const width=146,height=180,ox=73,oy=138
 const blank=-1024
 
@@ -300,6 +301,46 @@ function leg(s:Rig,kit:Kit,l:Rig['legs'][number]) {
   shorts(s,kit,l)
 }
 
+// Foreshorten each fist at the projected wrist. The nearer hand has an
+// extra row of knuckles. Both index fingers unfold toward the lens.
+const nearFist=[
+  '.....0000....',
+  '...00455400..',
+  '..0455554320.',
+  '.045444322210',
+  '0455432100100',
+  '043222210....',
+  '0255544320...',
+  '032222110....',
+  '.04444320....',
+  '..032210.....',
+  '...0000......',
+]
+const farFist=[
+  '...0000..',
+  '..045530.',
+  '.04543220',
+  '043221110',
+  '03544320.',
+  '0321110..',
+  '.034320..',
+  '..0110...',
+  '...00....',
+]
+function doublePointHand(s:Rig,kit:Kit,{palm,side,pointing}:Rig['arms'][number]){
+  const near=side>0&&pointing>.45
+  const center=s.project(palm)
+  const paint=(rows:string[],x:number,y:number,z:number)=>{
+    for(const [j,row] of rows.entries())for(let i=0;i<row.length;i++){
+      if(row[i]!=='.')sprite.paint(center.x+side*(x+i),center.y+y+j,center.z+z,kit.skin[Number(row[i])])
+    }
+  }
+  paint(near?nearFist:farFist,near?-6:-4,near?-5:-4,6)
+  const reach=pointing*(near?4:3)
+  paint(near?['..0000.','.055540','0454440','0433320','.022210','..0000.']:['.0000.','045540','043320','.02110','..000.'],
+    .64*reach-2,-3-reach,8)
+}
+
 function arm(s:Rig,kit:Kit,a:Rig['arms'][number],band:boolean) {
   const {shoulder,elbow,palm,side}=a
   const biceps=between(shoulder,elbow,.42),wrist=between(elbow,palm,.81)
@@ -310,11 +351,26 @@ function arm(s:Rig,kit:Kit,a:Rig['arms'][number],band:boolean) {
   sprite.tube(biceps,elbow,4*r,2.95*r,kit.skin,near)
   sprite.tube(elbow,forearm,3.05*r,3.36*r,kit.skin,near)
   sprite.tube(forearm,wrist,3.36*r,2.08*cuff,kit.skin,near)
-  if(band){
+  if(band&&!kit.look?.bloodiedHands){
     sprite.tube(between(elbow,palm,.68),wrist,2.95*cuff,2.65*cuff,kit.wristband,-.08)
     sprite.tube(between(elbow,palm,.62),between(elbow,palm,.66),3*cuff,3*cuff,kit.trim)
   }
-  sprite.tube(wrist,palm,2.02,2.65,kit.skin,near)
+  const hand=kit.look?.bloodiedHands?blood:kit.skin
+  sprite.tube(wrist,palm,2.02,2.65,hand,near)
+  if(kit.look?.bloodiedHands){
+    // Uneven edges at each wrist keep the stains distinct from wristbands.
+    const center=s.project(wrist),end=s.project(palm)
+    const dx=end.x-center.x,dy=end.y-center.y
+    const length=Math.max(.1,Math.hypot(dx,dy))
+    for(const [i,n] of (side===1?[1,3,1,0]:[2,0,1,3]).entries()){
+      for(let j=0;j<n;j++){
+        const offset=i-1.5
+        sprite.paint(center.x-(dy*offset+dx*j)/length,center.y+(dx*offset-dy*j)/length,
+          center.z+3.4,blood[2+(i+j)%3])
+      }
+    }
+  }
+  if(a.forwardPoint&&a.pointing>0)return doublePointHand(s,kit,a)
   // Keep the palms upright for celebrations. A reach fans the fingers
   // along the forearm, including when scooping up a low pass.
   if(a.open>.12){
@@ -327,16 +383,16 @@ function arm(s:Rig,kit:Kit,a:Rig['arms'][number],band:boolean) {
       // Plant the fingers flat on the black as the hands take Eli's weight.
       const spread=a.plant?between(fan,vec(x,.34-.034*i*i,-.05),a.plant):fan
       const end=plus(palm,times(spread,a.open))
-      sprite.tube(palm,end,1.92,.93,kit.skin,near+i*.037)
+      sprite.tube(palm,end,1.92,.93,hand,near+i*.037)
     }
-    sprite.tube(palm,plus(palm,vec(-side*.21*a.open,.06,.09)),1.7,1.1,kit.skin)
+    sprite.tube(palm,plus(palm,vec(-side*.21*a.open,.06,.09)),1.7,1.1,hand)
     return
   }
   const tip=between(norm(minus(palm,wrist)),vec(0,.32,-1),a.curl)
-  if(a.pointing) sprite.tube(palm,plus(palm,times(tip,.38*a.pointing)),1.4,1.02,kit.skin)
+  if(a.pointing) sprite.tube(palm,plus(palm,times(tip,.38*a.pointing)),1.4,1.02,hand)
   const finger=plus(palm,times(tip,.129+.13*a.curl))
-  sprite.tube(palm,finger,2.7,1.83,kit.skin,near)
-  sprite.tube(palm,plus(palm,vec(-side*.12,.04,.012)),1.58,1.17,kit.skin,near)
+  sprite.tube(palm,finger,2.7,1.83,hand,near)
+  sprite.tube(palm,plus(palm,vec(-side*.12,.04,.012)),1.58,1.17,hand,near)
 }
 
 // Five original hand-clustered faces. The oblique and side views mirror to
@@ -383,7 +439,7 @@ function head(s:Rig,kit:Kit,p:Player,tick:number,expression?:Expression) {
     const y=v-6.5
     sprite.paint(h.x+x,h.y+y,h.z+6.6-.045*(x*x+y*y)+.1*layer,col)
   }
-  if(!kit.look?.mask)for(let j=0;j<face.length;j++)for(let i=0;i<face[j].length;i++){
+  if(!kit.look?.mask&&!kit.look?.wolf)for(let j=0;j<face.length;j++)for(let i=0;i<face[j].length;i++){
     const key=face[j][i]
     if(key==='.')continue
     put(i,j,map[key]??kit.skin[Number(key)])

@@ -44,22 +44,22 @@ function stageLabel(s:Season){
 export function drawSeasonSlots(v:View,slots:(Season|null)[],saved:boolean){
   const {ctx:c,layer:l,input:{device}}=v
   mast(c,'Franchise Mode')
-  panel(c,16,83,608,56,P.night)
+  panel(c,16,79,608,50,P.night)
   const ids=franchiseClubs(),spacing=592/ids.length
   ids.forEach((id,i)=>{
     const team=teams[id],x=Math.round(24+(i+.5)*spacing)
-    badge(c,team,x,108,Math.min(.8,(spacing-2)/48))
-    box(c,x-15,128,30,3,team.color)
+    badge(c,team,x,101,Math.min(.8,(spacing-2)/48))
+    box(c,x-15,120,30,3,team.color)
   })
-  print(c,'Save slots',20,150,1.8,P.white,'left',136,true,true)
-  print(c,saved?'Auto-save after each pick and game':'Storage unavailable • Session only',617,151,1.6,
+  print(c,'Save slots',20,136,1.8,P.white,'left',136,true,true)
+  print(c,saved?'Auto-save after each pick and game':'Storage unavailable • Session only',617,137,1.6,
     saved?P.mint:P.yellow,'right',433)
   slots.forEach((s,i)=>{
-    const y=174+i*90,active=l.row===i
-    panel(c,16,y,608,82,active?P.steel:P.navy,active?P.yellow:P.edge)
-    box(c,20,y+4,70,73,P.night)
-    disk(c,29,y+14,i,active)
-    area(v,i,16,y,608,82)
+    const y=157+i*79,active=l.row===i
+    panel(c,16,y,608,75,active?P.steel:P.navy,active?P.yellow:P.edge)
+    box(c,20,y+4,70,66,P.night)
+    disk(c,29,y+10,i,active)
+    area(v,i,16,y,608,75)
     if(s){
       const team=teams[s.team],f=s.franchise
       const record=!f||f.phase==='season'?standings(s).find(t=>t.team===s.team):undefined
@@ -67,24 +67,30 @@ export function drawSeasonSlots(v:View,slots:(Season|null)[],saved:boolean){
       if(f?.conferences)status.push('Conf '+(conferenceIndex(s,s.team)===0?'A':'B'))
       if(record)status.push(record.wins+'-'+record.losses)
       status.push(cpu[s.difficulty])
-      badge(c,team,125,y+40,1.19)
-      print(c,teamLabel(team),161,y+13,2.05,P.white,'left',235,true,true)
-      print(c,status.join(' • '),161,y+35,1.5,P.ice,'left',238)
-      print(c,stageLabel(s),161,y+54,1.55,s.team===s.champion?P.yellow:P.mint,'left',238)
-      bevel(c,411,y+15,118,51,active)
-      print(c,s.champion!=null&&!s.franchise?'View':'Resume',469,y+33,1.95,active?P.night:P.white,'center',92,true,true)
-      bevel(c,535,y+15,76,51)
-      print(c,'New',573,y+34,1.66,P.ice,'center',64,true)
-      area(v,i,532,y+8,86,65,'extra')
+      badge(c,team,125,y+37,1.19)
+      print(c,teamLabel(team),161,y+10,2.05,P.white,'left',235,true,true)
+      print(c,status.join(' • '),161,y+32,1.5,P.ice,'left',238)
+      print(c,stageLabel(s),161,y+51,1.55,s.team===s.champion?P.yellow:P.mint,'left',238)
+      bevel(c,411,y+12,118,51,active)
+      print(c,s.champion!=null&&!s.franchise?'View':'Resume',469,y+30,1.95,active?P.night:P.white,'center',92,true,true)
+      bevel(c,535,y+12,76,51)
+      print(c,'New',573,y+31,1.66,P.ice,'center',64,true)
+      area(v,i,532,y+5,86,65,'extra')
     }else{
-      print(c,'Empty slot',110,y+32,2.15,active?P.white:P.ice,'left',234,true,true)
-      bevel(c,411,y+15,200,51,active)
-      if(active)chevron(c,424,y+40,1,P.night,5)
-      print(c,'New Franchise',511,y+33,2,active?P.night:P.white,'center',162,true,true)
+      print(c,'Empty slot',110,y+29,2.15,active?P.white:P.ice,'left',234,true,true)
+      bevel(c,411,y+12,200,51,active)
+      if(active)chevron(c,424,y+37,1,P.night,5)
+      print(c,'New Franchise',511,y+30,2,active?P.night:P.white,'center',162,true,true)
     }
   })
+  const extras=l.row===slots.length
+  bevel(c,16,395,608,44,extras)
+  print(c,'Extras',38,409,2.15,extras?P.night:P.white,'left',142,true,true)
+  print(c,'Browse extra players',579,411,1.58,extras?P.navy:P.ice,'right')
+  chevron(c,598,416,1,extras?P.navy:P.yellow,6)
+  area(v,slots.length,16,395,608,44)
   const replace=slots[l.row]?(device==='pad'?'     X  REPLACE':'     E  REPLACE'):''
-  footer(v,device==='touch'?'Tap a slot to open it':'↑ ↓  SLOT    ENTER  SELECT'+replace)
+  footer(v,device==='touch'?'Tap a slot or Extras':'↑ ↓  MOVE    ENTER  SELECT'+replace)
 }
 
 let captain:ReturnType<typeof playerAt>

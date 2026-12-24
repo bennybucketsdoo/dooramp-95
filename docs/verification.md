@@ -1,5 +1,13 @@
 # Playtest record
 
+## v1.9 Alpha 3 · Franchise Extras
+
+TypeScript and all 586 tests passed. The opening draft contains 100 unique players, including 33 Extras. The tests checked that each Extra appears once, keeps their ratings and appearance after being drafted and stays out of Quick Game. Drafts saved with earlier player pools retained their picks and gained the new players at the next draft.
+
+Offline Chrome opened the extracted play ZIP, browsed all four Extras pages and drafted [Evan Kuhnke](evidence/franchise-evan-kuhnke.png) for the Jolly Jackrackers. The saved roster showed jersey 15 and 15 OVR. A separate test resumed the [Sleepy Hills draft](evidence/franchise-draft-alpha3.png), browsed teams in both directions and advanced through the playoffs to Year 2. Keyboard, mouse and controller checks covered the [Franchise Extras page](evidence/franchise-extras-news.png) in What’s New. Phone checks covered the draft, team navigation and saved games.
+
+The offline game in the play ZIP matched the tracked copy byte for byte. The website package passed desktop, narrow desktop and both phone orientations.
+
 ## v1.9 Alpha 2 · Franchise Mode
 
 TypeScript and all 570 tests passed. The [captain screen](evidence/franchise-setup.png) shows the opening picks for each team. Finn Anderegg’s [first pick](evidence/franchise-first-pick.png) offers all 67 eligible players. Checks covered all 16 draft positions, the best edition of each noncaptain, both snake orders, protected captains and roster cuts using a test save with full rosters.

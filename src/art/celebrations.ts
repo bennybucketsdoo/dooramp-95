@@ -2,16 +2,27 @@ import { vec } from '../shared.ts'
 import type { Pair, Vec } from '../shared.ts'
 import { clamp, tau } from './pixels.ts'
 
-export type Celebration='boulder'|'ears'|'doublePump'|'pump'|'spread'|'point'|'cool'|'five'|'vatos'|'fnphtw'
+export type Celebration='boulder'|'ears'|'doublePump'|'pump'|'spread'|'point'|'doublePoint'|'cool'|'five'|'vatos'|'fnphtw'|'babyOil'
 export type StageMove=Celebration|'chairToss'|'duck'
 
 interface Move {
   lean:number; tilt:number; twist:number; drop:number; shift:number; lift:number
   hands:Pair<Vec>; legs:Pair<Vec>; pitch:Pair<number>; poles?:Pair<Vec>
-  weight:number; open:number
+  weight:number; open:number; doublePoint?:number
 }
 
 const sides=(fn:(s:number)=>Vec):Pair<Vec>=>[fn(-1),fn(1)]
+
+// Both the wrist target and previously released drops use this same path.
+export function oilGesture(t:number,side:number){
+  const smooth=(x:number)=>clamp(x)**2*(3-2*clamp(x))
+  const lift=smooth((t-.04)/.15)-smooth((t-.8)/.15)
+  const tip=smooth((t-.16)/.12)-smooth((t-.73)/.12)
+  const sweep=Math.sin(tau*(t-.39)*2.35)*tip
+  const hand=vec(side*(.76+.55*lift+.39*sweep),.32+.53*lift,2.62+1.61*lift-1.04*tip+.12*sweep)
+  const angle=.08+2.55*tip+.16*sweep
+  return {hand,lift,tip,angle,sweep,visible:smooth((t-.065)/.08)-smooth((t-.86)/.09)}
+}
 
 // One timeline for the player's pose and the hand-held artwork. Only the
 // celebration clock advances it, including when the replay runs in reverse.
@@ -44,6 +55,15 @@ export function celebration(kind:StageMove,t:number,side=1):Move {
   const base={legs,weight,pitch:[0,0] as Pair<number>,lift:0,open:0}
 
   switch(kind){
+    case 'babyOil': {
+      // Lift the bottle, crouch into the pour, then flick it upright.
+      const {hand,lift,tip,sweep}=oilGesture(t,side)
+      const drop=.08+.16*beat(.03,.12,.24)+.35*tip+.07*sweep
+      const hands=sides(s=>s===side?hand:vec(s*(.83+.13*tip),.37+.10*tip,2.72+.41*lift-drop))
+      return {...base,hands,drop,lean:.12-.24*lift+.70*tip,shift:-.23*tip,
+        tilt:-side*(.16*tip+.08*sweep),twist:.16*side*tip,
+        poles:sides(s=>vec(s*.75,-.46,-.84))}
+    }
     case 'chairToss': {
       // Lift the seat by its two hinges. The shoulders move back under the
       // load, then the arms follow through as the knees bend again.
@@ -151,6 +171,25 @@ export function celebration(kind:StageMove,t:number,side=1):Move {
       return {...base,lean:-.28*riseUp,tilt:.18*bank,twist:.13*bank,
         shift:0,drop:.12-.09*riseUp,hands,open:1-flex,
         poles:sides(s=>vec(s*(.25+flex),-.41,-1+.85*flex))}
+    }
+    case 'doublePoint': {
+      // Cock both elbows, step into the point with the right shoulder and
+      // hold the left wrist closer to the chest. The feet stay planted.
+      const ready=rise(.035,.245)-rise(.81,.975)
+      const aim=rise(.20,.36)-rise(.76,.92)
+      const accent=beat(.36,.48,.58)
+      const dip=beat(.035,.18,.35)+.55*beat(.78,.88,.99)
+      const drop=.08+.24*dip+.065*accent,lean=.12-.20*ready+.43*aim-.09*accent
+      const shift=-.12*dip+.055*aim,twist=.32*aim-.11*dip,tilt=-.065*aim
+      const chest=2.57-drop+Math.sqrt(1.63**2-lean**2)
+      const hands=sides(s=>{
+        const lead=s===1
+        const forward=.38+.32*ready+(lead?.83:.44)*aim-.16*accent
+        const up=-1.17+1.37*ready+(lead?.68:.23)*aim-.09*accent
+        return vec(s*(.88+.13*ready-(lead?.18:.22)*aim),shift+lean+s*twist+forward,chest+s*tilt+up)
+      })
+      return {...base,lean,tilt,twist,drop,shift,hands,doublePoint:rise(.18,.315)-rise(.765,.90),
+        poles:sides(s=>vec(s*.61,-.22,-1.11)),legs:sides(s=>vec(.57*s,.21*s,.22))}
     }
     case 'point': {
       const aim=rise(.15,.35)-rise(.75,.94)

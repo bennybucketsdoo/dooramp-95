@@ -7,6 +7,8 @@ import { boothLength, celebrationFace, danceLength, lineupWidth, shadowVictory, 
 import type { Celebration } from '../art/celebrations.ts'
 import { teamCourt } from '../courts.ts'
 import { ballAt, playerAt, teams } from '../fixture.ts'
+import { playerBio } from '../franchise.ts'
+import { draftUniform } from './draft.ts'
 import { bios, teamLabel } from '../game/roster.ts'
 import { MYSTERY_PLAYER } from '../preset.ts'
 import { vec } from '../shared.ts'
@@ -30,9 +32,15 @@ const moves=[
   ['vatos','LOS VATOS','vatos',0],
   ['fnphtw','FNPHTW','mice',4],
   ['chairToss','CHAIR TOSS','kings',2],
+  ['doublePoint','DOUBLE POINT','scooters',7],
+  ['babyOil','BABY OIL','extras','Daniel McCullough'],
 ] as const
 
 export const showcase=moves.map(([kind,title,logo,index])=>{
+  if(logo==='extras'){
+    const team={...draftUniform,draftedNames:[index]}
+    return {kind,title,team,players:[playerAt(0,0,0,0,playerBio(index))],court:'original' as const}
+  }
   const team=teams.find(t=>t.logo===logo)!
   const members=bios(team)
   const players=(kind==='five'||kind==='vatos'?[0,1]:[index]).map(i=>playerAt(i,0,0,0,members[i]))
@@ -95,7 +103,8 @@ export function gallery(v:View) {
   }
   box(c,18,379,604,4,P.steel)
   box(c,18,379,Math.round(604*clamp(tick/(toss?chairLength:danceLength))),4,P.yellow)
-  badge(c,team,54,408,1.05)
+  if(kind==='babyOil')print(c,'NDL',52,400,2,P.ice,'center',54,true,true)
+  else badge(c,team,54,408,1.05)
   print(c,title,89,397,2.6,P.yellow,'left',244,true,true)
   print(c,players.map(p=>p.name).join(' + '),606,391,1.75,P.white,'right',258,true)
   print(c,teamLabel(team),606,412,1.55,P.ice,'right',258)

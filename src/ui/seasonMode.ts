@@ -5,7 +5,7 @@ import { franchiseClubs } from '../franchise.ts'
 import { createFranchise, nextGame } from '../season.ts'
 import { badge } from './badges.ts'
 import { homes } from './brand.ts'
-import { draftNav, drawDraft, selectedBio } from './draft.ts'
+import { draftNav, drawDraft, drawExtras, extrasNav, selectedBio } from './draft.ts'
 import type { Nav } from './input.ts'
 import { button } from './menu.ts'
 import { P, box, dim, panel, print } from './pixel.ts'
@@ -18,6 +18,7 @@ export function drawSeasonMode(v:View){
   const book=v.seasons,{draft,slot}=book
   const {page,note}=v.layer
   if(page==='seasonSlots')return drawSeasonSlots(v,book.slots,book.saved)
+  if(page==='seasonExtras')return drawExtras(v)
   if(page==='seasonSetup')return drawSeasonSetup(v,draft.team,draft.quarter,draft.difficulty)
   const season=book.current!
   if(page==='seasonDraft')return drawDraft(v)
@@ -111,9 +112,15 @@ export function seasonNav(app:App,key:Nav){
   const ok=key==='ok'||key==='start',side=key==='left'||key==='right',tab=key==='next'||key==='prev'
   const vertical=key==='up'||key==='down',delta=key==='up'||key==='left'||key==='prev'?-1:1
   if(l.page==='seasonDraft'){draftNav(app,key);return}
+  if(l.page==='seasonExtras'){extrasNav(app,key);return}
   if(key==='back'){app.back();return}
   if(l.page==='seasonSlots'){
-    if(vertical||side||tab)l.row=(l.row+delta+3)%3
+    const extras=book.slots.length
+    if(vertical||side||tab)l.row=(l.row+delta+extras+1)%(extras+1)
+    if(l.row===extras){
+      if(ok)app.go('seasonExtras')
+      return
+    }
     if(!ok&&key!=='extra')return
     book.slot=l.row
     if(book.current&&ok){returnToSeason(app);return}
@@ -147,6 +154,13 @@ export function seasonNav(app:App,key:Nav){
   }
   const s=book.current!
   const tabs=s.franchise?6:4
+  // Q and the bumpers browse rosters here. Arrow keys and the D-pad
+  // still change tabs, and the original E / X shortcut still advances.
+  if(l.tab===5&&(key==='prev'||(key==='next'&&v.input.device==='pad')||key==='extra')){
+    const count=hubPages(s,l.tab)
+    l.newsPage=((l.newsPage??0)+count+(key==='prev'?-1:1))%count
+    return
+  }
   if(side||tab){l.tab=(l.tab+delta+tabs)%tabs;l.newsPage=0}
   if(key==='extra')l.newsPage=((l.newsPage??0)+1)%hubPages(s,l.tab)
   if(vertical&&s.champion==null)l.row=(l.row+delta+4)%4

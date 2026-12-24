@@ -143,12 +143,28 @@ export function hubPages(s:Season,tab:number){
 
 function pageTitle(v:View,s:Season,title:string,page:number,id=s.team){
   const c=v.ctx,team=teams[id],n=hubPages(s,v.layer.tab)
+  const browse=v.layer.tab===5,device=v.input.device
   panel(c,26,123,588,273,P.night)
-  box(c,30,127,n===1?579:448,31,team.color)
+  box(c,30,127,n===1?579:browse?390:448,31,team.color)
   badge(c,team,51,142,.72)
   print(c,teamLabel(team),77,135,2,team.ink,'left',238,true,true)
-  print(c,title,n===1?597:466,137,1.6,team.ink,'right',n===1?266:139)
+  print(c,title,n===1?597:browse?411:466,137,1.6,team.ink,'right',n===1?266:browse?90:139)
   if(n===1)return
+  if(browse){
+    print(c,(page+1)+' / '+n,515,136,1.7,P.white,'center',67,true)
+    for(const dir of [-1,1]){
+      const x=dir<0?420:550
+      bevel(c,x,126,60,34)
+      chevron(c,x+30+(device==='touch'?0:dir*16),142,dir,P.yellow,7)
+      if(device!=='touch'){
+        const label=device==='pad'?(dir<0?'LB':'RB'):(dir<0?'Q':'E')
+        box(c,x+15-dir*9,132,30,20,P.night)
+        print(c,label,x+30-dir*9,136,1.65,P.yellow,'center',27,true)
+      }
+      area(v,-1,x,124,60,37,dir<0?'prev':'extra')
+    }
+    return
+  }
   bevel(c,478,126,132,34)
   const glyph=v.input.device==='pad'?'X':v.input.device==='touch'?'Tap':'E'
   box(c,484,132,33,20,P.night)
@@ -443,6 +459,12 @@ export function drawSeasonHub(v:View,s:Season,slot:number){
     button(v,3,'Save Slots',457,401,157,39)
   }
   const page=hubPages(s,tab)>1
+  if(tab===5){
+    const pad=v.input.device==='pad'
+    footer(v,v.input.device==='touch'?'Tap the arrows to switch teams':
+      (pad?'← → SECTION    LB/RB TEAM':'← → TAB    Q/E TEAM')+'    ↑ ↓ ACTION    ENTER SELECT')
+    return
+  }
   const action=complete&&!f?'':'     ↑ ↓ ACTION'
   const paging=page?(v.input.device==='pad'?'     X PAGE':'     E PAGE'):''
   footer(v,v.input.device==='touch'?'Tap a tab'+(page?' or page button':'')+' to browse':'← → TAB'+paging+action+'     ENTER SELECT')

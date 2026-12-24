@@ -1,3 +1,4 @@
+import { extraProfiles } from './extras.ts'
 import { teams } from './fixture.ts'
 import { random } from './game/model.ts'
 import { MYSTERY_PLAYER, overall, ROSTER } from './preset.ts'
@@ -10,11 +11,13 @@ export const franchiseClubs=()=>allClubs.filter(id=>teams[id].logo!=='mice25')
 
 // Captains belong to a club, including the second editions of the same player.
 // Every other player has one identity across the league. Select a complete
-// ratings row so a player's skills always match an actual roster edition.
+// ratings row from the team rosters and the franchise extras.
 export const captainBio=(team:number):Bio=>ROSTER[teams[team].logo][0]
 const captains=new Set(teams.map((_,i)=>captainBio(i)[0]))
 const players=new Map<string,Bio>()
-for(const team of teams)for(const bio of ROSTER[team.logo]){
+const candidates=teams.flatMap(team=>ROSTER[team.logo])
+for(const {bio} of extraProfiles.values())candidates.push(bio)
+for(const bio of candidates){
   const name=bio[0],current=players.get(name)
   if(!captains.has(name)&&(!current||overall(bio)>overall(current)))players.set(name,bio)
 }
@@ -23,6 +26,7 @@ export const draftClass=Array.from(players.values())
 const value=(bio:Bio)=>bio[0]===MYSTERY_PLAYER?50:overall(bio)
 const byRating=(a:Bio,b:Bio)=>value(b)-value(a)||(a[0]<b[0]?-1:a[0]>b[0]?1:0)
 draftClass.sort(byRating)
+export const extraPlayers:Bio[]=draftClass.filter(bio=>extraProfiles.get(bio[0])?.bio===bio)
 
 export interface FranchiseYear {
   year:number
@@ -50,8 +54,11 @@ export const draftRounds=(year:number)=>year===1?3:2
 export const playerBio=(name:string)=>players.get(name)!
 export const totalPicks=(f:Franchise)=>f.order.length*draftRounds(f.year)
 export function availablePlayers(f:Franchise){
-  const taken=new Set(f.picks)
-  return f.pool.filter(name=>!taken.has(name)).map(playerBio)
+  // An older save retains its draft pool and picks. Use the current rating
+  // order when showing the remaining players after a roster update.
+  const remaining=new Set(f.pool)
+  for(const name of f.picks)if(name!==null)remaining.delete(name)
+  return draftClass.filter(([name])=>remaining.has(name))
 }
 
 export function clubRoster(f:Franchise,team:number):Bio[]{

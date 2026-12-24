@@ -266,8 +266,9 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?
     const curl=gesture?.curl?.[index]??(s===1?Math.max(hand?.curl??0,(style?.wrist??0)*styleWeight):0)
     const active=s===(act?.side??1)
     const open=gesture?.open?.[index]??(dance&&(act?.kind!=='five'||active)?dance.open*dance.weight:0)
-    const pointing=dance&&act?.kind==='point'&&active?dance.weight:0
-    return {shoulder,elbow,palm,side:s,curl,open,pointing,directional:!!gesture,plant:split?.weight??0}
+    const pointing=dance&&act?.kind==='point'&&active?dance.weight:dance?.doublePoint??0
+    return {shoulder,elbow,palm,side:s,curl,open,pointing,forwardPoint:act?.kind==='doublePoint',
+      directional:!!gesture,plant:split?.weight??0}
   })
 
   // Use the actual contacts while the mat bends, even if the torso turns.

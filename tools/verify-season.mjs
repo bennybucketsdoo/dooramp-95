@@ -5,7 +5,7 @@ import { mkdir,writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium,devices } from 'playwright-core'
-import { captainBio,clubRoster,pickTeam } from '../src/franchise.ts'
+import { captainBio,clubRoster,extraPlayers,pickTeam } from '../src/franchise.ts'
 import { conferenceStandings,nextGame,seriesPairings,standings,validSeason } from '../src/season.ts'
 import { slotKey } from '../src/seasonSaves.ts'
 import { teamCourt } from '../src/courts.ts'
@@ -26,6 +26,11 @@ try{
     const screen=name=>page.locator('#game[data-screen="'+name+'"]').waitFor()
     const key=async(...keys)=>{for(const name of keys)await page.keyboard.press(name)}
     const frame=()=>page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))))
+    const teamPage=async()=>{
+      await frame()
+      assert.equal(await page.locator('#game').getAttribute('data-tab'),'5')
+      return page.locator('#game').evaluate(c=>c.toDataURL())
+    }
     const open=async()=>{
       await page.goto(url)
       await screen('home')
@@ -68,6 +73,7 @@ try{
         await screen('seasonDraft')
         const {season:{franchise:f,team}}=await read(slot)
         assert.equal(f.year,1)
+        if(!i)for(const [name] of extraPlayers)assert.equal(f.pool.filter(n=>n===name).length,1,name)
         assert.equal(f.phase,'draft')
         assert.equal(pickTeam(f),team)
         assert.equal(f.members[team].length,i)
@@ -107,13 +113,52 @@ try{
     if(phone){
       await tap(110,353)
       await screen('seasonSlots')
-      await tap(482,306)
+      await tap(320,416)
+      await screen('seasonExtras')
+      await shot('extras')
+      if(extraPlayers.length>1){
+        await tap(145,208)
+        assert.equal(await page.locator('#game').getAttribute('data-focus'),'1')
+        await shot('extras-2')
+        if(extraPlayers.length>=9){
+          await tap(145,383)
+          assert.equal(await page.locator('#game').getAttribute('data-focus'),'8')
+          await shot('extras-9')
+          for(let start=9;start<extraPlayers.length;start+=9){
+            await tap(290,416)
+            assert.equal(await page.locator('#game').getAttribute('data-focus'),String(start))
+            const last=Math.min(extraPlayers.length,start+9)-1
+            await tap(145,183+(last-start)*25)
+            assert.equal(await page.locator('#game').getAttribute('data-focus'),String(last))
+            await shot('extras-page-'+(start/9+1))
+          }
+          for(let start=Math.floor((extraPlayers.length-1)/9)*9;start>0;start-=9){
+            await tap(55,416)
+            assert.equal(await page.locator('#game').getAttribute('data-focus'),String(start-9))
+          }
+        }
+      }
+      await tap(480,414)
+      await screen('seasonSlots')
+      await tap(482,272)
       await screen('seasonSetup')
       await tap(360,116)
       await shot('setup')
       await tap(480,410)
       await openingDraft(1,true)
       assert.equal(teams[(await read(1)).season.team].logo,'bobcats')
+      await tap(563,101)
+      const myTeam=await teamPage()
+      await tap(448,143)
+      const lastTeam=await teamPage()
+      assert.ok(lastTeam!==myTeam)
+      await shot('teams-last')
+      await tap(582,143)
+      assert.ok(await teamPage()===myTeam)
+      await page.getByRole('button',{name:'Previous team'}).tap()
+      assert.ok(await teamPage()===lastTeam)
+      await page.getByRole('button',{name:'Next team'}).tap()
+      assert.ok(await teamPage()===myTeam)
       await tap(174,100)
       await tap(552,143)
       await shot('standings')
@@ -136,7 +181,7 @@ try{
       await screen('home')
       await page.waitForTimeout(840)
       await tap(111,353)
-      await tap(440,304)
+      await tap(440,272)
       await screen('seasonHub')
       assert.deepEqual((await read(1)).season,season)
       await page.setViewportSize({width:390,height:844})
@@ -151,6 +196,18 @@ try{
     await slots()
     await screen('seasonSlots')
     await shot('slots')
+    await key(up,ok)
+    await screen('seasonExtras')
+    await shot('extras')
+    for(let i=1;i<=extraPlayers.length;i++){
+      await key(down)
+      await frame()
+      assert.equal(await page.locator('#game').getAttribute('data-focus'),String(i%extraPlayers.length))
+      if(i<extraPlayers.length)await shot('extras-'+(i+1))
+    }
+    await key(back)
+    await screen('seasonSlots')
+    await key(down)
     await key(ok)
     await screen('seasonSetup')
     await key('ArrowLeft')
@@ -177,8 +234,22 @@ try{
     await shot('history')
     await key(right)
     await shot('teams')
+    const mine=await teamPage()
+    await key('q')
+    const previous=await teamPage()
+    assert.ok(previous!==mine)
+    await shot('teams-last')
+    await key('e')
+    assert.ok(await teamPage()===mine)
+    await page.mouse.click(448,143)
+    assert.ok(await teamPage()===previous)
+    await page.mouse.click(582,143)
+    assert.ok(await teamPage()===mine)
     await key('e')
     await shot('other-team')
+    assert.ok(await teamPage()!==previous)
+    await key('q')
+    assert.ok(await teamPage()===mine)
     await key(right,down,down,ok)
     await screen('lineup')
     await shot('drafted-lineup')
@@ -248,7 +319,7 @@ try{
     assert.equal(f.history.length,1)
     assert.equal(f.history[0].champion,completed.champion)
     assert.deepEqual(f.order,standings(completed).reverse().map(r=>r.team))
-    assert.equal(f.picks.length,19)
+    assert.equal(f.picks.length,Math.min(f.pool.length,2*f.order.length))
     assert.ok(f.picks.every(name=>!completed.franchise.picks.includes(name)))
     f.members.forEach((row,i)=>assert.deepEqual(row.slice(0,3),completed.franchise.members[i]))
     assert.ok(yearTwo.games.every(g=>!g.score))
@@ -257,6 +328,12 @@ try{
     await shot('year-two-history')
     await key(back)
     await screen('seasonSlots')
+    await page.mouse.click(301,417)
+    await screen('seasonExtras')
+    await key(right,down,ok)
+    await screen('seasonSlots')
+    assert.deepEqual((await read()).season,yearTwo)
+    await key(down)
     await key('e',up,ok)
     await screen('seasonConfirm')
     await key(back,back)

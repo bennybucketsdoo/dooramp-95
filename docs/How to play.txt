@@ -1,5 +1,5 @@
 DOORAMP '95
-Two on two in the backyard    v1.9 Alpha 2
+Two on two in the backyard    v1.9 Alpha 3
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.
@@ -40,6 +40,14 @@ begins Year 1. Each of the 16 teams keeps just its captain, the first
 player listed in Quick Game. Captains keep their own club ratings.
 The draft includes each noncaptain once at their highest OVR.
 
+Choose Extras below the save slots to see 33 additional players,
+including Evan Kuhnke, Winston Mattews, Mikey Wilson and Uncle Jerry.
+The opening draft has 100 players. If teams use all 48 picks in Year 1
+and all 32 in Year 2, 20 players remain for Year 3.
+Use Up and Down to browse, Left and Right to turn pages or tap a name
+to see ratings. Newly added players join the next draft. You can browse
+without opening a save, and drafts in progress keep their player pool.
+
 Year 1 has three rounds. The lowest-rated captain picks first. The order
 reverses each round, so the Jolly Jackrackers pick 1st, 32nd and 33rd.
 The computer handles the other 15 teams and stops for each of your picks.
@@ -60,8 +68,10 @@ Your team always uses Player 1 controls, even on the road.
 
 Use Left and Right for the tabs. History shows past champions and your
 records. Teams lets you check all 16 rosters, starting with your own.
-Press E or X on a controller to turn pages. On a phone, tap the tabs
-and page buttons. Use up and down to choose an action, then press Enter.
+On Teams, use Q and E or the controller bumpers LB and RB to browse
+backward and forward. On a phone, tap the arrows beside the team number.
+E or X turns pages on the other tabs. Use Up and Down to choose an
+action, then press Enter.
 Lineup saves your starters and game plan separately for each slot.
 Choose Play Game or Sim Game. Simulated games count in the standings.
 Both sides use their starting lineups. Shooting, Pop Ups and Ball Control
@@ -205,7 +215,15 @@ From the title, choose Replay Booth. Press Up once and Enter to open
 Celebrations. Left and Right change moves. Enter pauses and resumes.
 Esc returns to the booth. On a controller, use the D-pad, A and B.
 
-Press Left once from the first move for Chair Toss. When Jack Baker's
+Press Left once from the first move for Daniel McCullough's Baby Oil.
+Draft Daniel in Franchise Mode and score with him to see him pour baby
+oil on the trampoline. The animation leaves gameplay unchanged.
+
+Press Left again for Tyler Herd's Double Point.
+Start number 5 on the Scooter Cutters or draft him in Franchise Mode.
+Score with Tyler to see him grin and point both hands at the camera.
+
+Press Left again for Chair Toss. When Jack Baker's
 team loses, he throws a chair even if he's on the bench. His opponent
 ducks and the chair bounces off the trampoline.
 

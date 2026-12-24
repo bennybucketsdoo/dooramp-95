@@ -10,6 +10,7 @@ import {chevron} from '../src/art/play.ts'
 import {between,rig} from '../src/art/rig.ts'
 import {projectWorld} from '../src/art/projection.ts'
 import {ballAt,openingFixture,playerAt,teams} from '../src/fixture.ts'
+import {playerBio} from '../src/franchise.ts'
 import {createGame} from '../src/game/flow.ts'
 import {snapshot} from '../src/game/model.ts'
 import {matchup,roster} from '../src/game/roster.ts'
@@ -76,9 +77,9 @@ test('all five looks keep the exact same head position and body silhouette at ev
   }
 })
 
-test('every roster uses the shared player looks and four size overrides',()=>{
+test('every roster uses the shared player looks and five size overrides',()=>{
   const sizes=new Map([['Orion Anderegg','small'],['Owen Simmons','small'],
-    ['Zachary Armijo','heavy'],['Cooper Armijo','extraHeavy']])
+    ['Zachary Armijo','heavy'],['Tyler Herd','heavy'],['Cooper Armijo','extraHeavy']])
   const seen=new Map<string,ReturnType<typeof appearance>>()
   for(const team of teams)for(const [name] of ROSTER[team.logo]){
     const look=appearance({name},team)
@@ -111,7 +112,11 @@ test('the new cuts, beards and accessories stay with the chosen starter on eithe
   assert.equal(byName('Tim Daley').glasses,'wire')
   assert.equal(byName('John Spens').cut,'receding')
   assert.equal(byName('Joey Anderson').cut,'swept')
-  assert.equal(byName('Tyler Herd').cut,'tousled')
+  const tyler=byName('Tyler Herd')
+  assert.equal(tyler.cut,'slick')
+  assert.equal(tyler.beard,'full')
+  assert.equal(tyler.build,appearance({name:'Zachary Armijo'},{logo:'bdt'})?.build)
+  assert.equal(tyler,appearance({name:'Tyler Herd'},{logo:'mice',draftedNames:['Tyler Herd']}))
   assert.equal(byName('David Anderegg'),appearance({name:'David Anderegg'},{logo:'bdt'}))
 
   const frame=(look:Look,dir:number,tick=0)=>{
@@ -153,6 +158,32 @@ test('Mickey’s mask hides reactions and hair in every view, including his benc
     drawPlayer(g,{...p,p:vec(),face,active:true},team,30,ballAt(9,9,0))
     assert.equal(g.a.includes(c('ffd95e')),Math.min(i,8-i)<=2)
   }
+})
+
+test('the drafted wolfman turns with the play and Jones keeps both hands stained on court and on the bench',()=>{
+  const wolf=playerBio('Wise Wolfenson Williams'),jones=playerBio('Old Man Jones')
+  const home=[ROSTER.mice[0],ROSTER.mice[1],wolf,jones]
+  const s=snapshot(createGame({home:0,away:1,benny:false,rosters:[home,ROSTER.titans]}))
+  const team=s.teams[0],bench=new Pixels()
+  drawBench(bench,s,'original')
+  assert.ok(bench.a.includes(c('ffd04e')))
+  assert.ok(bench.a.includes(c('bf1122')))
+  const ball=ballAt(9,9,0)
+  for(let i=0;i<8;i++){
+    const a=i*Math.PI/4,p=playerAt(0,0,0,0,wolf),g=new Pixels()
+    p.face={x:COURT.sin*Math.cos(a)+COURT.cos*Math.sin(a),y:-COURT.cos*Math.cos(a)+COURT.sin*Math.sin(a)}
+    drawPlayer(g,p,team,64,ball)
+    assert.equal(g.a.includes(c('ffd04e')),Math.min(i,8-i)<=2)
+  }
+  const p=playerAt(0,0,0,0,jones),g=new Pixels()
+  p.face={x:COURT.sin,y:-COURT.cos}
+  const head=drawPlayer(g,p,team,64,ball)
+  const hands=new Set<number>()
+  for(const [index,color] of g.a.entries())if(color===c('bf1122')){
+    assert.ok(Math.floor(index/g.w)>head.y+10)
+    hands.add(Math.sign(index%g.w-head.x))
+  }
+  assert.deepEqual(hands,new Set([-1,1]))
 })
 
 test('the two shorter players stand lower while both wider builds retain their height',()=>{

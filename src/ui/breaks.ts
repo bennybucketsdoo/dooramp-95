@@ -1,4 +1,4 @@
-import { appearance } from '../art/appearance.ts'
+import { appearance, tallHead } from '../art/appearance.ts'
 import { shadowVictory, victoryPoses } from '../art/afterPlay.ts'
 import { clamp } from '../art/pixels.ts'
 import { renderScene } from '../art/scene.ts'
@@ -91,7 +91,7 @@ function leader(v:View,t:TeamId,tick:number){
   stripe(c,x+58,357,4,81,team.trim,.25)
   portrait??=portraitStage(true)
   const image=portrait(player,team,tick,t?-1:1,false)
-  c.drawImage(image,46,appearance(player,team)?.hat?30:35,36,40,x+2,357,72,80)
+  c.drawImage(image,46,tallHead(appearance(player,team))?30:35,36,40,x+2,357,72,80)
   print(c,team.short+'  /  '+role,x+88,366,1.5,P.ice,'left',190,true)
   print(c,'#'+player.number+' '+player.name,x+87,386,2.05,P.white,'left',194,true,true)
   print(c,line.points+' PTS    '+extra,x+88,412,1.77,P.yellow,'left',188,true)

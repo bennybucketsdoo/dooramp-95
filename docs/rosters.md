@@ -14,18 +14,68 @@ Each player has a signature animation and six skills rated from 0 to 10. Speed a
 
 Live matches and the ten individual practice drills use the current roster ratings. The Full Rally and the recorded Replay Booth plays keep their original timing so the same button cues still work.
 
+## Franchise Extras
+
+Open **Extras** below the save slots to see all 33 players. They join the 67 eligible players from the team rosters for an opening draft of 100. If teams use all 48 picks in Year 1 and all 32 in Year 2, 20 players remain for Year 3. New players join existing franchises at the next draft.
+
+[Evan Kuhnke](evidence/franchise-evan-kuhnke.png) is the 100th player to join the draft pool. He wears #15 and has a 15 OVR rating.
+
+These [ten Extras](evidence/franchise-extras-ten.png) include Winston Mattews at 80 OVR, Mikey Wilson at 74 and Uncle Jerry at 25. Mikey has 10 Speed and 10 Ball Control. Chase and Jett Clover, Cole Mullberry and Axel Buckett return with their v1.8 specialties and new ratings.
+
+[Casey Watson](evidence/franchise-casey-watson.png) returns from the v1.8 Kruckbuckles as a 72 OVR Playmaker with 9 Pop Ups, 8 Speed and 8 Jump.
+
+These [eight players](evidence/franchise-extras-eight.png) range from Old Man Jones at 22 OVR to Creighton Wong at 42. Wise Wolfenson Williams, the wolfman, leads this group in Speed and Jump with a 6 in each.
+
+You can also preview the [four Spens players](evidence/franchise-spens.png), [Jordan Nelson and the next four recruits](evidence/franchise-extras-five.png) and [Spenny Schmidt, Mason Pay, Max Mitchell and Daniel McCullough](evidence/franchise-extras-four.png). Score with Daniel McCullough to see his **Baby Oil** celebration. The oil has no effect on play.
+
+| Player | Jersey | OVR | Speed | Jump | Shooting | Pop Ups | Defense | Ball Control | Stamina | Style |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Daniel Spens | 14 | 77 | 8 | 7 | 8 | 8 | 8 | 7 | 3 | scissor |
+| Mike Spens | 32 | 46 | 4 | 4 | 4 | 5 | 6 | 4 | 1 | arch |
+| Patrick Spens | 18 | 66 | 7 | 7 | 7 | 7 | 6 | 6 | 2 | snap |
+| Clark Spens | 23 | 72 | 7 | 8 | 6 | 8 | 7 | 8 | 3 | glide |
+| Jordan Nelson | 5 | 91 | 9 | 9 | 9 | 8 | 9 | 10 | 3 | glide |
+| Matt Shannon | 33 | 85 | 9 | 8 | 10 | 7 | 8 | 8 | 3 | snap |
+| Dan Butcher | 11 | 76 | 7 | 10 | 7 | 9 | 7 | 7 | 3 | windmill |
+| Greg McKenzie | 40 | 72 | 8 | 7 | 6 | 6 | 9 | 7 | 3 | scissor |
+| Jacob Anderegg | 24 | 82 | 8 | 8 | 9 | 8 | 8 | 8 | 2 | arch |
+| Spenny Schmidt | 8 | 83 | 8 | 8 | 8 | 9 | 8 | 9 | 3 | scissor |
+| Mason Pay | 64 | 56 | 5 | 6 | 5 | 5 | 7 | 5 | 2 | arch |
+| Max Mitchell | 12 | 90 | 9 | 10 | 10 | 8 | 8 | 9 | 3 | snap |
+| Daniel McCullough | 27 | 66 | 8 | 7 | 6 | 7 | 6 | 7 | 2 | glide |
+| Creighton Wong | 17 | 42 | 4 | 3 | 5 | 3 | 4 | 5 | 2 | snap |
+| Joe Doubek | 31 | 38 | 3 | 4 | 4 | 3 | 5 | 3 | 2 | arch |
+| Wise Wolfenson Williams | 88 | 40 | 6 | 6 | 2 | 5 | 5 | 2 | 2 | windmill |
+| Dave Spencer | 45 | 28 | 2 | 2 | 4 | 2 | 2 | 4 | 1 | glide |
+| Old Man Jones | 99 | 22 | 2 | 1 | 2 | 2 | 4 | 1 | 1 | arch |
+| Johnny Silver | 7 | 38 | 4 | 4 | 5 | 4 | 2 | 4 | 2 | snap |
+| Coonskin Gallahan | 36 | 32 | 4 | 4 | 3 | 4 | 3 | 2 | 2 | scissor |
+| Oliver Split | 16 | 31 | 5 | 4 | 2 | 3 | 2 | 4 | 1 | glide |
+| Casey Watson | 17 | 72 | 8 | 8 | 7 | 9 | 6 | 7 | 1 | glide |
+| Pete Monclair | 28 | 71 | 7 | 7 | 7 | 6 | 8 | 7 | 2 | arch |
+| Sam Smith | 6 | 66 | 6 | 6 | 7 | 6 | 6 | 8 | 3 | glide |
+| Tommy Lichstein | 19 | 60 | 5 | 6 | 8 | 5 | 5 | 6 | 2 | snap |
+| Chase Clover | 13 | 78 | 8 | 9 | 8 | 7 | 7 | 8 | 2 | scissor |
+| Jett Clover | 31 | 61 | 10 | 7 | 5 | 6 | 5 | 6 | 2 | glide |
+| Cole Mullberry | 32 | 63 | 6 | 5 | 9 | 6 | 4 | 7 | 2 | glide |
+| Axel Buckett | 44 | 62 | 5 | 9 | 5 | 8 | 6 | 6 | 1 | windmill |
+| Winston Mattews | 22 | 80 | 7 | 8 | 9 | 7 | 8 | 8 | 3 | snap |
+| Mikey Wilson | 10 | 74 | 10 | 8 | 7 | 8 | 4 | 10 | 3 | scissor |
+| Uncle Jerry | 50 | 25 | 2 | 2 | 3 | 3 | 2 | 3 | 1 | arch |
+| Evan Kuhnke | 15 | 15 | 2 | 2 | 1 | 2 | 1 | 2 | 1 | glide |
+
 ## Player specialties
 
 Each player keeps one specialty through lineup changes and substitutions. These are game design choices. **Set Starters** shows the specialty alongside each player's name and explains the selected player's advantage.
 
 | Specialty | Advantage | Players |
 | --- | --- | --- |
-| Shooter | Steadier hand shots while moving or under pressure | Adam Swartzfager, Daniel Hassan, Isaac Solomon, Owen Buckwalter, Marcus Lopez, Tony Johnston, Benson Macklemore, Carter Thompson, Zach Collier, David Dooey, Joey Anderson, Markus Smith, Tony Patchouli |
-| Kicker | More time on low passes and steadier drop-kicks | Ben Hoag, David Anderegg, Aiden Shipp, Cooper Armijo, Ben Quadernos, Nate Clackston, Kenny Smith, Langston Crawford, Max Turner, John Leon |
-| Spens | Faster leg pickup and less error from release timing | Ben Martinsen, Zachary Armijo, Archer Rugh, Max Goodman, Denize Rodrigez, Thannagon Inglewood, Isaac Smith, Tim Spens, John Spens, Thomas White, Parker Spens |
-| Anchor | Longer blocks and quicker recovery between steal attempts | Clark Sheffield, Frank Patrone, Jameson Bench, Jack Baker, Devin Murray, Liam Cook, Dan Johnson, Henry Richeston, Mack Diaz, Arnold Smitts, Tyler Thueson, Max Culligan, Doofus Kruckbuckles, Brett Gold, Arthur Moore, Thomas Black, Clint Roughwood |
-| Playmaker | Less sideways drift when passing on the run | Jaxon Gladhart, Ashton Anderegg, Eli Huntsman, Isaac Cameron, Owen Simmons, Bernardo Lopez, Joseph Garig, Alwick Inglewood, Markus Johnson, John Spuns, Tim Daley, Tyler Herd, Ricky Berg, Asher Pickins, Justin Barrington |
-| Header | More accurate headers when rising or falling | Finn Anderegg, Eros Mejia, Grant Bowers, Orion Anderegg, Pedro Martinez, Richard Long, Rodrick Hemsworth, Marcus Eubanc, Dakary Simons, Creighton Strong, Mack Seymour, Arthur Barrington, Malaki Jackson |
+| Shooter | Steadier hand shots while moving or under pressure | Adam Swartzfager, Daniel Hassan, Isaac Solomon, Owen Buckwalter, Marcus Lopez, Tony Johnston, Benson Macklemore, Carter Thompson, Zach Collier, David Dooey, Joey Anderson, Markus Smith, Tony Patchouli, Matt Shannon, Max Mitchell, Dave Spencer, Tommy Lichstein, Cole Mullberry, Winston Mattews |
+| Kicker | More time on low passes and steadier drop-kicks | Ben Hoag, David Anderegg, Aiden Shipp, Cooper Armijo, Ben Quadernos, Nate Clackston, Kenny Smith, Langston Crawford, Max Turner, John Leon, Jacob Anderegg, Johnny Silver, Chase Clover, Uncle Jerry |
+| Spens | Faster leg pickup and less error from release timing | Ben Martinsen, Zachary Armijo, Archer Rugh, Max Goodman, Denize Rodrigez, Thannagon Inglewood, Isaac Smith, Tim Spens, John Spens, Thomas White, Parker Spens, Daniel Spens, Mike Spens, Patrick Spens, Clark Spens, Spenny Schmidt, Coonskin Gallahan, Jett Clover |
+| Anchor | Longer blocks and quicker recovery between steal attempts | Clark Sheffield, Frank Patrone, Jameson Bench, Jack Baker, Devin Murray, Liam Cook, Dan Johnson, Henry Richeston, Mack Diaz, Arnold Smitts, Tyler Thueson, Max Culligan, Doofus Kruckbuckles, Brett Gold, Arthur Moore, Thomas Black, Clint Roughwood, Greg McKenzie, Mason Pay, Joe Doubek, Old Man Jones, Pete Monclair |
+| Playmaker | Less sideways drift when passing on the run | Jaxon Gladhart, Ashton Anderegg, Eli Huntsman, Isaac Cameron, Owen Simmons, Bernardo Lopez, Joseph Garig, Alwick Inglewood, Markus Johnson, John Spuns, Tim Daley, Tyler Herd, Ricky Berg, Asher Pickins, Justin Barrington, Jordan Nelson, Daniel McCullough, Creighton Wong, Oliver Split, Casey Watson, Sam Smith, Mikey Wilson, Evan Kuhnke |
+| Header | More accurate headers when rising or falling | Finn Anderegg, Eros Mejia, Grant Bowers, Orion Anderegg, Pedro Martinez, Richard Long, Rodrick Hemsworth, Marcus Eubanc, Dakary Simons, Creighton Strong, Mack Seymour, Arthur Barrington, Malaki Jackson, Dan Butcher, Wise Wolfenson Williams, Axel Buckett |
 
 ## Murray Mice (2026)
 

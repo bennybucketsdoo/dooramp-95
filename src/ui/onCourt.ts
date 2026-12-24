@@ -1,4 +1,4 @@
-import { appearance } from '../art/appearance.ts'
+import { appearance, tallHead } from '../art/appearance.ts'
 import { projectWorld } from '../art/scene.ts'
 import { HZ } from '../preset.ts'
 import { jumpPower } from '../physics/index.ts'
@@ -19,7 +19,7 @@ export function namePositions(s:Snapshot,bottom:number){
   const occupied:Rect[]=s.players.filter(p=>p.active).map(p=>{
     const {x,y}=projectWorld(p.p)
     const look=appearance(p,s.teams[p.team])
-    const extra=look?.hat?11:0
+    const extra=tallHead(look)?11:0
     const halfWidth=look?.build==='extraHeavy'?26:look?.build==='heavy'?23:20
     return {x:x-halfWidth,y:y-95-extra,w:halfWidth*2,h:101+extra}
   })

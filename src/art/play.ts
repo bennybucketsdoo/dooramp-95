@@ -1,5 +1,5 @@
 import { COURT, PRESET } from '../preset.ts'
-import { appearance } from './appearance.ts'
+import { appearance, tallHead } from './appearance.ts'
 import { courtWalls, sweepWalls } from '../physics/walls.ts'
 import { feetAt, goalBars, matHeight, predictPlayer, projectBall, timeToLand } from '../physics/index.ts'
 import type { Feet, Player, SceneOptions, Snapshot } from '../shared.ts'
@@ -306,9 +306,9 @@ export function locate(g:Pixels,s:Snapshot,players:Player[]) {
 
 export function chevron(g:Pixels,s:Snapshot,p:Player,head:Pt) {
   if(s.controlled[p.team]!==p.id||p.grounded||p.p.z<.68)return
-  const hat=appearance(p,s.teams[p.team])?.hat
-  const ball=shotPoint(s.ball),x=head.x,y=Math.max(54,head.y-(hat?24:18))
-  if(hat&&y>head.y-23)return
+  const tall=tallHead(appearance(p,s.teams[p.team]))
+  const ball=shotPoint(s.ball),x=head.x,y=Math.max(54,head.y-(tall?24:18))
+  if(tall&&y>head.y-23)return
   if(Math.hypot(ball.x-x,ball.y-y)<18)return
   for(let i=0;i<5;i++)g.span(x-6+i,x+6-i,y+i,dark)
   for(let i=0;i<4;i++)g.span(x-4+i,x+4-i,y+i,p.team===0?amber:blue)

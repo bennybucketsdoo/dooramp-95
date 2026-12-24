@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { extraProfiles } from '../src/extras.ts'
 import { teams } from '../src/fixture.ts'
 import { ROSTER, overall } from '../src/preset.ts'
 import { annualDraft, availablePlayers, canPass, captainBio, clubRoster, draftClass, draftPlayer,
@@ -115,14 +116,18 @@ test('all 16 franchise teams open with one club-specific captain and a single be
   const f=openingDraft(),pool=availablePlayers(f)
   const captains=franchiseClubs().map(captainBio)
   assert.equal(new Set(captains.map(b=>b[0])).size,13)
-  assert.equal(pool.length,67)
-  assert.equal(new Set(pool.map(b=>b[0])).size,67)
+  const candidates=Object.values(ROSTER).flat()
+  for(const {bio} of extraProfiles.values())candidates.push(bio)
+  const eligible=new Set(candidates.map(b=>b[0]))
+  for(const captain of captains)eligible.delete(captain[0])
+  assert.equal(pool.length,eligible.size)
+  assert.deepEqual(new Set(pool.map(b=>b[0])),eligible)
   for(const id of franchiseClubs())assert.deepEqual(clubRoster(f,id),[captainBio(id)])
   assert.deepEqual(captains.filter(b=>b[0]==='Finn Anderegg').map(overall),[88,76])
   assert.deepEqual(captains.filter(b=>b[0]==='David Anderegg').map(overall),[96,100])
   for(const bio of pool){
     assert.ok(!captains.some(c=>c[0]===bio[0]))
-    const editions=Object.values(ROSTER).flat().filter(b=>b[0]===bio[0])
+    const editions=candidates.filter(b=>b[0]===bio[0])
     assert.ok(editions.includes(bio))
     assert.equal(overall(bio),Math.max(...editions.map(overall)))
   }
@@ -158,7 +163,7 @@ test('three rounds snake from the lowest captain and autosave at every human pic
     const s=book.current!,f=s.franchise!
     assert.equal(f.phase,'season')
     assert.equal(new Set(f.picks).size,48)
-    assert.equal(availablePlayers(f).length,19)
+    assert.equal(availablePlayers(f).length,draftClass.length-48)
     for(const id of f.order){
       const roster=clubRoster(f,id)
       assert.equal(roster.length,4)
@@ -194,7 +199,7 @@ test('a pass uses a turn, leaves the player available and keeps two-on-two playa
   assert.deepEqual(createGame(book.setup()).players.slice(0,2).map(p=>p.name),['Finn Anderegg','Tyler Thueson'])
   const over=finishYear(roundTrip(current))
   assert.equal(over.franchise!.picks.filter(p=>!p).length,2)
-  assert.equal(nextYear(over).franchise!.pool.length,21)
+  assert.equal(nextYear(over).franchise!.pool.length,draftClass.length-46)
 })
 
 test('worst record drafts first, the second round reverses, only undrafted players return, empty pools skip',()=>{
@@ -214,19 +219,22 @@ test('worst record drafts first, the second round reverses, only undrafted playe
   assert.deepEqual(new Set(f.pool),fresh)
   assert.equal(f.history[0].champion,s.champion)
   draftUntilTurn(f,-1,y2.seed)
-  assert.equal(f.picks.length,19)
+  assert.equal(f.picks.length,Math.min(fresh.size,totalPicks(f)))
   assert.equal(f.phase,'season')
-  assert.equal(f.members.flat().length,67)
+  assert.equal(f.members.flat().length,48+f.picks.length)
   f.members.forEach((m,i)=>assert.deepEqual(m.slice(0,3),initial.members[i]))
-  const all=structuredClone(f.members)
   s=y2
   for(let year=3;year<=8;year++){
+    const previous=s.franchise!,remaining=availablePlayers(previous)
     s=roundTrip(nextYear(finishYear(s)))
     assert.equal(s.franchise!.year,year)
-    assert.equal(s.franchise!.phase,'season')
     assert.equal(s.franchise!.history.length,year-1)
-    assert.equal(s.franchise!.picks.length,0)
-    assert.deepEqual(s.franchise!.members,all)
+    assert.deepEqual(s.franchise!.pool,remaining.map(b=>b[0]))
+    if(!remaining.length){
+      assert.equal(s.franchise!.phase,'season')
+      assert.equal(s.franchise!.picks.length,0)
+      assert.deepEqual(s.franchise!.members,previous.members)
+    }else draftUntilTurn(s.franchise!,-1,s.seed)
     assert.ok(nextGame(s))
   }
 })

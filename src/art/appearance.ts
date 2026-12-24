@@ -1,22 +1,31 @@
+import { extraProfiles } from '../extras.ts'
 import type { Player, Team } from '../shared.ts'
 import { MYSTERY_PLAYER, ROSTER } from '../preset.ts'
 
 export interface Look {
   skin:string
   hair:string
-  cut:'short'|'tousled'|'crop'|'fringe'|'swept'
+  cut:'short'|'tousled'|'crop'|'fringe'|'swept'|'slick'|'parted'
     |'curly'|'bangs'|'waves'|'side'|'shag'|'long'|'coils'|'bushy'|'mullet'|'brush'|'spikes'|'curtains'
-    |'flow'|'bald'|'receding'|'bowl'
-  accent?:'copper'|'zigzag'|'crown'|'fin'|'steps'|'slash'|'wick'|'tips'|'patch'|'cowlick'
+    |'flow'|'bald'|'receding'|'bowl'|'feathered'|'curlyFade'
+  accent?:'copper'|'zigzag'|'crown'|'fin'|'steps'|'slash'|'wick'|'tips'|'patch'|'cowlick'|'silver'|'split'
   glasses?:'wire'|'dark'|'clear'|'black'|'round'|'sport'
-  beard?:'salt'|'shadow'|'full'|'stubble'
+  beard?:'salt'|'shadow'|'full'|'stubble'|'horseshoe'|'moustache'
+  brows?:'angled'
+  smile?:'slight'|'easy'|'wide'|'tongue'|'grin'
+  highHairline?:boolean
   headband?:string
   wristband?:string
   necklace?:boolean
   build?:'small'|'heavy'|'extraHeavy'
-  hat?:'propeller'|'durag'|'cap'
+  hat?:'propeller'|'durag'|'cap'|'coonskin'
+  wolf?:boolean
+  senior?:boolean
+  bloodiedHands?:boolean
   mask?:boolean
 }
+
+export const tallHead=(look?:Look)=>!!(look?.hat||look?.wolf)
 
 // Returning players keep their artwork across seasons, lineup changes,
 // team renames and substitutions. These overrides never enter the simulation.
@@ -97,7 +106,7 @@ const looks:Partial<Record<string,Look>>={
   'John Spens':        {skin:'#e8ac8b',hair:'#987761',cut:'receding',beard:'stubble'},
   'Brett Gold':        {skin:'#de9f7d',hair:'#584037',cut:'short',hat:'cap',glasses:'black',beard:'stubble'},
   'Joey Anderson':     {skin:'#e5a47e',hair:'#84543b',cut:'swept'},
-  'Tyler Herd':        {skin:'#efba91',hair:'#663a28',cut:'tousled'},
+  'Tyler Herd':        {skin:'#e5a58c',hair:'#332523',cut:'slick',beard:'full',build:'heavy'},
 
   'Markus Smith':      {skin:'#a56542',hair:'#241923',cut:'coils',headband:'#ffac38'},
   'Mack Seymour':      {skin:'#e8ab78',hair:'#a56232',cut:'swept',accent:'tips'},
@@ -116,6 +125,8 @@ const looks:Partial<Record<string,Look>>={
   'Parker Spens':      {skin:'#f0b889',hair:'#a56232',cut:'tousled',accent:'cowlick'},
   'Malaki Jackson':    {skin:'#63382e',hair:'#241923',cut:'coils',headband:'#fff4d6'},
 }
+for(const {bio,look} of extraProfiles.values())looks[bio[0]]??={...look,skin:bio[10],hair:bio[11]}
+
 export function appearance(p:Pick<Player,'name'>,team:Pick<Team,'logo'|'draftedNames'>):Look|undefined {
   const look=looks[p.name]
   const member=team.draftedNames?.includes(p.name)??ROSTER[team.logo]?.some(bio=>bio[0]===p.name)

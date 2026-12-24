@@ -6,7 +6,7 @@ import { salutes } from './celebrations.ts'
 import { personality } from './personality.ts'
 import type { Reaction } from './personality.ts'
 import { clamp, mix } from './pixels.ts'
-import { fromScreen, projectWorld, SIDE } from './projection.ts'
+import { CX, fromScreen, projectWorld, SIDE } from './projection.ts'
 
 export type Act={kind:StageMove;t:number;side?:number}
 export type Performer={player:Player;act?:Act}
@@ -40,6 +40,8 @@ const mice=(team:Team)=>team.logo==='mice'||team.logo==='mice25'
 // A name follows a player through substitutions, either Mice roster and
 // custom team names. The optional inbound rule is independent of this choice.
 export function signatureMove(p:Player,team:Team,roll:number,big=false,win=false):Celebration {
+  if(p.name==='Tyler Herd')return 'doublePoint'
+  if(p.name==='Daniel McCullough')return 'babyOil'
   const style=personality(p)
   if(team.logo==='vatos')return 'vatos'
   if(mice(team)&&p.name==='Frank Patrone')return 'fnphtw'
@@ -62,7 +64,7 @@ export function signatureMove(p:Player,team:Team,roll:number,big=false,win=false
 const reach:Record<Celebration,[number,number]>={
   ears:[33,33],cool:[27,26],boulder:[19,58],pump:[34,27],
   point:[51,22],spread:[53,53],doublePump:[31,31],five:[45,30],
-  vatos:[51,32],fnphtw:[44,32],
+  vatos:[51,32],fnphtw:[44,32],doublePoint:[34,34],babyOil:[65,37],
 }
 export const lineupWidth=588
 export function victoryPoses(roster:Player[],team:Team){
@@ -156,15 +158,26 @@ export function afterPlay(s:Snapshot){
   const a=projectWorld({...lead.p,z:0}),b=other?projectWorld({...other.p,z:0}):a
   const center={x:(a.x+b.x)/2,y:(a.y+b.y)/2}
   // Only pair teammates if each can get there in a short step.
-  const five=!!other&&!mice(team)&&team.logo!=='bobblers'&&team.logo!=='vatos'&&Math.abs(a.x-b.x)<135&&
+  const solo=(p:Player)=>p.name==='Tyler Herd'||p.name==='Daniel McCullough'
+  const five=!!other&&!solo(lead)&&!(win&&solo(other))&&!mice(team)&&team.logo!=='bobblers'&&team.logo!=='vatos'&&Math.abs(a.x-b.x)<135&&
     Math.abs(a.y-b.y)<49&&center.x>69&&center.x<567&&(big||roll(lead,event)<.45)
   for(const p of teammates){
     const player=actors.get(p.id)?.player
     if(!player)continue
-    const kind=five?'five':signatureMove(p,team,roll(p,event),big,win)
+    const move=five?'five':signatureMove(p,team,roll(p,event),big,win)
+    const kind=move==='babyOil'&&p!==lead&&!win?'pump':move
     const left=(a.x<=b.x)===(p===lead)
     const outward=kind==='vatos'||kind==='fnphtw'
-    const side=five?(left?-1:1):outward&&other?(left?1:-1):center.x>340?-1:1
+    const side=kind==='babyOil'?(projectWorld(p.p).x>CX?1:-1):
+      five?(left?-1:1):outward&&other?(left?1:-1):center.x>340?-1:1
+    if(kind==='babyOil'){
+      // Step back onto the fabric after a shot near the rim. Only the
+      // actor moves, keeping the restart and recorded shot untouched.
+      const radius=Math.hypot(p.p.x,p.p.y)
+      const step=mix(1,Math.min(1,(COURT.black-1.5)/Math.max(1,radius)),blend)
+      player.p.x*=step
+      player.p.y*=step
+    }
     if(five){
       const at=fromScreen(center.x+side*1.87*SIDE,center.y)
       player.p.x=mix(p.p.x,at.x,blend)

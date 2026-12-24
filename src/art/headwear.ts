@@ -4,6 +4,7 @@ import type { Look } from './appearance.ts'
 import { crown, hairMotion, hanging } from './hair.ts'
 import type { HeadPose, Paint } from './hair.ts'
 import { expressionPixels } from './expressions.ts'
+import { wolfHead } from './wolf.ts'
 
 // The origin is the upper left of the 12 x 14 head, before mirroring.
 // The silhouettes extend past the temples. Partings and bangs turn with
@@ -56,6 +57,20 @@ const haircuts:Record<Exclude<Look['cut'],'short'|'bald'|'receding'>,[number,...
     '..333232322222..',
     '...2.......12...',
   ],
+  parted:[-1,
+    '....44443...',
+    '..443255443.',
+    '.3432454332.',
+    '.3324343322.',
+    '.22..333..1.',
+    '.2........1.',
+  ],
+  slick:[-1,
+    '...333332...',
+    '..44343432..',
+    '.4343432322.',
+    '.3232322221.',
+  ],
   curly:[-4,
     '....43..343.....',
     '..344334543.33..',
@@ -67,6 +82,31 @@ const haircuts:Record<Exclude<Look['cut'],'short'|'bald'|'receding'>,[number,...
     '.23223222231212.',
     '..22.12.222.12..',
     '...1..2..1..1...',
+  ],
+  curlyFade:[-4,
+    '....34..344.3...',
+    '..34533454334...',
+    '..453424334453..',
+    '.34333454234323.',
+    '..3432343323332.',
+    '..234332344323..',
+    '...23232323221..',
+    '....2.2..2.1....',
+  ],
+  feathered:[-2,
+    '.....433433.....',
+    '...4432434333...',
+    '..454323443332..',
+    '..4432..344332..',
+    '.4432....343332.',
+    '.432......34322.',
+    '.32........3322.',
+    '.23.........232.',
+    '.32..........22.',
+    '.23..........21.',
+    '32..........221.',
+    '2.3.........2.12',
+    '..2.........2...',
   ],
   bangs:[-1,
     '.....344333.....',
@@ -291,7 +331,15 @@ function glasses(put:Paint,dir:number,style:Look['glasses'],skin:Color,closed:bo
 
 // The receding cut leaves the scalp visible through the crown. A strip
 // around the back wraps forward just far enough to meet the sideburns.
-function temples(put:Paint,dir:number,hair:Color[]){
+function temples(put:Paint,dir:number,hair:Color[],highHairline=false){
+  if(highHairline&&dir<3){
+    const rows=[
+      ['....4443....','..43333332..','.33......22.','.3........2.','.3........2.','.2........1.','.1........1.'],
+      ['....4443....','..44333332..','.433....32..','.43.........','343.........','32..........','22..........','1...........'],
+      ['....4443....','..44433332..','.44433....2.','.4343.......','33332.......','32222.......','2122........','11..........'],
+    ]
+    return patch(put,rows[dir],hair,0,0,1)
+  }
   const fringe=[
     ['...4.43.3...','..4..3...3..','.4........3.','.3........2.','.2........1.','.1........1.'],
     ['..44.44.33..','.434....2...','.43.........','343.........','32..........','22..........','1...........'],
@@ -300,6 +348,20 @@ function temples(put:Paint,dir:number,hair:Color[]){
     ['..4433..33..','.4433333332.','343433332332','333332322322','232322222221','.2222222211.','..22121211..','....1111....'],
   ]
   patch(put,fringe[dir],hair,0,dir>2?2:1,1)
+}
+
+// The close fade wraps above the ears and around the nape. Keep the
+// hairline fixed while the short combed strands shift with the crown.
+function fade(put:Paint,dir:number,hair:Color[],skin:Color){
+  const rows=[
+    ['.3255554463.','.2........2.','.1........1.','.0........0.'],
+    ['.3322555446.','3221........','2111........','10.0........'],
+    ['3333333222..','33222221....','2211111.....','110..01.....','01..........'],
+    ['33333333333.','33332222223.','22221111112.','1111100..0..','11000.......','.0000.......'],
+    ['333333333333','333222222333','222222222222','.1111111111.','.0011111100.','.0000110000.','..00000000..','....0000....'],
+  ]
+  patch(put,rows[dir],[tint(hair[2],skin,.56),tint(hair[2],skin,.36),tint(hair[2],skin,.16),hair[2],
+    skin,tint(skin,c('ffdfb4'),.23),tint(skin,c('371b2a'),.23)],0,3,2)
 }
 
 // Swept hair leaves the brow and jaw visible. Break up the
@@ -351,6 +413,16 @@ function hairAccent(put:Paint,dir:number,style:Look['accent'],hair:Color[],cut:L
   const temple=[1,2,4,7,9][dir]
   // A dyed streak follows the part. Side cuts follow the visible temple.
   switch(style){
+    case 'silver':{
+      // Gray sideburns and a few lighter strands in the combed-back crown.
+      const gray=[tint(hair[2],silver,.36),tint(hair[3],silver,.63),silver]
+      patch(put,['..0.1..','.0.1.0.'],gray,2,-1,2)
+      if(dir===0||dir===4){
+        patch(put,['.1','10','2.','0.'],gray,1,1,3)
+        patch(put,['0.','01','.1','.0'],gray,9,1,3)
+      }else patch(put,['.11','120','01.','.0.'],gray,temple-1,1,3)
+      break
+    }
     case 'copper':
       patch(put,['.21','210','10.'],copper,temple+1,-1,2)
       break
@@ -486,10 +558,49 @@ function durag(put:Paint,dir:number,tails:Paint){
   ],cloth,knot-3,7,4)
 }
 
+const pelt=colors('2b2023 543d34 855d42 b18b64 d3b587 ffe0a9')
+function coonskin(put:Paint,tail:Paint,dir:number){
+  // The ringed tail hangs off the back of the cap, beside the near ear.
+  const base=[-1,-1,0,2,6][dir]
+  for(let y=0;y<17;y++){
+    const x=base-Math.round(2.8*Math.sin(y*.18))
+    const band=Math.floor((y+1)/3)%2===0?1:3
+    const width=y<3||y>14?1:2
+    const layer=dir<2?-3:4
+    for(let j=-width;j<=width;j++){
+      const tone=(y===16?0:band)+(j===-1?1:j===width&&band===3?-1:0)
+      tail(x+j,y+1,pelt[tone],layer)
+    }
+  }
+  patch(put,[
+    '....34344323....','..434544343332..','.34343432343232.',
+    '.43434334332322.','3433232323232212','2323232222121211',
+    '.12121121111111.','.1............1.',
+  ],pelt,-2,-4,6)
+}
+
 const salt=colors('443236 63514e 806d60 ac9e92 ccc0aa')
 function facialHair(put:Paint,dir:number,beard:Look['beard'],skin:Color,hair:Color[]){
   if(dir>2)return
   const lip=[5,8,10][dir]
+  if(beard==='moustache'){
+    const rows=[
+      ['...343.43...','..34433432..','.23......22.'],
+      ['......343.32','.....3443332','....23.....2'],
+      ['.........343','........3443','.......23...'],
+    ]
+    return patch(put,rows[dir],hair,0,9,3)
+  }
+  if(beard==='horseshoe'){
+    // Keep the chin open between the two ends of the moustache.
+    const rows=[
+      ['...332.33...','..32222221..','..21....21..','..21....21..','..21....21..','..1......1..'],
+      ['......33.32.','.....3222221','.....21...1.','.....21...1.','.....11.....'],
+      ['.........33.','........3222','........21..','........21..','........1...'],
+    ][dir]
+    patch(put,rows,hair,0,9,3)
+    return
+  }
   if(beard==='full'){
     const rows=[
       ['.3........2.','.32......21.','.32.3333.21.','.3322..2221.','..33233221..','..23332221..','...232211...','....1111....'],
@@ -553,25 +664,64 @@ const masks=[
   ],
 ]
 
+const platinum=colors('594638 8b6b4b c09964 e6c488 fff3bb fffbe2')
+function ageDetails(put:Paint,look:Look,hair:Color[],dir:number){
+  if(dir>2)return
+  const skin=c(look.skin)
+  const crease=tint(skin,c('68302c'),.3)
+  patch(put,['.000.','1...1'],[crease,tint(skin,white,.12)],[3,5,7][dir],3,3)
+  if(look.cut==='receding'){
+    const tufts=['..3.','.343','443.','334.','22..']
+    patch(put,tufts,hair,dir===2?0:-1,2,3)
+    if(!dir)patch(put,['.3..','343.','.343','.332','..22'],hair,9,2,3)
+  }
+}
+
 export function details(put:Paint,look:Look,hair:Color[],dir:number,tick:number,actor?:HeadPose){
   if(look.mask)return patch(put,masks[dir],maskColors,-1,-1,1)
+  if(look.wolf)return wolfHead(put,dir,tick,actor)
   const motion=actor?hairMotion(actor,tick):undefined
   const brush=crown(put,look.cut,motion)
-  if(look.cut==='receding')temples(put,dir,hair)
+  if(look.cut==='receding')temples(put,dir,hair,look.highHairline)
   else if(look.cut!=='short'&&look.cut!=='bald'){
     const [top,...rows]=haircuts[look.cut]
     const highlight=tint(hair[3],white,.5)
+    const split=look.accent==='split'
+    const part=[6,10,15,2,6][dir]
     for(const [j,row] of rows.entries())for(let i=0;i<row.length;i++){
       if(row[i]==='.')continue
       const x=i+6-row.length/2,y=j+top
       const extra=dir>=2&&x<6&&y>=2?1:0
-      if(extra&&y===2)brush(x,y,hair[3],1)
-      brush(x,y+extra,row[i]==='5'?highlight:hair[Number(row[i])],1)
+      // Keep the blond half on the same side as the player turns.
+      const blond=split&&((dir<=2?x>=part:x<part)!==!!actor?.mirrored)
+      const palette=blond?platinum:hair
+      if(extra&&y===2)brush(x,y,palette[3],1)
+      brush(x,y+extra,!blond&&row[i]==='5'?highlight:palette[Number(row[i])],1)
+    }
+    if(look.cut==='slick'||look.cut==='curlyFade')fade(put,dir,hair,c(look.skin))
+    if(look.cut==='curlyFade'&&dir<3){
+      patch(put,['23.322.2','.2.2..21','......1.'],hair,[2,4,6][dir],2,3)
+    }
+    if(look.cut==='feathered'&&dir<3){
+      patch(put,['.32','.23','32.','2..'],hair,[2,4,7][dir],1,2)
+    }
+    if(look.highHairline&&dir<3){
+      // Leave a short peak in the middle and clear the fringe over the brow.
+      const skin=tones(c(look.skin),c('371b2a'),c('ffdfb4'))
+      const forehead=[
+        ['..44....32..','..44443332..','..45443332..','..54443322..'],
+        ['.....43..32.','.....444332.','.....454332.','.....443332.'],
+        ['........43..','........443.','........442.','........432.'],
+      ]
+      patch(put,forehead[dir],skin,0,2,3)
     }
     if(look.cut==='fringe'&&dir<=2){
       const x=[4,7,9][dir]
-      put(x,5,hair[1],2)
-      put(x+2,5,hair[2],2)
+      if(look.highHairline)patch(put,['32332','2.32.','..2..'],hair,x-1,2,4)
+      else{
+        put(x,5,hair[1],2)
+        put(x+2,5,hair[2],2)
+      }
     }
     if(look.cut==='swept'&&dir<3){
       const x=[4,6,8][dir]
@@ -583,12 +733,14 @@ export function details(put:Paint,look:Look,hair:Color[],dir:number,tick:number,
     }
     if(look.cut==='flow')flowingHair(put,dir,hair,c(look.skin),hanging(put,motion,27,dir))
   }
-  if(look.accent)hairAccent(brush,dir,look.accent,hair,look.cut)
+  if(look.senior)ageDetails(put,look,hair,dir)
+  if(look.accent&&look.accent!=='split')hairAccent(brush,dir,look.accent,hair,look.cut)
   if(look.headband)sweatband(put,dir,c(look.headband))
   if(look.beard)facialHair(put,dir,look.beard,c(look.skin),hair)
   const closed=actor?expressionPixels(put,actor,look,dir,tick):false
   if(look.glasses)glasses(put,dir,look.glasses,c(look.skin),closed)
   if(look.hat==='propeller')propeller(put,dir,tick)
   if(look.hat==='cap')baseballCap(put,dir)
+  if(look.hat==='coonskin')coonskin(put,hanging(put,motion,17,dir,true),dir)
   if(look.hat==='durag')durag(put,dir,hanging(put,motion,15,dir,true))
 }

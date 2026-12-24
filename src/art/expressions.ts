@@ -42,16 +42,24 @@ function mood({player:p,expression}:HeadPose,tick:number):Mood{
   return 'rest'
 }
 
-// All drawing happens in the original twelve-pixel face, before mirroring.
-// The brow and mouth have independent timing, and the frames of clear
-// glasses are painted last so a blink never erases a player's glasses.
-export function expressionPixels(put:Paint,actor:HeadPose,look:Look,dir:number,tick:number){
-  if(dir>=3)return false
+// Human and wolf faces use the same replay timing for reactions and blinks.
+export function expressionState(actor:HeadPose,tick:number){
   const p=actor.player,feel=mood(actor,tick)
   const seed=p.number*71+p.id*109
   const phase=(tick+seed)%(328+seed%141)
-  const shut=feel==='grit'||feel==='wince'||(phase<13&&feel!=='focus'&&feel!=='shock'&&feel!=='appeal')
-  if(feel==='rest'&&!shut)return false
+  const doublePoint=actor.expression?.act?.kind==='doublePoint'&&feel==='cheer'
+  const shut=feel==='grit'||feel==='wince'||(phase<13&&!doublePoint&&feel!=='focus'&&feel!=='shock'&&feel!=='appeal')
+  return {feel,shut,doublePoint}
+}
+
+// All drawing happens in the original twelve-pixel face, before mirroring.
+// Glasses are painted last so a blink never erases a player's frames.
+export function expressionPixels(put:Paint,actor:HeadPose,look:Look,dir:number,tick:number){
+  if(dir>=3)return false
+  const {feel,shut,doublePoint}=expressionState(actor,tick)
+  const smile=feel==='rest'?look.smile:undefined
+  const angled=feel==='rest'&&look.brows==='angled'
+  if(feel==='rest'&&!shut&&!smile&&!angled)return false
   const skin=c(look.skin),brow=tint(skin,ink,.69)
   const alert=feel==='shock'||feel==='cheer'||feel==='appeal'
   if(!look.glasses){
@@ -67,7 +75,20 @@ export function expressionPixels(put:Paint,actor:HeadPose,look:Look,dir:number,t
         put(x-sign,7,teeth,6);put(x,7,ink,6)
         if(feel==='shock')put(x,8,ink,6)
       }
-      if(feel==='rest')continue
+      if(feel==='rest'){
+        if(angled){
+          put(x+sign,5,brow,6)
+          put(x,6,ink,6)
+          put(x-sign,6,brow,6)
+        }else if(smile){
+          const arch=smile==='wide'||smile==='grin'?5:6
+          const shade=smile==='slight'?tint(skin,brow,.62):brow
+          put(x,arch,shade,6)
+          put(x+sign,arch,shade,6)
+          if(smile==='easy'&&!(dir===1&&x===10))put(x-sign,arch,shade,6)
+        }
+        continue
+      }
       const raised=feel==='doubt'&&(sign<0||dir===2)
       const y=alert||raised?5:6
       put(x,y,brow,6)
@@ -75,15 +96,47 @@ export function expressionPixels(put:Paint,actor:HeadPose,look:Look,dir:number,t
       if(dir!==1||x!==10)put(x-sign,y-Number(feel==='frown'),brow,6)
     }
   }
-  if(feel==='rest')return shut
+  if(feel==='rest'&&!smile)return shut
   const center=[5,8,9][dir]
-  const y=look.beard==='full'?11:10
+  const y=look.beard==='full'||look.beard==='moustache'||look.beard==='horseshoe'||(look.beard==='salt'&&look.smile)?11:10
   const radius=dir===0?2:1,edge=dir===0?1:0
   const line=(row:number,left:number,right:number,color:number)=>{
     // Teeth sit above the ink, even when the depth buffer rounds up.
     for(let x=left;x<=right;x++)put(center+x,y+row,color,color===teeth?7:6)
   }
-  if(feel==='smile'||feel==='cheer'){
+  if(smile==='grin'&&dir===0){
+    line(-1,-3,-3,lip)
+    line(-1,4,4,lip)
+    line(0,-2,3,teeth)
+    line(1,-1,2,lip)
+  }else if(smile==='tongue'){
+    line(0,-radius,radius+edge,ink)
+    line(1,1-radius,radius+edge-1,ink)
+    line(2,1-radius,radius+edge-1,tint(tongue,teeth,.28))
+    line(3,0,edge,tongue)
+  }else if(smile==='slight'){
+    const shade=look.beard==='full'?ink:tint(skin,lip,.72)
+    line(-1,-radius,-radius,shade)
+    line(-1,radius+edge,radius+edge,shade)
+    line(0,1-radius,radius+edge-1,shade)
+  }else if(smile==='wide'&&look.beard==='horseshoe'&&dir===0){
+    // Leave both ends of the moustache visible around the open smile.
+    line(0,-1,2,teeth)
+    line(1,-1,2,ink)
+    line(2,0,1,tongue)
+  }else if(smile==='easy'||smile==='wide'){
+    const wide=smile==='wide'&&dir===0&&look.beard!=='stubble'?1:0
+    line(0,-radius-wide,radius+edge+wide,lip)
+    line(0,1-radius-wide,radius+edge+wide-1,teeth)
+    line(1,1-radius-wide,radius+edge+wide-1,lip)
+    if(wide)line(1,-1,2,teeth)
+  }else if(doublePoint&&dir===0){
+    line(-1,-3,4,ink)
+    line(-1,-2,3,teeth)
+    line(0,-2,3,ink)
+    line(1,-2,3,ink)
+    line(2,-1,2,tongue)
+  }else if(feel==='smile'||feel==='cheer'){
     line(0,-radius,radius+edge,ink)
     line(0,1-radius,radius+edge-1,teeth)
     line(1,1-radius,radius+edge-1,ink)
