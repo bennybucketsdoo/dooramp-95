@@ -1,11 +1,54 @@
-export const version='V1.8.0'
-export const releaseLabel=version
-export const updatesLabel='V1.8'
+export const version='V1.9.0-alpha.1'
+export const releaseLabel='V1.9 ALPHA 1'
 
 // At native resolution each story has space for three 34-character lines.
 type Story=readonly [title:string,...lines:string[]]
 type Page=readonly [heading:string,first:Story,second:Story,third:Story]
+const current:readonly Page[]=[
+  ['Scooter Cutters',
+    ['Perfect 100','David Anderegg leads the league','with 100 OVR on the Cutters.','His BDT’s rating stays at 96.'],
+    ['Two ways to 98','Creighton Strong has 10 Defense.','Tim Spens has 10 Speed and Pop','Ups. Both are 98 OVR.'],
+    ['New playmaker','Tyler Herd joins the Cutters','at 78 OVR. Look for number 5','in Set Starters.'],
+  ],
+  ['Centerville Sharks',
+    ['One point from 100','Henry Richeston leads the Sharks','at 99 OVR. Joseph Garig has 97','and Tony Johnston has 96.'],
+    ['Two ways to 94','Mack Diaz has 10 Defense. Richard','Long has 10 Jump. Both trail','Nate Clackston by one point.'],
+    ['Two new Sharks','Benson Macklemore brings a 10 in','Shooting. Rodrick Hemsworth gives','the Sharks another header option.'],
+  ],
+  ['Grasshoppers',
+    ['Green Hollow starters','Dakary Simons leads at 98 OVR.','Markus Johnson has 93 OVR with','10 Defense and 10 Ball Control.'],
+    ['Off the bench','Zach Collier brings 9 Shooting.','For a defensive stop, put in','Max Culligan at 67 OVR.'],
+    ['Sixes across the board','Langston Crawford has a 6 in','each skill. Isaac Smith rounds','out the roster at 55 OVR.'],
+  ],
+  ['Midwood Berry Pickers',
+    ['At the Berry Farm','Marcus Eubanc has 95 OVR and 10','Jump. Alwick Inglewood starts','alongside him at 86 OVR.'],
+    ['First off the bench','Arnold Smitts brings 8 Defense','at 78 OVR. Kenny Smith gives','Midwood a kicker at 65 OVR.'],
+    ['Seven on the roster','Carter Thompson (46 OVR),','Thannagon Inglewood (24 OVR) and','Tyler Thueson (12 OVR) join too.'],
+  ],
+  ['KruckBuckles',
+    ['The Junkyard lineup','Doofus Kruckbuckles leads at 78','OVR. John Spuns has 39 OVR and','David Dooey has 25.'],
+    ['Who is number 13?','Mickey Houston wears a mask.','His ratings change every game','and always show as ???.'],
+    ['A shadow at the buzzer','When the KruckBuckles win, a','lone shadow takes the place of','the usual celebration.'],
+  ],
+  ['Vatos',
+    ['The Lopez duo','Marcus Lopez leads at 85 OVR.','Bernardo Lopez starts alongside','him at 62 with 8 Ball Control.'],
+    ['New number 12','Ben Quadernos joins at 70 OVR','as a kicker. Denize Rodrigez','has 76 OVR and 8 Pop Ups.'],
+    ['Two ways to 58','Pedro Martinez goes for headers.','Dan Johnson brings 8 Defense.','Both have 58 OVR.'],
+  ],
+  ['Midville Stallions',
+    ['Meet the Stallions','Markus Smith (85 OVR) and Mack','Seymour (78 OVR) start for','Midville.'],
+    ['Midville Elementary','Play on the school field. Watch','the playground swings pick up','speed after a goal.'],
+    ['Off the bench','Arthur Moore has 8 Defense.','Ricky Berg brings 8 Speed and','8 Ball Control.'],
+  ],
+  ['Sleepy Hills Bobcats',
+    ['Starting pair','Tony Patchouli (87 OVR) and','Justin Barrington (82 OVR) lead','the seven-player roster.'],
+    ['Pine Hollow','Play between two rolling hills','as morning mist drifts through','the pines.'],
+    ['A 17-team season','Play 32 games over 34 rounds.','Older saves keep their 28-game','or 30-game schedules.'],
+  ],
+]
+export const updatesLabel=(page:number)=>page<current.length?'V1.9':'V1.8'
 export const updates:readonly Page[]=[
+  ...current,
   ['Winter update',
     ['Winter cover','Dave wears a Santa hat above','a snowy backyard lit by a','string of Christmas lights.'],
     ['The Backyard','Look for the RAMP thank-you','sign by the white fence.'],
@@ -24,7 +67,7 @@ export const updates:readonly Page[]=[
   ['On the mat',
     ['Charged jumps','Off the ball, hold Jump as you','land to stop bouncing. Release','for a higher leap.'],
     ['Self headers','Press J + I or tap Bobble + Drop','with a live ball. Toss it up','and head it yourself for two.'],
-    ['Rebuilt dome','All 15 courts have a new frame','with a raised crown and towels','tucked behind the bars.'],
+    ['Rebuilt dome','Every court has a new frame','with a raised crown and towels','tucked behind the bars.'],
   ],
   ['After the game',
     ['NDL News','Read Sid’s take on the game','when the front page lands.','Turn NDL News off in Options.'],
@@ -42,8 +85,8 @@ export const updates:readonly Page[]=[
     ['Catch timing','Catch on a sinking mat and your','clean header, timed kick or','drop-kick waits for takeoff.'],
   ],
   ['Season Mode',
-    ['One league','Choose from 15 teams, including','both Murray Mice rosters. Set','quarter length and difficulty.'],
-    ['Home and away','Play or simulate 28 games. Face','each opponent once at home and','once on the road.'],
+    ['One league','Pick a team, including either','Murray Mice roster. Set quarter','length and difficulty.'],
+    ['Home and away','Play or simulate each matchup','once at home and once on the','road.'],
     ['Save slots','Three local slots save lineups','and results after each game.'],
   ],
   ['Road to the title',

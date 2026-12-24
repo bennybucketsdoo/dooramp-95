@@ -2,11 +2,11 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { teams } from '../src/fixture.ts'
-import { overall } from '../src/preset.ts'
+import { MYSTERY_PLAYER, overall } from '../src/preset.ts'
 import type { Bio } from '../src/preset.ts'
 import { command, createGame, preparePeriodSubs } from '../src/game/flow.ts'
 import { stepGame } from '../src/game/step.ts'
-import { bios, teamLabel, validLineup } from '../src/game/roster.ts'
+import { bios, matchBio, teamLabel, validLineup } from '../src/game/roster.ts'
 import { snapshot } from '../src/game/model.ts'
 import { finishAttempt, nextPeriod, officiate, reconcile, tickRef } from '../src/rules/index.ts'
 import { neutral, vec } from '../src/shared.ts'
@@ -23,12 +23,14 @@ const expected = [
   ['Reno Reapers','Ashton Anderegg','Eli Huntsman','Jaxon Gladhart','Zachary Armijo'],
   ['Jolly Jackracker','Jack Baker','Finn Anderegg','Cooper Armijo','Archer Rugh'],
   ['Bowling Bobblers','Owen Buckwalter','Grant Bowers','Owen Simmons','Liam Cook','Max Goodman'],
-  ['Vatos','Marcus Lopez','Bernardo Lopez','Pedro Martinez','Dan Johnson','Denize Rodrigez'],
-  ['Centerville Sharks','Henry Richeston','Tony Johnston','Joseph Garig','Nate Clackston','Mack Diaz','Richard Long'],
-  ['Midwood Berry Pickers','Alwick Inglewood','Marcus Eubanc','Wyatt Thorn','Finn Patch','Cole Mullberry'],
-  ['Green Hollow Grasshoppers','Dakary Simmons','Chase Clover','Jett Clover','Blake Reed'],
-  ['Kruckbuckles','Doofus Kruckbuckle','Casey Watson','Milo Ryder','Axel Buckett'],
-  ['Scooter Cutters','David Anderegg','Creighton Strong','Tim Spens','Tim Daley','John Spens','Brett Gold','Joey Anderson','Jordan Nelson'],
+  ['Vatos','Marcus Lopez','Bernardo Lopez','Pedro Martinez','Dan Johnson','Denize Rodrigez','Ben Quadernos'],
+  ['Centerville Sharks','Henry Richeston','Tony Johnston','Joseph Garig','Nate Clackston','Mack Diaz','Richard Long','Benson Macklemore','Rodrick Hemsworth'],
+  ['Midwood Berry Pickers','Alwick Inglewood','Marcus Eubanc','Arnold Smitts','Kenny Smith','Thannagon Inglewood','Carter Thompson','Tyler Thueson'],
+  ['Green Hollow Grasshoppers','Dakary Simons','Markus Johnson','Zach Collier','Max Culligan','Langston Crawford','Isaac Smith'],
+  ['KruckBuckles','Doofus Kruckbuckles','John Spuns','David Dooey','Mickey Houston'],
+  ['Scooter Cutters','David Anderegg','Creighton Strong','Tim Spens','Tim Daley','John Spens','Brett Gold','Joey Anderson','Tyler Herd'],
+  ['Midville Stallions','Markus Smith','Mack Seymour','Arthur Moore','Ricky Berg','Thomas White','Thomas Black','Asher Pickins','Max Turner'],
+  ['Sleepy Hills Bobcats','Tony Patchouli','Justin Barrington','Arthur Barrington','Clint Roughwood','John Leon','Parker Spens','Malaki Jackson'],
 ]
 test('OVR weights six independent skills and excludes all three stamina levels',()=>{
   const bio:Bio=[...bios(teams[0])[0]]
@@ -50,38 +52,69 @@ test('OVR weights six independent skills and excludes all three stamina levels',
   }
 })
 
-test('all 71 roster entries appear in order, with distinct jerseys per club and numeric abilities',()=>{
+test('all roster entries appear in order, with distinct jerseys per club and numeric abilities',()=>{
   const sheet=readFileSync(new URL('../docs/rosters.md',import.meta.url),'utf8')
   assert.deepEqual(teams.map(t=>[t.name,...bios(t).map(row=>row[0])]),expected)
-  assert.deepEqual(teams.map(t=>t.year),[2026,2026,2026,2026,2026,2025,2025,2025,2025,...Array(6).fill(undefined)])
+  assert.deepEqual(teams.map(t=>t.year),[2026,2026,2026,2026,2026,2025,2025,2025,2025,...Array(8).fill(undefined)])
   for(const team of teams.slice(9))assert.equal(teamLabel(team),team.name)
-  assert.equal(new Set(teams.map(teamLabel)).size,15)
-  assert.equal(new Set(teams.map(t=>t.short)).size,15)
-  assert.equal(new Set(teams.flatMap(team=>bios(team).map(row=>row[0]))).size,58)
+  assert.equal(new Set(teams.map(teamLabel)).size,teams.length)
+  assert.equal(new Set(teams.map(t=>t.short)).size,teams.length)
+  const names=teams.flatMap(team=>bios(team).map(row=>row[0]))
+  assert.equal(names.length,93)
+  assert.equal(new Set(names).size,80)
   // Check the individual ratings for each team in roster order, including returning players.
   const expectedOvr=[
     [96,68,41,66,57],[88,55,60,65],[94,66,69,46],[96,35,59,48],[77,66,24,35],
     [86,56,12,55,42],[89,46,56,55],[38,76,24,18],[79,78,49,59,42],
-    [76,76,58,58,61],[91,92,75,77,60,55],[78,90,58,56,53],
-    [89,76,53,59],[78,55,56,55],[89,92,89,78,76,75,76,58],
+    [85,62,58,58,76,70],[99,96,97,95,94,94,88,78],[86,95,78,65,24,46,12],
+    [98,93,78,67,60,55],[78,39,25,'???'],[100,98,98,89,96,96,95,78],
+    [85,78,74,71,69,68,66,65],
+    [87,82,75,68,65,72,59],
   ]
   for(const [i,team] of teams.entries()){
     const rows=bios(team)
     assert.equal(new Set(rows.map(row=>row[1])).size,rows.length)
     const section=sheet.split('## '+team.name+(team.year?' ('+team.year+')':''))[1]?.split('\n## ')[0]
     assert.ok(section)
-    assert.deepEqual(rows.map(overall),expectedOvr[i],teamLabel(team))
+    assert.deepEqual(rows.map(b=>b[0]===MYSTERY_PLAYER?'???':overall(b)),expectedOvr[i],teamLabel(team))
     for(const bio of rows){
       const [,number,speed,jump,shooting,popUps,defense,control,stamina]=bio
       assert.ok(Number.isInteger(number) && number>=1 && number<=99)
       const abilities=[speed,jump,shooting,popUps,defense,control]
-      assert.ok(abilities.every(n=>Number.isInteger(n) && n>=1 && n<=10))
+      assert.ok(abilities.every(n=>Number.isInteger(n) && n>=0 && n<=10))
       assert.ok([1,2,3].includes(stamina))
       const total=abilities.reduce((a,b)=>a+b)
       const ovr=overall(bio)
       assert.equal(ovr,Math.round((2*total+2*shooting+2*defense+control)*10/17))
-      assert.ok(section.includes('| '+[bio[0],number,ovr,...bio.slice(2,10)].join(' | ')+' |'))
+      const ratings=bio[0]===MYSTERY_PLAYER?Array(8).fill('???'):[ovr,...bio.slice(2,9)]
+      assert.ok(section.includes('| '+[bio[0],number,...ratings,bio[9]].join(' | ')+' |'))
     }
+  }
+})
+
+test('only Cutters David reaches 100 and the two Cutters at 98 have distinct strengths',()=>{
+  const cutters=teams.find(t=>t.logo==='scooters')!
+  const [david,creighton,tim]=bios(cutters)
+  assert.deepEqual(teams.flatMap(bios).filter(b=>overall(b)===100),[david])
+  assert.equal(overall(bios(teams.find(t=>t.logo==='bdt')!)[0]),96)
+  assert.equal(creighton[6],10)
+  assert.ok(creighton[6]>tim[6] && tim[2]>creighton[2] && tim[5]>creighton[5])
+  assert.equal(overall(creighton),overall(tim))
+})
+
+test('Zach Collier has 9 Shooting and Langston Crawford has six even skills',()=>{
+  const rows=bios(teams.find(t=>t.logo==='hoppers')!)
+  assert.equal(rows.find(b=>b[0]==='Zach Collier')![4],9)
+  assert.deepEqual(rows.find(b=>b[0]==='Langston Crawford')!.slice(2,8),[6,6,6,6,6,6])
+})
+
+test('Tyler Thueson keeps all three zero ratings on the court and in replays',()=>{
+  const home=teams.findIndex(t=>t.logo==='berries')
+  const g=createGame({home,away:0,lineups:[[6,0],[0,1]]})
+  for(const p of [g.players[0],snapshot(g).players[0]]){
+    assert.equal(p.name,'Tyler Thueson')
+    assert.deepEqual([p.speed,p.jump,p.shooting,p.popUps,p.defense,p.control,p.stamina],[2,2,0,0,3,0,1])
+    assert.equal(p.ovr,12)
   }
 })
 
@@ -100,16 +133,17 @@ test('every ordered pair can start for either seat without duplicates or missing
         for(const p of group){
           assert.equal(g.players[p.id],p)
           assert.equal(g.ref.sides[p.id],p.team)
-          assert.equal(p.ovr,overall(list.find(row=>row[0]===p.name)!))
+          const row=matchBio(list.find(row=>row[0]===p.name)!,g.setup.seed)
+          assert.equal(p.ovr,overall(row))
           assert.deepEqual([p.name,p.number,p.speed,p.jump,p.shooting,p.popUps,p.defense,p.control,p.stamina,
-            p.signature,p.skin,p.hair],list.find(row=>row[0]===p.name))
+            p.signature,p.skin,p.hair],row)
         }
       }
     }
   }
 })
 
-test('all 225 matchups can substitute the last listed player on each side and retain the replay',()=>{
+test('all 289 matchups can substitute the last listed player on each side and retain the replay',()=>{
   for(const home of teams.keys())for(const away of teams.keys()){
     const g=createGame({home,away,humans:2}), r=g.ref
     const size=bios(teams[home]).length+bios(teams[away]).length
@@ -127,7 +161,7 @@ test('all 225 matchups can substitute the last listed player on each side and re
       assert.equal(command(g,{kind:'sub',out:2-out,into:into.id}),false)
       assert.ok(command(g,{kind:'sub',out,into:into.id}))
       assert.equal(g.controlled[side],into.id)
-      assert.equal(into.ovr,overall(bios(g.teams[side]).at(-1)!))
+      assert.equal(into.ovr,overall(matchBio(bios(g.teams[side]).at(-1)!,g.setup.seed)))
       assert.equal(before.players[into.id].ovr,into.ovr)
       assert.equal(g.players.filter(p=>p.team===side && p.active).length,2)
       assert.ok(before.players[out].active && !before.players[into.id].active)
@@ -152,6 +186,21 @@ test('cross-year matchups keep ratings separate, including fatigue, reordering a
     assert.deepEqual([old[1],...old.slice(9)],[row[1],...row.slice(9)])
     assert.notDeepEqual(old.slice(2,9),row.slice(2,9))
   }
+})
+
+test('Ben Quadernos and Ben Hoag can both start without triggering Ben Rule',()=>{
+  const prefs=defaults()
+  prefs.benny=true
+  prefs.home=teams.findIndex(t=>t.logo==='vatos')
+  prefs.away=teams.findIndex(t=>t.logo==='titans')
+  prefs.lineups[0][prefs.home]=[5,4]
+  prefs.lineups[1][prefs.away]=[2,0]
+  const g=createGame(matchSettings(prefs))
+  assert.equal(g.players[0].name,'Ben Quadernos')
+  assert.equal(g.players[2].name,'Ben Hoag')
+  assert.ok(g.players.every(p=>!p.ben))
+  assert.equal(g.ref.config.ben,null)
+  assert.equal(g.ref.phase,'opening')
 })
 
 test('Ben Rule follows Ben Martinsen through both seasons, team renames, lineup order and both sides',()=>{

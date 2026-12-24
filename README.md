@@ -1,14 +1,50 @@
 # Dooramp ’95
 
+## v1.9 Alpha 1 · Sleepy Hills Bobcats
+
+In Quick Game, press **Down**, then **Left** from the default home team to pick the [Sleepy Hills Bobcats](docs/rosters.md#sleepy-hills-bobcats). Tony Patchouli (87 OVR) and Justin Barrington (82 OVR) start. Open [Set Starters](docs/evidence/bobcats-roster.png) to see all seven players. Their home court, Pine Hollow, sits in a clearing where morning mist drifts through the pines between two hills.
+
+![The Bobcats at Pine Hollow](docs/evidence/bobcats-opening.png)
+
+## Midville Stallions
+
+Pick the [Midville Stallions](docs/rosters.md#midville-stallions) by pressing **Down**, then **Left** twice from the default Quick Game screen. Markus Smith (85 OVR) and Mack Seymour (78 OVR) lead the eight-player [lineup](docs/evidence/stallions-roster.png). They play at Midville Elementary. Watch the [playground swings](docs/evidence/crowd-school.png) after a goal, or bank a low pass off the fence.
+
+![Midville Elementary school field and playground](docs/evidence/midville-elementary.png)
+
+## Other v1.9 team updates
+
+The six returning undated teams have updated rosters. [Vatos](docs/rosters.md#vatos) now have six players. Marcus Lopez (85 OVR) and Bernardo Lopez (62 OVR) start. Ben Quadernos joins as a 70 OVR kicker, and Denize Rodrigez reaches 76 OVR.
+
+![Vatos in Set Starters](docs/evidence/vatos-roster.png)
+
+The [KruckBuckles](docs/rosters.md#kruckbuckles) start Doofus Kruckbuckles and John Spuns. David Dooey and masked number 13, Mickey Houston, are on the bench. Mickey gets new hidden ratings each game. A single shadow replaces the usual lineup when his team wins.
+
+![Mickey Houston’s mask at seven times game size and five game-scale views](docs/evidence/kruck-mask.png)
+
+[Midwood](docs/rosters.md#midwood-berry-pickers) has seven players. Alwick Inglewood (86 OVR) and Marcus Eubanc (95 OVR) start. Tyler Thueson has 12 OVR with zero Shooting, Pop Ups and Ball Control.
+
+![Midwood Berry Pickers in Set Starters](docs/evidence/berries-roster.png)
+
+[Green Hollow](docs/rosters.md#green-hollow-grasshoppers) has six players. Dakary Simons (98 OVR) and Markus Johnson (93 OVR) start. Zach Collier brings 9 Shooting off the bench, and Langston Crawford has a 6 in every skill.
+
+![Green Hollow Grasshoppers in Set Starters](docs/evidence/grasshoppers-roster.png)
+
+The [Sharks](docs/rosters.md#centerville-sharks) now have eight players. Henry Richeston leads the team at 99 OVR. Benson Macklemore joins as a shooter and Rodrick Hemsworth as a header specialist. The original six keep their lineup slots.
+
+![Centerville Sharks in Set Starters](docs/evidence/sharks-roster.png)
+
+The [Cutters roster](docs/rosters.md#scooter-cutters) now has the league’s only 100 OVR player, David Anderegg. He stays at 96 with BDT’s. Creighton Strong and Tim Spens each reach 98 with different strengths. Tyler Herd takes the eighth spot as the new number 5. See the [alpha update log](docs/Update%20log.txt) for the full lineup.
+
+![Scooter Cutters in Set Starters](docs/evidence/cutters-roster.png)
+
 ## Latest stable release
 
 **[v1.8.0](https://github.com/bennybucketsdoo/dooramp-95/releases/tag/v1.8.0)** · Play a full season, start a two-on-two game against the computer, share the screen with a friend or watch a CPU exhibition. There are 15 teams and 15 courts.
 
-[Download the game](https://github.com/bennybucketsdoo/dooramp-95/releases/download/v1.8.0/Dooramp95-play.zip) · [Website package](https://github.com/bennybucketsdoo/dooramp-95/releases/download/v1.8.0/Dooramp95-website.zip) · [Short update log](docs/Update%20log.txt) · [Control guide](docs/How%20to%20play.txt)
+[Download the game](https://github.com/bennybucketsdoo/dooramp-95/releases/download/v1.8.0/Dooramp95-play.zip) · [Website package](https://github.com/bennybucketsdoo/dooramp-95/releases/download/v1.8.0/Dooramp95-website.zip) · [Short update log](https://github.com/bennybucketsdoo/dooramp-95/releases/download/v1.8.0/Update-log.txt) · [Control guide](https://github.com/bennybucketsdoo/dooramp-95/blob/v1.8.0/docs/How%20to%20play.txt)
 
 Extract **Dooramp95-play.zip** and open **Dooramp 95.html** to play offline.
-
-![Dooramp ’95 title screen](docs/evidence/title.png)
 
 ## What’s new in v1.8
 
@@ -34,13 +70,13 @@ Press **R** at the title screen to open [What’s New](docs/evidence/v18-news.pn
 
 ### Player ratings
 
-All 39 roster spots on the 2025 and 2026 teams have [updated ratings](docs/rosters.md). **Pop Ups** replaces Passing. Six skills determine OVR, with a separate 1–3 Stamina rating. The six undated teams still use provisional Pop Ups and Stamina values.
+All 39 roster spots on the 2025 and 2026 teams received [updated ratings](docs/rosters.md) in v1.8. **Pop Ups** replaces Passing. Six skills determine OVR, with a separate 1–3 Stamina rating.
 
 ### Season Mode
 
-Open [the standalone game](Play/Dooramp%2095.html) locally and select **Season Mode → New Season**. Pick a team, quarter length and difficulty, then choose **Start Season**. All 15 teams share one league, including both Murray Mice rosters.
+Open [the standalone game](Play/Dooramp%2095.html) locally and select **Season Mode → New Season**. Pick a team, quarter length and difficulty, then choose **Start Season**. New seasons include all 17 teams, including both Murray Mice rosters.
 
-Play or simulate 28 games across 30 rounds. Your lineup and game plan are saved with your slot. Simulations use player ratings, starters, bench depth, home court and quarter length. CPU difficulty applies when you play. The top eight advance to best-of-three quarterfinals and semifinals, then a best-of-five championship.
+Play or simulate 32 games over 34 rounds. Face each other team once at home and once away, with two byes. Existing saves keep the 15-team schedule with 28 games or the 16-team schedule with 30 games. Your lineup and game plan are saved with your slot. Simulations use player ratings, starters, bench depth, home court and quarter length. CPU difficulty applies when you play. The top eight advance to best-of-three quarterfinals and semifinals, then a best-of-five championship.
 
 Use **← →** for tabs, **E** for the next page, and **↑ ↓** to choose an action. On a controller, press **X** for the next page. On touchscreens, tap the tabs and page counter. The three save slots are local to your browser. Reopen the same file or site to resume after a completed game.
 
@@ -66,14 +102,16 @@ The buttons stay in place and change names as you play. Before the ball is live,
 
 David Anderegg wears No. 9 for the BDT’s and goes up for a scissor kick. Download the [winter cover](docs/evidence/david-anderegg-winter.png) or the [original cover](docs/evidence/david-anderegg.png) without the menu.
 
-Press **R → Enter** from the title screen to open Dome Cam. From The Mouse House, try either view.
+Press **R → Enter** from the title screen to open Dome Cam. From The Mouse House, try these views.
 
-- **→ once** shows [The Backyard](docs/evidence/lower-triangles.png). The rebuilt dome has a five-sided crown, ten feet and a full row of triangles around the base. Two towel corners hang below the V. All 15 courts keep the same scoring opening and ball physics.
-- **← three times** shows [The Berry Farm](docs/evidence/money-down-the-drain.png). Follow the bills below the tractor for the Midwood Berry Pickers’ nod to *Money Down the Drain*.
+- **→ once** shows [The Backyard](docs/evidence/lower-triangles.png). The rebuilt dome has a five-sided crown, ten feet and a full row of triangles around the base. Two towel corners hang below the V. All 17 courts keep the same scoring opening and ball physics.
+- **← twice** shows [Pine Hollow](docs/evidence/sleepy-hills.png). Look for mist moving across the valley.
+- **← three times** shows [Midville Elementary](docs/evidence/midville-elementary.png). The playground sits behind a low fence along the school field.
+- **← five times** shows [The Berry Farm](docs/evidence/money-down-the-drain.png). Follow the bills below the tractor for the Midwood Berry Pickers’ nod to *Money Down the Drain*.
 
 ## Match reactions
 
-All 58 players blink and change expression during play. Watch their faces after a miss or a call against them. Fans clap more in tight fourth quarters and overtime. Hair follows cuts, jumps and landings. Fans track the action, lean in for a close save and cheer in waves when the lead changes. Open **Replay Booth → Crowd Cam** to watch from the sidelines on all 15 courts.
+All players blink and change expression during play. Watch their faces after a miss or a call against them. Fans clap more in tight fourth quarters and overtime. Hair follows cuts, jumps and landings. Fans track the action, lean in for a close save and cheer in waves when the lead changes. Open **Replay Booth → Crowd Cam** to watch from the sidelines on all 17 courts.
 
 | Replay Booth | From the first clip | What to look for |
 | --- | --- | --- |
@@ -88,7 +126,7 @@ Press **Enter** to pause. In **Defense & Hustle**, use **↑ ↓** to step throu
 
 ## Player artwork
 
-All 58 players have individual pixel art. Returning players keep their look across teams, on the bench and in replays. [Owen Simmons](docs/evidence/roster-bobblers.png) (#11) and [Orion Anderegg](docs/evidence/roster-mice25.png) have smaller frames. [Cooper Armijo](docs/evidence/roster-jackracker.png) and [Zachary Armijo](docs/evidence/roster-bdt.png) have wider builds. The changes are cosmetic. Ratings, reach, collisions and timing stay the same.
+All players have individual pixel art. Returning players keep their look across teams, on the bench and in replays. [Owen Simmons](docs/evidence/roster-bobblers.png) (#11) and [Orion Anderegg](docs/evidence/roster-mice25.png) have smaller frames. [Cooper Armijo](docs/evidence/roster-jackracker.png) and [Zachary Armijo](docs/evidence/roster-bdt.png) have wider builds. The changes are cosmetic. Ratings, reach, collisions and timing stay the same.
 
 ## Start playing
 
@@ -117,14 +155,14 @@ Open **What’s New** on the title screen to browse the courts without changing 
 | --- | --- | --- | --- |
 | Open What’s New | R | Y | Click What’s New |
 | Turn the page | ↑ ↓ | D-pad up/down | Click the page arrows |
-| Browse the 15 courts | ← → | D-pad left/right | Click the court arrows |
+| Browse the 17 courts | ← → | D-pad left/right | Click the court arrows |
 | Switch between close-up and full court | Enter | A | Click the picture or Full Court |
 | Return to the title | Esc | B | Click Back |
 
 ## Previous update · v1.6.0
 
-- **Play at home.** All 14 clubs have a home court. Both Murray Mice rosters share The Mouse House. Choose The Original for a neutral match. Low balls rebound off fences and walls, and high shots can clear them.
-- **Build a lineup.** Compare overall ratings across 15 rosters, including six new clubs. Make free substitutions between League quarters and before overtime. With **Ben Rule** on, Ben Martinsen inbounds for the Mice at the start of each regulation quarter.
+- **Play at home.** All 16 clubs have a home court. Both Murray Mice rosters share The Mouse House. Choose The Original for a neutral match. Low balls rebound off fences and walls, and high shots can clear them.
+- **Build a lineup.** Compare overall ratings across 17 rosters. Make free substitutions between League quarters and before overtime. With **Ben Rule** on, Ben Martinsen inbounds for the Mice at the start of each regulation quarter.
 - **Time your finish.** Use the shot meter to vary the arc of a one-pointer. Kick a live pass directly for three or time a drop-kick for two. Watch the forwarding line through catches and bobbles, and check the [goaltending rules](docs/rules.md) before chasing a shooter off the trampoline.
 - **Watch the crowd.** The Mice make ears with their hands and the Bobblers roll an imaginary boulder. The NDL ’95 broadcast adds lineup introductions, period reports and Player of the Game. Try **Replay Booth → Crowd Cam** to see how fans react to a home three.
 - **Choose your controls.** Bind mouse buttons alongside the keyboard or gamepad, and tune individual assists in **Options**.
@@ -154,7 +192,7 @@ With **Training cues** on, white dots preview where an airborne receiver will la
 
 ### v1.6 Beta 1 · Dome Cam
 
-Press **R** on the title screen, click **What's New** or press **Y** on a controller. Use **← →** to browse all 15 courts. **Enter** or **A** switches between the close-up and the full court. **Esc** or **B** returns to the title without changing the venue for your next game.
+Press **R** on the title screen, click **What's New** or press **Y** on a controller. Use **← →** to browse all 17 courts. **Enter** or **A** switches between the close-up and the full court. **Esc** or **B** returns to the title without changing the venue for your next game.
 
 | Dome Cam | Full court |
 | --- | --- |
@@ -166,7 +204,7 @@ CPU players chase loose passes and rebounds sooner. When trailing by two late, t
 
 ### v1.6 Alpha 6 · Crowd & Atmosphere
 
-Open **Replay Booth → Crowd Cam** to watch all 15 courts from the sidelines. Press **← →** to change courts, **↑ ↓** to change the play and **Enter** to pause or resume. On a controller, use the D-pad and A. With a mouse, click the arrows, the blue play label or the scene. Esc or B returns to the booth.
+Open **Replay Booth → Crowd Cam** to watch all 17 courts from the sidelines. Press **← →** to change courts, **↑ ↓** to change the play and **Enter** to pause or resume. On a controller, use the D-pad and A. With a mouse, click the arrows, the blue play label or the scene. Esc or B returns to the booth.
 
 | Mouse Ears | Tube Wave | Mountain Doo Toast |
 | --- | --- | --- |
@@ -238,13 +276,13 @@ Watch the shooting elbow tuck and the wrist follow the height of the shot. Recei
 
 Press **Enter** twice for Quick Game. Hold **L** and release on the opening shot. Try a sharp change of direction with **WASD**, then tap **Space** as you land on the trampoline. Press **R** to replay, **Space** to pause and **Z** to zoom. Use **← →** to step through the landing.
 
-Watch for the arm swing as players run, shorter steps at the springs and a low stance on side steps. A pumped jump pulls the knees higher. The mat dips under both feet and springs back from the takeoff spot. A yard landing gets its own recovery. The same controls, ball physics and scoring apply on all 15 courts.
+Watch for the arm swing as players run, shorter steps at the springs and a low stance on side steps. A pumped jump pulls the knees higher. The mat dips under both feet and springs back from the takeoff spot. A yard landing gets its own recovery. The same controls, ball physics and scoring apply on all 17 courts.
 
 ![The same jump rendered in Alpha 3 and Alpha 4.1](docs/evidence/movement.png)
 
 ### v1.6 Alpha 3 · Every club has a home court
 
-Press **Enter → C → R** from the title screen to tour all 15 courts. Browse with **← →**, press **Enter** to choose one, then **Enter** to start. You can also click the court name and the preview, or use **X** from Start Game and **Y** from Select Court on a gamepad.
+Press **Enter → C → R** from the title screen to tour all 17 courts. Browse with **← →**, press **Enter** to choose one, then **Enter** to start. You can also click the court name and the preview, or use **X** from Start Game and **Y** from Select Court on a gamepad.
 
 The Titans play outdoors at **The Summit**. Look for **Freddie J’s** and the lone red sneaker near the campfire. Five birds fly above the cabin while a bald eagle swoops low over the snow. A fan takes a sip beside his cooler. Each goal sends sparks up from the fire. All six new venues leave open ground around the goal so you can see the bars and towels.
 
@@ -253,7 +291,7 @@ The Titans play outdoors at **The Summit**. Look for **Freddie J’s** and the l
 | ![Freddie J’s, a bald eagle and the snowy mountain ridge](docs/evidence/tour-titans.png) | ![Bats above a moonlit field](docs/evidence/tour-graveyard.png) |
 | **The Bowling Alley · Bowling Bobblers** | **The Shark Tank · Centerville Sharks** |
 | ![Neon lanes and three racks of pins](docs/evidence/tour-alley.png) | ![Sharks swim above the coral reef](docs/evidence/tour-sharks.png) |
-| **The Berry Farm · Midwood Berry Pickers** | **The Junkyard · Kruckbuckles** |
+| **The Berry Farm · Midwood Berry Pickers** | **The Junkyard · KruckBuckles** |
 | ![Berry fields and a red barn at sunset](docs/evidence/tour-farm.png) | ![A magnetic crane lifts a wreck](docs/evidence/tour-junkyard.png) |
 | **King's Landing · River Kings** | **El Patio · Vatos** |
 | ![Spectators float on inner tubes near the dock](docs/evidence/tour-river.png) | ![The LOS VATOS mural, Mexican flag and chain-link fence](docs/evidence/tour-vatos.png) |
@@ -281,7 +319,7 @@ Use **Options → Court audio** to adjust venue sounds separately from music and
 - **One-point shots** arc over defenders in the lane. A defender who closes the gap can still block the release. Opening shots and free throws keep their previous flight.
 - **CPU forwarding** checks the forwardmost takeoff foot even on a queued redirect. Training cues show the ball handler's line.
 - **Mouse controls** work alongside both keyboards. P1 uses left click for shoot or block, right for redirect, middle for bobble or catch, Side 1 for pass or switch and Side 2 for pump. Open **Options → Control mapping**, choose a player, select an action and click the new button. Delete clears its mouse binding during capture.
-- **Six undated clubs** join the nine 2025 and 2026 teams. On Team Select, press **Down** from Start Game, then **Left** from the Murray Mice to find Scooter Cutters, Kruckbuckles, Green Hollow Grasshoppers, Midwood Berry Pickers, Centerville Sharks and Vatos.
+- **Eight undated clubs** join the nine 2025 and 2026 teams. On Team Select, press **Down** from Start Game, then **Left** from the Murray Mice to find Sleepy Hills Bobcats, Midville Stallions, Scooter Cutters, KruckBuckles, Green Hollow Grasshoppers, Midwood Berry Pickers, Centerville Sharks and Vatos.
 
 | One-point arc | Mouse bindings |
 | --- | --- |
@@ -342,7 +380,7 @@ League starts with four two-minute quarters and repeat one-minute overtimes. Cha
 
 ## Teams and starters
 
-The [15 rosters](docs/rosters.md) include 71 spots for 58 players. The first two players on each roster start by default. Each player has a signature animation and six skills rated from 1 to 10.
+The [17 rosters](docs/rosters.md) include 93 spots for 80 players. The first two players on each roster start by default. Each player has a signature animation and six skills rated from 0 to 10.
 
 **OVR** rates a player out of 100. Speed, Jump and Pop Ups count once each, Shooting and Defense count twice each, and Ball Control counts 1.5 times. Ben Martinsen has 56 OVR on the 2025 Mice and 68 OVR on the 2026 Mice.
 

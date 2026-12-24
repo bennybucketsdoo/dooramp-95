@@ -7,6 +7,7 @@ import type { Season } from '../season.ts'
 import { badge } from './badges.ts'
 import { footer, mast } from './brand.ts'
 import { portraitStage } from './opening.ts'
+import { ratingLabel } from './ratings.ts'
 import { P, bevel, box, chevron, clockText, panel, print, stripe } from './pixel.ts'
 import type { Ctx } from './pixel.ts'
 import { area } from './view.ts'
@@ -40,10 +41,10 @@ export function drawSeasonSlots(v:View,slots:(Season|null)[],saved:boolean){
   const {ctx:c,layer:l,input:{device}}=v
   mast(c,'Season Mode')
   panel(c,16,83,608,56,P.night)
-  const ids=clubs()
+  const ids=clubs(),spacing=592/ids.length
   ids.forEach((id,i)=>{
-    const team=teams[id],x=Math.round(24+(i+.5)*592/ids.length)
-    badge(c,team,x,108,.8)
+    const team=teams[id],x=Math.round(24+(i+.5)*spacing)
+    badge(c,team,x,108,Math.min(.8,(spacing-2)/48))
     box(c,x-15,128,30,3,team.color)
   })
   print(c,'Save slots',20,150,1.8,P.white,'left',136,true,true)
@@ -96,7 +97,7 @@ function teamCard(v:View,index:number){
   print(c,teamLabel(team),88,96,2.05,team.ink,'left',224,true,true)
   print(c,courts[teamCourt(team)].name,88,119,1.5,team.ink,'left',224)
 
-  // Give the eight Cutters more rows in the table without clipping the lineup.
+  // Make room for up to eight players without clipping the lineup.
   stage??=portraitStage()
   const tick=Math.floor(v.now*HZ/1000)
   const scale=Math.min(1,300/(roster.length*56)),width=Math.round(128*scale)
@@ -129,7 +130,7 @@ function teamCard(v:View,index:number){
     box(c,20,y,302,step-1,i%2?'#102956':P.navy)
     print(c,String(p.number).padStart(2,'0'),40,top,1.75,P.yellow,'center')
     print(c,p.name,66,top,1.8,P.white,'left',197)
-    print(c,p.ovr,294,top,1.87,P.mint,'center')
+    print(c,ratingLabel(p.name,p.ovr),294,top,1.87,P.mint,'center')
   }
 }
 
@@ -152,7 +153,7 @@ export function drawSeasonSetup(v:View,team:number,quarter:number,difficulty:Sea
   })
   panel(c,337,295,287,80,P.night)
   print(c,count+' teams   •   '+2*(count-1)+' games',480,306,1.8,P.white,'center')
-  print(c,'Home and away',480,329,1.56,P.ice,'center')
+  print(c,'Home and away'+(count%2?'   •   2 byes':''),480,329,1.56,P.ice,'center')
   print(c,'Top '+playoffSize+' make the playoffs',480,351,1.6,P.mint,'center')
   const active=l.row===3
   bevel(c,337,383,287,54,active)

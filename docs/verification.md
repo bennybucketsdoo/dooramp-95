@@ -1,8 +1,28 @@
 # Playtest record
 
+## v1.9 Alpha 1 · Team updates
+
+TypeScript and all 551 tests passed. [Team Select](evidence/bobcats-select.png) and [Set Starters](evidence/bobcats-roster.png) show all seven Bobcats. Tony Patchouli and Justin Barrington started at [Pine Hollow](evidence/bobcats-opening.png). Tests checked the drifting mist and the [birds](evidence/crowd-hills.png) that take flight after goals. Offline Chrome covered all 17 court previews, replays, a [Classic win](evidence/bobcats-victory.png), the newspaper and a rematch. The [Bobcats notes](evidence/bobcats-news.png) appear on page eight of What’s New.
+
+The [new season screen](evidence/bobcats-season.png) shows 17 teams, 32 games and two byes. Desktop and phone checks covered the schedule, standings and saved lineup. A full season ran through the playoffs. All 940 save states generated with the earlier 15- and 16-team schedules retained their results, standings and next fixtures.
+
+The [Stallions lineup](evidence/stallions-roster.png) shows all eight players. In offline Chrome, Max Turner started from the eighth slot at [Midville Elementary](evidence/stallions-opening.png). The [playground](evidence/crowd-school.png) swings react to goals. Checks covered the fence and the 30-game schedule from the [16-team build](evidence/stallions-season.png). The [Midville notes](evidence/stallions-news.png) appear on page seven of What’s New.
+
+The [Vatos lineup](evidence/vatos-roster.png) and [mobile preview](evidence/vatos-season.png) show all six players. Ben Quadernos and Ben Hoag started against each other without triggering Ben Rule. A saved season retained Ben Quadernos and Denize Rodrigez as starters. Offline Chrome completed a full Vatos season and a [7–4 Classic game](evidence/vatos-victory.png). Low Scoop still shows Bernardo’s catch at tick 715. The [Vatos notes](evidence/vatos-news.png) appear on page six of What’s New.
+
+The [KruckBuckles lineup](evidence/kruck-roster.png), [mobile preview](evidence/kruck-season.png) and [box score](evidence/kruck-stats.png) hide Mickey Houston’s ratings. Tests verified that a rematch changes his skills and a saved fixture preserves them. A full Classic game ended in a [7–5 shadow victory](evidence/kruck-victory.png) with Mickey on the bench. The team also passed a full season and mobile save checks, including the second-round bye in the regular season. The [KruckBuckles notes](evidence/kruck-news.png) appear on page five of What’s New.
+
+The [Midwood lineup](evidence/berries-roster.png) shows Tyler Thueson’s three zero ratings and 12 OVR. Tests verified those skills in a match and replay snapshot. Carter Thompson and Tyler stayed in the starting lineup after simulation and reload. The offline build passed a full Midwood season and [mobile checks](evidence/berries-season.png). The [Midwood notes](evidence/berries-news.png) appear on page four of What’s New.
+
+The [Grasshoppers lineup](evidence/grasshoppers-roster.png) shows Zach Collier’s 9 Shooting and Langston Crawford’s six 6s. The [mobile Season Mode preview](evidence/grasshoppers-season.png) shows all six players. Both reserve pairs stayed selected after simulation and reload. The offline build passed a full Green Hollow season, playoffs and touch controls. The [Grasshoppers notes](evidence/grasshoppers-news.png) appear on page three of What’s New.
+
+The [Sharks lineup](evidence/sharks-roster.png) and [mobile Season Mode preview](evidence/sharks-season.png) show all eight players. A save test started Benson Macklemore and Rodrick Hemsworth together, simulated a game and confirmed both were still starting after reload. The offline build passed a full Sharks season, playoffs and touch controls. The [Sharks notes](evidence/sharks-news.png) appear on page two of What’s New.
+
+The [Cutters lineup](evidence/cutters-roster.png) and [mobile Season Mode preview](evidence/cutters-season.png) show all eight players and the full 100 OVR. The roster tests verify David’s separate ratings for the Cutters and BDT’s. Offline Chrome started Tyler Herd, checked substitutions and replayed the two-hand block. The [Cutters update](evidence/v19-news.png) opens first in What’s New.
+
 ## v1.8.0 stable
 
-TypeScript and all 527 automated tests passed. The standalone game and the HTML extracted from the play ZIP have the same SHA-256 of `19ff232e128d0de64eeaa0ddd2770b4be5bad93e3871ab741abc5985e9c5d155`. Both offline entry points and the website package passed their launch checks. The [winter title](evidence/title.png) shows v1.8.0 in the standalone game and website preview. The stable release carries forward the tested gameplay from Beta 2.
+TypeScript and all 527 automated tests passed. The standalone game and the HTML extracted from the play ZIP have the same SHA-256 of `19ff232e128d0de64eeaa0ddd2770b4be5bad93e3871ab741abc5985e9c5d155`. Both offline entry points and the website package passed their launch checks. The [winter title](https://github.com/bennybucketsdoo/dooramp-95/blob/v1.8.0/docs/evidence/title.png) shows v1.8.0 in the standalone game and website preview. The stable release carries forward the tested gameplay from Beta 2.
 
 The [shot tests](../tests/shot.flight.test.ts) cover 145 locations, four starting heights and four flight settings. All 2,320 unopposed, centered shots cleared the goal without a bounce. The old camera made 1,037 of those shots turn upward again without contact. The new camera produced zero such turns. The [opening shot comparison](evidence/shot-approach.png) shows the same tick with identical input in both builds. The tests also cover three release timings, a replay longer than the contact history, a deliberate bar rebound and a defender’s block.
 

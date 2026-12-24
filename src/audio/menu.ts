@@ -1,6 +1,7 @@
 import { decay, fit, hz, limit, noise, rate, tau, wave } from './wave.ts'
 import type { AudioData } from './wave.ts'
 import type { Team } from '../shared.ts'
+import { renderCrowd } from './crowd.ts'
 
 // “Over the Fence” • an original 16-bar, 112.5 BPM tracker loop in E.
 // Voices are short synthesized notes. Patterns mix into a seamless stereo
@@ -189,7 +190,7 @@ export function renderSting():AudioData {
 // Home calls answer the E minor score chime in less than a second. Keep a
 // separate arrangement for each vintage, even when a team changes its name.
 type Hook=['brass'|'keys'|'lead'|'bass',number[],number[]]
-const hooks:Record<Team['logo'],Hook>={
+const hooks:Record<Exclude<Team['logo'],'stallions'|'bobcats'>,Hook>={
   mice:       ['keys', [83,83,86,88], [0,.62,1.8,2.6]],
   mice25:     ['keys', [76,76,79,83], [0,.62,2,3.5]],
   kings:      ['brass',[67,71,74,79], [0,1.5,2.2,3]],
@@ -207,6 +208,12 @@ const hooks:Record<Team['logo'],Hook>={
   scooters:   ['lead', [64,67,69,71,76],[0,.75,1.5,2.25,3]]
 }
 export function renderClub(id:Team['logo']):AudioData{
+  if(id==='stallions')return renderBroadcast('replay')
+  // A short burst of the existing applause for the woodland court.
+  if(id==='bobcats')return renderCrowd('applause').map(channel=>{
+    const clip=channel.subarray(0,Math.round(rate*.88))
+    return clip.map((v,i)=>v*fit((clip.length-i-1)/(rate*.18)))
+  })
   const track=new Track(7)
   const [voice,notes,beats]=hooks[id]
   notes.forEach((note,i)=>{

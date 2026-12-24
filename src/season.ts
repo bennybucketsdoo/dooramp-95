@@ -1,4 +1,5 @@
 import { teams } from './fixture.ts'
+import { matchBio } from './game/roster.ts'
 import { overall, ROSTER } from './preset.ts'
 import type { MatchConfig, Pair } from './shared.ts'
 
@@ -12,6 +13,8 @@ export interface Fixture {
 }
 export interface Season {
   team:number; seed:number; quarter:number; difficulty:MatchConfig['difficulty']
+  // Each save keeps its original draw. Pre-Midville saves have no count.
+  clubCount?:number
   games:Fixture[]; champion?:number
 }
 export interface Standing {
@@ -19,7 +22,9 @@ export interface Standing {
 }
 
 // Keep the same global team IDs used by the game, including both Mice rosters.
-export const clubs=()=>teams.map((_,i)=>i)
+const originalSize=15
+export const seasonSize=(s:Season)=>s.clubCount??originalSize
+export const clubs=(count=teams.length)=>Array.from({length:count},(_,i)=>i)
 const involved=(f:Fixture,team:number)=>f.home===team || f.away===team
 export const nextGame=(s:Season)=>s.games.find(f=>!f.score && involved(f,s.team))
 export function winnerOf(f:Fixture){
@@ -28,14 +33,14 @@ export function winnerOf(f:Fixture){
   return f.score[0]>f.score[1]?f.home:f.away
 }
 
-function schedule(team:number):Fixture[]{
+function schedule(team:number,count:number):Fixture[]{
   // Rotate the other clubs around a fixed slot. An empty slot gives each
   // club one bye per leg. Keep the managed team in the opening round.
-  const wheel=clubs()
+  const wheel=clubs(count)
   if(wheel.length%2){
     if(wheel.at(-1)===team)wheel.unshift(wheel.pop()!)
     wheel.unshift(-1)
-  }
+  }else wheel.unshift(wheel.pop()!) // Midville takes the former bye slot.
   const leg:Fixture[]=[], rounds=wheel.length-1
   for(let round=1;round<=rounds;round++){
     for(let i=0;i<wheel.length/2;i++){
@@ -49,19 +54,20 @@ function schedule(team:number):Fixture[]{
   return leg.concat(leg.map(f=>({...f,round:f.round+rounds,home:f.away,away:f.home})))
 }
 
-function validOptions({team,seed,quarter,difficulty}:Omit<Season,'games'>){
-  return clubs().includes(team) && Number.isSafeInteger(seed) &&
+function validOptions({team,seed,quarter,difficulty,clubCount=originalSize}:Omit<Season,'games'>){
+  return Number.isInteger(clubCount) && clubCount>=originalSize && clubCount<=teams.length &&
+    Number.isInteger(team) && team>=0 && team<clubCount && Number.isSafeInteger(seed) &&
     Number.isInteger(quarter) && quarter>=5 && quarter<=600 &&
     ['rookie','pro','allstar'].includes(difficulty)
 }
 
-export function createSeason(team:number,seed:number,quarter:number,difficulty:Season['difficulty']):Season{
-  if(!validOptions({team,seed,quarter,difficulty}))throw new RangeError('Invalid season options')
-  return {team,seed,quarter,difficulty,games:schedule(team)}
+export function createSeason(team:number,seed:number,quarter:number,difficulty:Season['difficulty'],clubCount=teams.length):Season{
+  if(!validOptions({team,seed,quarter,difficulty,clubCount}))throw new RangeError('Invalid season options')
+  return {team,seed,quarter,difficulty,clubCount,games:schedule(team,clubCount)}
 }
 
 export function standings(s:Season):Standing[]{
-  const table=new Map(clubs().map(team=>[team,{team,wins:0,losses:0,pf:0,pa:0}]))
+  const table=new Map(clubs(seasonSize(s)).map(team=>[team,{team,wins:0,losses:0,pf:0,pa:0}]))
   for(const f of s.games){
     if(f.stage!=='regular'||!f.score)continue
     const home=table.get(f.home)!,away=table.get(f.away)!
@@ -117,8 +123,12 @@ function postseason(s:Season){
   }
 }
 
-function strength(team:number,lineup?:Pair<number>){
-  const ratings=ROSTER[teams[team].logo].map(overall)
+export function fixtureSeed(s:Season,f:Fixture){
+  return (s.seed+Math.imul(s.games.indexOf(f)+1,2654435761))>>>0
+}
+
+function strength(team:number,seed:number,lineup?:Pair<number>){
+  const ratings=ROSTER[teams[team].logo].map(bio=>overall(matchBio(bio,seed)))
   if(!lineup)ratings.sort((a,b)=>b-a)
   const [first,second]=lineup??[0,1]
   const starts=ratings[first]+ratings[second]
@@ -138,8 +148,9 @@ function simulate(s:Season,f:Fixture,lineup?:Pair<number>):Pair<number>{
   const chances=Math.round(s.quarter*(.82+.2*draw()))
   // Scale with the spread in scoring chances so long quarters don't turn
   // even a small difference between rosters into a near-certain win.
-  const home=strength(f.home,f.home===s.team?lineup:undefined)
-  const away=strength(f.away,f.away===s.team?lineup:undefined)
+  const matchSeed=fixtureSeed(s,f)
+  const home=strength(f.home,matchSeed,f.home===s.team?lineup:undefined)
+  const away=strength(f.away,matchSeed,f.away===s.team?lineup:undefined)
   const edge=(.06+(home-away)*.018)/Math.sqrt(chances)
   const score:Pair<number>=[0,0]
   for(let i=0;i<chances;i++){
@@ -193,7 +204,7 @@ export function validSeason(value:unknown):value is Season{
   if(!value || typeof value!=='object')return false
   const s=value as Season
   if(!validOptions(s) || !Array.isArray(s.games))return false
-  const check=createSeason(s.team,s.seed,s.quarter,s.difficulty)
+  const check=createSeason(s.team,s.seed,s.quarter,s.difficulty,seasonSize(s))
   let pending:Fixture|undefined
   for(let i=0;i<s.games.length;i++){
     const f=s.games[i], expected=check.games[i]

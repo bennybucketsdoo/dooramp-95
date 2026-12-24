@@ -30,6 +30,8 @@ export const cameras=[
   ['sharks','Feeding Frenzy',174,85,308],
   ['farm','Tractor Salute',79,178,244],
   ['junkyard','Scrap Yard Sparks',162,94,212],
+  ['school','Recess',164,100,324],
+  ['hills','Misty Pines',180,95,332],
   ['original','Number One',198,110,292],
 ] as const satisfies ReadonlyArray<readonly [Court,string,number,number,number]>
 export const moments=['Home Three','Away Three','Big Block','No Score','Close Finish'] as const

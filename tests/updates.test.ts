@@ -5,8 +5,8 @@ import { newsPages, releaseLabel, updates, updatesLabel, version } from '../src/
 import { width } from '../src/ui/pixel.ts'
 
 test('release notes fit the native menu without clipping or squeezing',()=>{
-  assert.ok(width(updatesLabel,2.25)<=80,updatesLabel)
-  for(const [heading,...stories] of updates){
+  for(const [page,[heading,...stories]] of updates.entries()){
+    assert.ok(width(updatesLabel(page),2.25)<=80,updatesLabel(page))
     assert.ok(width(heading,2.45)<=319,heading)
     for(const [title,...lines] of stories){
       assert.ok(width(title,2)<=310,title)
@@ -16,8 +16,25 @@ test('release notes fit the native menu without clipping or squeezing',()=>{
   }
 })
 
-test('What’s New groups all v1.8 changes under one version label',()=>{
-  assert.equal(updatesLabel,'V1.8')
+test('What’s New covers the revamped teams and keeps the previous pages labeled v1.8',()=>{
+  const current=updates.filter((_,i)=>updatesLabel(i)==='V1.9')
+  assert.deepEqual(current.map(page=>page[0]),['Scooter Cutters','Centerville Sharks','Grasshoppers','Midwood Berry Pickers','KruckBuckles','Vatos','Midville Stallions','Sleepy Hills Bobcats'])
+  assert.ok(current[0].flat().join(' ').includes('Tyler Herd'))
+  for(const player of ['Benson Macklemore','Rodrick Hemsworth'])
+    assert.ok(current[1].flat().join(' ').includes(player))
+  for(const player of ['Dakary Simons','Markus Johnson','Zach Collier','Max Culligan','Langston Crawford','Isaac Smith'])
+    assert.ok(current[2].flat().join(' ').includes(player))
+  for(const player of ['Alwick Inglewood','Marcus Eubanc','Arnold Smitts','Kenny Smith','Thannagon Inglewood','Carter Thompson','Tyler Thueson'])
+    assert.ok(current[3].flat().join(' ').includes(player))
+  for(const term of ['Doofus Kruckbuckles','John Spuns','David Dooey','Mickey Houston','???','shadow'])
+    assert.ok(current[4].flat().join(' ').includes(term))
+  for(const player of ['Marcus Lopez','Bernardo Lopez','Ben Quadernos','Denize Rodrigez','Pedro Martinez','Dan Johnson'])
+    assert.ok(current[5].flat().join(' ').includes(player))
+  for(const term of ['Midville Elementary','Markus Smith','Mack Seymour','Arthur Moore','Ricky Berg'])
+    assert.ok(current[6].flat().join(' ').includes(term))
+  for(const term of ['Pine Hollow','Tony Patchouli','Justin Barrington','32 games','34 rounds','28-game','30-game'])
+    assert.ok(current[7].flat().join(' ').includes(term))
+  for(let page=current.length;page<newsPages;page++)assert.equal(updatesLabel(page),'V1.8')
   assert.equal(newsPages,updates.length)
   const text=updates.flat(2).join(' ')
   assert.doesNotMatch(text,/\b(alpha|beta|team photos)\b/i)
@@ -33,7 +50,7 @@ test('What’s New groups all v1.8 changes under one version label',()=>{
 })
 
 test('the title matches the release and the update log fits a 2000-character post',()=>{
-  assert.equal(releaseLabel,'V1.8.0')
+  assert.equal(releaseLabel,'V1.9 ALPHA 1')
   const manifest=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8'))
   assert.equal(version,'V'+manifest.version)
   const log=readFileSync(new URL('../docs/Update log.txt',import.meta.url),'utf8')

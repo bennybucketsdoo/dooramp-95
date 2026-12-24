@@ -65,7 +65,7 @@ export const toward = (a:V2,b:V2):V2 => unit(b.x-a.x,b.y-a.y)
 export const mate = (g:Game,p:Player) => g.players.find(o=>o.active && o.id!==p.id && o.team===p.team)!
 export const human = (g:Game,p:Player) => g.controlled[p.team]===p.id
 export const attempt = (g:Game) => (g.ref.phase==='opening' || g.ref.phase==='freeThrow') && !g.ref.openingRebound
-export function random(g:Game) {
+export function random(g:Pick<Game,'rng'>) {
   g.rng=(Math.imul(g.rng,1664525)+1013904223)>>>0
   return g.rng/4294967296
 }

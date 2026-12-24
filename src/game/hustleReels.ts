@@ -62,6 +62,10 @@ function recordPlays(source:Play['source']){
     [9,9,9,8,10,8,3],[6,7,5,5,8,4,1],
     [8,10,9,9,8,9,3],[8,9,7,9,7,8,2],
   ])
+  if(source==='vatos')recordedStarters(g,[
+    [9,7,8,8,7,7,2],[7,7,8,9,7,8,2],
+    [9,10,10,10,10,10,3],[10,9,10,10,9,10,2],
+  ])
   if(source==='fake'){beginInbound(g.ref,0,0);lineUp(g)}
   const windows=hustlePlays.flatMap((p,i)=>p.source===source?[{start:p.tick-p.lead,clip:clips[i]}]:[])
   const end=Math.max(...windows.map(w=>w.start+length))

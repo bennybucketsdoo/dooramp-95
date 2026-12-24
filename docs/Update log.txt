@@ -1,27 +1,35 @@
-DOORAMP ’95 v1.8.0
+DOORAMP ’95 v1.9.0-alpha.1
 
-COURTS AND RULES
-• Dave returns in a Santa hat on the snowy winter cover.
-• The towels wrap the dome's existing upper triangle. Shots now follow a smooth arc into that opening.
-• Only the strip between the trampoline and the goal counts as the goal area. Keep both feet on black for blocks.
-• Look for the RAMP sign in The Backyard. Bank shots off both walls of the cocoa stand on Christmas Court.
-• Forwarding now uses exact takeoff positions.
-• Press Enter to skip the intro with Ben Rule on. The Mice keep the ball for the inbound.
-• Choose Bench Ben at the warning to give his replacement that inbound. Ben returns next quarter if the rule stays on.
-• Change Ben Rule during a game to apply it next quarter. In Q4, overtime or Classic, the change takes effect next game.
+SLEEPY HILLS BOBCATS
+• Play at Pine Hollow, a misty clearing between two pine-covered hills.
+• Tony Patchouli (87) and Justin Barrington (82) start. Arthur Barrington (75), Clint Roughwood (68), John Leon (65), Parker Spens (72) and Malaki Jackson (59) fill the bench.
+• New seasons have 17 teams and 32 games. Older saves keep 28 or 30 games.
 
-GAMEPLAY AND NDL NEWS
-• Read Sid's take after each game, including Season simulations. Turn off NDL News in Options to skip the paper.
-• Press J + I or tap Bobble + Drop with a live ball for a self header worth 2. A clean header off a teammate's pass scores 3.
-• Without the ball, hold Space or Jump as you land on the mat or springs. Release to jump. A full 0.6-second charge adds 20% to your pumped takeoff speed.
-• Jack Baker throws a chair after a loss. Try Chair Toss in Replay Booth > Celebrations.
+MIDVILLE STALLIONS
+• Midville Elementary has playground swings that react to goals.
+• Markus Smith (85) and Mack Seymour (78) start. Arthur Moore (74), Ricky Berg (71), Thomas White (69), Thomas Black (68), Asher Pickins (66) and Max Turner (65) join them.
 
-PLAYER RATINGS
-• All 39 roster spots on the 2025 and 2026 teams have new ratings. Pop Ups replaces Passing.
-• Shooting and Defense count twice toward OVR. Ball Control counts 1.5 times. Speed, Jump and Pop Ups count once each. Stamina runs from 1 to 3 and stays separate from OVR.
+SCOOTER CUTTERS
+• David Anderegg has 100 OVR here and 96 with BDT’s.
+• Creighton Strong (98) has 10 Defense. Tim Spens (98) has 10 Speed and Pop Ups.
+• John Spens and Brett Gold are 96, Joey Anderson 95 and Tim Daley 89. Tyler Herd (#5, 78) replaces Jordan Nelson.
 
-SEASON MODE
-• Choose from 15 teams. Set starters, game plan, quarter length and difficulty.
-• Play or simulate 28 games, one home and one away against each opponent.
-• The top eight qualify for best-of-three quarterfinals and semifinals. Win three games in the finals for the title.
-• Three local slots save completed games automatically.
+CENTERVILLE SHARKS
+• Henry Richeston (99) and Tony Johnston (96) start. Joseph Garig reaches 97, Nate Clackston 95, Mack Diaz and Richard Long 94.
+• Benson Macklemore (#12, 88) and Rodrick Hemsworth (#32, 78) join.
+
+GREEN HOLLOW GRASSHOPPERS
+• Dakary Simons (98) and Markus Johnson (93) start. Zach Collier (78) has 9 Shooting. Max Culligan (67) has 8 Defense.
+• Langston Crawford (60) has all sixes. Isaac Smith is 55.
+
+MIDWOOD BERRY PICKERS
+• Alwick Inglewood (86) and Marcus Eubanc (95) start. Arnold Smitts (78), Kenny Smith (65), Thannagon Inglewood (24), Carter Thompson (46) and Tyler Thueson (12) join Midwood.
+• Tyler has zero Shooting, Pop Ups and Ball Control.
+
+KRUCKBUCKLES
+• Doofus Kruckbuckles (78), John Spuns (39), David Dooey (25) and Mickey Houston (???).
+• Masked #13 gets new hidden ratings every game. A lone shadow appears when the team wins.
+
+VATOS
+• Marcus Lopez (85) and Bernardo Lopez (62) start. Ben Quadernos (#12, 70) joins as a kicker.
+• Denize Rodrigez has 76. Pedro Martinez and Dan Johnson have 58.

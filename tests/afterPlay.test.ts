@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { crc32 } from 'node:zlib'
 import { afterPlay, saluteCrossed, scoreSalute, scored, signatureMove, withReactions, victoryPoses, lineupWidth } from '../src/art/afterPlay.ts'
-import { Pixels } from '../src/art/pixels.ts'
+import { c, Pixels } from '../src/art/pixels.ts'
+import { jackDelay } from '../src/art/chair.ts'
 import { fromScreen, projectWorld } from '../src/art/projection.ts'
 import { rig } from '../src/art/rig.ts'
 import { renderPixels } from '../src/art/scene.ts'
@@ -12,6 +13,7 @@ import { featured } from '../src/game/replay.ts'
 import { stepGame } from '../src/game/step.ts'
 import { teams } from '../src/fixture.ts'
 import type { Snapshot, Team } from '../src/shared.ts'
+import { victoryPixels } from '../src/ui/showcase.ts'
 
 function teamGame(logo:Team['logo']){
   return createGame({home:teams.findIndex(t=>t.logo===logo),away:3,benny:false,labels:teams.map(()=> 'CUSTOM')})
@@ -37,11 +39,51 @@ test('Vatos teammates wave outward after a score and every Vato joins a win',()=
   assert.equal(b.kind,'vatos')
   assert.equal(a.side,-b.side!)
   const roster=s.players.filter(p=>p.team===0)
-  assert.ok(victoryPoses(roster,s.teams[0]).every(p=>p.kind==='vatos'))
+  const poses=victoryPoses(roster,s.teams[0])
+  assert.equal(poses.length,6)
+  assert.ok(poses.every(p=>p.kind==='vatos'))
   assert.equal(scoreSalute(s,100,199),false)
   const saved=structuredClone(s)
   assert.equal(image(s),image(saved))
   assert.deepEqual(s,saved)
+})
+
+test('a Kruckbuckles win shows a single still silhouette even against Jack or with Mickey on the bench',()=>{
+  const kruck=teams.findIndex(t=>t.logo==='kruck')
+  const kings=teams.findIndex(t=>t.logo==='kings')
+  const render=(g:ReturnType<typeof createGame>,tick:number)=>{
+    const winner=g.ref.winner!
+    const pixels=new Pixels(lineupWidth,151)
+    victoryPixels(pixels,g.players.filter(p=>p.team===winner),g.teams[winner],tick)
+    return pixels.a
+  }
+  for(const side of [0,1] as const){
+    const g=createGame({home:side?kings:kruck,away:side?kruck:kings,humans:side?0:1,
+      lineups:[[0,1],[3,1]],labels:teams.map(()=>'RENAMED')})
+    g.ref.phase='final';g.ref.winner=side
+    assert.equal(jackDelay(g),0)
+    assert.equal(g.players.find(p=>p.name==='Mickey Houston')!.active,!!side)
+    const before=structuredClone(g)
+    const frame=render(g,0),ink=c('030413')
+    assert.deepEqual(render(g,105),frame)
+    assert.deepEqual(render(g,420),frame)
+    assert.deepEqual(g,before)
+    // Only the middle of the strip contains a player, with no visible face or jersey.
+    const center=lineupWidth/2
+    for(let y=41;y<86;y++)assert.equal(frame[y*lineupWidth+center],ink)
+    assert.ok(frame.every((pixel,i)=>pixel!==ink||Math.abs(i%lineupWidth-center)<40))
+    g.ref.winner=side?0:1
+    assert.notDeepEqual(render(g,0),render(g,105))
+  }
+})
+
+test('Kruckbuckles can celebrate ordinary goals but the final replay ends on the whistle',()=>{
+  const s=score('kruck')
+  assert.ok(afterPlay(s)?.get(1)?.act)
+  s.phase='final';s.winner=0
+  assert.ok([...afterPlay(s)!.values()].every(p=>!p.act))
+  s.stopped=0
+  assert.equal(withReactions([s]).length,1)
 })
 
 test('Frank keeps FNPHTW after a substitution with three synchronized accents on either Mice team',()=>{

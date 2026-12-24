@@ -1,4 +1,4 @@
-import { COURT, TIMING } from '../preset.ts'
+import { COURT, MYSTERY_PLAYER, TIMING } from '../preset.ts'
 import type { Player } from '../shared.ts'
 import type { Game } from './model.ts'
 
@@ -23,18 +23,25 @@ export const assignments:Record<string,Specialty>={
   'Orion Anderegg':'aerial','Cooper Armijo':'kicker','Owen Buckwalter':'shooter',
   'Owen Simmons':'playmaker','Liam Cook':'anchor','Max Goodman':'spens',
   'Marcus Lopez':'shooter','Bernardo Lopez':'playmaker','Pedro Martinez':'aerial',
-  'Dan Johnson':'anchor','Denize Rodrigez':'spens',
+  'Dan Johnson':'anchor','Denize Rodrigez':'spens','Ben Quadernos':'kicker',
   'Henry Richeston':'anchor','Tony Johnston':'shooter','Joseph Garig':'playmaker',
   'Nate Clackston':'kicker','Mack Diaz':'anchor','Richard Long':'aerial',
-  'Alwick Inglewood':'playmaker','Marcus Eubanc':'aerial','Wyatt Thorn':'anchor',
-  'Finn Patch':'kicker','Cole Mullberry':'shooter',
-  'Dakary Simmons':'aerial','Chase Clover':'kicker','Jett Clover':'spens',
-  'Blake Reed':'anchor',
-  'Doofus Kruckbuckle':'anchor','Casey Watson':'playmaker','Milo Ryder':'shooter',
-  'Axel Buckett':'aerial',
+  'Benson Macklemore':'shooter','Rodrick Hemsworth':'aerial',
+  'Alwick Inglewood':'playmaker','Marcus Eubanc':'aerial','Arnold Smitts':'anchor',
+  'Kenny Smith':'kicker','Thannagon Inglewood':'spens','Carter Thompson':'shooter',
+  'Tyler Thueson':'anchor',
+  'Dakary Simons':'aerial','Markus Johnson':'playmaker','Zach Collier':'shooter',
+  'Max Culligan':'anchor','Langston Crawford':'kicker','Isaac Smith':'spens',
+  'Doofus Kruckbuckles':'anchor','John Spuns':'playmaker','David Dooey':'shooter',
+  [MYSTERY_PLAYER]:'aerial',
   'Creighton Strong':'aerial','Tim Spens':'spens','Tim Daley':'playmaker',
   'John Spens':'spens','Brett Gold':'anchor','Joey Anderson':'shooter',
-  'Jordan Nelson':'playmaker',
+  'Tyler Herd':'playmaker',
+  'Markus Smith':'shooter','Mack Seymour':'aerial','Arthur Moore':'anchor',
+  'Ricky Berg':'playmaker','Thomas White':'spens','Thomas Black':'anchor',
+  'Asher Pickins':'playmaker','Max Turner':'kicker',
+  'Tony Patchouli':'shooter','Justin Barrington':'playmaker','Arthur Barrington':'aerial',
+  'Clint Roughwood':'anchor','John Leon':'kicker','Parker Spens':'spens','Malaki Jackson':'aerial',
 }
 export const specialty=(p:Pick<Player,'name'>)=>assignments[p.name]
 

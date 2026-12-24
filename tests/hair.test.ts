@@ -22,7 +22,7 @@ function portrait(logo:keyof typeof ROSTER,slot:number){
   return {p,frame}
 }
 
-test('Casey’s locks trail the run, lift on descent and rewind with recorded motion',()=>{
+test('John’s locks trail the run, lift on descent and rewind with recorded motion',()=>{
   const {p,frame}=portrait('kruck',1)
   const edge=(mirrored=false)=>Math.min(...frame(90,2,undefined,mirrored).filter(a=>a.y>=18).map(a=>a.x))
   const end=()=>Math.max(...frame(90,2).map(a=>a.y))

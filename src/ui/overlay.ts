@@ -9,6 +9,7 @@ import { chairCutaway, victoryLine } from './showcase.ts'
 import { jackDelay } from '../art/chair.ts'
 import { playerOfGame, quarterBreak } from './breaks.ts'
 import { badge } from './badges.ts'
+import { ratingLabel } from './ratings.ts'
 import { button, tabs, teamPrefs } from './menu.ts'
 import { area } from './view.ts'
 import type { View } from './view.ts'
@@ -34,7 +35,7 @@ export function choices(v:View):Item[]{
     for(const p of g.players){
       if(p.team!==side || p.active===reserves)continue
       if(page==='throws' && r.freeThrow?.player!=null && p.id!==r.freeThrow.player)continue
-      rows.push(['slot'+p.id,'#'+p.number+'  '+p.name+(page==='throws'?'   '+p.ovr+' OVR':'')])
+      rows.push(['slot'+p.id,'#'+p.number+'  '+p.name+(page==='throws'?'   '+ratingLabel(p.name,p.ovr)+' OVR':'')])
     }
     if(page==='throws')rows.push(['subs','SUBSTITUTIONS'])
     else if(reserves)rows.push(['cancel','CANCEL SWAP'])
@@ -92,11 +93,11 @@ function substitutionMenu(v:View,items:Item[]){
     bevel(c,87,yy,467,36,selected)
     print(c,label,102,yy+4,1.75,selected?P.night:P.white,'left',193,true)
     const warning=requiresBenWarning(g,p.id)
-    print(c,warning?'BEN RULE   /   INBOUNDER':specialties[specialty(p)][0],102,yy+20,1.35,
+    print(c,warning?'BEN RULE   /   INBOUNDER':ratingLabel(p.name,specialties[specialty(p)][0]),102,yy+20,1.35,
       selected?P.navy:warning?P.yellow:P.ice,'left',193)
     box(c,301,yy+5,36,23,P.night)
-    print(c,p.ovr,319,yy+9,2.1,P.mint,'center',32,true)
-    for(const [j,n] of [p.shooting,p.popUps,p.defense].entries())print(c,n,361+j*46,yy+10,1.8,selected?P.night:P.ice,'center',32,true)
+    print(c,ratingLabel(p.name,p.ovr),319,yy+9,2.1,P.mint,'center',32,true)
+    for(const [j,n] of [p.shooting,p.popUps,p.defense].entries())print(c,ratingLabel(p.name,n),361+j*46,yy+10,1.8,selected?P.night:P.ice,'center',32,true)
     print(c,Math.round(p.energy)+'%',513,yy+10,1.8,selected?P.night:p.energy<45?P.yellow:P.mint,'center',51)
     area(v,i,87,yy,467,36)
   })
@@ -217,7 +218,7 @@ export function stats(v:View) {
       print(c,p.name,52,top-2,1.5,col,'left',122)
       box(c,52,top+11,122,2,P.steel)
       box(c,52,top+11,122*p.energy/100,2,p.energy<22?P.red:p.energy<45?P.orange:P.mint)
-      print(c,p.ovr,197,top,1.55,P.mint,'center',30,true)
+      print(c,ratingLabel(p.name,p.ovr),197,top,1.55,P.mint,'center',30,true)
     }else print(c,'TOTALS',29,top,1.56,col,'left',152,true)
     const shots=row.made.map((n,i)=>n+'/'+row.attempts[i])
     const data=[row.points,...shots,row.assists,row.rebounds,row.blocks,row.steals,row.turnovers,row.fouls,row.specials]

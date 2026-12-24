@@ -302,7 +302,7 @@ function temples(put:Paint,dir:number,hair:Color[]){
   patch(put,fringe[dir],hair,0,dir>2?2:1,1)
 }
 
-// Casey's swept hair leaves the brow and jaw visible. Break up the
+// Swept hair leaves the brow and jaw visible. Break up the
 // silhouette of the longer strands where they fall over the shoulders.
 function flowingHair(put:Paint,dir:number,hair:Color[],base:Color,strandPaint:Paint){
   if(dir<3){
@@ -520,7 +520,41 @@ function facialHair(put:Paint,dir:number,beard:Look['beard'],skin:Color,hair:Col
   patch(put,rows,salt,0,8,3)
 }
 
+// The hood replaces the head in every view, including during facial reactions.
+// Its golden question mark wraps around a smoked faceplate with a violet rim.
+export const maskFabric=colors('080818 121127 1c1b36 2a2a49 404363 686e90')
+const maskColors=colors('070719 17162e 303057 6149a2 9184da d7dcff a95c16 ffaf24 ffd95e fff5b4')
+const masks=[
+  [
+    '....344433....','..3455444433..','.341111111133.','.411299887011.',
+    '34129877887013','34128700687013','23106001887012','23100007870012',
+    '22100078700012','22100076000012','.210000000012.','.210008700012.',
+    '..3100760012..','..1310000121..','...12333321...','.....1111.....',
+  ],[
+    '....344443....','..2345544443..','.232211111133.','.321112998701.',
+    '33211298778701','23211287006701','22310060007801','22310000078701',
+    '21210000787001','22110000760001','.211000000001.','.211000087001.',
+    '..2110007601..','...131000012..','....1223321...','......111.....',
+  ],[
+    '....344443....','..2345544443..','.232222221133.','.322122211871.',
+    '33222221187171','23222121170171','22333321000771','21212221001761',
+    '21122221007601','22111121006001','.212222100001.','.112121100701.',
+    '..1121110061..','....11210012..','.....112321...','.......111....',
+  ],[
+    '....344443....','..2345544433..','.232223332223.','.322222222112.',
+    '33222221112112','23222211111212','22333333333312','21222111112212',
+    '21211222221112','22111111111112','.211212211111.','.211121111111.',
+    '..1211111111..','...11112211...','.....11111....','......111.....',
+  ],[
+    '....344433....','..2345544432..','.232222222222.','.322221211112.',
+    '33222212111112','23222112111112','22333333333322','21222222222212',
+    '21111222211112','22111122111112','.211211112111.','.211121121111.',
+    '..1211221111..','...11111111...','....111111....','.....1111.....',
+  ],
+]
+
 export function details(put:Paint,look:Look,hair:Color[],dir:number,tick:number,actor?:HeadPose){
+  if(look.mask)return patch(put,masks[dir],maskColors,-1,-1,1)
   const motion=actor?hairMotion(actor,tick):undefined
   const brush=crown(put,look.cut,motion)
   if(look.cut==='receding')temples(put,dir,hair)

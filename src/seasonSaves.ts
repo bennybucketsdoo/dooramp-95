@@ -1,7 +1,7 @@
 import { teamCourt } from './courts.ts'
 import { teams } from './fixture.ts'
 import { benIndex, startingPair, validLineup } from './game/roster.ts'
-import { advance, nextGame, simulateNext, validSeason } from './season.ts'
+import { advance, fixtureSeed, nextGame, simulateNext, validSeason } from './season.ts'
 import type { Season } from './season.ts'
 import type { Pair, Tactic, TeamId } from './shared.ts'
 import { matchSettings, plans } from './ui/settings.ts'
@@ -84,7 +84,7 @@ export class SeasonBook {
   setup(){
     const {season,prefs,away}=this.active!
     const game=nextGame(season)!
-    const seed=(season.seed+Math.imul(season.games.indexOf(game)+1,2654435761))>>>0
+    const seed=fixtureSeed(season,game)
     return {...matchSettings(prefs),humans:1 as const,seed,court:teamCourt(teams[game.home]),road:away}
   }
   // Record from the match checkpoint so reopening the result cannot advance twice.

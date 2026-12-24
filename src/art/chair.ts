@@ -3,6 +3,7 @@ import type { Game } from '../game/model.ts'
 import { COURT } from '../preset.ts'
 import { vec } from '../shared.ts'
 import type { Player, Team } from '../shared.ts'
+import { shadowVictory } from './afterPlay.ts'
 import { clamp, colors, mix, point, tau, tint } from './pixels.ts'
 import type { Color, Pixels, Pt } from './pixels.ts'
 import { drawPlayer } from './players.ts'
@@ -17,7 +18,7 @@ export const chairBounce=153
 // Jack can come off the bench. Keep the two seats distinct in mirror matches.
 export function chairCast(g:Game){
   const winner=g.ref.winner
-  if(g.ref.phase!=='final'||winner==null)return
+  if(g.ref.phase!=='final'||winner==null||shadowVictory(g.teams[winner]))return
   const jack=g.players.find(p=>p.team!==winner&&p.name==='Jack Baker')
   if(!jack)return
   const target=g.players.find(p=>p.team===winner&&p.active&&p.name!==jack.name)

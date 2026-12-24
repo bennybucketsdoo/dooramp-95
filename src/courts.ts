@@ -2,7 +2,7 @@ import type { Team } from './shared.ts'
 
 // Stable names keep saved choices and match footage independent of menu order.
 export const courtIds=['mice','bdt','cutters','sewer','river','vatos','mill','christmas',
-  'titans','graveyard','alley','sharks','farm','junkyard','original'] as const
+  'titans','graveyard','alley','sharks','farm','junkyard','school','hills','original'] as const
 export type Court=typeof courtIds[number]
 export const courtChoices=['home','away','random',...courtIds] as const
 export type CourtChoice=typeof courtChoices[number]
@@ -22,6 +22,8 @@ export const courts={
   sharks:  {name:'The Shark Tank',club:'sharks',light:'Underwater'},
   farm:    {name:'The Berry Farm',club:'berries',light:'Sundown'},
   junkyard:{name:'The Junkyard',club:'kruck',light:'Twilight'},
+  school:  {name:'Midville Elementary',club:'stallions',light:'Recess'},
+  hills:   {name:'Pine Hollow',club:'bobcats',light:'Morning mist'},
   original:{name:'The Original',club:null,light:'Afternoon'},
 } as const
 

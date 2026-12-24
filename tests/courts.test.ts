@@ -21,6 +21,8 @@ import {animateAlley} from '../src/art/alley.ts'
 import {animateSharks} from '../src/art/sharks.ts'
 import {animateFarm} from '../src/art/farm.ts'
 import {animateJunkyard} from '../src/art/junkyard.ts'
+import {animateSchool} from '../src/art/school.ts'
+import {animateHills} from '../src/art/hills.ts'
 import {defaults,loadPrefs,savePrefs,storageKey} from '../src/ui/settings.ts'
 
 const options={training:false,replay:false,debug:false,showMarkers:true}
@@ -32,6 +34,7 @@ test('home and away follow club identity across renames and both Mice rosters',(
     mice:'mice',mice25:'mice',bdt:'bdt',fredholers:'sewer',scooters:'cutters',
     kings:'river',vatos:'vatos',hoppers:'mill',jackracker:'christmas',
     titans:'titans',reapers:'graveyard',bobblers:'alley',sharks:'sharks',berries:'farm',kruck:'junkyard',
+    stallions:'school',bobcats:'hills',
   }
   for(const team of teams){
     const home={...team,name:'Renamed club'}
@@ -78,14 +81,14 @@ test('random waits for match start and gives every venue exactly one slot',()=>{
   assert.equal(rolls,courtIds.length)
 })
 
-test('all fifteen previews remain distinct and redraw exactly after visiting every court',()=>{
+test('all court previews remain distinct and redraw exactly after visiting every court',()=>{
   const g=new Pixels()
   const frames=courtIds.map(court=>{
     previewPixels(g,court,17)
     assert.ok(g.a.every(n=>n>>>24===255))
     return hash(g)
   })
-  assert.equal(new Set(frames).size,15)
+  assert.equal(new Set(frames).size,courtIds.length)
   for(const [index,court] of courtIds.entries()){
     previewPixels(g,court,65)
     assert.notEqual(hash(g),frames[index],court+' preview animation')
@@ -101,7 +104,7 @@ test('moving scenery stays outside the dome on all courts, even during celebrati
     cutters:(g,t)=>animateBackyard(g,'cutters',t),river:animateRiver,sewer:animateSewer,
     mill:animateMill,christmas:animateChristmas,vatos:patioFence,
     titans:animateTitans,graveyard:animateGraveyard,alley:animateAlley,
-    sharks:animateSharks,farm:animateFarm,junkyard:animateJunkyard}
+    sharks:animateSharks,farm:animateFarm,junkyard:animateJunkyard,school:animateSchool,hills:animateHills}
   const g=new Pixels()
   for(const [key,animate] of Object.entries(animations)){
     previewPixels(g,key as keyof typeof animations,0)
@@ -119,6 +122,22 @@ test('moving scenery stays outside the dome on all courts, even during celebrati
       g.a.set(original.a)
     }
   }
+})
+
+test('Pine Hollow mist drifts in the valley and stays clear of the playing surface',()=>{
+  const g=new Pixels()
+  previewPixels(g,'hills',0)
+  const start=g.copy()
+  previewPixels(g,'hills',240)
+  // Leave the dome's moving tassels out of the comparison.
+  const drift=g.a.some((color,index)=>{
+    const x=index%g.w,y=Math.floor(index/g.w)
+    return x>100&&x<250&&y>=100&&y<160&&color!==start.a[index]
+  })
+  assert.ok(drift)
+  assert.deepEqual(g.a.subarray(160*g.w),start.a.subarray(160*g.w))
+  previewPixels(g,'hills',0)
+  assert.equal(hash(g),hash(start))
 })
 
 test('Summit birds fly at two heights without crossing the cabin sign or equipment',()=>{
@@ -195,6 +214,8 @@ for(const [court,feature,x,y,w,h] of [
   ['sharks','bubble jets',12,55,332,94],
   ['farm','tractor',5,130,87,95],
   ['junkyard','magnetic crane',160,55,118,90],
+  ['school','swings',249,72,62,49],
+  ['hills','birds',108,70,150,66],
 ] as const){
   test(court+' '+feature+' react to all goals and settle',()=>{
     const g=new Pixels(),s=openingFixture()

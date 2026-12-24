@@ -8,7 +8,7 @@ import { between, plus, minus, times, dot, norm, cross, rig } from './rig.ts'
 import type { Rig, Expression } from './rig.ts'
 import { appearance } from './appearance.ts'
 import { proportions } from './proportions.ts'
-import { details } from './headwear.ts'
+import { details, maskFabric } from './headwear.ts'
 import { celebrationProp } from './celebrationProps.ts'
 
 const edge=c('0c1225')
@@ -139,7 +139,7 @@ function wardrobe(player:Player,team:Team) {
     wristband:look?.wristband?tones(c(look.wristband)):sneakers,
     jersey:tones(c(team.color)),trim:tones(c(team.trim)),ink:tones(c(team.ink)),
     hair:tones(c(look?.hair??player.hair),hairShade,look?.cut==='swept'?c('fff4b1'):hairLight),
-    skin:tones(c(look?.skin??player.skin),skinShade,skinLight),
+    skin:look?.mask?maskFabric:tones(c(look?.skin??player.skin),skinShade,skinLight),
   }
 }
 type Kit=ReturnType<typeof wardrobe>
@@ -383,7 +383,7 @@ function head(s:Rig,kit:Kit,p:Player,tick:number,expression?:Expression) {
     const y=v-6.5
     sprite.paint(h.x+x,h.y+y,h.z+6.6-.045*(x*x+y*y)+.1*layer,col)
   }
-  for(let j=0;j<face.length;j++)for(let i=0;i<face[j].length;i++){
+  if(!kit.look?.mask)for(let j=0;j<face.length;j++)for(let i=0;i<face[j].length;i++){
     const key=face[j][i]
     if(key==='.')continue
     put(i,j,map[key]??kit.skin[Number(key)])

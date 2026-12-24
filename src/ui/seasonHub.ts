@@ -3,7 +3,7 @@ import { previewPixels } from '../art/scene.ts'
 import { courts, teamCourt } from '../courts.ts'
 import { teams } from '../fixture.ts'
 import { teamLabel } from '../game/roster.ts'
-import { clubs, nextGame, playoffSize, seriesPairings, standings, winnerOf } from '../season.ts'
+import { nextGame, playoffSize, seasonSize, seriesPairings, standings, winnerOf } from '../season.ts'
 import type { Fixture, Season, Standing } from '../season.ts'
 import { badge } from './badges.ts'
 import { footer, mast } from './brand.ts'
@@ -119,11 +119,15 @@ function champions(c:Ctx,s:Season,id:number){
   print(c,'Beat '+teamLabel(teams[other])+'  '+wins(finals,id)+'-'+wins(finals,other),315,200,1.65,P.mint,'center',349)
 }
 
-const regularPages=(s:Season)=>Math.ceil(Math.max(...s.games.filter(f=>f.stage==='regular').map(f=>f.round))/10)
+// Keep the eight playoff places together. Nine more rows fit on the next page.
+const otherRows=9
+const standingsPage=(index:number)=>index<playoffSize?0:1+Math.floor((index-playoffSize)/otherRows)
+const regularRounds=(s:Season)=>Math.max(...s.games.filter(f=>f.stage==='regular').map(f=>f.round))
+const regularPages=(rounds:number)=>Math.ceil(rounds/10)
 const playoffLog=(s:Season)=>s.games.filter(f=>f.stage!=='regular'&&involved(f,s.team))
 export function hubPages(s:Season,tab:number){
-  if(tab===1)return Math.ceil(clubs().length/8)
-  if(tab===2)return regularPages(s)+(playoffLog(s).length?1:0)
+  if(tab===1)return standingsPage(seasonSize(s)-1)+1
+  if(tab===2)return regularPages(regularRounds(s))+(playoffLog(s).length?1:0)
   return 1
 }
 
@@ -144,21 +148,22 @@ function pageTitle(v:View,s:Season,title:string,page:number){
 }
 
 function table(c:Ctx,s:Season,rows:Standing[],start:number,compact:boolean){
-  const top=compact?238:161,first=top+22,step=compact?22:23
+  const visible=rows.slice(start,start+(compact?5:start===0?playoffSize:otherRows))
+  const top=compact?238:161,first=top+22,step=compact?22:visible.length>8?20:23
   box(c,30,top,579,21,P.steel)
   print(c,compact?'Standings':'Regular season',40,top+5,1.58,P.white,'left',187,true,true)
   const columns=[306,350,407,464,523,581]
   for(const [i,name] of ['W','L','PF','PA','+/-','Seed'].entries()){
     print(c,name,columns[i],top+5,1.5,P.ice,'center')
   }
-  rows.slice(start,start+(compact?5:8)).forEach((r,i)=>{
-    const y=first+step*i,mid=y+11,rank=start+i+1
+  visible.forEach((r,i)=>{
+    const y=first+step*i,mid=y+Math.floor(step/2),rank=start+i+1
     const team=teams[r.team],mine=r.team===s.team
     box(c,30,y,579,step-1,mine?'#244d82':i%2?P.navy:'#112c57')
     if(mine)box(c,30,y,4,step-1,P.yellow)
     const ink=mine?P.yellow:P.white,delta=r.pf-r.pa
     print(c,rank,47,mid-6,1.65,ink,'center')
-    badge(c,team,74,mid,.51)
+    badge(c,team,74,mid,Math.min(.51,(step-1)/40))
     print(c,teamLabel(team),94,mid-6,1.7,ink,'left',184)
     const stats=[r.wins,r.losses,r.pf,r.pa,(delta>0?'+':'')+delta,rank<=playoffSize?'#'+rank:'-']
     stats.forEach((n,j)=>print(c,n,columns[j],mid-6,1.65,j===5&&rank<=playoffSize?P.mint:ink,'center',49))
@@ -179,26 +184,28 @@ function overview(c:Ctx,s:Season,game:Fixture|undefined,rows:Standing[]){
     print(c,(won?'Win  ':'Loss  ')+gameScore(last,s.team),146,377,1.5,won?P.mint:'#ff9898')
     print(c,(last.home===s.team?'vs ':'at ')+teamLabel(teams[opponent(last,s.team)]),277,377,1.5,P.white,'left',204)
     print(c,last.stage==='regular'?'Round '+last.round:stages[last.stage],599,377,1.5,P.ice,'right')
-  }else print(c,'28 games   •   Home and away   •   Top '+playoffSize+' make the playoffs',320,377,1.5,P.ice,'center',556)
+  }else print(c,2*(rows.length-1)+' games   •   Home and away   •   Top '+playoffSize+' make the playoffs',320,377,1.5,P.ice,'center',556)
 }
 
 function league(v:View,s:Season,rows:Standing[]){
   const rank=rows.findIndex(r=>r.team===s.team)
-  const page=(Math.floor(rank/8)+(v.layer.newsPage??0))%hubPages(s,1)
+  const page=(standingsPage(rank)+(v.layer.newsPage??0))%hubPages(s,1)
   pageTitle(v,s,'Rank '+(rank+1)+' of '+rows.length,page)
-  table(v.ctx,s,rows,page*8,false)
+  table(v.ctx,s,rows,page===0?0:playoffSize+(page-1)*otherRows,false)
   print(v.ctx,'Top '+playoffSize+' advance   •   Ties go to point difference, then points for',320,375,1.5,P.ice,'center',562)
 }
 
 function schedule(v:View,s:Season,game:Fixture|undefined){
-  const c=v.ctx,playoffs=playoffLog(s),regular=regularPages(s)
+  const c=v.ctx,playoffs=playoffLog(s),rounds=regularRounds(s),regular=regularPages(rounds)
+  const perPage=Math.ceil(rounds/regular)
   // Page offsets are relative to the next fixture, so a new visit starts
-  // on the current round instead of always showing the first ten games.
-  const current=game?.stage==='regular'?Math.floor((game.round-1)/10):regular-(playoffs.length?0:1)
+  // on the current round. Only missing games within the draw are byes.
+  const current=game?.stage==='regular'?Math.floor((game.round-1)/perPage):regular-(playoffs.length?0:1)
   const page=(current+(v.layer.newsPage??0))%hubPages(s,2),post=page===regular
-  const games=post?playoffs:Array.from({length:10},(_,i)=>s.games.find(f=>
-    f.stage==='regular'&&f.round===page*10+i+1&&involved(f,s.team)))
-  const step=230/(post?Math.max(games.length,7):10)
+  const start=page*perPage
+  const games=post?playoffs:Array.from({length:Math.min(perPage,rounds-start)},(_,i)=>s.games.find(f=>
+    f.stage==='regular'&&f.round===start+i+1&&involved(f,s.team)))
+  const step=230/Math.max(games.length,7)
   pageTitle(v,s,post?'Playoffs':'Regular season',page)
   for(const [i,f] of games.entries()){
     const y=Math.round(160+step*i),mid=Math.round(160+step*(i+.5))
@@ -206,7 +213,7 @@ function schedule(v:View,s:Season,game:Fixture|undefined){
     const ink=next?P.yellow:P.white
     box(c,30,y,579,Math.round(160+step*(i+1))-y-1,next?'#244d82':i%2?P.navy:'#112c57')
     if(next)box(c,30,y,4,Math.floor(step)-1,P.yellow)
-    const round=f?abbr[f.stage]+f.round:'R'+(page*10+i+1)
+    const round=f?abbr[f.stage]+f.round:'R'+(start+i+1)
     print(c,round,41,mid-6,1.6,P.ice)
     if(!f){
       print(c,'Bye',88,mid-6,1.6,P.muted,'left',60,false,true)
@@ -271,7 +278,7 @@ function bracket(c:Ctx,s:Season,rows:Standing[]){
     badge(c,teams[s.champion],514,324,1.1)
     print(c,teamLabel(teams[s.champion]),514,352,1.7,P.yellow,'center',176,true)
   }else print(c,'NDL title',514,311,1.7,P.yellow,'center',166,true,true)
-  const summary=s.champion!=null?'Season complete':s.games.some(f=>f.stage!=='regular')?'Series wins shown':'Top '+playoffSize+' qualify after round 30'
+  const summary=s.champion!=null?'Season complete':s.games.some(f=>f.stage!=='regular')?'Series wins shown':'Top '+playoffSize+' qualify after round '+regularRounds(s)
   print(c,summary,320,377,1.43,P.ice,'center',558)
 }
 

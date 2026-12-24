@@ -8,6 +8,7 @@ import {pathToFileURL} from 'node:url'
 import {parseArgs} from 'node:util'
 import {mkdir,writeFile} from 'node:fs/promises'
 import {newsPages} from '../src/ui/updates.ts'
+import {teams} from '../src/fixture.ts'
 
 const {values}=parseArgs({options:{
   browser:{type:'string',default:'chrome'},evidence:{type:'boolean'},full:{type:'boolean'},
@@ -349,15 +350,62 @@ async function throwbacks(){
 }
 async function expansion(){
   await home()
-  await key(ok,next,left,next,left,left,left)
+  await key(ok,next,left)
+  await expect({screen:'matchup',court:'hills'})
+  await shot('bobcats-select')
+  await key(ok)
+  await expect({screen:'lineup'})
+  await shot('bobcats-roster')
+  await key(back,prev,ok)
+  await expect({screen:'game',court:'hills',broadcast:'pregame'})
+  await clock(360)
+  await shot('bobcats-intro')
+  await key(ok)
+  await expect({screen:'game',court:'hills',phase:'opening'})
+  await shot('bobcats-opening')
+  await home()
+  await key(ok,next,left,left)
+  await expect({screen:'matchup',court:'school'})
+  await shot('stallions-select')
+  await key(ok)
+  await expect({screen:'lineup'})
+  await shot('stallions-roster')
+  await key(next,ok,...Array(6).fill(next),ok)
+  assert.deepEqual((await prefs()).lineups[0][15],[0,7])
+  await key(back,prev,ok)
+  await expect({screen:'game',court:'school',broadcast:'pregame'})
+  await clock(360)
+  await shot('stallions-intro')
+  await key(ok)
+  await expect({screen:'game',court:'school',phase:'opening'})
+  await shot('stallions-opening')
+  await home()
+  await key(ok,next,left,left,left,next,left,left,left,left,left)
   for(const [home,away,name] of [[14,13,'cutters-kruckbuckles'],[12,11,'grasshoppers-berries'],[10,9,'sharks-vatos']]){
     if(home!==14)await key(prev,left,left,next,left,left)
     const p=await prefs()
     assert.deepEqual([p.home,p.away],[home,away])
     await shot(name)
   }
-  await key(prev,right,right,right,right,ok)
+  await key(prev,left)
+  for(const [team,name,first] of [[9,'vatos',4],[10,'sharks',6],[11,'berries',5],[12,'grasshoppers',4]]){
+    await key(ok)
+    await expect({screen:'lineup'})
+    await shot(name+'-roster')
+    await key(ok,...Array(first).fill(next),ok,...Array(first-1).fill(prev),ok,...Array(first).fill(next),ok)
+    assert.deepEqual((await prefs()).lineups[0][team],[first,first+1])
+    await shot(name+'-starters')
+    await key(back,right)
+  }
+  await key(ok)
   await expect({screen:'lineup'})
+  await key(next,next,next)
+  await shot('kruck-roster')
+  await key(ok,prev,prev,ok)
+  assert.deepEqual((await prefs()).lineups[0][13],[0,3])
+  await key(back,right,ok)
+  await expect({screen:'lineup'})
+  await shot('cutters-roster')
   await key(next,ok,...Array(6).fill(next),ok)
   assert.deepEqual((await prefs()).lineups[0][14],[0,7])
   await shot('cutters-starters')
@@ -376,7 +424,7 @@ async function expansion(){
   await shot('cutters-bench')
   await key(...Array(5).fill(next),ok)
   assert.ok(!(await expect({screen:'sub'})).lineup.startsWith('0,'))
-  console.log('Six undated rosters, eighth starter, mouse shot, stats and last reserve passed.')
+  console.log('Eight undated rosters, Pine Hollow, Midville Elementary, eighth starter, mouse shot, stats and last reserve passed.')
 }
 async function mouseControls(){
   await home()
@@ -420,13 +468,13 @@ async function newsTour(){
   })
   await key('r')
   await expect({screen:'news',court:'mice',focus:0,tab:0,newsPage:0})
-  await shot('v18-news')
+  await shot('v19-news')
   await key('e')
   await expect({tab:0,newsPage:0})
   for(let i=0;i<=last;i++){
     if(i)await key(next)
     await expect({screen:'news',court:'mice',focus:0,tab:0,newsPage:i})
-    if(i&&!values.evidence)await shot('v18-news-'+(i+1))
+    if(i&&!values.evidence)await shot('v19-news-'+(i+1))
   }
   await page.mouse.click(120,410)
   await expect({court:'mice',tab:1,newsPage:last})
@@ -447,7 +495,13 @@ async function newsTour(){
   await page.mouse.click(145,240)
   await expect({screen:'news',court:'mice',tab:1,newsPage:last})
   await shot('full-court')
-  await key(left,left,left)
+  await key(left,left)
+  await expect({court:'hills',tab:1,newsPage:last})
+  await shot('sleepy-hills')
+  await key(left)
+  await expect({court:'school',tab:1,newsPage:last})
+  await shot('midville-elementary')
+  await key(left,left)
   await expect({court:'farm',tab:1,newsPage:last})
   const drain=()=>page.evaluate(()=>Array.from(document.querySelector('canvas').getContext('2d')
     .getImageData(16,258,65,83).data))
@@ -455,7 +509,7 @@ async function newsTour(){
   await clock(42)
   assert.notDeepEqual(await drain(),bills,'Bills should flutter into the Berry Farm drain')
   await shot('money-down-the-drain')
-  await key(right,right,right,right)
+  await key(right,right,right,right,right,right)
   await expect({court:'bdt',tab:1,newsPage:last})
   await shot('lower-triangles')
   await key(right,right,right)
@@ -494,7 +548,7 @@ async function crowd(){
   const start=await expect({screen:'crowd',focus:0,court:'mice'})
   const pixels=()=>page.evaluate(()=>document.querySelector('canvas').toDataURL())
   const venues=['mice','river','titans','sewer','alley','christmas','bdt','cutters','vatos','mill',
-    'graveyard','sharks','farm','junkyard','original']
+    'graveyard','sharks','farm','junkyard','school','hills','original']
   for(const [i,court] of venues.entries()){
     if(i===1)await page.mouse.click(598,223)
     else if(i===2){await pads([]);await pads([15]);await pads([]);await pads()}
@@ -525,7 +579,7 @@ async function crowd(){
   await key(back)
   await expect({screen:'chooser',focus:3})
   assert.deepEqual(await prefs(),before)
-  console.log('15 Crowd Cam venues, five moments, pause, keyboard, mouse and pad passed.')
+  console.log(venues.length+' Crowd Cam venues, five moments, pause, keyboard, mouse and pad passed.')
 }
 async function hustle(){
   await home()
@@ -1104,6 +1158,27 @@ async function quarterSubs(duo){
   }
   console.log((duo?'Two seats with in-game Ben Rule changes':'Solo Q2 through Q4')+' passed quarter subs, clock, saved starters and Ben Rule inbounds.')
 }
+async function mirrorWin(team,name){
+  // Use the same club in both seats to check its victory screen either way.
+  await home()
+  const turns=teams.length-team
+  await key(ok,next,...Array(turns).fill(left),next,...Array(turns+1).fill(left),next,right,next,next,left,next,ok)
+  await expect({players:0,screen:'game',mode:'classic'})
+  const p=await prefs()
+  assert.deepEqual([p.home,p.away],[team,team])
+  for(let part=0;part<14;part++)if((await clock(120*90)).screen==='result')break
+  const {tick,score}=await expect({screen:'result',phase:'final',broadcast:'victory'})
+  await clock(100)
+  await shot(name+'-victory')
+  await clock(220)
+  await expect({screen:'paper',tick,score})
+  await key(ok,ok)
+  await expect({screen:'stats',tab:0})
+  await shot(name+'-stats')
+  await key(back,prev,prev,ok)
+  await expect({screen:'game',phase:'opening',score:'0-0',period:1,tick:0})
+  console.log(name+' win, newspaper, box score and rematch passed.')
+}
 async function jackLoss(){
   // The Kings and Jackracker each have a Jack. Whichever team loses,
   // its chair sequence must finish before the victory lineup and paper.
@@ -1215,6 +1290,9 @@ try{
   await fullMatch(false)
   await fullMatch(true)
   if(values.full)await jackLoss()
+  if(values.full)await mirrorWin(13,'kruck')
+  if(values.full)await mirrorWin(9,'vatos')
+  if(values.full)await mirrorWin(16,'bobcats')
   assert.deepEqual(requests,[])
   assert.deepEqual(errors,[])
   console.log('No external requests or browser errors. Captures in '+directory+'.')

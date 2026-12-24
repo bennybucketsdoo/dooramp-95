@@ -53,12 +53,28 @@ test('the upper goal leaves every fence upright and clear of the dome',()=>{
           const foot=world(a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f)
           near(x,foot.x)
           near(y,foot.y-z*SZ)
-          const backyard=court==='mice'||court==='bdt'||court==='cutters'
-          const behind=backyard&&y<center.y&&Math.hypot((x-center.x)/SX,(y-center.y)/SY)>C.domeRadius+1
+          const rearFence=court==='mice'||court==='bdt'||court==='cutters'||court==='school'
+          const behind=rearFence&&y<center.y&&Math.hypot((x-center.x)/SX,(y-center.y)/SY)>C.domeRadius+1
           assert.ok(x<380||y>190||behind,court+' wall crosses the dome at '+x+', '+y)
         }
       }
     }
+  }
+})
+
+test('the school fence follows both visible runs and keeps low shots out of the playground',()=>{
+  const panels=courtWalls.school
+  for(const [i,panel] of panels.entries()){
+    if(i)assert.deepEqual(panels[i-1].b,panel.a)
+    for(const end of [panel.a,panel.b]){
+      const {x,y}=projectWorld(end)
+      const bottom=x<=318?216-71*x/318:145-(x-318)*145/71
+      assert.ok(Math.abs(y-bottom)<1)
+    }
+    const {nx,ny,a,b}=panel
+    const pos=(d:number,z:number)=>vec((a.x+b.x)/2+nx*d,(a.y+b.y)/2+ny*d,z)
+    assert.ok(sweepWalls('school',pos(1,.6),pos(-1,.6),0))
+    assert.equal(sweepWalls('school',pos(1,2),pos(-1,2),0),null)
   }
 })
 

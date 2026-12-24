@@ -17,6 +17,8 @@ import { paintAlley, animateAlley } from './alley.ts'
 import { paintSharks, animateSharks } from './sharks.ts'
 import { paintFarm, animateFarm } from './farm.ts'
 import { paintJunkyard, animateJunkyard } from './junkyard.ts'
+import { paintSchool, animateSchool } from './school.ts'
+import { paintHills, animateHills } from './hills.ts'
 import type { Court } from '../courts.ts'
 import { paintYard } from './yard.ts'
 import { compressMat, drawTowels, paintEquipment } from './equipment.ts'
@@ -52,6 +54,8 @@ const scenery:Record<Court,Scenery>={
   sharks:{paint:paintSharks,animate:animateSharks},
   farm:{paint:paintFarm,animate:animateFarm},
   junkyard:{paint:paintJunkyard,animate:animateJunkyard},
+  school:{paint:paintSchool,animate:animateSchool},
+  hills:{paint:paintHills,animate:animateHills},
 }
 
 // Only construct a background when it is visited. Animated details are

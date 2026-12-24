@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {appearance} from '../src/art/appearance.ts'
 import type {Look} from '../src/art/appearance.ts'
+import {drawBench} from '../src/art/bench.ts'
 import {details} from '../src/art/headwear.ts'
 import {Pixels,c,tones} from '../src/art/pixels.ts'
 import {drawPlayer} from '../src/art/players.ts'
@@ -9,6 +10,8 @@ import {chevron} from '../src/art/play.ts'
 import {between,rig} from '../src/art/rig.ts'
 import {projectWorld} from '../src/art/projection.ts'
 import {ballAt,openingFixture,playerAt,teams} from '../src/fixture.ts'
+import {createGame} from '../src/game/flow.ts'
+import {snapshot} from '../src/game/model.ts'
 import {matchup,roster} from '../src/game/roster.ts'
 import {proportions} from '../src/art/proportions.ts'
 import {vec} from '../src/shared.ts'
@@ -73,7 +76,7 @@ test('all five looks keep the exact same head position and body silhouette at ev
   }
 })
 
-test('every roster uses the 58 shared player looks and four size overrides',()=>{
+test('every roster uses the shared player looks and four size overrides',()=>{
   const sizes=new Map([['Orion Anderegg','small'],['Owen Simmons','small'],
     ['Zachary Armijo','heavy'],['Cooper Armijo','extraHeavy']])
   const seen=new Map<string,ReturnType<typeof appearance>>()
@@ -84,7 +87,7 @@ test('every roster uses the 58 shared player looks and four size overrides',()=>
     assert.equal(look.build,sizes.get(name),name)
     seen.set(name,look)
   }
-  assert.equal(seen.size,58)
+  assert.equal(seen.size,80)
   assert.ok(seen.has('Owen Buckwalter'))
   for(const name of sizes.keys())assert.ok(seen.has(name))
 })
@@ -97,18 +100,18 @@ test('the new cuts, beards and accessories stay with the chosen starter on eithe
     const p=players.find(p=>p.name===name)!
     return appearance(p,sides[p.team])!
   }
-  const brett=byName('Brett Gold'),casey=byName('Casey Watson'),creighton=byName('Creighton Strong')
+  const brett=byName('Brett Gold'),john=byName('John Spuns'),creighton=byName('Creighton Strong')
   assert.equal(brett.hat,'cap')
   assert.equal(brett.glasses,'black')
   assert.equal(brett.beard,'stubble')
-  assert.equal(casey.cut,'flow')
+  assert.equal(john.cut,'flow')
   assert.equal(creighton.hat,'durag')
   assert.equal(byName('Tim Spens').beard,'full')
   assert.equal(byName('Tim Daley').cut,'bald')
   assert.equal(byName('Tim Daley').glasses,'wire')
   assert.equal(byName('John Spens').cut,'receding')
   assert.equal(byName('Joey Anderson').cut,'swept')
-  assert.equal(byName('Jordan Nelson').cut,'side')
+  assert.equal(byName('Tyler Herd').cut,'tousled')
   assert.equal(byName('David Anderegg'),appearance({name:'David Anderegg'},{logo:'bdt'}))
 
   const frame=(look:Look,dir:number,tick=0)=>{
@@ -121,7 +124,35 @@ test('the new cuts, beards and accessories stay with the chosen starter on eithe
     assert.deepEqual(frame(look,dir),frame(look,dir,12))
   }
   const ends=(look:Look,dir:number)=>Math.max(...[...frame(look,dir).keys()].map(k=>Number(k.split(',')[1])))
-  for(let dir=0;dir<=4;dir++)assert.ok(ends(casey,dir)>ends({...casey,cut:'long'},dir))
+  for(let dir=0;dir<=4;dir++)assert.ok(ends(john,dir)>ends({...john,cut:'long'},dir))
+})
+
+test('Mickey’s mask hides reactions and hair in every view, including his bench portrait',()=>{
+  const home=teams.findIndex(t=>t.logo==='kruck')
+  const s=snapshot(createGame({home,away:1}))
+  const team=s.teams[0],p=s.players.find(p=>p.name==='Mickey Houston')!
+  const look=appearance(p,team)!
+  assert.equal(look.mask,true)
+  const bench=new Pixels()
+  drawBench(bench,s,'junkyard')
+  assert.ok(bench.a.includes(c('ffcf56')))
+  for(let dir=0;dir<=4;dir++){
+    const portrait=(react:boolean)=>{
+      const pixels=new Map<string,number>()
+      details((x,y,color)=>pixels.set(x+','+y,color),look,tones(c(react?'ff00ff':'00ff00')),dir,120,
+        {player:p,mirrored:false,expression:react?{reaction:{kind:'miss',tick:110}}:undefined})
+      return pixels
+    }
+    const normal=portrait(false)
+    assert.ok(normal.size>=145)
+    assert.deepEqual(normal,portrait(true))
+  }
+  for(let i=0;i<8;i++){
+    const a=i*Math.PI/4,g=new Pixels()
+    const face={x:COURT.sin*Math.cos(a)+COURT.cos*Math.sin(a),y:-COURT.cos*Math.cos(a)+COURT.sin*Math.sin(a)}
+    drawPlayer(g,{...p,p:vec(),face,active:true},team,30,ballAt(9,9,0))
+    assert.equal(g.a.includes(c('ffd95e')),Math.min(i,8-i)<=2)
+  }
 })
 
 test('the two shorter players stand lower while both wider builds retain their height',()=>{

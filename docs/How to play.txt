@@ -1,5 +1,5 @@
 DOORAMP '95
-Two on two in the backyard    v1.8.0
+Two on two in the backyard    v1.9 Alpha 1
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.
@@ -35,8 +35,10 @@ Bobble + Drop on touch. A self header is worth 2. A clean header off
 a teammate's pass is worth 3.
 
 SEASON MODE
-Pick an empty save slot, choose one of 15 teams and set the quarter
-length and difficulty. Each team plays 14 home and 14 away games.
+Pick an empty save slot, choose one of 17 teams and set the quarter
+length and difficulty. Each team plays 16 home and 16 away games.
+Each team has two byes in 34 rounds. Existing saves keep their original
+28-game or 30-game schedule.
 Your team always uses Player 1 controls, even on the road.
 
 Use left and right to browse Overview, Standings, Schedule and Playoffs.
@@ -44,7 +46,7 @@ Press E or X on a controller to turn pages. On a phone, tap the tabs
 and page buttons. Use up and down to choose an action, then press Enter.
 Lineup saves your starters and game plan separately for each slot.
 Choose Play Game or Sim Game. Simulated games count in the standings.
-The computer handles other teams' games and skips your bye weeks.
+The computer handles other teams' games.
 The top eight enter the playoffs. Win two games in each of the first
 two rounds, then three in the finals to become champion.
 
@@ -95,15 +97,18 @@ or switching players keeps the line visible. A new possession resets it.
 
 WHAT'S NEW AND DOME CAM
 On the title screen, press R, press Y on a gamepad or click WHAT'S NEW.
-Use Up and Down for the v1.8 notes. Left and Right switch courts.
+Use Up and Down for the update notes. Left and Right switch courts.
 Press Enter or A, or tap FULL COURT to enlarge the Dome Cam preview.
 Press Enter or A again, or tap the center to return to the same page.
 Browsing leaves your next match settings alone.
 
 From the title screen, press R then Enter. Press Right once to see the
-RAMP sign in The Backyard (02/15). Christmas Court (08/15)
+RAMP sign in The Backyard (02/17). Christmas Court (08/17)
 has a cocoa stand with two walls you can bank shots off. On The Berry
-Farm (13/15), watch the money disappear down the drain by the tractor.
+Farm (13/17), watch the money disappear down the drain by the tractor.
+Press Left twice from The Mouse House for Pine Hollow (16/17). Watch the
+mist move through the trees. Press Left again for Midville Elementary
+(15/17) and its playground.
 
 LEAGUE CLOCK
 Each play starts with the clock paused. Time starts when the ball first
@@ -194,7 +199,7 @@ Try drill 09 to see the legs trap the ball for Spens.
 
 MOVEMENT AND REPLAY
 Hair sways on cuts and landings. Watch players blink, grin and grimace.
-In Replay Booth, open Crowd Cam to see fans react across all 15 courts.
+In Replay Booth, open Crowd Cam to see fans react across all 17 courts.
 After the opening shot, move with WASD and change direction. Tap Space
 as you land on the mat for a higher bounce. Watch the knees tuck, the
 feet plant and the mat spring back. Press R for replay, Space to pause
@@ -214,7 +219,7 @@ and Right to look around. Enter or A picks the court. Esc or B goes back.
 Choose Start Game to play.
 
 Home Court follows the home team. Away Court follows the visitors. All
-14 clubs have a home court. Both Mice rosters share The Mouse House.
+16 clubs have a home court. Both Mice rosters share The Mouse House.
 
 Murray Mice                 The Mouse House     Mouse Ears
 River Kings                 King's Landing      Inner tube wave
@@ -229,7 +234,9 @@ Green Hollow Grasshoppers   The Lumber Mill     Sawdust and swinging chains
 Reno Reapers                The Graveyard       Ghosts rise by the lanterns
 Centerville Sharks          The Shark Tank      Reef fish scatter
 Midwood Berry Pickers       The Berry Farm      Tractor blows smoke rings
-Kruckbuckles                The Junkyard        Crane sparks and headlights
+KruckBuckles                The Junkyard        Crane sparks and headlights
+Midville Stallions          Midville Elementary Playground swings sway
+Sleepy Hills Bobcats        Pine Hollow         Mist drifts through pines
 Neutral                     The Original        Foam finger
 
 Options > Court audio also controls background sounds in the tour.
@@ -290,7 +297,7 @@ Press G to retry a drill.
 CHOOSE YOUR TEAM
 The nine original rosters have years beside their names. Both Murray Mice
 teams can play each other. Each year has its own lineup and game plan.
-OVR combines six skills rated from 1 to 10 into a score out of 100.
+OVR combines six skills rated from 0 to 10 into a score out of 100.
 Speed, Jump and Pop Ups count once each. Shooting and Defense count
 twice each. Ball Control counts 1.5 times.
 
@@ -298,11 +305,17 @@ Pop Ups (POP) helps a player reach the ball with a knee or head.
 Ball Control (CTL) helps secure catches and steady passes on the run.
 Stamina (STA) uses a separate 1 to 3 scale and has no effect on OVR.
 
+Mickey Houston (#13, KruckBuckles) wears a mask. His skills, Stamina and
+OVR show as ???. They change every game and stay fixed until it ends.
+Choose him in Set Starters or bring him off the bench during a timeout.
+A KruckBuckles win replaces the victory lineup with a single shadow.
+
 On Team Select, press Down from Start Game to highlight the home team.
 Use Left and Right to change teams. Press Down again for the away team.
-From the default home team, press Left to browse the six undated clubs.
-Scooter Cutters, Kruckbuckles, Green Hollow Grasshoppers, Midwood Berry
-Pickers, Centerville Sharks and Vatos come before the 2025 rosters.
+From the default home team, press Left for the Sleepy Hills Bobcats.
+Press Left again to reach the Midville Stallions.
+Keep going for the Scooter Cutters, KruckBuckles, Green Hollow Grasshoppers,
+Midwood Berry Pickers, Centerville Sharks and Vatos.
 Press Enter on either team to choose starters. Select a starter and the
 player you want to swap in, then choose Done. The order is saved separately
 for home and away. Gold dots mark starters. Each player has a signature

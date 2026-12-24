@@ -3,10 +3,13 @@ import { after, test } from 'node:test'
 import { App } from '../src/app.ts'
 import { teamCourt } from '../src/courts.ts'
 import { teams } from '../src/fixture.ts'
+import { createGame } from '../src/game/flow.ts'
+import { MYSTERY_PLAYER, overall, ROSTER } from '../src/preset.ts'
 import { createSeason, nextGame, simulateNext, standings } from '../src/season.ts'
 import { SeasonBook, slotKey } from '../src/seasonSaves.ts'
 import { homes } from '../src/ui/brand.ts'
 import { choices } from '../src/ui/overlay.ts'
+import { hubPages } from '../src/ui/seasonHub.ts'
 import { defaults } from '../src/ui/settings.ts'
 import type { Nav } from '../src/ui/input.ts'
 
@@ -20,6 +23,27 @@ function memory(){
     setItem:(k:string,v:string)=>{entries.set(k,v)},
   }
 }
+for(const [club,first,expected] of [
+  ['vatos',4,[['Denize Rodrigez',76],['Ben Quadernos',70]]],
+  ['sharks',6,[['Benson Macklemore',88],['Rodrick Hemsworth',78]]],
+  ['berries',5,[['Carter Thompson',46],['Tyler Thueson',12]]],
+  ['hoppers',2,[['Zach Collier',78],['Max Culligan',67]]],
+  ['hoppers',4,[['Langston Crawford',60],['Isaac Smith',55]]],
+  ['stallions',6,[['Asher Pickins',66],['Max Turner',65]]],
+  ['bobcats',5,[['Parker Spens',72],['Malaki Jackson',59]]],
+] as const)test(`a saved ${club} season retains starters in slots ${first+1} and ${first+2} after simulation`,()=>{
+  const disk=memory(),book=new SeasonBook(disk),team=teams.findIndex(t=>t.logo===club)
+  book.start(createSeason(team,25,60,'pro'))
+  book.prepare(defaults())
+  book.active!.prefs.lineups[0][team]=[first,first+1]
+  book.saveTeam()
+  book.simulate()
+  const reopened=new SeasonBook(disk)
+  reopened.prepare(defaults())
+  const g=createGame(reopened.setup())
+  assert.deepEqual(g.players.filter(p=>p.active&&p.team===0).map(p=>[p.name,p.ovr]),expected)
+})
+
 function boot(disk=memory()){
   const canvas={dataset:{},getContext:()=>({canvas})} as unknown as HTMLCanvasElement
   const app=new App(canvas,{} as HTMLImageElement)
@@ -31,19 +55,99 @@ function boot(disk=memory()){
   nav('ok')
   return {v,app,nav}
 }
+
+const kruck=teams.findIndex(team=>team.logo==='kruck')
+function mysteryRatings(g:ReturnType<typeof createGame>){
+  const p=g.players.find(p=>p.name===MYSTERY_PLAYER)!
+  const skills=[p.speed,p.jump,p.shooting,p.popUps,p.defense,p.control] as const
+  assert.ok(skills.every(n=>Number.isInteger(n)&&n>=0&&n<=10))
+  assert.ok([1,2,3].includes(p.stamina))
+  assert.equal(p.ovr,overall([p.name,p.number,...skills,p.stamina,p.signature,p.skin,p.hair]))
+  return [...skills,p.stamina]
+}
+
+test('Quick Game rerolls Mickey on rematch and preserves the original game and roster',t=>{
+  const {v,app}=boot()
+  v.prefs.home=kruck
+  const roster=structuredClone(ROSTER.kruck)
+  const rand=t.mock.method(Math,'random',()=>.2)
+  app.newGame()
+  const game=v.game,first=mysteryRatings(game)
+  assert.deepEqual(mysteryRatings(createGame(game.setup)),first)
+  rand.mock.mockImplementation(()=>.8)
+  app.newGame(game.setup.court)
+  assert.notDeepEqual(mysteryRatings(v.game),first)
+  assert.deepEqual(mysteryRatings(game),first)
+  assert.deepEqual(ROSTER.kruck,roster)
+})
+
+test('Mickey keeps his roll when starting, saving or simulating the same fixture and changes next game',()=>{
+  const disk=memory(),book=new SeasonBook(disk)
+  book.start(createSeason(kruck,310,60,'pro'))
+  book.prepare(defaults())
+  const first=mysteryRatings(createGame(book.setup()))
+  book.active!.prefs.lineups[0][kruck]=[3,0]
+  book.saveTeam()
+  const reload=new SeasonBook(disk)
+  reload.prepare(defaults())
+  const game=createGame(reload.setup())
+  assert.equal(game.players[0].name,MYSTERY_PLAYER)
+  assert.deepEqual(mysteryRatings(game),first)
+  book.simulate()
+  reload.simulate()
+  assert.deepEqual(reload.current,book.current)
+  reload.prepare(defaults())
+  assert.notDeepEqual(mysteryRatings(createGame(reload.setup())),first)
+})
+for(const count of [15,16])test(`older ${count}-team slots keep their schedules, standings and results through the playoffs`,()=>{
+  for(const team of [0,count-2,count-1]){
+    const disk=memory(),s=createSeason(team,1995,60,'pro',count)
+    if(count===15)delete s.clubCount
+    const saved=simulateNext(s,[0,1])
+    assert.equal(saved.games.length,count===15?210:240)
+    assert.equal(nextGame(saved)!.round,team===13?3:2)
+    assert.equal(hubPages(saved,1),2)
+    assert.equal(hubPages(saved,2),3)
+    if(count===16){
+      assert.equal(s.games[0].home,15)
+      assert.equal(teamCourt(teams[s.games[0].home]),'school')
+      assert.equal(new Set(s.games.filter(f=>f.home===team||f.away===team).map(f=>f.round)).size,30)
+    }
+    const first=saved.games.filter(f=>f.score)
+    disk.setItem(slotKey(0),JSON.stringify({season:saved,lineup:[0,1],tactic:'balanced'}))
+    const book=new SeasonBook(disk)
+    assert.deepEqual(book.current,saved)
+    assert.equal(standings(book.current!).length,count)
+    let played=1
+    while(nextGame(book.current!)){
+      assert.ok(++played<=(count===15?39:41))
+      book.simulate()
+    }
+    const final=new SeasonBook(disk).current!
+    assert.deepEqual(final.games.slice(0,first.length),first)
+    assert.ok(standings(final).every(t=>t.wins+t.losses===(count===15?28:30)))
+    assert.ok(final.games.every(f=>f.home<count&&f.away<count))
+    assert.notEqual(final.champion,undefined)
+  }
+})
 test('cancel, save, resume, replace and independent local season slots',()=>{
   const disk=memory()
   const {v,nav}=boot(disk)
   nav('ok','left','down','left','down','left','down','ok')
   const s=v.seasons.current!
-  assert.equal(s.team,14)
+  assert.equal(teams[s.team].logo,'bobcats')
+  assert.equal(nextGame(s)?.away,s.team)
+  assert.equal(hubPages(s,1),2)
+  assert.equal(hubPages(s,2),4)
   assert.equal(s.quarter,90)
   assert.equal(s.difficulty,'rookie')
   nav('down','ok','ok')
   assert.deepEqual(new SeasonBook(disk).current,s)
   nav('ok','right','ok')
   const played=new SeasonBook(disk).current!
-  assert.equal(played.games.filter(g=>g.score).length,7)
+  assert.equal(played.games.filter(g=>g.score).length,8)
+  assert.equal(nextGame(played)?.home,s.team)
+  assert.equal(teamCourt(teams[s.team]),'hills')
   assert.equal(v.layer.page,'paper')
   assert.equal(v.layer.note,'simulation')
   nav('ok')

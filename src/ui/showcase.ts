@@ -3,11 +3,12 @@ import { drawPlayer } from '../art/players.ts'
 import { chairCast, chairLength, drawChairToss } from '../art/chair.ts'
 import { Pixels, c as color, clamp, tint } from '../art/pixels.ts'
 import { fromScreen, SIDE } from '../art/projection.ts'
-import { boothLength, celebrationFace, danceLength, lineupWidth, victoryDelay, victoryLength, victoryPoses } from '../art/afterPlay.ts'
+import { boothLength, celebrationFace, danceLength, lineupWidth, shadowVictory, victoryDelay, victoryLength, victoryPoses } from '../art/afterPlay.ts'
 import type { Celebration } from '../art/celebrations.ts'
 import { teamCourt } from '../courts.ts'
 import { ballAt, playerAt, teams } from '../fixture.ts'
 import { bios, teamLabel } from '../game/roster.ts'
+import { MYSTERY_PLAYER } from '../preset.ts'
 import { vec } from '../shared.ts'
 import type { Player, Team } from '../shared.ts'
 import { badge } from './badges.ts'
@@ -121,8 +122,36 @@ export function chairCutaway(v:View,tick:number){
   print(c,teamLabel(teams[jack.team]),601,254,1.74,P.yellow,'right',205,true)
 }
 
-export function victoryLine(c:Ctx,roster:Player[],team:Team,elapsed:number){
-  const g=stage(),width=lineupWidth,h=151
+const stripHeight=151
+// A single still, even if Mickey finished on the bench. Use only the
+// sprite's coverage so the mask, uniform, number and face all stay black.
+function shadowLine(g:Pixels,team:Team){
+  const x=lineupWidth/2,amber=color('ffb74b'),light=color('fff2b6'),ink=color('030413')
+  for(let j=0;j<122;j++){
+    const glow=1-((j-106)/151)**2
+    const span=Math.floor(219*Math.sqrt(glow))
+    for(let i=-span;i<=span;i++){
+      const t=glow-(i/219)**2,k=j*g.w+x+i
+      g.a[k]=tint(g.a[k],tint(amber,light,t),t*t*t)
+    }
+  }
+  g.span(x-88,x+88,122,light)
+  g.filterOval(x,130,151,16,(v,i,j)=>{
+    const d=((i-x)/151)**2+((j-130)/16)**2
+    return j<123?v:tint(v,amber,.85*(1-d)**2)
+  })
+  g.oval(x,134,32,4,ink)
+  const shape=new Pixels(80,stripHeight)
+  const pos=fromScreen(shape.w/2,130)
+  const model=playerAt(0,pos.x,pos.y,0,bios(team).find(b=>b[0]===MYSTERY_PLAYER))
+  model.face=celebrationFace('cool')
+  drawPlayer(shape,model,team,0,empty,undefined,false,undefined,{act:{kind:'cool',t:.12}})
+  for(let j=0;j<shape.h;j++)for(let i=0;i<shape.w;i++)
+    if(shape.a[j*shape.w+i])g.put(x+i-shape.w/2,j,ink)
+}
+
+export function victoryPixels(g:Pixels,roster:Player[],team:Team,elapsed:number){
+  const width=lineupWidth,h=stripHeight
   const base=cTeam(team)
   // Backlit team stripes with a dark court floor to anchor the feet.
   for(let y=0;y<h;y++){
@@ -133,6 +162,7 @@ export function victoryLine(c:Ctx,roster:Player[],team:Team,elapsed:number){
     }
   }
   g.span(0,width-1,122,tint(base,color('fff8df'),.42))
+  if(shadowVictory(team))return shadowLine(g,team)
   const places=victoryPoses(roster,team)
   const tick=Math.floor(elapsed)
   for(const [i,p] of roster.entries()){
@@ -141,6 +171,11 @@ export function victoryLine(c:Ctx,roster:Player[],team:Team,elapsed:number){
     const t=Math.max(0,tick-delay)%victoryLength
     performer(g,p,team,t,move,x,134,1)
   }
+}
+
+export function victoryLine(c:Ctx,roster:Player[],team:Team,elapsed:number){
+  const g=stage(),width=lineupWidth,h=stripHeight
+  victoryPixels(g,roster,team,elapsed)
   paint.putImageData(image,0,0,0,0,width,h)
   c.drawImage(screen,0,0,width,h,26,92,width,h)
 }

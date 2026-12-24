@@ -15,6 +15,7 @@ export const showLength=188
 export const boothLength=192
 export const victoryLength=210
 export const victoryDelay=(move:Celebration,i:number)=>move==='boulder'||move==='ears'?0:i*3
+export const shadowVictory=(team:Team)=>team.logo==='kruck'
 const start=(s:Snapshot)=>s.exhibition?14:23
 const duration=(s:Snapshot)=>s.exhibition?96:danceLength
 const partnerDelay=(s:Snapshot)=>s.exhibition?4:9
@@ -150,6 +151,7 @@ export function afterPlay(s:Snapshot){
   if(!teammates.length)return actors
   const lead=teammates.find(p=>p.id===event.player)??teammates[0]
   const team=s.teams[lead.team],win=s.winner===lead.team,big=win||event.value===3||s.clock===0&&s.mode==='league'
+  if(win&&shadowVictory(team))return actors
   const other=teammates.find(p=>p!==lead)
   const a=projectWorld({...lead.p,z:0}),b=other?projectWorld({...other.p,z:0}):a
   const center={x:(a.x+b.x)/2,y:(a.y+b.y)/2}
@@ -181,6 +183,7 @@ export function afterPlay(s:Snapshot){
 export function withReactions(frames:Snapshot[]){
   const last=frames.at(-1)
   if(!last||!scored(last)||last.stopped)return frames
+  if(last.winner!=null&&shadowVictory(last.teams[last.winner]))return frames
   const out=frames.slice()
   for(let age=2;age<=showLength;age+=2){
     const tick=last.tick+age

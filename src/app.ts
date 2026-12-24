@@ -109,7 +109,7 @@ export class App {
     if(v.seasons.active)v.game=createGame(v.seasons.setup())
     else{
       const court=rematchCourt??selectCourt(choice,teams[home],teams[away])
-      v.game=createGame({...matchSettings(v.prefs),humans:v.humans,seed:1995,court})
+      v.game=createGame({...matchSettings(v.prefs),humans:v.humans,court})
     }
     v.lesson=null;v.tape.reset();v.tape.record(v.game)
     this.root('game')

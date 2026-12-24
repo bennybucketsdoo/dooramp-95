@@ -82,7 +82,7 @@ for (const [index, lesson] of lessons.entries()) {
   })
 }
 
-test('all 71 roster entries can lead the ten individual drills from a saved starting lineup', () => {
+test('every roster entry can lead the ten individual drills from a saved starting lineup', () => {
   const prefs=defaults()
   for(const [home,team] of teams.entries()){
     const list=bios(team)

@@ -1,5 +1,5 @@
 import { appearance } from '../art/appearance.ts'
-import { victoryPoses } from '../art/afterPlay.ts'
+import { shadowVictory, victoryPoses } from '../art/afterPlay.ts'
 import { clamp } from '../art/pixels.ts'
 import { renderScene } from '../art/scene.ts'
 import { courts } from '../courts.ts'
@@ -139,11 +139,13 @@ export function playerOfGame(v:View,roster:Player[]){
   const c=v.ctx
   const {player,line,extra}=teamLeader(v.game,roster[0].team)
   const team=v.game.teams[player.team]
-  const x=26+victoryPoses(roster,team)[roster.indexOf(player)].x
-  const tick=v.layer.elapsed??0
-  const span=Math.round(9+11*ease(tick/35))
-  box(c,x-span,240,span*2+1,3,P.yellow)
-  for(let i=0;i<6;i++)box(c,x-i,234+i,1+2*i,1,P.yellow)
+  if(!shadowVictory(team)){
+    const x=26+victoryPoses(roster,team)[roster.indexOf(player)].x
+    const tick=v.layer.elapsed??0
+    const span=Math.round(9+11*ease(tick/35))
+    box(c,x-span,240,span*2+1,3,P.yellow)
+    for(let i=0;i<6;i++)box(c,x-i,234+i,1+2*i,1,P.yellow)
+  }
   box(c,26,245,588,30,P.steel)
   box(c,26,245,167,30,P.yellow)
   stripe(c,179,245,20,30,P.yellow)

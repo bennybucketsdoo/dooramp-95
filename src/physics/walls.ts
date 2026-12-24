@@ -57,6 +57,9 @@ export const courtWalls:Record<Court,readonly Panel[]>={
   sharks:run(14,[-10.72,-3.48],[-8.56,.82],[-5.86,5.21],[-4.03,7.69],[-3.88,10.24],[-5.13,12.41]),
   farm:run(1.7,[-10.29,2.33],[-5.61,7.94]),
   junkyard:run(1.27,[-10.33,-3.96],[-5.24,8.18],[-5.42,10.24],[-7.51,14.72]),
+  // Low fence separating the school playground from the field.
+  school:run(1.42,[-12.037,-2.608],[-6.51,7],[-4.7615,9.2986],[-5.392,11],[-9.017,19.491]),
+  hills:[], // Open clearing with trees beyond the save lane.
   original:run(4.7,[-10.42,-3.85],[-10.26,7],[-9.76,11],[-9.75,11.67],[-9.65,17.74]),
 }
 

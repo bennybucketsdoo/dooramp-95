@@ -3,7 +3,7 @@ import { projectWorld, renderScene } from '../art/scene.ts'
 import { featured, nearest } from '../game/replay.ts'
 import { closeCall } from '../game/closecall.ts'
 import { matchup, bios, benIndex, teamLabel } from '../game/roster.ts'
-import { HZ, overall } from '../preset.ts'
+import { HZ, MYSTERY_PLAYER, overall } from '../preset.ts'
 import { rallyIndex } from '../practice/rally.ts'
 import { touchLessonButton } from './touchActions.ts'
 import { lessonText } from '../practice/index.ts'
@@ -17,6 +17,7 @@ import { hustleGallery } from './hustle.ts'
 import { gallery } from './showcase.ts'
 import { badge } from './badges.ts'
 import { footer, mast, titleScreen } from './brand.ts'
+import { ratingLabel } from './ratings.ts'
 import { buttonName, keyName, mouseName } from './input.ts'
 import { P, bevel, box, chevron, clockText, dim, panel, print, stripe } from './pixel.ts'
 import type { Ctx } from './pixel.ts'
@@ -94,11 +95,11 @@ function teamPanel(v:View,team:Team,idx:TeamId) {
     print(c,String(no).padStart(2,'0'),x+18,yy,1.45,active?P.yellow:P.muted)
     print(c,name,x+41,yy,compact?1.39:1.5,ink,'left',120)
     box(c,x+164,yy-2,28,Math.min(15,step),P.night)
-    print(c,overall(members[j]),x+178,yy-1,compact?1.45:1.65,P.mint,'center',26,true)
+    print(c,ratingLabel(name,overall(members[j])),x+178,yy-1,compact?1.45:1.65,P.mint,'center',26,true)
     for(const [i,rating] of [spd,jmp,sht].entries()) {
       const xx=x+209+i*30
-      print(c,rating,xx,yy,1.45,ink,'center')
-      if(compact)continue
+      print(c,ratingLabel(name,rating),xx,yy,1.45,ink,'center')
+      if(compact||name===MYSTERY_PLAYER)continue
       box(c,xx-12,yy+12,24,2,P.night);box(c,xx-12,yy+12,2.4*rating,2,team.color)
     }
   }
@@ -130,17 +131,17 @@ function lineupScreen(v:View) {
     print(c,String(no).padStart(2,'0'),54,mid-7,1.9,sel?P.night:active===-1?P.ice:P.yellow,'center')
     print(c,name,84,mid-(compact?6:13),compact?1.65:1.95,ink,'left',compact?133:173,true)
     box(c,263,mid-(compact?9:13),40,compact?19:25,P.night)
-    print(c,overall(bio),283,mid-(compact?7:9),compact?1.9:2.4,P.mint,'center',36,true)
+    print(c,ratingLabel(name,overall(bio)),283,mid-(compact?7:9),compact?1.9:2.4,P.mint,'center',36,true)
     const role=picked===j?'SELECTED':active===-1?'BENCH':'START '+(active+1)
     if(compact){
       const mark=picked===j?'PICK':active===-1?'':'S'+(active+1)
       print(c,mark,251,mid-5,1.3,sel?P.navy:P.yellow,'right',28,true)
-    }else print(c,role+'   /   '+specialties[assignments[name]][0],84,mid+4,1.32,sel?P.navy:picked===j?P.mint:active===-1?P.muted:P.yellow,'left',173)
+    }else print(c,role+'   /   '+ratingLabel(name,specialties[assignments[name]][0]),84,mid+4,1.32,sel?P.navy:picked===j?P.mint:active===-1?P.muted:P.yellow,'left',173)
     for(let i=0;i<7;i++){
       const xx=329+i*43, n=bio[2+i] as number
       const stamina=i===6
-      print(c,stamina?n+'/3':n,xx,mid-(compact?7:11),compact?1.65:2,ink,'center',34,true)
-      if(compact)continue
+      print(c,ratingLabel(name,stamina?n+'/3':n),xx,mid-(compact?7:11),compact?1.65:2,ink,'center',34,true)
+      if(compact||name===MYSTERY_PLAYER)continue
       const steps=stamina?3:10, step=stamina?13:4
       const filled=sel?P.night:n>=steps*.9?P.mint:shade
       for(let k=0;k<steps;k++)box(c,xx-19+step*k,mid+7,step-1,4,k<n?filled:sel?'#d48829':P.steel)
@@ -148,7 +149,8 @@ function lineupScreen(v:View) {
     area(v,j,28,y,585,spacing-2)
   })
   const focus=members[l.row]
-  const summary=focus?specialties[assignments[focus[0]]].slice(compact?0:1).join('  /  '):'SPEED   JUMP   SHOT   POP UPS   DEFENSE   CONTROL   STAMINA 1-3'
+  const summary=focus?.[0]===MYSTERY_PLAYER?'MICKEY GETS NEW HIDDEN RATINGS EACH GAME.':
+    focus?specialties[assignments[focus[0]]].slice(compact?0:1).join('  /  '):'SPEED   JUMP   SHOT   POP UPS   DEFENSE   CONTROL   STAMINA 1-3'
   const benchSlot=p.benBench[side][selectedTeam(v,side)]
   const benHint=benchSlot==null?'BEN RULE ON   •   CONFIRM TO BENCH MARTINSEN':
     'BEN ON BENCH   •   STARTER '+(benchSlot+1)+' INBOUNDS'

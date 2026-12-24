@@ -18,8 +18,10 @@ export const teams: Team[] = [
   { name:'Centerville Sharks', short:'CSH', logo:'sharks', color:'#075d88', trim:'#58ecf5', ink:'#fff9df', style:'pressure' },
   { name:'Midwood Berry Pickers', short:'MBP', logo:'berries', color:'#a42b70', trim:'#f5a3d8', ink:'#fff6dd', style:'passing' },
   { name:'Green Hollow Grasshoppers', short:'GHG', logo:'hoppers', color:'#91db39', trim:'#124835', ink:'#0d2133', style:'aerial' },
-  { name:'Kruckbuckles', short:'KRU', logo:'kruck', color:'#523ca4', trim:'#ffb32e', ink:'#fff6df', style:'power' },
+  { name:'KruckBuckles', short:'KRU', logo:'kruck', color:'#523ca4', trim:'#ffb32e', ink:'#fff6df', style:'power' },
   { name:'Scooter Cutters', short:'SCO', logo:'scooters', color:'#ffcf36', trim:'#0c3245', ink:'#111c30', style:'pace' },
+  { name:'Midville Stallions', short:'MID', logo:'stallions', color:'#303f96', trim:'#ffac38', ink:'#fff6df', style:'pace' },
+  { name:'Sleepy Hills Bobcats', short:'SHB', logo:'bobcats', color:'#14594f', trim:'#f68d40', ink:'#fff4d6', style:'pressure' },
 ]
 export const defaultConfig: MatchConfig = {
   mode:'league', quarter:PRESET.quarter, overtime:PRESET.overtime, ben:null,

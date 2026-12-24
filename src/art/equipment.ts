@@ -28,6 +28,7 @@ const graphite=colors('0b1326 222737 303846 49505e 717986 a9b0b8 dfe0ce')
 // Enamel on the climbing frame, with blue uprights and seafoam hoops.
 const mint=colors('0b2932 095557 168984 34bca9 6edde0 a1ffe7 d2ffef')
 const lake=colors('08203b 0c4771 166e9f 299ecc 53c4e8 8ce4f6 c3f5ff')
+const indigo=colors('111537 1c255d 303f96 475ac3 647be0 9dafff e5e6ff')
 const frames={
   titans:{rim:green,rails:[steel,green],wraps:[gold,blue,gold],back:green},
   graveyard:{rim:purple,rails:[graphite,purple],wraps:[lime,teal,lime],back:purple},
@@ -35,6 +36,8 @@ const frames={
   sharks:{rim:cyan,rails:[steel,teal],wraps:[orange,gold,gold],back:teal},
   farm:{rim:berry,rails:[red,green],wraps:[gold,red,gold],back:berry},
   junkyard:{rim:orange,rails:[graphite,gold],wraps:[orange,gold,gold],back:graphite},
+  school:{rim:indigo,rails:[indigo,orange],wraps:[gold,orange,gold],back:indigo},
+  hills:{rim:teal,rails:[orange,teal],wraps:[teal,orange,gold],back:teal},
   original:{rim:pad,rails:[mint,lake],wraps:[red,orange,gold],back:null},
   mice:{rim:blue,rails:[blue,red],wraps:[graphite,graphite,steel],back:graphite},
   bdt:{rim:steel,rails:[mint,lake],wraps:[blue,blue,teal],back:blue},

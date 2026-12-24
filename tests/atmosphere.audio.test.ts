@@ -11,7 +11,7 @@ import { frame } from '../src/game/model.ts'
 import { HZ } from '../src/preset.ts'
 import type { RuleEvent, Snapshot } from '../src/shared.ts'
 
-test('home scoring calls use 15 distinct stereo arrangements under a second',()=>{
+test('home scoring calls use distinct stereo cues under a second',()=>{
   const samples=new Set<number>()
   for(const {logo} of teams){
     const [left,right]=renderClub(logo)

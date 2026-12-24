@@ -17,32 +17,38 @@ function play(s:Season,win:boolean){
 }
 function regular(win:boolean){
   let s=start()
-  for(let n=0;n<28;n++){
+  for(let n=0;n<32;n++){
     assert.equal(nextGame(s)?.stage,'regular')
     s=play(s,win)
   }
   return s
 }
 
-test('all 15 clubs, including both Mice teams, play home and away once with two byes',()=>{
+test('all 17 clubs play every opponent at home and away with one bye per leg',()=>{
   assert.deepEqual(clubs(),teams.map((_,i)=>i))
-  assert.equal(clubs().length,15)
+  assert.equal(clubs().length,17)
+  assert.equal(teams[15].logo,'stallions')
+  assert.equal(teams[16].logo,'bobcats')
   for(const team of clubs()){
     const s=start(team)
-    assert.equal(s.games.length,210)
+    assert.equal(s.games.length,272)
     assert.equal(nextGame(s)?.round,1)
     assert.ok(s.games.every(f=>f.stage==='regular' && !f.score))
-    for(let round=1;round<=30;round++){
+    for(let round=1;round<=34;round++){
       const today=s.games.filter(f=>f.round===round)
-      assert.equal(today.length,7)
-      assert.equal(new Set(today.flatMap(f=>[f.home,f.away])).size,14)
+      assert.equal(today.length,8)
+      assert.equal(new Set(today.flatMap(f=>[f.home,f.away])).size,16)
     }
     for(const t of clubs()){
       const opponents=clubs().filter(id=>id!==t)
       const home=s.games.filter(f=>f.home===t).map(f=>f.away)
-      assert.equal(home.length,14)
+      assert.equal(home.length,16)
       assert.deepEqual(new Set(home),new Set(opponents))
-      assert.equal(s.games.filter(f=>involves(f,t)&&f.round<=15).length,14)
+      for(const leg of [0,1]){
+        const games=s.games.filter(f=>involves(f,t)&&Math.floor((f.round-1)/17)===leg)
+        assert.equal(games.length,16)
+        assert.deepEqual(new Set(games.map(f=>f.home===t?f.away:f.home)),new Set(opponents))
+      }
     }
     assert.ok(validSeason(s))
   }
@@ -88,7 +94,7 @@ test('top eight play a fixed bracket with home advantage and a deciding fifth fi
   let s=regular(true)
   const table=standings(s), ids=table.map(row=>row.team)
   assert.equal(table[0].team,0)
-  assert.equal(table[0].wins,28)
+  assert.equal(table[0].wins,32)
   assert.equal(playoffSize,8)
   assert.deepEqual(seriesPairings(s,'quarter'),[[ids[0],ids[7]],[ids[3],ids[4]],[ids[1],ids[6]],[ids[2],ids[5]]])
   assert.deepEqual(seriesPairings(s,'semi'),[])
@@ -116,7 +122,7 @@ test('top eight play a fixed bracket with home advantage and a deciding fifth fi
 
 test('elimination finishes the remaining CPU games, and sweeps skip unnecessary games',()=>{
   const missed=restore(regular(false))
-  assert.equal(standings(missed).at(-1)?.losses,28)
+  assert.equal(standings(missed).at(-1)?.losses,32)
   assert.ok(!missed.games.some(f=>f.stage!=='regular' && involves(f,0)))
   const playoff=regular(true)
   const eliminated=restore(play(play(playoff,false),false))
@@ -132,17 +138,17 @@ test('elimination finishes the remaining CPU games, and sweeps skip unnecessary 
   assert.equal(restore(sweep).champion,0)
 })
 
-test('all managed clubs can sim to completion, including reloads, byes and upsets',()=>{
+test('all managed clubs can sim to completion, including reloads and upsets',()=>{
   for(const team of clubs()){
     let s=start(team),rounds=0
     while(nextGame(s)){
-      assert.ok(++rounds<=39)
+      assert.ok(++rounds<=43)
       s=advance(restore(s))
     }
     assert.ok(validSeason(s))
     const table=standings(s)
-    assert.ok(table.every(row=>row.wins+row.losses===28))
-    assert.equal(table.reduce((n,r)=>n+r.wins,0),210)
+    assert.ok(table.every(row=>row.wins+row.losses===32))
+    assert.equal(table.reduce((n,r)=>n+r.wins,0),272)
     assert.equal(table.reduce((n,r)=>n+r.pf-r.pa,0),0)
     assert.ok(table.slice(0,8).some(row=>row.team===s.champion))
     for(const stage of ['quarter','semi','final'] as const){
@@ -160,7 +166,9 @@ test('all managed clubs can sim to completion, including reloads, byes and upset
 
 test('save validation rejects malformed or partially resolved rounds and broken playoff trees',()=>{
   const fresh=start(),done=regular(false)
-  for(const bad of [null,{},[],{...fresh,team:15},{...fresh,difficulty:'bad'},{...fresh,quarter:0},
+  for(const bad of [null,{},[],{...fresh,team:17},{...fresh,difficulty:'bad'},{...fresh,quarter:0},
+    {...fresh,clubCount:15},{...fresh,clubCount:16},{...fresh,clubCount:18},{...fresh,clubCount:16.5},
+    {...fresh,clubCount:null},{...fresh,clubCount:undefined},
     {...fresh,seed:NaN},{...fresh,games:fresh.games.slice(1)},{...done,champion:undefined}]){
     assert.equal(validSeason(bad),false)
   }
@@ -171,7 +179,7 @@ test('save validation rejects malformed or partially resolved rounds and broken 
     (s:Season)=>{s.games[0].score=[2.5,6]},
     (s:Season)=>{s.games[1].winner=99},
     (s:Season)=>{s.games[5].round++},
-    (s:Season)=>{s.games[210].home=s.games[210].away},
+    (s:Season)=>{s.games[272].home=s.games[272].away},
     (s:Season)=>{s.games.pop()},
     (s:Season)=>{s.games.push(s.games.at(-1)!)},
   ]){

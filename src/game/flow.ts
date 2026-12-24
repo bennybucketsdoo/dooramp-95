@@ -19,8 +19,12 @@ export const defaultSetup: Setup = {
 export function createGame(options:Partial<Setup>={}):Game {
   const setup=structuredClone({...defaultSetup,...options})
   const teams=matchup(setup.home,setup.away,setup.labels)
+  // Quick games and rematches get a fresh roll. Scheduled games and recordings
+  // already supply a stable seed, including when a saved game is reopened.
+  if(options.seed===undefined && teams.some(t=>t.logo==='kruck'))
+    setup.seed=Math.floor(Math.random()*0x100000000)
   const benchSlot=setup.benBenchSlot===0 || setup.benBenchSlot===1?setup.benBenchSlot:undefined
-  const players=roster(teams,setup.benny??(setup.config.ben!==null),setup.lineups,benchSlot!=null)
+  const players=roster(teams,setup.benny??(setup.config.ben!==null),setup.lineups,benchSlot!=null,setup.seed)
   setup.config.ben=players.find(p=>p.ben)?.id??null
   const g:Game={
     tactics:setup.tactics?[...setup.tactics]:['balanced','balanced'],

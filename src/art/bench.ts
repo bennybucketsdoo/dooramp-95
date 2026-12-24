@@ -2,6 +2,7 @@ import type { Court } from '../courts.ts'
 import { crowdState } from '../game/atmosphere.ts'
 import type { Player, Snapshot, Team, TeamId } from '../shared.ts'
 import { appearance } from './appearance.ts'
+import { maskFabric } from './headwear.ts'
 import { chair, mouseEar, pipe, reaction } from './crowd.ts'
 import { c, clamp, colors, lerp, point, tau, tint, tones } from './pixels.ts'
 import type { Pixels } from './pixels.ts'
@@ -18,6 +19,11 @@ const profile=[
 const scalp=[
   '..44432..','.4554332.','455544332','455443321',
   '454433321','3e3432231','434322321',...profile.slice(7),
+]
+const mask=[
+  '...smm...','..smmmbb.','.sddddbbb','mbdyydmbb',
+  'mboddydmb','mbddyodmb','mbdoddmbb','.bddddmb.',
+  '.bdyddmb.','..bodmb..','...bmb...',
 ]
 // The reserves face left. These small silhouettes sit over the same profile
 // as the original bench, even as a player stands or looks up at a lob.
@@ -122,7 +128,7 @@ function reserve(g:Pixels,p:Player,team:Team,state:ReturnType<typeof benchState>
   const seatAt=(u:number,v:number)=>point(x-scale*u,y+scale*v)
   const at=(u:number,v:number)=>seatAt(u*span,v*height-(19*rest+jump)*(1-height))
   const jersey=tones(c(team.color)),trim=tones(c(team.trim)),ink=c(team.ink)
-  const skin=tones(c(style?.skin??p.skin),c('371b2a'),c('ffdfb4'))
+  const skin=style?.mask?maskFabric:tones(c(style?.skin??p.skin),c('371b2a'),c('ffdfb4'))
   const hair=tones(c(style?.hair??p.hair),c('0d0c1c'),c('b09874'))
   // Give the Bobblers a slower, shared lift than the other teams' jumps.
   const scoop=roll&&leap?leap*(.5+.5*Math.cos((crowd.age-36-seat*4)*.069)):0
@@ -170,8 +176,9 @@ function reserve(g:Pixels,p:Player,team:Team,state:ReturnType<typeof benchState>
       if(key!=='.')g.put(head.x+u+col,head.y+v+row,palette[key]??skin[Number(key)])
     }
   }
-  stamp(style?.cut==='bald'||style?.cut==='receding'?scalp:profile,-4,-4)
-  if(style){
+  if(style?.mask)stamp(mask,-4,-5)
+  else stamp(style?.cut==='bald'||style?.cut==='receding'?scalp:profile,-4,-4)
+  if(style&&!style.mask){
     const {x,y}=head
     const cut=cuts[style.cut]
     stamp(cut,-5,1-cut.length)
@@ -229,10 +236,10 @@ function reserve(g:Pixels,p:Player,team:Team,state:ReturnType<typeof benchState>
     }
     if(style.hat==='durag')stamp(durag,-5,-5)
     if(style.hat==='cap')stamp(baseballCap,-7,-6)
-  }else if(p.number%4===1||p.ben){
+  }else if(!style&&(p.number%4===1||p.ben)){
     g.span(head.x-4,head.x+4,head.y-1,shoe[4])
   }
-  if(worry>.5||cheer>.6||watch>.68||applause>.6)
+  if(!style?.mask&&(worry>.5||cheer>.6||watch>.68||applause>.6))
     g.rect(head.x-3,head.y+3,2,1,cheer>.6||applause>.6?shoe[5]:shadow)
   const clap=crowd.close&&!crowd.action&&applause?applause:Math.max(cheer,applause)*(.5+.5*Math.cos(beat*1.6))
   for(const side of [-1,1]){

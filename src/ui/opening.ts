@@ -11,6 +11,7 @@ import { COURT, HZ, PRESET } from '../preset.ts'
 import { vec } from '../shared.ts'
 import type { Player, Team } from '../shared.ts'
 import { badge } from './badges.ts'
+import { ratingLabel } from './ratings.ts'
 import { P, box, clockText, print, shadow, stripe, width } from './pixel.ts'
 import type { Ctx } from './pixel.ts'
 import type { View } from './view.ts'
@@ -140,7 +141,7 @@ function club(c:Ctx,team:Team,players:Player[],away:boolean,tick:number,road=fal
     const xx=offset+slide(221+i*9),y=350+i*35
     print(c,'#'+p.number,xx+57,y+2,1.84,P.ice,'right',36,true)
     print(c,p.name,xx+68,y,2.05,P.white,'left',185)
-    print(c,p.ovr,xx+291,y-2,2.45,P.yellow,'right',36,true,true)
+    print(c,ratingLabel(p.name,p.ovr),xx+291,y-2,2.45,P.yellow,'right',36,true,true)
   }
 }
 
