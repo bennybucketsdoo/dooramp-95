@@ -1,7 +1,19 @@
 import { Pixels, point, c as color } from '../art/pixels.ts'
 import type { Team } from '../shared.ts'
-import { print } from './pixel.ts'
+import { box, P, print, width } from './pixel.ts'
 import type { Ctx } from './pixel.ts'
+
+// The captain's C follows the club's jersey even when starters are swapped.
+export function rosterName(c:Ctx,team:Team,number:number,name:string,x:number,y:number,size:number,max:number,ink=P.white,bold=false){
+  const captain=team.captainNumber===number
+  const space=captain?max-18:max
+  print(c,name,x,y,size,ink,'left',space,bold)
+  if(!captain)return
+  const left=x+Math.min(space,width(name,size))+5,top=y+Math.round((size*7-14)/2)
+  box(c,left-1,top-1,15,16,P.night)
+  box(c,left,top,13,14,P.yellow)
+  print(c,'C',left+3,top+2,1.4,P.night)
+}
 
 const badges=new Map<string,HTMLCanvasElement>()
 /** Each badge lives on a transparent 48×40 uniform patch. */

@@ -1,9 +1,11 @@
 import type { App } from '../app.ts'
 import { teams } from '../fixture.ts'
 import { teamLabel } from '../game/roster.ts'
-import { clubs, createSeason, nextGame } from '../season.ts'
+import { franchiseClubs } from '../franchise.ts'
+import { createFranchise, nextGame } from '../season.ts'
 import { badge } from './badges.ts'
 import { homes } from './brand.ts'
+import { draftNav, drawDraft, selectedBio } from './draft.ts'
 import type { Nav } from './input.ts'
 import { button } from './menu.ts'
 import { P, box, dim, panel, print } from './pixel.ts'
@@ -18,7 +20,32 @@ export function drawSeasonMode(v:View){
   if(page==='seasonSlots')return drawSeasonSlots(v,book.slots,book.saved)
   if(page==='seasonSetup')return drawSeasonSetup(v,draft.team,draft.quarter,draft.difficulty)
   const season=book.current!
+  if(page==='seasonDraft')return drawDraft(v)
   if(page==='seasonHub')return drawSeasonHub(v,season,slot)
+  const parent=v.stack.at(-2)!
+  if(note==='draft'||note==='cut'||note==='pass'||note==='year'){
+    const f=season.franchise!,year=note==='year',pass=note==='pass',cut=note==='cut'
+    if(year)drawSeasonHub({...v,layer:parent},season,slot)
+    else drawDraft(v,parent)
+    v.targets=[]
+    const c=v.ctx
+    dim(c,.76)
+    panel(c,72,111,496,256,P.navy,P.edge)
+    box(c,77,116,486,40,P.steel)
+    const title=year?'Start Year '+(f.year+1)+'?':pass?'Pass on pick '+(f.picks.length+1)+'?':
+      cut?'Release player?':'Confirm draft pick'
+    print(c,title,320,127,2.55,P.yellow,'center',451,true,true)
+    badge(c,teams[season.team],320,194,1.16)
+    const name=year||pass?teamLabel(teams[season.team]):selectedBio(v,parent)[0]
+    print(c,name,320,230,2.32,P.white,'center',430,true,true)
+    const message=year?'Keep your team. Unfilled picks will be skipped.':
+      pass?'Give up this pick and leave all players available.':
+      cut?'This player will leave the league.':'The CPU will draft until your next turn.'
+    print(c,message,320,264,1.58,P.ice,'center',448)
+    button(v,0,'Cancel',94,303,218,42)
+    button(v,1,year?'Start Year':pass?'Pass':cut?'Release':'Draft',328,303,218,42)
+    return
+  }
   const sim=note==='simulate'
   if(sim)drawSeasonHub(v,season,slot)
   else drawSeasonSetup(v,draft.team,draft.quarter,draft.difficulty)
@@ -37,7 +64,7 @@ export function drawSeasonMode(v:View){
   }
   print(c,sim?'AT':'→',320,191,2.1,P.ice,'center',50,true)
   const message=book.saved?'THE RESULT WILL COUNT AND AUTO-SAVE.':'THE RESULT COUNTS FOR THIS SESSION.'
-  print(c,sim?message:'YOUR PREVIOUS SEASON WILL BE LOST.',320,263,1.62,P.ice,'center',454)
+  print(c,sim?message:'THE PREVIOUS SAVE IN THIS SLOT WILL BE LOST.',320,263,1.62,P.ice,'center',454)
   button(v,0,'CANCEL',94,303,218,42)
   button(v,1,sim?'SIMULATE':'REPLACE',328,303,218,42)
 }
@@ -46,14 +73,28 @@ export function returnToSeason(app:App){
   book.active=undefined
   // Returning from a live match also rebuilds the menu's back path.
   app.root('home')
-  v.layer.row=homes.indexOf('SEASON MODE')
+  v.layer.row=homes.indexOf('FRANCHISE MODE')
   app.go('seasonSlots',book.slot)
-  app.go('seasonHub',book.current!.champion!=null?3:0)
+  const s=book.current!
+  if(s.franchise&&s.franchise.phase!=='season')app.go('seasonDraft')
+  else app.go('seasonHub',s.champion!=null&&!s.franchise?3:0)
 }
 function startSeason(app:App){
   const book=app.v.seasons,d=book.draft
-  book.start(createSeason(d.team,Math.floor(Math.random()*0x100000000),d.quarter,d.difficulty))
+  book.start(createFranchise(d.team,Math.floor(Math.random()*0x100000000),d.quarter,d.difficulty))
   returnToSeason(app)
+}
+function resolveDraft(app:App,note:string){
+  const v=app.v,book=v.seasons
+  if(note==='year')book.startNextYear()
+  else if(note==='pass')book.pick(null)
+  else{
+    const name=selectedBio(v,v.stack.at(-2)!)[0]
+    if(note==='cut')book.cut(name)
+    else book.pick(name)
+  }
+  returnToSeason(app)
+  if(!book.saved)app.notify('STORAGE UNAVAILABLE • SESSION ONLY')
 }
 function simulate(app:App){
   const book=app.v.seasons
@@ -61,7 +102,7 @@ function simulate(app:App){
   app.back()
   const v=app.v
   v.layer.tab=0;v.layer.newsPage=0
-  v.layer.row=book.current!.champion!=null?3:1
+  v.layer.row=book.current!.champion!=null?(book.current!.franchise?0:3):1
   if(v.prefs.ndlNews)app.go('paper',0,0,'simulation')
 }
 
@@ -69,13 +110,14 @@ export function seasonNav(app:App,key:Nav){
   const v=app.v,l=v.layer,book=v.seasons,d=book.draft
   const ok=key==='ok'||key==='start',side=key==='left'||key==='right',tab=key==='next'||key==='prev'
   const vertical=key==='up'||key==='down',delta=key==='up'||key==='left'||key==='prev'?-1:1
+  if(l.page==='seasonDraft'){draftNav(app,key);return}
   if(key==='back'){app.back();return}
   if(l.page==='seasonSlots'){
     if(vertical||side||tab)l.row=(l.row+delta+3)%3
     if(!ok&&key!=='extra')return
     book.slot=l.row
     if(book.current&&ok){returnToSeason(app);return}
-    d.team=clubs().includes(v.prefs.home)?v.prefs.home:clubs()[0]
+    d.team=franchiseClubs().includes(v.prefs.home)?v.prefs.home:franchiseClubs()[0]
     d.quarter=v.prefs.config.quarter
     d.difficulty=v.prefs.config.difficulty
     app.go('seasonSetup')
@@ -87,7 +129,7 @@ export function seasonNav(app:App,key:Nav){
       if(book.current)app.go('seasonConfirm',0,0,'replace')
       else startSeason(app)
     }else if(side||ok){
-      if(l.row===0)d.team=cycle(clubs(),d.team,delta)
+      if(l.row===0)d.team=cycle(franchiseClubs(),d.team,delta)
       if(l.row===1)d.quarter=cycle([15,30,60,90,120,180,240,300],d.quarter,delta)
       if(l.row===2)d.difficulty=cycle(['rookie','pro','allstar'] as const,d.difficulty,delta)
     }
@@ -98,15 +140,19 @@ export function seasonNav(app:App,key:Nav){
     if(ok){
       if(!l.row)app.back()
       else if(l.note==='simulate')simulate(app)
-      else startSeason(app)
+      else if(l.note==='replace')startSeason(app)
+      else resolveDraft(app,l.note)
     }
     return
   }
   const s=book.current!
-  if(side||tab){l.tab=(l.tab+delta+4)%4;l.newsPage=0}
+  const tabs=s.franchise?6:4
+  if(side||tab){l.tab=(l.tab+delta+tabs)%tabs;l.newsPage=0}
   if(key==='extra')l.newsPage=((l.newsPage??0)+1)%hubPages(s,l.tab)
   if(vertical&&s.champion==null)l.row=(l.row+delta+4)%4
+  else if(vertical&&s.franchise)l.row=l.row===0?3:0
   if(!ok)return
+  if(s.franchise&&s.champion!=null&&l.row===0){app.go('seasonConfirm',0,0,'year');return}
   if(l.row===3||s.champion!=null){app.back();return}
   if(l.row===1){app.go('seasonConfirm',0,0,'simulate');return}
   book.prepare(v.prefs)

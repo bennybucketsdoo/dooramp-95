@@ -1,35 +1,23 @@
-DOORAMP ’95 v1.9.0-alpha.1
+DOORAMP ’95 v1.9.0-alpha.2
+
+FRANCHISE MODE
+• Start Year 1 with your captain. Finn Anderegg captains the Jolly Jackrackers and Jack Baker starts second in Quick Game.
+• New leagues split 16 teams into two random conferences. Murray fields its 2026 team. Play 30 games. The top four per conference advance.
+• Draft for your team. The CPU handles the other 15. Year 1 has three rounds, lowest-rated captain first. Reverse each round.
+• Captains keep their club ratings. Each other player enters once at their best OVR. Pass on a pick or confirm your selection. The draft ends when the pool runs out.
+• Carry your team into Year 2 and beyond. Draft for two rounds, worst record first. Undrafted players return. Cut back to eight after the draft and keep your captain.
+• Sim games use both starting lineups, bench minutes, attack and defense. Home court has a smaller edge.
 
 SLEEPY HILLS BOBCATS
-• Play at Pine Hollow, a misty clearing between two pine-covered hills.
-• Tony Patchouli (87) and Justin Barrington (82) start. Arthur Barrington (75), Clint Roughwood (68), John Leon (65), Parker Spens (72) and Malaki Jackson (59) fill the bench.
-• New seasons have 17 teams and 32 games. Older saves keep 28 or 30 games.
+• Tony Patchouli (87) and Justin Barrington (82) lead seven players at Pine Hollow, a misty clearing between two pine-covered hills.
 
 MIDVILLE STALLIONS
-• Midville Elementary has playground swings that react to goals.
-• Markus Smith (85) and Mack Seymour (78) start. Arthur Moore (74), Ricky Berg (71), Thomas White (69), Thomas Black (68), Asher Pickins (66) and Max Turner (65) join them.
+• Markus Smith (85) and Mack Seymour (78) lead eight players at Midville Elementary. Watch the playground swings after a goal.
 
-SCOOTER CUTTERS
-• David Anderegg has 100 OVR here and 96 with BDT’s.
-• Creighton Strong (98) has 10 Defense. Tim Spens (98) has 10 Speed and Pop Ups.
-• John Spens and Brett Gold are 96, Joey Anderson 95 and Tim Daley 89. Tyler Herd (#5, 78) replaces Jordan Nelson.
-
-CENTERVILLE SHARKS
-• Henry Richeston (99) and Tony Johnston (96) start. Joseph Garig reaches 97, Nate Clackston 95, Mack Diaz and Richard Long 94.
-• Benson Macklemore (#12, 88) and Rodrick Hemsworth (#32, 78) join.
-
-GREEN HOLLOW GRASSHOPPERS
-• Dakary Simons (98) and Markus Johnson (93) start. Zach Collier (78) has 9 Shooting. Max Culligan (67) has 8 Defense.
-• Langston Crawford (60) has all sixes. Isaac Smith is 55.
-
-MIDWOOD BERRY PICKERS
-• Alwick Inglewood (86) and Marcus Eubanc (95) start. Arnold Smitts (78), Kenny Smith (65), Thannagon Inglewood (24), Carter Thompson (46) and Tyler Thueson (12) join Midwood.
-• Tyler has zero Shooting, Pop Ups and Ball Control.
-
-KRUCKBUCKLES
-• Doofus Kruckbuckles (78), John Spuns (39), David Dooey (25) and Mickey Houston (???).
-• Masked #13 gets new hidden ratings every game. A lone shadow appears when the team wins.
-
-VATOS
-• Marcus Lopez (85) and Bernardo Lopez (62) start. Ben Quadernos (#12, 70) joins as a kicker.
-• Denize Rodrigez has 76. Pedro Martinez and Dan Johnson have 58.
+TEAM UPDATES
+• Scooter Cutters David Anderegg has 100 OVR and stays at 96 with BDT’s. Creighton Strong and Tim Spens reach 98. Tyler Herd replaces Jordan Nelson.
+• Centerville’s Henry Richeston reaches 99. Joseph Garig has 97 and Tony Johnston 96. Benson Macklemore and Rodrick Hemsworth join the Sharks.
+• Green Hollow starts Dakary Simons (98) and Markus Johnson (93). Zach Collier has 9 Shooting.
+• Midwood starts Alwick Inglewood (86) and Marcus Eubanc (95). Tyler Thueson has zero Shooting, Pop Ups and Ball Control.
+• KruckBuckles captain Doofus Kruckbuckles has 78. Masked Mickey Houston gets new hidden ratings each game. A lone shadow appears after a win.
+• Marcus Lopez (85) and Bernardo Lopez (62) start for Vatos. Ben Quadernos joins as a kicker.

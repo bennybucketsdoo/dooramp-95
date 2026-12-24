@@ -8,14 +8,14 @@ import { rallyIndex } from '../practice/rally.ts'
 import { touchLessonButton } from './touchActions.ts'
 import { lessonText } from '../practice/index.ts'
 import { assistKeys, enabled, preset } from '../game/assists.ts'
-import { assignments, specialties } from '../game/specialties.ts'
-import { bennyTeam, plans, starters } from './settings.ts'
+import { specialties, specialty } from '../game/specialties.ts'
+import { bennyTeam, lineupMembers, plans, starters } from './settings.ts'
 import type { Team, TeamId } from '../shared.ts'
 import { courtButton, courtPicker, courtTour, news } from './courtPicker.ts'
 import { crowdCam } from './crowdCam.ts'
 import { hustleGallery } from './hustle.ts'
 import { gallery } from './showcase.ts'
-import { badge } from './badges.ts'
+import { badge, rosterName } from './badges.ts'
 import { footer, mast, titleScreen } from './brand.ts'
 import { ratingLabel } from './ratings.ts'
 import { buttonName, keyName, mouseName } from './input.ts'
@@ -93,7 +93,7 @@ function teamPanel(v:View,team:Team,idx:TeamId) {
     const ink=active?P.white:P.ice
     if(active)print(c,'•',x+7,yy-1,1.7,P.yellow)
     print(c,String(no).padStart(2,'0'),x+18,yy,1.45,active?P.yellow:P.muted)
-    print(c,name,x+41,yy,compact?1.39:1.5,ink,'left',120)
+    rosterName(c,team,no,name,x+41,yy,compact?1.39:1.5,120,ink)
     box(c,x+164,yy-2,28,Math.min(15,step),P.night)
     print(c,ratingLabel(name,overall(members[j])),x+178,yy-1,compact?1.45:1.65,P.mint,'center',26,true)
     for(const [i,rating] of [spd,jmp,sht].entries()) {
@@ -106,7 +106,7 @@ function teamPanel(v:View,team:Team,idx:TeamId) {
 }
 function lineupScreen(v:View) {
   const {ctx:c,layer:l}=v, side=l.tab as TeamId,p=teamPrefs(v)
-  const team=matchup(p.home,p.away,p.labels)[side], members=bios(team), pair=starters(p,side)
+  const team=matchup(p.home,p.away,p.labels,p.rosters)[side], members=lineupMembers(p,side), pair=starters(p,side)
   const picked=l.note===''?null:Number(l.note)
   mast(c,'SET STARTERS')
   panel(c,22,84,596,289,P.night)
@@ -129,14 +129,14 @@ function lineupScreen(v:View) {
     const ink=sel?P.night:P.white, shade=sel?P.navy:P.ice
     if(active!==-1)box(c,31,y+3,4,spacing-9,sel?P.night:P.yellow)
     print(c,String(no).padStart(2,'0'),54,mid-7,1.9,sel?P.night:active===-1?P.ice:P.yellow,'center')
-    print(c,name,84,mid-(compact?6:13),compact?1.65:1.95,ink,'left',compact?133:173,true)
+    rosterName(c,team,no,name,84,mid-(compact?6:13),compact?1.65:1.95,compact?133:173,ink,true)
     box(c,263,mid-(compact?9:13),40,compact?19:25,P.night)
     print(c,ratingLabel(name,overall(bio)),283,mid-(compact?7:9),compact?1.9:2.4,P.mint,'center',36,true)
     const role=picked===j?'SELECTED':active===-1?'BENCH':'START '+(active+1)
     if(compact){
       const mark=picked===j?'PICK':active===-1?'':'S'+(active+1)
       print(c,mark,251,mid-5,1.3,sel?P.navy:P.yellow,'right',28,true)
-    }else print(c,role+'   /   '+ratingLabel(name,specialties[assignments[name]][0]),84,mid+4,1.32,sel?P.navy:picked===j?P.mint:active===-1?P.muted:P.yellow,'left',173)
+    }else print(c,role+'   /   '+ratingLabel(name,specialties[specialty({name})][0]),84,mid+4,1.32,sel?P.navy:picked===j?P.mint:active===-1?P.muted:P.yellow,'left',173)
     for(let i=0;i<7;i++){
       const xx=329+i*43, n=bio[2+i] as number
       const stamina=i===6
@@ -150,11 +150,11 @@ function lineupScreen(v:View) {
   })
   const focus=members[l.row]
   const summary=focus?.[0]===MYSTERY_PLAYER?'MICKEY GETS NEW HIDDEN RATINGS EACH GAME.':
-    focus?specialties[assignments[focus[0]]].slice(compact?0:1).join('  /  '):'SPEED   JUMP   SHOT   POP UPS   DEFENSE   CONTROL   STAMINA 1-3'
+    focus?specialties[specialty({name:focus[0]})].slice(compact?0:1).join('  /  '):'SPEED   JUMP   SHOT   POP UPS   DEFENSE   CONTROL   STAMINA 1-3'
   const benchSlot=p.benBench[side][selectedTeam(v,side)]
   const benHint=benchSlot==null?'BEN RULE ON   •   CONFIRM TO BENCH MARTINSEN':
     'BEN ON BENCH   •   STARTER '+(benchSlot+1)+' INBOUNDS'
-  const instruction=picked===null?(bennyTeam(p)===side && l.row===benIndex(team)?benHint:summary):
+  const instruction=picked===null?(bennyTeam(p)===side && l.row===benIndex(team,members)?benHint:summary):
     'SWAP '+members[picked][0]+' WITH ANOTHER PLAYER'
   print(c,instruction,320,382,1.52,picked===null?P.white:P.mint,'center',591)
   button(v,members.length,'RESET',24,402,146,35)
@@ -263,9 +263,9 @@ export function options(v:View){
   const timing=future?'Takes effect at the next game.':'League clock. Classic plays to seven, win by two.'
   const r=v.game.ref
   const canChange=future && !v.lesson && r.phase!=='final' && r.config.mode==='league' && r.period<4 &&
-    v.game.teams.some(t=>benIndex(t)>=0)
+    v.game.teams.some((t,side)=>benIndex(t,v.game.setup.rosters?.[side])>=0)
   const benHelp=canChange?'Changes apply next quarter. Ben Rule is '+toggle(r.config.ben!=null)+' for Q'+r.period+'.':
-    future?timing:'Martinsen inbounds for the Mice each quarter. Confirm to bench him.'
+    future?timing:'Martinsen inbounds for his team each quarter. Confirm to bench him.'
   return [
     ['Quarter length',clockText(c.quarter*HZ),timing],
     ['Overtime',clockText(c.overtime*HZ),timing],

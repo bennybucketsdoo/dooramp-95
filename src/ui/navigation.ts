@@ -1,7 +1,7 @@
 import type { App } from '../app.ts'
 import { command, preparePeriodSubs, queueBenRule, requiresBenWarning } from '../game/flow.ts'
 import { assistKeys, preset, setAll, toggleAssist } from '../game/assists.ts'
-import { benIndex, bios } from '../game/roster.ts'
+import { benIndex } from '../game/roster.ts'
 import type { TeamId } from '../shared.ts'
 import { previewId } from './courtPicker.ts'
 import { newsPages } from './updates.ts'
@@ -10,7 +10,7 @@ import { teams } from '../fixture.ts'
 import { rallyIndex } from '../practice/rally.ts'
 import { actions, defaultKeys, reserved } from './input.ts'
 import type { Nav } from './input.ts'
-import { bennyTeam, cycle, plans, starters, touchSizes } from './settings.ts'
+import { bennyTeam, cycle, lineupMembers, plans, starters, touchSizes } from './settings.ts'
 import { cameras, moments } from './crowdCam.ts'
 import { hustlePlays, stepHustle } from '../game/hustleReels.ts'
 import { showcase } from './showcase.ts'
@@ -96,7 +96,7 @@ function adjust(app:App,d:number) {
 }
 function chooseStarter(app:App,confirmed=false) {
   const v=app.v, l=v.layer, p=teamPrefs(v), side=l.tab as TeamId
-  const index=selectedTeam(v,side), count=bios(teams[index]).length
+  const index=selectedTeam(v,side), members=lineupMembers(p,side), count=members.length
   if(l.row===count+1){app.openPlans(side);return}
   if(l.row===count+2){
     app.back()
@@ -115,7 +115,7 @@ function chooseStarter(app:App,confirmed=false) {
   if(!pair.includes(from) && !pair.includes(to)){
     app.notify('CHOOSE A STARTER TO SWAP');return
   }
-  const ben=benIndex(teams[index]),slot=pair.indexOf(ben)
+  const ben=benIndex(teams[index],members),slot=pair.indexOf(ben)
   for(const n of [0,1])pair[n]=pair[n]===from?to:pair[n]===to?from:pair[n]
   if(bennyTeam(p)!==side||pair.includes(ben))delete p.benBench[side][index]
   else if(slot===0||slot===1){
@@ -213,7 +213,7 @@ export function navigate(app:App,key:Nav){
     }
     return
   }
-  if(page==='seasonSlots'||page==='seasonSetup'||page==='seasonHub'||page==='seasonConfirm'){
+  if(page==='seasonSlots'||page==='seasonSetup'||page==='seasonHub'||page==='seasonDraft'||page==='seasonConfirm'){
     seasonNav(app,key);return
   }
   if(page==='interval'){
@@ -316,7 +316,7 @@ export function navigate(app:App,key:Nav){
     return
   }
   if(page==='lineup'){
-    const count=bios(teams[selectedTeam(v,l.tab)]).length+3
+    const count=lineupMembers(teamPrefs(v),l.tab as TeamId).length+3
     if(ok)chooseStarter(app)
     else if(key==='up'||key==='down'||tab||side)l.row=(l.row+delta+count)%count
     return

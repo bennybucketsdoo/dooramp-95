@@ -1,7 +1,8 @@
 import { teamCourt } from './courts.ts'
 import { teams } from './fixture.ts'
-import { benIndex, startingPair, validLineup } from './game/roster.ts'
-import { advance, fixtureSeed, nextGame, simulateNext, validSeason } from './season.ts'
+import { clubRoster, cutPlayer, draftPlayer, draftUntilTurn, pickTeam } from './franchise.ts'
+import { benIndex, lineupVersion, restoreLineup, validLineup } from './game/roster.ts'
+import { advance, fixtureSeed, nextGame, nextYear, simulateNext, validSeason } from './season.ts'
 import type { Season } from './season.ts'
 import type { Pair, Tactic, TeamId } from './shared.ts'
 import { matchSettings, plans } from './ui/settings.ts'
@@ -31,8 +32,14 @@ export class SeasonBook {
       if(!raw)continue
       try{
         const f=JSON.parse(raw)
-        if(validSeason(f?.season)&&validLineup(teams[f.season.team],f.lineup)&&plans.includes(f.tactic)){
-          const ben=benIndex(teams[f.season.team])
+        if(validSeason(f?.season)&&plans.includes(f.tactic)){
+          const {team,franchise}=f.season,club=teams[team]
+          const roster=franchise?clubRoster(franchise,team):undefined
+          // The second starter is reserved until the first draft pick.
+          if(!validLineup(club,f.lineup,roster)&&!(roster?.length===1&&Array.isArray(f.lineup)&&
+            f.lineup.length===2&&f.lineup[0]===0&&f.lineup[1]===1))continue
+          if(!franchise)f.lineup=restoreLineup(club,f.lineup,f.lineupVersion)
+          const ben=benIndex(club,roster)
           if((f.benBenchSlot!==0&&f.benBenchSlot!==1)||ben<0||f.lineup.includes(ben))delete f.benBenchSlot
           this.files[i]=f
         }
@@ -45,17 +52,38 @@ export class SeasonBook {
     this.files[this.slot]=f
     try{
       if(!this.disk)throw Error('No storage')
-      this.disk.setItem(slotKey(this.slot),JSON.stringify(f))
+      this.disk.setItem(slotKey(this.slot),JSON.stringify({...f,lineupVersion}))
       this.saved=true
     }catch{this.saved=false}
   }
   start(season:Season){
     this.write({season,lineup:[0,1],tactic:'balanced'})
   }
+  startNextYear(){
+    const save=this.files[this.slot]!
+    this.write({...save,season:nextYear(save.season)})
+  }
+  pick(name:string|null){
+    const save=this.files[this.slot]!,season=structuredClone(save.season),f=season.franchise!
+    if(pickTeam(f)!==season.team)throw Error('Wait for your pick')
+    draftPlayer(f,name)
+    draftUntilTurn(f,season.team,season.seed)
+    this.write({...save,season})
+  }
+  cut(name:string){
+    const save=this.files[this.slot]!,season=structuredClone(save.season),f=season.franchise!
+    const team=season.team,before=clubRoster(f,team)
+    cutPlayer(f,team,name)
+    const after=clubRoster(f,team)
+    const lineup=save.lineup.map(i=>after.findIndex(b=>b[0]===before[i][0])) as Pair<number>
+    const missing=lineup.indexOf(-1)
+    if(missing!==-1)lineup[missing]=after.findIndex((_,i)=>!lineup.includes(i))
+    const ben=benIndex(teams[team],after)
+    this.write({...save,season,lineup,benBenchSlot:ben<0||lineup.includes(ben)?undefined:save.benBenchSlot})
+  }
   simulate(benny=false){
     const f=this.files[this.slot]!
-    const lineup=startingPair(teams[f.season.team],f.lineup,benny&&f.benBenchSlot==null)
-    if(nextGame(f.season))this.write({...f,season:simulateNext(f.season,lineup)})
+    if(nextGame(f.season))this.write({...f,season:simulateNext(f.season,f.lineup,benny,f.benBenchSlot!=null)})
   }
   prepare(base:Preferences){
     const {season,lineup,tactic,benBenchSlot}=this.files[this.slot]!
@@ -66,6 +94,7 @@ export class SeasonBook {
     const prefs=structuredClone(base)
     prefs.home=season.team
     prefs.away=away?game.home:game.away
+    if(season.franchise)prefs.rosters=[clubRoster(season.franchise,prefs.home),clubRoster(season.franchise,prefs.away)]
     prefs.labels=[]
     prefs.benBench=[{},{}]
     if(benBenchSlot!=null)prefs.benBench[0][prefs.home]=benBenchSlot
@@ -90,7 +119,7 @@ export class SeasonBook {
   // Record from the match checkpoint so reopening the result cannot advance twice.
   record(score:Pair<number>,winner:TeamId|null){
     const {season,prefs,away}=this.active!
-    const next=winner==null?season:advance(season,away?[score[1],score[0]]:[...score],winner===0?prefs.home:prefs.away)
+    const next=winner==null?season:advance(season,away?[score[1],score[0]]:[...score],winner===0?prefs.home:prefs.away,{benny:prefs.benny})
     this.write({...this.files[this.slot]!,season:next})
   }
 }

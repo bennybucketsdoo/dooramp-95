@@ -12,7 +12,7 @@ export const teams: Team[] = [
   { year:2026, name:'Freaky Fredholers', short:'FFH', logo:'fredholers', color:'#8747d7', trim:'#ccff6a', ink:'#fff6df', style:'aerial' },
   { year:2025, name:'Murray Mice', short:'M25', logo:'mice25', color:'#73334e', trim:'#ffca48', ink:'#fff1c8', style:'pace' },
   { year:2025, name:'Reno Reapers', short:'RNO', logo:'reapers', color:'#acdf40', trim:'#283256', ink:'#101a32', style:'pressure' },
-  { year:2025, name:'Jolly Jackracker', short:'JJR', logo:'jackracker', color:'#3ed4e4', trim:'#373989', ink:'#111d47', style:'aerial' },
+  { year:2025, name:'Jolly Jackracker', short:'JJR', logo:'jackracker', captainNumber:12, color:'#3ed4e4', trim:'#373989', ink:'#111d47', style:'aerial' },
   { year:2025, name:'Bowling Bobblers', short:'BOW', logo:'bobblers', color:'#fa753b', trim:'#552659', ink:'#22132e', style:'passing' },
   { name:'Vatos', short:'VAT', logo:'vatos', color:'#fe6245', trim:'#4f1732', ink:'#180f26', style:'pace' },
   { name:'Centerville Sharks', short:'CSH', logo:'sharks', color:'#075d88', trim:'#58ecf5', ink:'#fff9df', style:'pressure' },

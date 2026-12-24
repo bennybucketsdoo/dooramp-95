@@ -1,5 +1,5 @@
 import { ballAt, defaultConfig, stillFeet } from '../fixture.ts'
-import { HZ, TIMING } from '../preset.ts'
+import { HZ, MYSTERY_PLAYER, TIMING } from '../preset.ts'
 import { bodyPoint } from '../physics/index.ts'
 import { createRef } from '../rules/state.ts'
 import {
@@ -10,7 +10,7 @@ import { neutral, other, vec } from '../shared.ts'
 import type { Player, TeamId } from '../shared.ts'
 import { flash, newAgent, pose, select } from './model.ts'
 import type { Command, Game, Setup } from './model.ts'
-import { benPlayer, matchup, roster } from './roster.ts'
+import { benPlayer, bios, matchup, roster } from './roster.ts'
 import { rest, rotateBench } from './conditioning.ts'
 
 export const defaultSetup: Setup = {
@@ -18,13 +18,13 @@ export const defaultSetup: Setup = {
 }
 export function createGame(options:Partial<Setup>={}):Game {
   const setup=structuredClone({...defaultSetup,...options})
-  const teams=matchup(setup.home,setup.away,setup.labels)
+  const teams=matchup(setup.home,setup.away,setup.labels,setup.rosters)
   // Quick games and rematches get a fresh roll. Scheduled games and recordings
   // already supply a stable seed, including when a saved game is reopened.
-  if(options.seed===undefined && teams.some(t=>t.logo==='kruck'))
+  if(options.seed===undefined && teams.some((t,i)=>(setup.rosters?.[i]??bios(t)).some(([name])=>name===MYSTERY_PLAYER)))
     setup.seed=Math.floor(Math.random()*0x100000000)
   const benchSlot=setup.benBenchSlot===0 || setup.benBenchSlot===1?setup.benBenchSlot:undefined
-  const players=roster(teams,setup.benny??(setup.config.ben!==null),setup.lineups,benchSlot!=null,setup.seed)
+  const players=roster(teams,setup.benny??(setup.config.ben!==null),setup.lineups,benchSlot!=null,setup.seed,setup.rosters)
   setup.config.ben=players.find(p=>p.ben)?.id??null
   const g:Game={
     tactics:setup.tactics?[...setup.tactics]:['balanced','balanced'],
@@ -86,7 +86,7 @@ export const requiresBenWarning=(g:Game,out:number)=>requiresBenConfirmation(g.r
 export function queueBenRule(g:Game,enabled:boolean):boolean {
   const r=g.ref
   if(g.practice!=null || r.config.mode!=='league' || r.period>=4 || r.phase==='final')return false
-  const ben=benPlayer(g.teams,g.players)
+  const ben=benPlayer(g.teams,g.players,g.setup.rosters)
   if(ben==null)return false
   const requested=enabled?ben:null
   if(requested===r.config.ben)delete r.pendingBen

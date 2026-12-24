@@ -1,10 +1,20 @@
-export const version='V1.9.0-alpha.1'
-export const releaseLabel='V1.9 ALPHA 1'
+export const version='V1.9.0-alpha.2'
+export const releaseLabel='V1.9 ALPHA 2'
 
 // At native resolution each story has space for three 34-character lines.
 type Story=readonly [title:string,...lines:string[]]
 type Page=readonly [heading:string,first:Story,second:Story,third:Story]
 const current:readonly Page[]=[
+  ['Franchise Mode',
+    ['Start with your captain','Finn Anderegg leads the Jolly','Jackrackers. His 76 OVR gives','them the first pick in Year 1.'],
+    ['Three rounds in Year 1','Draft for your team. The CPU','picks for the other 15. Each','round reverses the order.'],
+    ['Year 2 and beyond','Keep your team. Draft twice,','worst record first. Cut back','to eight and keep your captain.'],
+  ],
+  ['The playoff race',
+    ['Two conferences','New franchises split 16 teams','at random into groups of eight.','Murray fields its 2026 team.'],
+    ['Four spots per conference','First plays fourth. Second plays','third. The conference champs','meet in the best-of-five Finals.'],
+    ['Sim Game','Your starters face theirs. Each','team’s attack goes up against','the other team’s defense.'],
+  ],
   ['Scooter Cutters',
     ['Perfect 100','David Anderegg leads the league','with 100 OVR on the Cutters.','His BDT’s rating stays at 96.'],
     ['Two ways to 98','Creighton Strong has 10 Defense.','Tim Spens has 10 Speed and Pop','Ups. Both are 98 OVR.'],
@@ -43,7 +53,7 @@ const current:readonly Page[]=[
   ['Sleepy Hills Bobcats',
     ['Starting pair','Tony Patchouli (87 OVR) and','Justin Barrington (82 OVR) lead','the seven-player roster.'],
     ['Pine Hollow','Play between two rolling hills','as morning mist drifts through','the pines.'],
-    ['A 17-team season','Play 32 games over 34 rounds.','Older saves keep their 28-game','or 30-game schedules.'],
+    ['Franchise schedule','Play each team at home and away','for 30 games. Older saves keep','their original schedules.'],
   ],
 ]
 export const updatesLabel=(page:number)=>page<current.length?'V1.9':'V1.8'
@@ -71,7 +81,7 @@ export const updates:readonly Page[]=[
   ],
   ['After the game',
     ['NDL News','Read Sid’s take on the game','when the front page lands.','Turn NDL News off in Options.'],
-    ['Season editions','Simulate a game in Season Mode','and Sid will cover the result','and the playoff race.'],
+    ['Season editions','Simulate a game and Sid will','cover the result and the','playoff race.'],
     ['Chair Toss','Jack Baker throws a chair after','a loss. See the move in Replay','Booth under Celebrations.'],
   ],
   ['Player ratings',

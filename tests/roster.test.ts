@@ -11,7 +11,7 @@ import { snapshot } from '../src/game/model.ts'
 import { finishAttempt, nextPeriod, officiate, reconcile, tickRef } from '../src/rules/index.ts'
 import { neutral, vec } from '../src/shared.ts'
 import type { Input, Pair } from '../src/shared.ts'
-import { defaults, matchSettings, starters } from '../src/ui/settings.ts'
+import { defaults, loadPrefs, matchSettings, savePrefs, starters } from '../src/ui/settings.ts'
 
 const expected = [
   ['Murray Mice','Adam Swartzfager','Ben Martinsen','Clark Sheffield','Jaxon Gladhart','Frank Patrone'],
@@ -21,7 +21,7 @@ const expected = [
   ['Freaky Fredholers','Grant Bowers','Isaac Cameron','Archer Rugh','Isaac Solomon'],
   ['Murray Mice','Adam Swartzfager','Ben Martinsen','Orion Anderegg','Isaac Cameron','Frank Patrone'],
   ['Reno Reapers','Ashton Anderegg','Eli Huntsman','Jaxon Gladhart','Zachary Armijo'],
-  ['Jolly Jackracker','Jack Baker','Finn Anderegg','Cooper Armijo','Archer Rugh'],
+  ['Jolly Jackracker','Finn Anderegg','Jack Baker','Cooper Armijo','Archer Rugh'],
   ['Bowling Bobblers','Owen Buckwalter','Grant Bowers','Owen Simmons','Liam Cook','Max Goodman'],
   ['Vatos','Marcus Lopez','Bernardo Lopez','Pedro Martinez','Dan Johnson','Denize Rodrigez','Ben Quadernos'],
   ['Centerville Sharks','Henry Richeston','Tony Johnston','Joseph Garig','Nate Clackston','Mack Diaz','Richard Long','Benson Macklemore','Rodrick Hemsworth'],
@@ -65,7 +65,7 @@ test('all roster entries appear in order, with distinct jerseys per club and num
   // Check the individual ratings for each team in roster order, including returning players.
   const expectedOvr=[
     [96,68,41,66,57],[88,55,60,65],[94,66,69,46],[96,35,59,48],[77,66,24,35],
-    [86,56,12,55,42],[89,46,56,55],[38,76,24,18],[79,78,49,59,42],
+    [86,56,12,55,42],[89,46,56,55],[76,38,24,18],[79,78,49,59,42],
     [85,62,58,58,76,70],[99,96,97,95,94,94,88,78],[86,95,78,65,24,46,12],
     [98,93,78,67,60,55],[78,39,25,'???'],[100,98,98,89,96,96,95,78],
     [85,78,74,71,69,68,66,65],
@@ -89,6 +89,39 @@ test('all roster entries appear in order, with distinct jerseys per club and num
       const ratings=bio[0]===MYSTERY_PLAYER?Array(8).fill('???'):[ovr,...bio.slice(2,9)]
       assert.ok(section.includes('| '+[bio[0],number,...ratings,bio[9]].join(' | ')+' |'))
     }
+  }
+})
+
+test('Finn captains the Jackrackers with Jack second for both home and away defaults',()=>{
+  const club=teams.findIndex(t=>t.logo==='jackracker')
+  const g=createGame({home:club,away:club})
+  for(const side of [0,1] as const){
+    const pair=g.players.filter(p=>p.team===side&&p.active)
+    assert.deepEqual(pair.map(p=>[p.name,p.ovr]),[['Finn Anderegg',76],['Jack Baker',38]])
+    assert.equal(pair[0].number,g.teams[side].captainNumber)
+  }
+  assert.equal(teams.find(t=>t.logo==='titans')!.captainNumber,undefined)
+})
+
+test('legacy Quick Game lineups keep a chosen Jackracker alongside a reserve across reloads',()=>{
+  const club=teams.findIndex(t=>t.logo==='jackracker'),p=defaults()
+  p.home=p.away=club
+  p.lineups[0][club]=[0,2]
+  p.lineups[1][club]=[3,1]
+  let saved=JSON.stringify(p)
+  const previous=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+    getItem:()=>saved,setItem:(_key:string,value:string)=>{saved=value},
+  }})
+  try{
+    for(let i=0;i<2;i++){
+      const prefs=loadPrefs(),g=createGame(matchSettings(prefs))
+      assert.deepEqual(g.players.slice(0,4).map(p=>p.name),['Jack Baker','Cooper Armijo','Archer Rugh','Finn Anderegg'])
+      assert.ok(savePrefs(prefs))
+    }
+  }finally{
+    if(previous)Object.defineProperty(globalThis,'localStorage',previous)
+    else Reflect.deleteProperty(globalThis,'localStorage')
   }
 })
 

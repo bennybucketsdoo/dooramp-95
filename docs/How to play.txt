@@ -1,5 +1,5 @@
 DOORAMP '95
-Two on two in the backyard    v1.9 Alpha 1
+Two on two in the backyard    v1.9 Alpha 2
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.
@@ -34,26 +34,56 @@ Use J + I for P1, Num 1 + Num 5 for P2, X + RB on a controller or
 Bobble + Drop on touch. A self header is worth 2. A clean header off
 a teammate's pass is worth 3.
 
-SEASON MODE
-Pick an empty save slot, choose one of 17 teams and set the quarter
-length and difficulty. Each team plays 16 home and 16 away games.
-Each team has two byes in 34 rounds. Existing saves keep their original
-28-game or 30-game schedule.
+FRANCHISE MODE
+Choose a save slot, a team, quarter length and difficulty. Start Draft
+begins Year 1. Each of the 16 teams keeps just its captain, the first
+player listed in Quick Game. Captains keep their own club ratings.
+The draft includes each noncaptain once at their highest OVR.
+
+Year 1 has three rounds. The lowest-rated captain picks first. The order
+reverses each round, so the Jolly Jackrackers pick 1st, 32nd and 33rd.
+The computer handles the other 15 teams and stops for each of your picks.
+
+Use Up and Down to highlight a player and Left and Right to turn pages.
+Press Enter or A twice to draft. Press E or X to browse draft results
+and your own roster. On touchscreens, tap a row, then Draft Player.
+Press R or Y, or tap Pass to give up your pick. Confirm the decision.
+You need a teammate for two-on-two, so use your final pick if you still
+have just the captain. When the pool runs out, unused picks are skipped.
+Each selection saves automatically. Esc or B returns to the save slots.
+
+New franchises split 16 teams at random into two conferences of eight.
+Murray plays with its 2026 team. The 2025 Mice remain in Quick Game.
+Conferences stay together across years. Play each opponent once at home
+and once away for 30 games. Earlier saves keep their original format.
 Your team always uses Player 1 controls, even on the road.
 
-Use left and right to browse Overview, Standings, Schedule and Playoffs.
+Use Left and Right for the tabs. History shows past champions and your
+records. Teams lets you check all 16 rosters, starting with your own.
 Press E or X on a controller to turn pages. On a phone, tap the tabs
 and page buttons. Use up and down to choose an action, then press Enter.
 Lineup saves your starters and game plan separately for each slot.
 Choose Play Game or Sim Game. Simulated games count in the standings.
-The computer handles other teams' games.
-The top eight enter the playoffs. Win two games in each of the first
-two rounds, then three in the finals to become champion.
+Both sides use their starting lineups. Shooting, Pop Ups and Ball Control
+help create shots. Defense, Jump, Speed and Ball Control help stop them.
+Lower Stamina gives reserves more playing time. Home court gives a small
+advantage. Difficulty affects live games only.
+
+Four teams advance in each conference. First plays fourth and second
+plays third. Win two games in the conference semifinals and two in the
+conference finals. The conference champions play a best-of-five Finals.
+
+After the finals choose Start Year 2. Keep your roster and draft for two
+rounds. The worst regular-season record picks first, then the order
+reverses. Undrafted players return. With no one left, the next year
+starts with your current roster. If you have more than eight players
+after the draft, choose who to release. The captain cannot be cut.
+Released players leave the league.
 
 Finished games save automatically in this browser. Keep opening the
 same file or website on this device. Leaving an unfinished game lets
 you restart that game from the beginning. To reuse a slot, choose New
-or press E, set up the new season and confirm Replace.
+or press E, set up a new franchise and confirm Replace.
 
 MOBILE
 Open the game in your phone or tablet browser. Turn sideways for the
@@ -355,7 +385,8 @@ coming out, pick a reserve, then choose End Timeout. Press B for player stats.
 Gold jersey numbers in the box score mark the two players on court.
 
 Options > Ben Rule is off by default. Turn it on to skip the opening shot
-and give #95 Ben Martinsen the inbound for either Murray Mice roster.
+and give Ben Martinsen the inbound for his team. In Franchise Mode
+the rule follows him to whichever team drafts him.
 If both teams are the Mice, the home team gets the ball. Press K to pass
 or Space to step onto the mat.
 

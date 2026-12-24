@@ -2,20 +2,25 @@ import { Pixels } from '../art/pixels.ts'
 import { previewPixels } from '../art/scene.ts'
 import { courts, teamCourt } from '../courts.ts'
 import { teams } from '../fixture.ts'
+import { clubRoster, totalPicks } from '../franchise.ts'
 import { teamLabel } from '../game/roster.ts'
-import { nextGame, playoffSize, seasonSize, seriesPairings, standings, winnerOf } from '../season.ts'
-import type { Fixture, Season, Standing } from '../season.ts'
-import { badge } from './badges.ts'
+import { specialties, specialty } from '../game/specialties.ts'
+import { overall } from '../preset.ts'
+import { conferenceIndex, conferenceStandings, nextGame, playoffSize, qualifiersPerConference,
+  seasonClubs, seasonSize, seriesPairings, stageNames, standings, winnerOf } from '../season.ts'
+import type { Fixture, Season, Stage, Standing } from '../season.ts'
+import { badge, rosterName } from './badges.ts'
 import { footer, mast } from './brand.ts'
 import { button, tabs } from './menu.ts'
+import { ratingLabel } from './ratings.ts'
 import { P, bevel, box, chevron, panel, print, shadow, stripe } from './pixel.ts'
 import type { Ctx } from './pixel.ts'
 import { area } from './view.ts'
 import type { View } from './view.ts'
 
 const levels={rookie:'Easy',pro:'Normal',allstar:'Hard'}
-const stages={quarter:'Quarterfinal',semi:'Semifinal',final:'Finals'}
 const abbr={regular:'R',quarter:'QF',semi:'SF',final:'F'}
+const conferenceAbbr={...abbr,quarter:'CS',semi:'CF'}
 const involved=(game:Fixture,id:number)=>game.home===id||game.away===id
 const opponent=(game:Fixture,id:number)=>game.home===id?game.away:game.home
 const wins=(games:Fixture[],id:number)=>games.filter(g=>winnerOf(g)===id).length
@@ -42,7 +47,7 @@ function courtPhoto(id:number){
 
 function gameCard(c:Ctx,s:Season,game:Fixture,rows:Standing[]){
   const court=teamCourt(teams[game.home]),regular=game.stage==='regular'
-  const round=game.stage==='regular'?'Round '+game.round:stages[game.stage]+' • Game '+game.round
+  const round=game.stage==='regular'?'Round '+game.round:stageNames(s)[game.stage]+' • Game '+game.round
   const mins=Math.floor(s.quarter/60)+':'+String(s.quarter%60).padStart(2,'0')
   panel(c,26,123,588,107,P.night)
   box(c,30,127,579,22,P.steel)
@@ -119,39 +124,47 @@ function champions(c:Ctx,s:Season,id:number){
   print(c,'Beat '+teamLabel(teams[other])+'  '+wins(finals,id)+'-'+wins(finals,other),315,200,1.65,P.mint,'center',349)
 }
 
-// Keep the eight playoff places together. Nine more rows fit on the next page.
+const conferenceLetter=(index:number)=>index===0?'A':'B'
+const cutoff=(s:Season)=>s.franchise?.conferences?qualifiersPerConference:playoffSize
+// Older leagues keep all eight playoff places together on the first page.
 const otherRows=9
 const standingsPage=(index:number)=>index<playoffSize?0:1+Math.floor((index-playoffSize)/otherRows)
 const regularRounds=(s:Season)=>Math.max(...s.games.filter(f=>f.stage==='regular').map(f=>f.round))
 const regularPages=(rounds:number)=>Math.ceil(rounds/10)
 const playoffLog=(s:Season)=>s.games.filter(f=>f.stage!=='regular'&&involved(f,s.team))
+const yearsPerPage=5
 export function hubPages(s:Season,tab:number){
-  if(tab===1)return standingsPage(seasonSize(s)-1)+1
+  if(tab===1)return s.franchise?.conferences?.length??standingsPage(seasonSize(s)-1)+1
   if(tab===2)return regularPages(regularRounds(s))+(playoffLog(s).length?1:0)
+  if(s.franchise&&tab===4)return Math.max(1,Math.ceil((s.franchise.history.length+Number(s.champion!=null))/yearsPerPage))
+  if(s.franchise&&tab===5)return seasonSize(s)
   return 1
 }
 
-function pageTitle(v:View,s:Season,title:string,page:number){
-  const c=v.ctx,team=teams[s.team],n=hubPages(s,v.layer.tab)
+function pageTitle(v:View,s:Season,title:string,page:number,id=s.team){
+  const c=v.ctx,team=teams[id],n=hubPages(s,v.layer.tab)
   panel(c,26,123,588,273,P.night)
-  box(c,30,127,448,31,team.color)
+  box(c,30,127,n===1?579:448,31,team.color)
   badge(c,team,51,142,.72)
   print(c,teamLabel(team),77,135,2,team.ink,'left',238,true,true)
-  print(c,title,466,137,1.6,team.ink,'right',139)
+  print(c,title,n===1?597:466,137,1.6,team.ink,'right',n===1?266:139)
+  if(n===1)return
   bevel(c,478,126,132,34)
   const glyph=v.input.device==='pad'?'X':v.input.device==='touch'?'Tap':'E'
   box(c,484,132,33,20,P.night)
   print(c,glyph,500,136,1.65,P.yellow,'center',30)
-  print(c,(page+1)+' / '+n,554,136,1.7,P.white,'center')
+  print(c,(page+1)+' / '+n,554,136,1.7,P.white,'center',70)
   chevron(c,593,142,1,P.yellow)
   area(v,-1,478,125,134,35,'extra')
 }
 
 function table(c:Ctx,s:Season,rows:Standing[],start:number,compact:boolean){
-  const visible=rows.slice(start,start+(compact?5:start===0?playoffSize:otherRows))
+  const conf=conferenceIndex(s,rows[0].team),limit=cutoff(s)
+  const title=conf>=0?'Conference '+conferenceLetter(conf):compact?'Standings':'Regular season'
+  const visible=compact?rows.slice(start,start+5):conf>=0?rows:rows.slice(start,start+(start===0?playoffSize:otherRows))
   const top=compact?238:161,first=top+22,step=compact?22:visible.length>8?20:23
   box(c,30,top,579,21,P.steel)
-  print(c,compact?'Standings':'Regular season',40,top+5,1.58,P.white,'left',187,true,true)
+  print(c,title,40,top+5,1.58,P.white,'left',187,true,true)
   const columns=[306,350,407,464,523,581]
   for(const [i,name] of ['W','L','PF','PA','+/-','Seed'].entries()){
     print(c,name,columns[i],top+5,1.5,P.ice,'center')
@@ -165,9 +178,9 @@ function table(c:Ctx,s:Season,rows:Standing[],start:number,compact:boolean){
     print(c,rank,47,mid-6,1.65,ink,'center')
     badge(c,team,74,mid,Math.min(.51,(step-1)/40))
     print(c,teamLabel(team),94,mid-6,1.7,ink,'left',184)
-    const stats=[r.wins,r.losses,r.pf,r.pa,(delta>0?'+':'')+delta,rank<=playoffSize?'#'+rank:'-']
-    stats.forEach((n,j)=>print(c,n,columns[j],mid-6,1.65,j===5&&rank<=playoffSize?P.mint:ink,'center',49))
-    if(rank===playoffSize)box(c,30,y+step-1,579,1,P.mint)
+    const stats=[r.wins,r.losses,r.pf,r.pa,(delta>0?'+':'')+delta,rank<=limit?'#'+rank:'-']
+    stats.forEach((n,j)=>print(c,n,columns[j],mid-6,1.65,j===5&&rank<=limit?P.mint:ink,'center',49))
+    if(rank===limit)box(c,30,y+step-1,579,1,P.mint)
   })
 }
 
@@ -175,24 +188,36 @@ function overview(c:Ctx,s:Season,game:Fixture|undefined,rows:Standing[]){
   if(game)gameCard(c,s,game,rows)
   else if(s.champion!=null)champions(c,s,s.champion)
   panel(c,26,234,588,162,P.night)
-  const place=rows.findIndex(r=>r.team===s.team)
-  table(c,s,rows,Math.max(0,Math.min(place-2,rows.length-5)),true)
+  const local=conferenceStandings(s,s.team,rows),place=local.findIndex(r=>r.team===s.team)
+  table(c,s,local,Math.max(0,Math.min(place-2,local.length-5)),true)
   const last=s.games.filter(f=>f.score&&involved(f,s.team)).at(-1)
   if(last){
     const won=winnerOf(last)===s.team
     print(c,'Last game',40,377,1.5,P.ice)
     print(c,(won?'Win  ':'Loss  ')+gameScore(last,s.team),146,377,1.5,won?P.mint:'#ff9898')
     print(c,(last.home===s.team?'vs ':'at ')+teamLabel(teams[opponent(last,s.team)]),277,377,1.5,P.white,'left',204)
-    print(c,last.stage==='regular'?'Round '+last.round:stages[last.stage],599,377,1.5,P.ice,'right')
+    print(c,last.stage==='regular'?'Round '+last.round:stageNames(s)[last.stage],599,377,1.5,P.ice,'right')
+  }else if(s.franchise){
+    const f=s.franchise,skipped=totalPicks(f)-f.picks.length
+    const draft=skipped?'Pool empty  •  '+skipped+' picks skipped':'Draft complete'
+    print(c,draft+'   •   '+(f.members[s.team].length+1)+' on roster   •   '+2*(rows.length-1)+' games',320,377,1.5,P.ice,'center',556)
   }else print(c,2*(rows.length-1)+' games   •   Home and away   •   Top '+playoffSize+' make the playoffs',320,377,1.5,P.ice,'center',556)
 }
 
 function league(v:View,s:Season,rows:Standing[]){
-  const rank=rows.findIndex(r=>r.team===s.team)
-  const page=(standingsPage(rank)+(v.layer.newsPage??0))%hubPages(s,1)
-  pageTitle(v,s,'Rank '+(rank+1)+' of '+rows.length,page)
-  table(v.ctx,s,rows,page===0?0:playoffSize+(page-1)*otherRows,false)
-  print(v.ctx,'Top '+playoffSize+' advance   •   Ties go to point difference, then points for',320,375,1.5,P.ice,'center',562)
+  const groups=s.franchise?.conferences,conf=conferenceIndex(s,s.team)
+  const local=conferenceStandings(s,s.team,rows),rank=local.findIndex(r=>r.team===s.team)
+  const page=((groups?0:standingsPage(rank))+(v.layer.newsPage??0))%hubPages(s,1)
+  if(groups){
+    pageTitle(v,s,'Conf '+conferenceLetter(conf)+' rank '+(rank+1),page)
+    const shown=page===0?local:conferenceStandings(s,groups[1-conf][0],rows)
+    table(v.ctx,s,shown,0,false)
+  }else{
+    pageTitle(v,s,'Rank '+(rank+1)+' of '+rows.length,page)
+    table(v.ctx,s,rows,page===0?0:playoffSize+(page-1)*otherRows,false)
+  }
+  const rule=groups?'Top '+qualifiersPerConference+' per conference':'Top '+playoffSize+' advance'
+  print(v.ctx,rule+'   •   Ties by point difference, then points for',320,375,1.5,P.ice,'center',562)
 }
 
 function schedule(v:View,s:Season,game:Fixture|undefined){
@@ -202,7 +227,7 @@ function schedule(v:View,s:Season,game:Fixture|undefined){
   // on the current round. Only missing games within the draw are byes.
   const current=game?.stage==='regular'?Math.floor((game.round-1)/perPage):regular-(playoffs.length?0:1)
   const page=(current+(v.layer.newsPage??0))%hubPages(s,2),post=page===regular
-  const start=page*perPage
+  const start=page*perPage,names=s.franchise?.conferences?conferenceAbbr:abbr
   const games=post?playoffs:Array.from({length:Math.min(perPage,rounds-start)},(_,i)=>s.games.find(f=>
     f.stage==='regular'&&f.round===start+i+1&&involved(f,s.team)))
   const step=230/Math.max(games.length,7)
@@ -213,7 +238,7 @@ function schedule(v:View,s:Season,game:Fixture|undefined){
     const ink=next?P.yellow:P.white
     box(c,30,y,579,Math.round(160+step*(i+1))-y-1,next?'#244d82':i%2?P.navy:'#112c57')
     if(next)box(c,30,y,4,Math.floor(step)-1,P.yellow)
-    const round=f?abbr[f.stage]+f.round:'R'+(start+i+1)
+    const round=f?names[f.stage]+f.round:'R'+(start+i+1)
     print(c,round,41,mid-6,1.6,P.ice)
     if(!f){
       print(c,'Bye',88,mid-6,1.6,P.muted,'left',60,false,true)
@@ -232,16 +257,35 @@ function schedule(v:View,s:Season,game:Fixture|undefined){
   }
 }
 
+function bracketSlot(conferences:boolean,stage:Exclude<Stage,'regular'>,n:number){
+  if(!conferences){
+    if(stage==='quarter')return 'Seed '+[1,8,4,5,2,7,3,6][n]
+    return (stage==='semi'?'QF ':'SF ')+(n+1)+' winner'
+  }
+  if(stage==='quarter')return 'Conf '+conferenceLetter(Math.floor(n/4))+'  •  Seed '+[1,4,2,3][n%4]
+  if(stage==='semi'){
+    const letter=conferenceLetter(Math.floor(n/2))
+    return letter+(n%2+1)+' / '+letter+(4-n%2)+' winner'
+  }
+  return 'Conference '+conferenceLetter(n)+' champ'
+}
+
 function bracket(c:Ctx,s:Season,rows:Standing[]){
   panel(c,26,123,588,273,P.night)
   box(c,30,127,579,27,P.steel)
   // The higher seed hosts first. The connector joins both teams in each
   // series, even if the lower seed advances into the next column.
-  const seeds=[1,8,4,5,2,7,3,6]
+  const groups=s.franchise?.conferences
+  const ranks=new Map<number,string>()
+  if(groups){
+    groups.forEach((group,i)=>conferenceStandings(s,group[0],rows).forEach((row,rank)=>{
+      ranks.set(row.team,conferenceLetter(i)+(rank+1))
+    }))
+  }else rows.forEach((row,rank)=>ranks.set(row.team,String(rank+1)))
   for(const [index,stage] of (['quarter','semi','final'] as const).entries()){
     const x=34+index*196,games=s.games.filter(g=>g.stage===stage)
     const pairs=seriesPairings(s,stage),needed=stage==='final'?3:2
-    const label=stage==='quarter'?'QF':stage==='semi'?'SF':'Finals'
+    const label=groups||stage==='final'?stageNames(s)[stage]:abbr[stage]
     print(c,label+' / Best of '+(needed*2-1),x+89,135,1.52,P.white,'center',178,true,true)
     const gap=55*2**index
     for(let i=0;i<4/(2**index);i++){
@@ -256,16 +300,15 @@ function bracket(c:Ctx,s:Season,rows:Standing[]){
       for(const side of [0,1]){
         const y=center-20+side*21,id=pair?.[side]
         if(id==null){
-          const slot=stage==='quarter'?'Seed '+seeds[i*2+side]:(stage==='semi'?'QF ':'SF ')+(i*2+side+1)+' winner'
+          const slot=bracketSlot(!!groups,stage,i*2+side)
           print(c,slot,x+13,y+5,1.5,P.muted)
           continue
         }
         const team=teams[id],n=wins(games,id)
         if(n===needed)box(c,x+4,y,169,20,'#165453')
         const color=id===s.team?P.yellow:n===needed?P.mint:P.white
-        const rank=rows.findIndex(r=>r.team===id)+1
-        print(c,rank,x+9,y+5,1.5,P.ice)
-        badge(c,team,x+30,y+10,.47)
+        print(c,ranks.get(id)!,x+13,y+5,1.5,P.ice,'center',16)
+        badge(c,team,x+33,y+10,.47)
         // The two Mice teams share a badge silhouette. Keep the year legible.
         const label=team.name.length<=13?teamLabel(team):team.logo==='berries'?'Berry Pickers':team.name.split(' ').at(-1)!
         print(c,label,x+45,y+5,1.5,color,'left',105)
@@ -278,26 +321,121 @@ function bracket(c:Ctx,s:Season,rows:Standing[]){
     badge(c,teams[s.champion],514,324,1.1)
     print(c,teamLabel(teams[s.champion]),514,352,1.7,P.yellow,'center',176,true)
   }else print(c,'NDL title',514,311,1.7,P.yellow,'center',166,true,true)
-  const summary=s.champion!=null?'Season complete':s.games.some(f=>f.stage!=='regular')?'Series wins shown':'Top '+playoffSize+' qualify after round '+regularRounds(s)
+  const field=groups?'Top '+qualifiersPerConference+' per conference':'Top '+playoffSize
+  const summary=s.champion!=null?'Season complete':s.games.some(f=>f.stage!=='regular')?'Series wins shown':field+' qualify after round '+regularRounds(s)
   print(c,summary,320,377,1.43,P.ice,'center',558)
 }
 
+function history(v:View,s:Season,rows:Standing[]){
+  const c=v.ctx,f=s.franchise!,rank=rows.findIndex(r=>r.team===s.team),mine=rows[rank]
+  // The archive is written when the next year starts. Include a freshly
+  // decided title immediately, even before the player advances.
+  const years=f.history.slice().reverse()
+  if(s.champion!=null)years.unshift({year:f.year,champion:s.champion,wins:mine.wins,losses:mine.losses,
+    rank:rank+1,qualified:playoffLog(s).length>0})
+  const qualified=(year:typeof years[number])=>year.qualified??year.rank<=playoffSize
+  const page=(v.layer.newsPage??0)%hubPages(s,4)
+  const titles=years.filter(y=>y.champion===s.team).length
+  pageTitle(v,s,titles+' title'+(titles===1?'':'s'),page)
+  if(!years.length){
+    trophy(c,278,181,4)
+    print(c,'Year 1 is underway',320,281,2.3,P.yellow,'center',530,true,true)
+    print(c,'Your record   '+record(mine)+'   •   NDL rank '+(rank+1)+' of '+rows.length,320,316,1.76,P.white,'center')
+    print(c,'The first champion will appear here after the finals.',320,355,1.55,P.ice,'center',543)
+    return
+  }
+  const visible=years.slice(page*yearsPerPage,(page+1)*yearsPerPage)
+  const top=visible[0],champ=teams[top.champion]
+  box(c,30,161,579,64,P.navy)
+  c.save()
+  c.globalAlpha=.25
+  for(let j=0;j<16;j++)stripe(c,35+j*33,161,19,64,champ.color)
+  c.restore()
+  trophy(c,51,163,3)
+  badge(c,champ,544,193,1.46)
+  print(c,'Year '+top.year+'   •   NDL Champions',309,170,1.6,P.yellow,'center',356,true,true)
+  shadow(c,teamLabel(champ),309,191,2.77,P.white,'center',356,true,true)
+  box(c,30,228,579,21,P.steel)
+  print(c,'Year',62,233,1.55,P.ice,'center')
+  print(c,'NDL champion',137,233,1.55,P.white,'left',230,true,true)
+  print(c,'Your W-L',438,233,1.55,P.ice,'center')
+  print(c,'NDL rank',553,233,1.55,P.ice,'center')
+  const step=Math.min(38,Math.floor(115/visible.length))
+  for(const [i,h] of visible.entries()){
+    const y=250+step*i,mid=y+Math.floor(step/2),won=h.champion===s.team
+    box(c,30,y,579,step-1,won?'#165453':i%2?P.navy:'#112c57')
+    if(won)box(c,30,y,4,step-1,P.yellow)
+    print(c,h.year,62,mid-6,1.7,P.ice,'center',52)
+    badge(c,teams[h.champion],110,mid,Math.min(.88,(step-2)/40))
+    print(c,teamLabel(teams[h.champion]),137,mid-6,1.75,won?P.yellow:P.white,'left',244,true)
+    print(c,h.wins+'-'+h.losses,438,mid-6,1.7,P.white,'center',84)
+    print(c,'#'+h.rank,553,mid-6,1.7,qualified(h)?P.mint:P.ice,'center')
+  }
+  const won=years.reduce((n,h)=>n+h.wins,0),lost=years.reduce((n,h)=>n+h.losses,0)
+  const berths=years.filter(qualified).length
+  box(c,30,368,579,22,P.steel)
+  print(c,'Regular season   '+won+'-'+lost,40,374,1.48,P.white,'left',277)
+  print(c,'Playoff trips   '+berths+' of '+years.length,599,374,1.48,P.mint,'right',277)
+}
+
+function squads(v:View,s:Season,rows:Standing[]){
+  const c=v.ctx,ids=seasonClubs(s),page=(v.layer.newsPage??0)%ids.length,id=ids[(ids.indexOf(s.team)+page)%ids.length]
+  const roster=clubRoster(s.franchise!,id),team={...teams[id],captainNumber:roster[0][1]}
+  const local=conferenceStandings(s,id,rows),rank=local.findIndex(r=>r.team===id)
+  const prefix=s.franchise?.conferences?conferenceLetter(conferenceIndex(s,id)):'#'
+  pageTitle(v,s,prefix+(rank+1)+'  •  '+record(local[rank]),page,id)
+  box(c,30,161,579,22,P.steel)
+  print(c,'#',52,167,1.55,P.ice,'center')
+  print(c,id===s.team?'Your roster':'Roster',80,167,1.55,P.white,'left',165,true,true)
+  print(c,'OVR',277,167,1.55,P.mint,'center')
+  const labels=['SPD','JMP','SHT','POP','DEF','CTL','STA']
+  labels.forEach((label,i)=>print(c,label,323+i*44,167,1.5,P.ice,'center'))
+  const step=Math.floor(206/roster.length),compact=step<39
+  for(const [j,bio] of roster.entries()){
+    const [name,no]=bio,y=184+step*j,mid=y+Math.floor(step/2)
+    box(c,30,y,579,step-1,j===0?'#244d82':j%2?P.navy:'#112c57')
+    if(j===0)box(c,30,y,4,step-1,P.yellow)
+    print(c,String(no).padStart(2,'0'),52,mid-6,1.7,j===0?P.yellow:P.ice,'center')
+    rosterName(c,team,no,name,80,mid-(compact?6:14),1.77,172)
+    if(!compact)print(c,ratingLabel(name,specialties[specialty({name})][0]),80,mid+5,1.4,P.ice)
+    box(c,257,mid-10,40,20,P.night)
+    print(c,ratingLabel(name,overall(bio)),277,mid-7,1.95,P.mint,'center',36,true)
+    for(const [i,label] of labels.entries()){
+      const stat=bio[i+2] as number
+      print(c,ratingLabel(name,label==='STA'?stat+'/3':stat),323+i*44,mid-6,1.7,P.white,'center',37)
+    }
+  }
+}
+
 export function drawSeasonHub(v:View,s:Season,slot:number){
-  const {ctx:c,layer:{tab}}=v,rows=standings(s),game=nextGame(s)
-  mast(c,'Season')
-  stripe(c,227,22,86,28,P.blue)
-  print(c,'Slot '+(slot+1),275,29,1.75,P.white,'center',75,true,true)
+  const {ctx:c,layer:{tab}}=v,rows=standings(s),game=nextGame(s),f=s.franchise
+  mast(c,f?'Franchise':'Season')
   const post=playoffLog(s)
   const status=!v.seasons.saved?'Session only':s.champion===s.team?'Champions':
     s.champion!=null?(post.length?'Eliminated':'Missed playoffs'):game?.stage==='regular'?'Regular season':'Playoffs'
-  print(c,status,396,31,1.55,v.seasons.saved?P.ice:P.yellow,'center',143,true)
-  tabs(v,['Overview','Standings','Schedule','Playoffs'])
+  if(f){
+    stripe(c,238,11,121,25,P.blue)
+    print(c,'Year '+f.year,304,17,1.92,P.white,'center',108,true,true)
+    print(c,status,304,43,1.55,v.seasons.saved?P.ice:P.yellow,'center',166,true)
+  }else{
+    stripe(c,227,22,86,28,P.blue)
+    print(c,'Slot '+(slot+1),275,29,1.75,P.white,'center',75,true,true)
+    print(c,status,396,31,1.55,v.seasons.saved?P.ice:P.yellow,'center',143,true)
+  }
+  const labels=['Overview','Standings','Schedule','Playoffs']
+  if(f)labels.push('History','Teams')
+  tabs(v,labels)
   if(tab===0)overview(c,s,game,rows)
   if(tab===1)league(v,s,rows)
   if(tab===2)schedule(v,s,game)
   if(tab===3)bracket(c,s,rows)
+  if(f&&tab===4)history(v,s,rows)
+  if(f&&tab===5)squads(v,s,rows)
   const complete=s.champion!=null
-  if(complete)button(v,3,'Save Slots',188,401,264,39)
+  if(complete&&f){
+    button(v,0,'Start Year '+(f.year+1),26,401,291,39)
+    button(v,3,'Save Slots',320,401,294,39)
+  }else if(complete)button(v,3,'Save Slots',188,401,264,39)
   else{
     button(v,0,'Play Game',26,401,159,39)
     button(v,1,'Sim Game',188,401,141,39)
@@ -305,7 +443,7 @@ export function drawSeasonHub(v:View,s:Season,slot:number){
     button(v,3,'Save Slots',457,401,157,39)
   }
   const page=hubPages(s,tab)>1
-  const action=complete?'':'     ↑ ↓ ACTION'
+  const action=complete&&!f?'':'     ↑ ↓ ACTION'
   const paging=page?(v.input.device==='pad'?'     X PAGE':'     E PAGE'):''
   footer(v,v.input.device==='touch'?'Tap a tab'+(page?' or page button':'')+' to browse':'← → TAB'+paging+action+'     ENTER SELECT')
 }

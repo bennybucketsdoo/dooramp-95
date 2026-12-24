@@ -24,6 +24,7 @@ function memory(){
   }
 }
 for(const [club,first,expected] of [
+  ['jackracker',0,[['Finn Anderegg',76],['Jack Baker',38]]],
   ['vatos',4,[['Denize Rodrigez',76],['Ben Quadernos',70]]],
   ['sharks',6,[['Benson Macklemore',88],['Rodrick Hemsworth',78]]],
   ['berries',5,[['Carter Thompson',46],['Tyler Thueson',12]]],
@@ -44,6 +45,24 @@ for(const [club,first,expected] of [
   assert.deepEqual(g.players.filter(p=>p.active&&p.team===0).map(p=>[p.name,p.ovr]),expected)
 })
 
+test('old Jackracker seasons use Finn first by default and retain custom starters after saving',()=>{
+  const disk=memory(),team=teams.findIndex(t=>t.logo==='jackracker')
+  const season=createSeason(team,25,60,'pro')
+  for(const [lineup,expected] of [
+    [[0,1],['Finn Anderegg','Jack Baker']],
+    [[1,0],['Finn Anderegg','Jack Baker']],
+    [[2,0],['Cooper Armijo','Jack Baker']],
+  ] as const){
+    disk.setItem(slotKey(0),JSON.stringify({season,lineup,tactic:'balanced'}))
+    for(let i=0;i<2;i++){
+      const book=new SeasonBook(disk)
+      book.prepare(defaults())
+      assert.deepEqual(createGame(book.setup()).players.slice(0,2).map(p=>p.name),expected)
+      book.saveTeam()
+    }
+  }
+})
+
 function boot(disk=memory()){
   const canvas={dataset:{},getContext:()=>({canvas})} as unknown as HTMLCanvasElement
   const app=new App(canvas,{} as HTMLImageElement)
@@ -51,12 +70,15 @@ function boot(disk=memory()){
   v.seasons=new SeasonBook(disk)
   Object.assign(v.prefs,{broadcast:false,highlights:false})
   const nav=(...keys:Nav[])=>{for(const key of keys)app.nav(key)}
-  v.layer.row=homes.indexOf('SEASON MODE')
+  v.layer.row=homes.indexOf('FRANCHISE MODE')
   nav('ok')
   return {v,app,nav}
 }
 
 const kruck=teams.findIndex(team=>team.logo==='kruck')
+function finishOpeningDraft(nav:(...keys:Nav[])=>void){
+  for(let round=0;round<3;round++)nav('ok','ok')
+}
 function mysteryRatings(g:ReturnType<typeof createGame>){
   const p=g.players.find(p=>p.name===MYSTERY_PLAYER)!
   const skills=[p.speed,p.jump,p.shooting,p.popUps,p.defense,p.control] as const
@@ -134,11 +156,13 @@ test('cancel, save, resume, replace and independent local season slots',()=>{
   const disk=memory()
   const {v,nav}=boot(disk)
   nav('ok','left','down','left','down','left','down','ok')
+  assert.equal(v.layer.page,'seasonDraft')
+  finishOpeningDraft(nav)
   const s=v.seasons.current!
   assert.equal(teams[s.team].logo,'bobcats')
-  assert.equal(nextGame(s)?.away,s.team)
+  assert.equal(nextGame(s)?.home,s.team)
   assert.equal(hubPages(s,1),2)
-  assert.equal(hubPages(s,2),4)
+  assert.equal(hubPages(s,2),3)
   assert.equal(s.quarter,90)
   assert.equal(s.difficulty,'rookie')
   nav('down','ok','ok')
@@ -146,7 +170,7 @@ test('cancel, save, resume, replace and independent local season slots',()=>{
   nav('ok','right','ok')
   const played=new SeasonBook(disk).current!
   assert.equal(played.games.filter(g=>g.score).length,8)
-  assert.equal(nextGame(played)?.home,s.team)
+  assert.equal(nextGame(played)?.away,s.team)
   assert.equal(teamCourt(teams[s.team]),'hills')
   assert.equal(v.layer.page,'paper')
   assert.equal(v.layer.note,'simulation')
@@ -171,6 +195,7 @@ test('opening an away fixture keeps P1 controls and hosts on the scheduled court
   const {app,v,nav}=boot(disk)
   const prefs=structuredClone(v.prefs)
   nav('ok','up','ok')
+  finishOpeningDraft(nav)
   const s=v.seasons.current!,f=nextGame(s)!
   assert.equal(f.away,s.team)
   nav('down','down','ok','ok','down','down','ok')
@@ -212,6 +237,7 @@ test('NDL News runs once per result and can be disabled for played and simulated
   const {app,v,nav}=boot()
   assert.equal(v.prefs.ndlNews,true)
   nav('ok','up','ok')
+  finishOpeningDraft(nav)
   v.prefs.ndlNews=false
   nav('down','ok','right','ok')
   assert.equal(v.layer.page,'seasonHub')
@@ -261,7 +287,7 @@ test('the season slot remembers a confirmed Ben replacement separately from quic
     assert.equal(v.prefs.benBench[0][team],undefined)
     const sim=new SeasonBook(disk)
     sim.simulate(true)
-    assert.deepEqual(sim.current,simulateNext(season,[0,2]))
+    assert.deepEqual(sim.current,simulateNext(season,[0,2],true,true))
     v.seasons=new SeasonBook(disk)
     nav('up','up','ok')
     assert.equal(v.layer.page,'game')

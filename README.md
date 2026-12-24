@@ -1,5 +1,19 @@
 # Dooramp ’95
 
+## v1.9 Alpha 2 · Franchise Mode
+
+Open [the game](Play/Dooramp%2095.html), choose **Franchise Mode**, select a save slot and choose your team. You start with your captain. The other 15 teams draft automatically.
+
+![Franchise draft board](docs/evidence/franchise-draft.png)
+
+- **The league** splits 16 teams at random into two conferences of eight. Murray fields its 2026 team. Its 2025 team remains in Quick Game. The draw stays with your save across years.
+- **Playoffs** take the top four in each conference after 30 games. First plays fourth and second plays third. Both conference rounds are best of three. The conference champions meet in the best-of-five Finals.
+- **Year 1** has three rounds. The lowest-rated captain picks first. Every round reverses the order. Finn Anderegg’s Jolly Jackrackers get picks 1, 32 and 33.
+- **The player pool** includes one full ratings entry per noncaptain, chosen by highest OVR. Captains keep their team-specific ratings. All 67 eligible players come from the [game rosters](docs/rosters.md).
+- **Draft controls** use ↑ ↓ to browse players and ← → for pages. Enter reviews and confirms the pick. E switches between available players, draft results and your roster. R passes. On a controller use A, X and Y. You need at least one teammate to play.
+- **Year 2 onward** keeps your team together. The worst regular-season record picks first and the second round goes in reverse. Undrafted players return. Any picks left when the pool empties are skipped. After the draft choose cuts down to eight, with your captain protected.
+- **History** lists your record and the champion for every completed year. **Teams** lets you inspect any club's lineup. Your picks, lineup and results save to the selected slot. Existing single-season saves can still be finished.
+
 ## v1.9 Alpha 1 · Sleepy Hills Bobcats
 
 In Quick Game, press **Down**, then **Left** from the default home team to pick the [Sleepy Hills Bobcats](docs/rosters.md#sleepy-hills-bobcats). Tony Patchouli (87 OVR) and Justin Barrington (82 OVR) start. Open [Set Starters](docs/evidence/bobcats-roster.png) to see all seven players. Their home court, Pine Hollow, sits in a clearing where morning mist drifts through the pines between two hills.
@@ -74,9 +88,9 @@ All 39 roster spots on the 2025 and 2026 teams received [updated ratings](docs/r
 
 ### Season Mode
 
-Open [the standalone game](Play/Dooramp%2095.html) locally and select **Season Mode → New Season**. Pick a team, quarter length and difficulty, then choose **Start Season**. New seasons include all 17 teams, including both Murray Mice rosters.
+Season Mode debuted in v1.8. In v1.9 Alpha 2, choose **Franchise Mode** to open an existing season or start a multi-year save.
 
-Play or simulate 32 games over 34 rounds. Face each other team once at home and once away, with two byes. Existing saves keep the 15-team schedule with 28 games or the 16-team schedule with 30 games. Your lineup and game plan are saved with your slot. Simulations use player ratings, starters, bench depth, home court and quarter length. CPU difficulty applies when you play. The top eight advance to best-of-three quarterfinals and semifinals, then a best-of-five championship.
+New franchises play 30 games, facing each opponent once at home and once away. Existing saves keep their original schedules and playoff brackets. Your lineup and game plan are saved with your slot. Simulations use the chosen starters and compare each team’s attack with the other’s defense. Stamina determines how much the bench contributes. CPU difficulty applies when you play.
 
 Use **← →** for tabs, **E** for the next page, and **↑ ↓** to choose an action. On a controller, press **X** for the next page. On touchscreens, tap the tabs and page counter. The three save slots are local to your browser. Reopen the same file or site to resume after a completed game.
 
@@ -162,7 +176,7 @@ Open **What’s New** on the title screen to browse the courts without changing 
 ## Previous update · v1.6.0
 
 - **Play at home.** All 16 clubs have a home court. Both Murray Mice rosters share The Mouse House. Choose The Original for a neutral match. Low balls rebound off fences and walls, and high shots can clear them.
-- **Build a lineup.** Compare overall ratings across 17 rosters. Make free substitutions between League quarters and before overtime. With **Ben Rule** on, Ben Martinsen inbounds for the Mice at the start of each regulation quarter.
+- **Build a lineup.** Compare overall ratings across 17 rosters. Make free substitutions between League quarters and before overtime. With **Ben Rule** on, Ben Martinsen inbounds for his team at the start of each regulation quarter.
 - **Time your finish.** Use the shot meter to vary the arc of a one-pointer. Kick a live pass directly for three or time a drop-kick for two. Watch the forwarding line through catches and bobbles, and check the [goaltending rules](docs/rules.md) before chasing a shooter off the trampoline.
 - **Watch the crowd.** The Mice make ears with their hands and the Bobblers roll an imaginary boulder. The NDL ’95 broadcast adds lineup introductions, period reports and Player of the Game. Try **Replay Booth → Crowd Cam** to see how fans react to a home three.
 - **Choose your controls.** Bind mouse buttons alongside the keyboard or gamepad, and tune individual assists in **Options**.
@@ -395,7 +409,7 @@ Look for **Pop Ups** to reach the ball with a knee or head and **Ball Control** 
 | --- | --- |
 | ![Fredholers and Mice](docs/evidence/fredholers.png) | ![Changing the second starter](docs/evidence/lineup.png) |
 
-**Options → Ben Rule** is off by default. Turning it on skips the opening shot and gives Ben Martinsen (#95) the inbound for either Murray Mice roster. If the Mice play themselves, it applies to the home side. Confirm **Bench Ben** to give his replacement that inbound. Mid-game changes take effect next regulation quarter. The setting has no effect in overtime or games without the Mice.
+**Options → Ben Rule** is off by default. Turning it on skips the opening shot and gives Ben Martinsen the inbound for his team. In Franchise Mode the rule follows him to his drafted club. If the Mice play themselves in Quick Game, it applies to the home side. Confirm **Bench Ben** to give his replacement that inbound. Mid-game changes take effect next regulation quarter. The setting has no effect in overtime or games without Ben.
 
 ## Game plans and shot timing
 

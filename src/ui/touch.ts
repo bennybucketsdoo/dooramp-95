@@ -100,10 +100,15 @@ function menuButtons(v:View){
   let extra='',back=page==='home'?'':button('back','BACK'),confirm='SELECT'
   if(page==='home')extra=button('view','NEWS')
   if(page==='seasonSlots'&&v.seasons.slots[row])extra=button('extra','NEW')
-  if(page==='seasonSetup'&&row===3)confirm='START'
+  if(page==='seasonSetup'&&row===3)confirm='DRAFT'
+  if(page==='seasonDraft'){
+    extra=button('extra','LISTS')
+    confirm=tab?'RETURN':v.seasons.current?.franchise?.phase==='cuts'?'CUT':'DRAFT'
+  }
   if(page==='seasonHub'){
-    if(tab===1||tab===2)extra=button('extra','PAGE')
+    if(tab===1||tab===2||tab===4||tab===5)extra=button('extra','PAGE')
     confirm=['PLAY','SIM','LINEUP','SLOTS'][row]
+    if(row===0&&v.seasons.current?.champion!=null)confirm='NEXT'
   }
   if(page==='seasonConfirm')confirm=row?'YES':'CANCEL'
   if(page==='benWarning')confirm=row?'BENCH':'KEEP'

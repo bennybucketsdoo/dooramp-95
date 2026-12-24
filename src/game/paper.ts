@@ -1,7 +1,7 @@
 import { chairCast } from '../art/chair.ts'
 import { courts, teamCourt } from '../courts.ts'
 import { teams } from '../fixture.ts'
-import { nextGame, standings, winnerOf } from '../season.ts'
+import { conferenceIndex, conferenceStandings, nextGame, stageNames, winnerOf } from '../season.ts'
 import type { Season } from '../season.ts'
 import { other } from '../shared.ts'
 import type { Team, TeamId } from '../shared.ts'
@@ -9,10 +9,15 @@ import { periodScores, teamLeader } from './broadcastStats.ts'
 import type { Game } from './model.ts'
 import { teamLabel } from './roster.ts'
 
-const stageName={regular:'Round',quarter:'Quarterfinal',semi:'Semifinal',final:'Finals'}
 const surname=(s:string)=>s.split(' ').at(-1)!
 const shortName=(t:Team)=>surname(t.name).length<=12?surname(t.name):t.short
 const column=(title:string,opinion:string)=>({title,opinion})
+
+function playoffHeadline(s:Season,winner:number,firstRound:boolean){
+  const name=shortName(teams[winner]),conf=conferenceIndex(s,winner)
+  if(conf<0)return name+(firstRound?' reach the semis':' reach the final')
+  return name+(firstRound?' advance':' win Conference '+(conf===0?'A':'B'))
+}
 
 // Season simulations know the score and venue, but have no play-by-play.
 function scoreStory(name:string,won:number,lost:number,venue:string,road:boolean,pick:(...lines:string[])=>string){
@@ -137,10 +142,11 @@ export function edition(game?:Game,season?:Season){
   }
   if(season && fixture){
     const regular=fixture.stage==='regular'
-    issue=stageName[fixture.stage]+(regular?' ':' • Game ')+fixture.round
+    issue=stageNames(season)[fixture.stage]+(regular?' ':' • Game ')+fixture.round
     const next=nextGame(season)
     if(regular){
-      const table=standings(season),rank=table.findIndex(r=>r.team===season.team)
+      const table=conferenceStandings(season,season.team),rank=table.findIndex(r=>r.team===season.team)
+      const conf=conferenceIndex(season,season.team)
       const record=table[rank]
       const recent=season.games.filter(f=>f.stage==='regular' && f.score && (f.home===winner||f.away===winner))
       let streak=0
@@ -163,16 +169,18 @@ export function edition(game?:Game,season?:Season){
             'Home and away against '+shortName(b)+'. I think we can settle this argument.')
         }
       }
-      detail=teamLabel(teams[season.team])+' rank No. '+(rank+1)+' at '+record.wins+'–'+record.losses+'.'
+      const label=conf<0?teamLabel:shortName
+      const group=conf<0?'':' in Conference '+(conf===0?'A':'B')
+      detail=label(teams[season.team])+' rank No. '+(rank+1)+group+' at '+record.wins+'–'+record.losses+'.'
       if(!next){
         detail+=' They miss the playoffs.'
-        if(!instant)story=column('Outside the top eight',
+        if(!instant)story=column(conf<0?'Outside the top eight':'Outside the top four',
           'No. '+(rank+1)+' at the finish. I would hate to spend the playoffs in the stands.')
       }else if(next.stage==='quarter'){
         const rival=teams[next.home===season.team?next.away:next.home]
-        detail+=' Next up, '+teamLabel(rival)+'.'
+        detail+=' Next up, '+label(rival)+'.'
         if(!instant)story=column('The bracket is set',
-          'A quarterfinal with '+shortName(rival)+'? Save me a spot by the mat.')
+          (conf<0?'A quarterfinal with ':'A conference semi with ')+shortName(rival)+'? Save me a spot by the mat.')
       }
     }else{
       const series=season.games.filter(f=>f.stage===fixture.stage && f.score && (f.home===winner||f.away===winner))
@@ -184,7 +192,7 @@ export function edition(game?:Game,season?:Season){
         story=fixture.stage==='final'?column('Crown the '+name,
           losses===0?'A sweep in the finals! I would send the whole team up for the trophy.':
             'The title goes to '+name+' in '+(wins+losses)+'. I want the rematch on opening day.'):
-          column(name+(fixture.stage==='quarter'?' reach the semis':' reach the final'),
+          column(playoffHeadline(season,winner,fixture.stage==='quarter'),
             losses===0?'A '+tally+' sweep. I would hate to draw '+name+' next.':
               'Two wins in three games. I would give '+name+' the night off.')
       }else if(wins===losses){

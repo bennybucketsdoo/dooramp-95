@@ -24,7 +24,7 @@ export function choices(v:View):Item[]{
   const season=!!v.seasons?.active
   if(page==='quit') return [['back','KEEP PLAYING'],season?['season','LEAVE MATCH']:['home','END GAME']]
   if(page==='result'){
-    if(season)rows.push(['season','CONTINUE SEASON'])
+    if(season)rows.push(['season',v.seasons.active?.season.franchise?'CONTINUE FRANCHISE':'CONTINUE SEASON'])
     rows.push(['stats','BOX SCORE'])
     if(replay) rows.push(['replay','INSTANT REPLAY'])
     return season?rows:[...rows,['rematch','REMATCH'],['home','MAIN MENU']]

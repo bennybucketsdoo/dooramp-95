@@ -116,7 +116,8 @@ const looks:Partial<Record<string,Look>>={
   'Parker Spens':      {skin:'#f0b889',hair:'#a56232',cut:'tousled',accent:'cowlick'},
   'Malaki Jackson':    {skin:'#63382e',hair:'#241923',cut:'coils',headband:'#fff4d6'},
 }
-export function appearance(p:Pick<Player,'name'>,team:Pick<Team,'logo'>):Look|undefined {
+export function appearance(p:Pick<Player,'name'>,team:Pick<Team,'logo'|'draftedNames'>):Look|undefined {
   const look=looks[p.name]
-  return look&&ROSTER[team.logo]?.some(bio=>bio[0]===p.name)?look:undefined
+  const member=team.draftedNames?.includes(p.name)??ROSTER[team.logo]?.some(bio=>bio[0]===p.name)
+  return member?look:undefined
 }

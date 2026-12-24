@@ -1,5 +1,17 @@
 # Playtest record
 
+## v1.9 Alpha 2 · Franchise Mode
+
+TypeScript and all 570 tests passed. The [captain screen](evidence/franchise-setup.png) shows the opening picks for each team. Finn Anderegg’s [first pick](evidence/franchise-first-pick.png) offers all 67 eligible players. Checks covered all 16 draft positions, the best edition of each noncaptain, both snake orders, protected captains and roster cuts using a test save with full rosters.
+
+Offline Chrome opened the extracted ZIP, resumed a [draft](evidence/franchise-draft.png) after a reload, played through the schedule and playoffs, and displayed [Year 2 history](evidence/franchise-history.png). A second run passed twice and confirmed the two-player lineup in an actual game. Touch checks covered drafting, rotation, simulation and resuming a scheduled match. The website package also passed in desktop, narrow desktop and both phone orientations.
+
+A separate simulation completed 1,537 managed games in 50 years. The save reopened after each championship and retained both groups, the year, the record and the playoff count. Once every eligible player was on a team, the league continued with the same rosters.
+
+[Conference standings](evidence/franchise-standings.png) show eight clubs and mark the first four. A test made every A team beat every B team and verified that the [playoff bracket](evidence/franchise-playoffs.png) still took four from each. The two conference champions met in the Finals. An older 17-team slot also resumed and advanced to Year 2 with its original format.
+
+The simulation checks in [season.simulation.test.ts](../tests/season.simulation.test.ts) use 120-second quarters and alternate home and away games. Across 8,192 games per matchup, equal rosters won 50.39% for the managed side. A uniform advantage of 10 OVR raised the managed win rate to 69.65%. A separate check across 256 drafts and 4,096 team selections found identical scores when switching managers with the same starters. With the first available pick on every turn and the default starters, each team's regular-season win rate over 200 new franchises ranged from 40.62% to 60.02%. Results depend on the draft, starters and opponents.
+
 ## v1.9 Alpha 1 · Team updates
 
 TypeScript and all 551 tests passed. [Team Select](evidence/bobcats-select.png) and [Set Starters](evidence/bobcats-roster.png) show all seven Bobcats. Tony Patchouli and Justin Barrington started at [Pine Hollow](evidence/bobcats-opening.png). Tests checked the drifting mist and the [birds](evidence/crowd-hills.png) that take flight after goals. Offline Chrome covered all 17 court previews, replays, a [Classic win](evidence/bobcats-victory.png), the newspaper and a rematch. The [Bobcats notes](evidence/bobcats-news.png) appear on page eight of What’s New.

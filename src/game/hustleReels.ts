@@ -52,7 +52,8 @@ function huntsmanFeed(){
 }
 function recordPlays(source:Play['source']){
   const g=source==='huntsman'?huntsmanFeed():source==='save'?createLesson(5):
-    source==='fake'?createGame({...games.alley,humans:2}):
+    // Both recordings in the alley predate Finn taking the first spot.
+    source==='fake'||source==='alley'?createGame({...games.alley,humans:source==='fake'?2:0,lineups:[[1,0],[0,1]]}):
     createGame({...games[source],humans:0})
   if(source==='alley'||source==='fake')recordedStarters(g,[
     [6,7,5,5,7,5,1],[7,9,8,7,9,8,2],

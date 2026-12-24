@@ -2,11 +2,13 @@
 
 The 17 rosters have 93 spots filled by 80 different players. The eight newest teams have no year label. Returning players keep their jersey, look and specialty. Lineups and ratings are saved separately for each club.
 
-Each club starts with the first two players listed. To change the pair, select a club on **Team Select**, press **Enter** and choose two teammates to swap. Press **T** between plays with possession to make a substitution.
+In Quick Game each club starts with the first two players listed. To change the pair, select a club on **Team Select**, press **Enter** and choose two teammates to swap. Press **T** between plays with possession to make a substitution.
+
+In Franchise Mode each club starts Year 1 with its first listed player as captain. Murray fields its 2026 team. The 16 captain positions belong to 13 people. Ashton, David and Finn each captain two teams and keep their club-specific ratings. The other 67 players enter the draft once each, using their highest-OVR edition. For example, Jack Baker enters at 69 OVR. A drafted player keeps their jersey number if available or takes the next free number.
 
 Each player has a signature animation and six skills rated from 0 to 10. Speed and Jump shape movement. Shooting affects the cost of mistiming a release. Pop Ups helps a player reach the ball with a knee or head. Defense affects contests and steals. Ball Control helps secure catches and keeps passes on target while moving.
 
-**OVR** is a weighted average out of 100. Speed, Jump and Pop Ups each count once, Shooting and Defense each count twice, and Ball Control counts 1.5 times. Multiply the weighted sum by 10, divide by 8.5 and round to the nearest whole number. Season Mode uses OVR to simulate results. When you play, the individual skills determine how each player performs.
+**OVR** is a weighted average out of 100. Speed, Jump and Pop Ups each count once, Shooting and Defense each count twice, and Ball Control counts 1.5 times. Multiply the weighted sum by 10, divide by 8.5 and round to the nearest whole number. Sim Game splits those weights between attack and defense. Stamina affects reserve minutes. When you play, the individual skills determine how each player performs.
 
 **Stamina** runs from 1 to 3 and stays separate from OVR. Higher Stamina slows energy loss and speeds up bench recovery.
 
@@ -92,10 +94,12 @@ Each player keeps one specialty through lineup changes and substitutions. These 
 
 ## Jolly Jackracker (2025)
 
+Finn Anderegg wears the captain’s C. He starts alongside Jack Baker.
+
 | Player | Jersey | OVR | Speed | Jump | Shooting | Pop Ups | Defense | Ball Control | Stamina | Style |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| Jack Baker | 4 | 38 | 5 | 6 | 4 | 3 | 3 | 3 | 2 | arch |
 | Finn Anderegg | 12 | 76 | 8 | 7 | 8 | 8 | 7 | 8 | 2 | windmill |
+| Jack Baker | 4 | 38 | 5 | 6 | 4 | 3 | 3 | 3 | 2 | arch |
 | Cooper Armijo | 18 | 24 | 1 | 1 | 2 | 1 | 6 | 1 | 1 | scissor |
 | Archer Rugh | 3 | 18 | 3 | 4 | 2 | 1 | 1 | 1 | 1 | glide |
 
@@ -205,4 +209,4 @@ Mickey Houston wears a mask and keeps his ratings and specialty hidden. Each new
 | Parker Spens | 21 | 72 | 7 | 8 | 7 | 8 | 7 | 7 | 2 | glide |
 | Malaki Jackson | 12 | 59 | 6 | 7 | 5 | 6 | 6 | 6 | 2 | windmill |
 
-**Ben Rule** skips the opening shot and gives Ben Martinsen the inbound at the beginning of every regulation quarter. The option applies to either Murray Mice roster. When both teams are the Mice, the home side gets the inbound.
+**Ben Rule** skips the opening shot and gives Ben Martinsen the inbound at the beginning of every regulation quarter. It follows him to his drafted team in Franchise Mode. In Quick Game it applies to either Murray Mice roster. When both teams are the Mice, the home side gets the inbound.

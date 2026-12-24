@@ -6,7 +6,7 @@ import type { Preferences } from './settings.ts'
 import type { Ctx } from './pixel.ts'
 import type { SeasonBook } from '../seasonSaves.ts'
 
-export type Page='home'|'seasonSlots'|'seasonSetup'|'seasonHub'|'seasonConfirm'|'news'|'matchup'|'courts'|'tour'|'options'|'controls'|'lessons'|'game'|'interval'|'replay'|'pause'|'result'|
+export type Page='home'|'seasonSlots'|'seasonSetup'|'seasonHub'|'seasonDraft'|'seasonConfirm'|'news'|'matchup'|'courts'|'tour'|'options'|'controls'|'lessons'|'game'|'interval'|'replay'|'pause'|'result'|
   'stats'|'remap'|'rename'|'lineup'|'plans'|'sub'|'benWarning'|'quit'|'chooser'|'crowd'|'hustle'|'celebrations'|'throws'|'assists'|'paper'
 export interface Layer {
   page:Page; row:number; tab:number; note:string

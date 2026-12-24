@@ -1,20 +1,20 @@
 import { courts, teamCourt } from '../courts.ts'
 import { playerAt, teams } from '../fixture.ts'
-import { bios, teamLabel } from '../game/roster.ts'
+import { captainBio, draftRounds, franchiseClubs, openingDraft, pickTeam } from '../franchise.ts'
+import { teamLabel } from '../game/roster.ts'
+import { specialties, specialty } from '../game/specialties.ts'
 import { HZ } from '../preset.ts'
-import { clubs, nextGame, playoffSize, standings } from '../season.ts'
+import { conferenceIndex, nextGame, qualifiersPerConference, stageNames, standings } from '../season.ts'
 import type { Season } from '../season.ts'
 import { badge } from './badges.ts'
 import { footer, mast } from './brand.ts'
 import { portraitStage } from './opening.ts'
-import { ratingLabel } from './ratings.ts'
 import { P, bevel, box, chevron, clockText, panel, print, stripe } from './pixel.ts'
 import type { Ctx } from './pixel.ts'
 import { area } from './view.ts'
 import type { View } from './view.ts'
 
 const cpu={rookie:'Easy',pro:'Normal',allstar:'Hard'}
-const stages={regular:'Round',quarter:'Quarterfinal',semi:'Semifinal',final:'Finals'}
 
 // Numbered save disks also identify the slots when no team has been picked.
 function disk(c:Ctx,x:number,y:number,slot:number,active:boolean){
@@ -30,25 +30,29 @@ function disk(c:Ctx,x:number,y:number,slot:number,active:boolean){
 }
 
 function stageLabel(s:Season){
+  const f=s.franchise
+  if(f?.phase==='draft')return 'Draft  •  Round '+(1+Math.floor(f.picks.length/f.order.length))+' of '+draftRounds(f.year)
+  if(f?.phase==='cuts')return 'Roster cuts'
   if(s.champion!=null)return s.team===s.champion?'NDL champions':'Season complete'
   const game=nextGame(s)
   if(!game)return 'Regular season'
   const home=game.home===s.team
-  return stages[game.stage]+' '+game.round+(home?'  vs  ':'  @  ')+teams[home?game.away:game.home].short
+  const label=stageNames(s)[game.stage]
+  return label+' '+game.round+(home?'  vs  ':'  @  ')+teams[home?game.away:game.home].short
 }
 
 export function drawSeasonSlots(v:View,slots:(Season|null)[],saved:boolean){
   const {ctx:c,layer:l,input:{device}}=v
-  mast(c,'Season Mode')
+  mast(c,'Franchise Mode')
   panel(c,16,83,608,56,P.night)
-  const ids=clubs(),spacing=592/ids.length
+  const ids=franchiseClubs(),spacing=592/ids.length
   ids.forEach((id,i)=>{
     const team=teams[id],x=Math.round(24+(i+.5)*spacing)
     badge(c,team,x,108,Math.min(.8,(spacing-2)/48))
     box(c,x-15,128,30,3,team.color)
   })
   print(c,'Save slots',20,150,1.8,P.white,'left',136,true,true)
-  print(c,saved?'Auto-save after each game':'Storage unavailable • Session only',617,151,1.6,
+  print(c,saved?'Auto-save after each pick and game':'Storage unavailable • Session only',617,151,1.6,
     saved?P.mint:P.yellow,'right',433)
   slots.forEach((s,i)=>{
     const y=174+i*90,active=l.row===i
@@ -57,13 +61,18 @@ export function drawSeasonSlots(v:View,slots:(Season|null)[],saved:boolean){
     disk(c,29,y+14,i,active)
     area(v,i,16,y,608,82)
     if(s){
-      const team=teams[s.team],record=standings(s).find(t=>t.team===s.team)!
+      const team=teams[s.team],f=s.franchise
+      const record=!f||f.phase==='season'?standings(s).find(t=>t.team===s.team):undefined
+      const status=[f?'Year '+f.year:'Season']
+      if(f?.conferences)status.push('Conf '+(conferenceIndex(s,s.team)===0?'A':'B'))
+      if(record)status.push(record.wins+'-'+record.losses)
+      status.push(cpu[s.difficulty])
       badge(c,team,125,y+40,1.19)
       print(c,teamLabel(team),161,y+13,2.05,P.white,'left',235,true,true)
-      print(c,record.wins+' W  '+record.losses+' L   •   '+cpu[s.difficulty],161,y+35,1.5,P.ice)
-      print(c,stageLabel(s),161,y+54,1.55,s.team===s.champion?P.yellow:P.mint)
+      print(c,status.join(' • '),161,y+35,1.5,P.ice,'left',238)
+      print(c,stageLabel(s),161,y+54,1.55,s.team===s.champion?P.yellow:P.mint,'left',238)
       bevel(c,411,y+15,118,51,active)
-      print(c,s.champion!=null?'View':'Resume',469,y+33,1.95,active?P.night:P.white,'center',92,true,true)
+      print(c,s.champion!=null&&!s.franchise?'View':'Resume',469,y+33,1.95,active?P.night:P.white,'center',92,true,true)
       bevel(c,535,y+15,76,51)
       print(c,'New',573,y+34,1.66,P.ice,'center',64,true)
       area(v,i,532,y+8,86,65,'extra')
@@ -71,22 +80,28 @@ export function drawSeasonSlots(v:View,slots:(Season|null)[],saved:boolean){
       print(c,'Empty slot',110,y+32,2.15,active?P.white:P.ice,'left',234,true,true)
       bevel(c,411,y+15,200,51,active)
       if(active)chevron(c,424,y+40,1,P.night,5)
-      print(c,'New Season',511,y+33,2,active?P.night:P.white,'center',162,true,true)
+      print(c,'New Franchise',511,y+33,2,active?P.night:P.white,'center',162,true,true)
     }
   })
   const replace=slots[l.row]?(device==='pad'?'     X  REPLACE':'     E  REPLACE'):''
   footer(v,device==='touch'?'Tap a slot to open it':'↑ ↓  SLOT    ENTER  SELECT'+replace)
 }
 
-let roster:ReturnType<typeof playerAt>[]=[]
-let rosterTeam=-1
+let captain:ReturnType<typeof playerAt>
+let captainTeam=-1
+const picks:number[]=[]
 let stage:ReturnType<typeof portraitStage>|undefined
 
 function teamCard(v:View,index:number){
   const {ctx:c}=v,team=teams[index]
-  if(rosterTeam!==index){
-    roster=bios(team).map((bio,id)=>playerAt(id,0,0,0,bio))
-    rosterTeam=index
+  if(captainTeam!==index){
+    captain=playerAt(0,0,0,0,captainBio(index))
+    captainTeam=index
+    // Follow the same order as the draft, including back-to-back picks.
+    const draft=openingDraft()
+    picks.length=0
+    for(let i=0;i<draft.order.length*draftRounds(draft.year);i++)
+      if(pickTeam(draft,i)===index)picks.push(i+1)
   }
   panel(c,16,84,311,353,P.night)
   box(c,20,88,302,53,team.color)
@@ -97,48 +112,57 @@ function teamCard(v:View,index:number){
   print(c,teamLabel(team),88,96,2.05,team.ink,'left',224,true,true)
   print(c,courts[teamCourt(team)].name,88,119,1.5,team.ink,'left',224)
 
-  // Make room for up to eight players without clipping the lineup.
+  // Only the captain is signed before the first draft.
   stage??=portraitStage()
   const tick=Math.floor(v.now*HZ/1000)
-  const scale=Math.min(1,300/(roster.length*56)),width=Math.round(128*scale)
-  const height=Math.round(166*scale),floor=143+Math.round(114*scale)
-  const table=floor+9
   c.save()
-  c.beginPath();c.rect(20,141,302,table-141);c.clip()
-  const sky=c.createLinearGradient(0,141,0,floor)
+  c.beginPath();c.rect(20,141,126,140);c.clip()
+  const sky=c.createLinearGradient(0,141,0,281)
   sky.addColorStop(0,P.night);sky.addColorStop(1,team.color)
-  c.fillStyle=sky;c.fillRect(20,141,302,125)
-  c.globalAlpha=.085
-  for(let x=-40;x<322;x+=56)stripe(c,x,141,24,125,P.white)
+  c.fillStyle=sky;c.fillRect(20,141,126,140)
+  c.globalAlpha=.13
+  for(let x=-35;x<146;x+=35)stripe(c,x,141,14,140,P.white)
   c.globalAlpha=1
-  box(c,20,floor-16,302,25,P.navy)
-  box(c,20,floor-16,302,2,P.edge)
-  for(const [i,p] of roster.entries()){
-    const x=Math.round(21+(i+.5)*300/roster.length)
-    c.fillStyle=P.night
-    c.beginPath();c.ellipse(x,floor,24*scale,5*scale,0,0,Math.PI*2);c.fill()
-    c.drawImage(stage(p,team,tick,1,false,0),x-Math.floor(width/2),floor-Math.round(142*scale),width,height)
-  }
+  c.imageSmoothingEnabled=false
+  c.drawImage(stage(captain,team,tick,1,false,.16),36,31,56,62,20,141,126,140)
   c.restore()
-  box(c,20,table,302,24,P.steel)
-  print(c,'#',40,table+7,1.5,P.ice,'center')
-  print(c,'Player',66,table+7,1.5,P.ice)
-  print(c,'OVR',294,table+7,1.5,P.mint,'center')
-  const step=Math.floor((406-table)/roster.length)
-  for(const [i,p] of roster.entries()){
-    const y=table+26+i*step,top=y+Math.floor(step/2)-7
-    box(c,20,y,302,step-1,i%2?'#102956':P.navy)
-    print(c,String(p.number).padStart(2,'0'),40,top,1.75,P.yellow,'center')
-    print(c,p.name,66,top,1.8,P.white,'left',197)
-    print(c,ratingLabel(p.name,p.ovr),294,top,1.87,P.mint,'center')
+  box(c,144,141,3,140,team.trim)
+  stripe(c,156,151,89,20,P.yellow)
+  print(c,'Captain',204,155,1.7,P.night,'center',80,true,true)
+  print(c,'#'+captain.number,309,154,2,P.ice,'right',55,true)
+  const [first,...last]=captain.name.split(' ')
+  print(c,first,157,182,2.06,P.ice,'left',153,true)
+  print(c,last.join(' '),157,203,2.36,P.white,'left',154,true,true)
+  box(c,157,228,153,1,P.steel)
+  print(c,captain.ovr,157,239,4.15,P.mint,'left',54,true,true)
+  print(c,'OVR',223,238,1.55,P.mint)
+  print(c,specialties[specialty(captain)][0],223,256,1.65,P.white,'left',91,true)
+
+  box(c,20,281,302,23,P.steel)
+  box(c,20,305,302,44,P.navy)
+  const skills=[captain.speed,captain.jump,captain.shooting,captain.popUps,captain.defense,captain.control,captain.stamina]
+  for(const [i,label] of ['SPD','JMP','SHT','POP','DEF','CTL','STA'].entries()){
+    const x=42+i*43,n=skills[i],total=i===6?3:10,step=i===6?10:3
+    print(c,label,x,287,1.55,P.ice,'center')
+    print(c,n,x,311,2.2,P.white,'center',38,true)
+    for(let j=0;j<total;j++)box(c,x-15+j*step,334,step-1,6,j<n?P.mint:P.steel)
+  }
+  print(c,'Year 1 draft',29,361,1.65,P.yellow,'left',136,true,true)
+  print(c,picks.length+' open spots',310,361,1.5,P.ice,'right',136)
+  for(const [i,pick] of picks.entries()){
+    const x=20+101*i
+    box(c,x,383,99,49,P.navy)
+    box(c,x,383,99,2,team.color)
+    print(c,'Round '+(i+1),x+49,392,1.45,P.ice,'center')
+    print(c,'Pick #'+pick,x+49,409,1.75,P.white,'center',90,true)
   }
 }
 
 export function drawSeasonSetup(v:View,team:number,quarter:number,difficulty:Season['difficulty']){
   const {ctx:c,layer:l}=v
-  mast(c,'New Season')
+  mast(c,'New Franchise')
   teamCard(v,team)
-  const ids=clubs(),count=ids.length
+  const ids=franchiseClubs(),count=ids.length
   const settings=[['Your team   '+(ids.indexOf(team)+1)+' / '+count,teamLabel(teams[team])],
     ['Quarter length',clockText(quarter*HZ)],['CPU difficulty',cpu[difficulty]]]
   settings.forEach(([title,value],i)=>{
@@ -153,12 +177,12 @@ export function drawSeasonSetup(v:View,team:number,quarter:number,difficulty:Sea
   })
   panel(c,337,295,287,80,P.night)
   print(c,count+' teams   •   '+2*(count-1)+' games',480,306,1.8,P.white,'center')
-  print(c,'Home and away'+(count%2?'   •   2 byes':''),480,329,1.56,P.ice,'center')
-  print(c,'Top '+playoffSize+' make the playoffs',480,351,1.6,P.mint,'center')
+  print(c,'2 random conferences of '+count/2,480,329,1.56,P.ice,'center')
+  print(c,'Top '+qualifiersPerConference+' in each make playoffs',480,351,1.6,P.mint,'center')
   const active=l.row===3
   bevel(c,337,383,287,54,active)
   if(active)chevron(c,357,409,1,P.night,6)
-  print(c,'Start Season',478,401,2.3,active?P.night:P.white,'center',222,true,true)
+  print(c,'Start Draft',478,401,2.3,active?P.night:P.white,'center',222,true,true)
   area(v,3,337,383,287,54)
   footer(v,v.input.device==='touch'?'Tap arrows to change settings':'↑ ↓  MOVE    ← →  CHANGE    ENTER  SELECT')
 }

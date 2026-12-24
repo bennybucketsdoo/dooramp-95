@@ -1,11 +1,12 @@
-/** Play the packaged season menus with real keyboard and phone input, offline.
+/** Play the packaged franchise menus with real keyboard and phone input, offline.
  * node tools/verify-season.mjs [path to standalone HTML] */
 import assert from 'node:assert/strict'
 import { mkdir,writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium,devices } from 'playwright-core'
-import { nextGame,standings,validSeason } from '../src/season.ts'
+import { captainBio,clubRoster,pickTeam } from '../src/franchise.ts'
+import { conferenceStandings,nextGame,seriesPairings,standings,validSeason } from '../src/season.ts'
 import { slotKey } from '../src/seasonSaves.ts'
 import { teamCourt } from '../src/courts.ts'
 import { teams } from '../src/fixture.ts'
@@ -44,8 +45,63 @@ try{
     }
     const read=async(slot=0)=>{
       const value=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),slotKey(slot))
+      assert.ok(value?.season?.franchise,'Missing franchise in slot '+(slot+1))
       assert.ok(validSeason(value.season))
       return value
+    }
+    const down='ArrowDown',up='ArrowUp',right='ArrowRight',ok='Enter',back='Escape'
+    const slots=()=>key(down,down,down,down,ok)
+    const pick=async(capture=false)=>{
+      await screen('seasonDraft')
+      if(phone){
+        await tap(150,184)
+        await tap(490,411)
+      }else await key(ok)
+      await screen('seasonConfirm')
+      if(capture)await shot('draft-confirm')
+      if(phone)await tap(433,312)
+      else await key(ok)
+      await frame()
+    }
+    const openingDraft=async(slot,inspect=false)=>{
+      for(let i=0;i<3;i++){
+        await screen('seasonDraft')
+        const {season:{franchise:f,team}}=await read(slot)
+        assert.equal(f.year,1)
+        assert.equal(f.phase,'draft')
+        assert.equal(pickTeam(f),team)
+        assert.equal(f.members[team].length,i)
+        if(inspect&&!i)await shot('draft')
+        await pick(inspect&&!i)
+        const saved=await read(slot)
+        const members=saved.season.franchise.members[team]
+        assert.equal(members.length,i+1)
+        assert.equal(members[i],saved.season.franchise.picks[f.picks.length])
+        if(inspect&&!phone&&!i){
+          // Leave the draft between picks and resume from disk, not memory.
+          await key(back)
+          await screen('seasonSlots')
+          await shot('draft-slots')
+          await page.reload()
+          await screen('home')
+          await slots()
+          await screen('seasonSlots')
+          await key(ok)
+          await screen('seasonDraft')
+          assert.deepEqual(await read(slot),saved)
+          await shot('draft-resumed')
+        }
+      }
+      await screen('seasonHub')
+      const {season:{franchise:f,team},lineup}=await read(slot)
+      assert.equal(f.phase,'season')
+      assert.equal(f.picks.length,48)
+      assert.deepEqual(f.conferences.map(c=>c.length),[8,8])
+      assert.ok(!f.order.some(id=>teams[id].logo==='mice25'))
+      assert.equal(new Set(f.picks).size,f.picks.length)
+      assert.ok(f.order.every(id=>f.members[id].length===3))
+      const roster=clubRoster(f,team)
+      assert.deepEqual(lineup.map(i=>roster[i][0]),[captainBio(team)[0],f.members[team][0]])
     }
     await open()
     if(phone){
@@ -56,9 +112,9 @@ try{
       await tap(360,116)
       await shot('setup')
       await tap(480,410)
-      await screen('seasonHub')
+      await openingDraft(1,true)
       assert.equal(teams[(await read(1)).season.team].logo,'bobcats')
-      await tap(250,100)
+      await tap(174,100)
       await tap(552,143)
       await shot('standings')
       await tap(250,421)
@@ -70,7 +126,7 @@ try{
       await screen('seasonHub')
       const season=(await read(1)).season
       assert.equal(season.games.filter(g=>g.score).length,8)
-      assert.equal(nextGame(season).home,season.team)
+      assert.equal(nextGame(season).away,season.team)
       assert.equal(teamCourt(teams[season.team]),'hills')
       await shot('overview')
       await tap(108,422)
@@ -84,16 +140,14 @@ try{
       await screen('seasonHub')
       assert.deepEqual((await read(1)).season,season)
       await page.setViewportSize({width:390,height:844})
-      await tap(395,100)
+      await tap(270,100)
       await shot('schedule')
       assert.deepEqual(errors,[])
-      console.log('Touch, rotation, simulation, scheduled court and resume passed.')
+      console.log('Touch draft, rotation, simulation, scheduled court and resume passed.')
       await page.close()
       continue
     }
     await shot('title')
-    const down='ArrowDown',up='ArrowUp',right='ArrowRight',ok='Enter',back='Escape'
-    const slots=()=>key(down,down,down,down,ok)
     await slots()
     await screen('seasonSlots')
     await shot('slots')
@@ -102,12 +156,12 @@ try{
     await key('ArrowLeft')
     await shot('setup')
     await key(up,ok)
-    await screen('seasonHub')
+    await openingDraft(0,true)
     const opener=(await read()).season
     assert.equal(teams[opener.team].logo,'bobcats')
     assert.equal(teamCourt(teams[opener.team]),'hills')
-    assert.equal(standings(opener).length,17)
-    assert.equal(opener.games.length,272)
+    assert.equal(standings(opener).length,16)
+    assert.equal(opener.games.length,240)
     await shot('overview')
     await key(right)
     await shot('standings-lower')
@@ -115,24 +169,31 @@ try{
     await shot('standings')
     await key(right,'e')
     await shot('schedule')
-    await key('e','e')
+    await key('e')
     await shot('schedule-last')
     await key(right)
     await shot('bracket')
+    await key(right)
+    await shot('history')
+    await key(right)
+    await shot('teams')
+    await key('e')
+    await shot('other-team')
     await key(right,down,down,ok)
     await screen('lineup')
-    await key(ok,...Array(6).fill(down),ok,back)
+    await shot('drafted-lineup')
+    await key(down,ok,down,down,ok,back)
     const original=await read()
-    assert.deepEqual(original.lineup,[6,1])
+    assert.deepEqual(original.lineup,[0,3])
     await key(up,ok)
     await screen('seasonConfirm')
     await shot('confirm')
     await key(back)
     assert.deepEqual(await read(),original)
-    for(let i=0;i<43;i++){
+    for(let i=0;i<41;i++){
       await key(ok,right,ok)
       await screen('paper')
-      if(i===0||i===32)await shot(i?'playoff-paper':'paper')
+      if(i===0||i===30)await shot(i?'playoff-paper':'paper')
       await key(ok)
       await screen('seasonHub')
       const {season}=await read()
@@ -149,21 +210,60 @@ try{
         await key(down)
       }
       if(season.champion!=null)break
-      if(i===31)await shot('playoffs')
+      if(i===29)await shot('playoffs')
     }
     const completed=(await read()).season
     assert.ok(completed.champion!=null)
-    assert.ok(standings(completed).every(r=>r.wins+r.losses===32))
+    assert.ok(standings(completed).every(r=>r.wins+r.losses===30))
+    const qualifiers=completed.franchise.conferences.flatMap(group=>conferenceStandings(completed,group[0]).slice(0,4).map(r=>r.team))
+    assert.deepEqual(new Set(seriesPairings(completed,'quarter').flat()),new Set(qualifiers))
     await shot('champions')
-    await key('ArrowLeft')
+    await key(right,right,right)
     await shot('complete-bracket')
-    await key(ok,'e',up,ok)
+    await key(right)
+    await shot('complete-history')
+    await key(ok)
+    await screen('seasonConfirm')
+    await shot('next-year-confirm')
+    await key(back)
+    await screen('seasonHub')
+    assert.deepEqual((await read()).season,completed)
+    await key(ok,right,ok)
+    await frame()
+    // A short class can run out before this club's turn. Finish any picks
+    // that do reach us, then verify the next year's history and roster.
+    let yearTwo=(await read()).season
+    assert.equal(yearTwo.franchise.year,2)
+    for(let n=0;yearTwo.franchise.phase==='draft';n++){
+      assert.ok(n<2)
+      assert.equal(pickTeam(yearTwo.franchise),yearTwo.team)
+      await shot('year-two-draft')
+      await pick()
+      yearTwo=(await read()).season
+    }
+    await screen('seasonHub')
+    const f=yearTwo.franchise
+    assert.equal(f.phase,'season')
+    assert.deepEqual(f.conferences,completed.franchise.conferences)
+    assert.equal(f.history.length,1)
+    assert.equal(f.history[0].champion,completed.champion)
+    assert.deepEqual(f.order,standings(completed).reverse().map(r=>r.team))
+    assert.equal(f.picks.length,19)
+    assert.ok(f.picks.every(name=>!completed.franchise.picks.includes(name)))
+    f.members.forEach((row,i)=>assert.deepEqual(row.slice(0,3),completed.franchise.members[i]))
+    assert.ok(yearTwo.games.every(g=>!g.score))
+    await shot('year-two')
+    await key('ArrowLeft','ArrowLeft')
+    await shot('year-two-history')
+    await key(back)
+    await screen('seasonSlots')
+    await key('e',up,ok)
     await screen('seasonConfirm')
     await key(back,back)
     await screen('seasonSlots')
-    assert.deepEqual((await read()).season,completed)
-    // Disable the paper through Options. A reload and a new season should
-    // preserve the switch without losing the finished season in slot one.
+    assert.deepEqual((await read()).season,yearTwo)
+    // Disable the paper through Options. A new franchise in another slot
+    // should preserve the switch and leave Year 2 untouched.
     await key(back,down,down,ok,up,right)
     await screen('options')
     await shot('paper-off')
@@ -171,13 +271,13 @@ try{
     await screen('home')
     await slots()
     await key(down,ok,up,ok)
-    await screen('seasonHub')
+    await openingDraft(1)
     await key(down,ok,right,ok)
     await screen('seasonHub')
     assert.equal((await read(1)).season.games.filter(g=>g.score).length,8)
-    assert.deepEqual((await read()).season,completed)
+    assert.deepEqual((await read()).season,yearTwo)
     assert.deepEqual(errors,[])
-    console.log('Full season, standings, schedule, playoffs, saves, lineup and overwrite cancellation passed.')
+    console.log('Draft resume, lineup, full season, playoffs, history, Year 2 and overwrite cancellation passed.')
     await page.close()
   }
 }finally{await browser.close()}

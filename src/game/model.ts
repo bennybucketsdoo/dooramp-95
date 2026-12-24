@@ -1,4 +1,5 @@
 import { COURT as C, HZ, PRESET } from '../preset.ts'
+import type { Bio } from '../preset.ts'
 import { neutral } from '../shared.ts'
 import type { Ball, Contact, Input, MatchConfig, Pair, Player, Pose, Snapshot, Tactic, Team, TeamId, V2 } from '../shared.ts'
 import type { RefState } from '../rules/state.ts'
@@ -6,7 +7,8 @@ import type { RefState } from '../rules/state.ts'
 export interface Setup {
   config: MatchConfig; home:number; away:number; labels:string[]
   humans:0|1|2; seed:number; lineups?:Pair<Pair<number>>; benny?:boolean
-  benBenchSlot?:0|1 // Confirmed replacement in the Mice starting pair for Q1 only.
+  rosters?:Pair<Bio[]> // Franchise squads in lineup order, captain first on each side.
+  benBenchSlot?:0|1 // Confirmed replacement in Martinsen's starting pair for Q1 only.
   tactics?:Pair<Tactic>; court?:Snapshot['court']; road?:boolean
 }
 export interface Agent {
