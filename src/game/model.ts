@@ -2,7 +2,7 @@ import { COURT as C, HZ, PRESET } from '../preset.ts'
 import type { Bio } from '../preset.ts'
 import { neutral } from '../shared.ts'
 import type { Ball, Contact, Input, MatchConfig, Pair, Player, Pose, Snapshot, Tactic, Team, TeamId, V2 } from '../shared.ts'
-import type { RefState } from '../rules/state.ts'
+import { front, type RefState } from '../rules/state.ts'
 
 export interface Setup {
   config: MatchConfig; home:number; away:number; labels:string[]
@@ -21,24 +21,21 @@ export interface Agent {
   pushTick?:number
   meterVz?:number
   charge:number; fire:number; got:number; lastBobble:number; stealAt:number
-  drop:'dropkick'|'clamp'|'ground'|null; matAt:number; explosionAt:number; popAt:number
-  kick?:KickTarget
+  drop:'clamp'|'ground'|null; matAt:number; explosionAt:number; popAt:number
   headerUntil?:number
-  waitRedirectUp?:boolean
   want:'hands'|'header'|'knee'|'redirect'|'block'|'steal'|'save'|'huntsman'|'spens'|'kick'|'rear'|'tip'|null
 }
 export const newAgent = (): Agent => ({
   previous:neutral(),current:neutral(),tossUntil:-1,passUntil:-1,redirectUntil:-1,blockUntil:-1,
   charge:-1,fire:-1,got:-1,lastBobble:-1e4,stealAt:-1e4,drop:null,matAt:-1e4,explosionAt:-1e4,popAt:-1e4,want:null,
 })
-export interface KickTarget {
+export interface Pass {
   from:number; arrive:number; low?:boolean; kickAt?:number
-}
-export interface Pass extends KickTarget {
   to:number; tick:number; redirect:boolean; tip?:boolean; aim:V2
 }
 export interface Game {
   tactics:Pair<Tactic>
+  alley?:{lead:number;wing:number;side:number;tick:number;returning:boolean}
   setup: Setup; ref:RefState; tick:number; players:Player[]; teams:Pair<Team>; ball:Ball
   agents:Agent[]; controlled:Pair<number|null>; inputs:Pair<Input>; rng:number
   start:number; stopped:number; releaseAt:number; pass:Pass|null
@@ -66,6 +63,11 @@ export const toScreen = ({x,y}:V2):V2 => limit(x*C.cos+y*C.sin,-x*C.sin+y*C.cos)
 export const toward = (a:V2,b:V2):V2 => unit(b.x-a.x,b.y-a.y)
 export const mate = (g:Game,p:Player) => g.players.find(o=>o.active && o.id!==p.id && o.team===p.team)!
 export const human = (g:Game,p:Player) => g.controlled[p.team]===p.id
+// Use the referee's leading foot. Airborne drift after takeoff is legal.
+export function overLine(g:Game,p:Player) {
+  const line=g.ref.lines[p.id]
+  return line!=null && g.ref.possession===p.team && front(p.grounded?p.feet:p.launch)>line
+}
 export const attempt = (g:Game) => (g.ref.phase==='opening' || g.ref.phase==='freeThrow') && !g.ref.openingRebound
 export function random(g:Pick<Game,'rng'>) {
   g.rng=(Math.imul(g.rng,1664525)+1013904223)>>>0

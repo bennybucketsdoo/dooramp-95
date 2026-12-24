@@ -1,7 +1,7 @@
 /** Shared serializable data. No DOM, event emitters or random sources in the simulation. */
 export type TeamId = 0 | 1
 export type Stamina = 1 | 2 | 3
-export type Tactic = 'balanced' | 'pressure' | 'passing' | 'attack'
+export type Tactic = 'balanced' | 'pressure' | 'passing' | 'attack' | 'alley'
 export type Signature = 'windmill' | 'scissor' | 'arch' | 'snap' | 'glide'
 export type PlayerId = number // Index in this game's roster. Stable through substitutions.
 export type Pair<T> = [T, T]
@@ -40,7 +40,8 @@ export interface Player {
   pose: Pose; poseAge: number; poseTicks: number; // soles center anchor; timings in 120 Hz ticks
 }
 export interface Ball {
-  shotFrom?: Vec // release point for the camera, retained in replay until the next contact
+  shotFrom?: Vec & {screened?:boolean} // camera anchor retained until the next contact
+  goalTick?: number // full crossing at the whistle, for the drop inside the dome
   scoop?:{tick:number; offset:Vec; duration?:number}
   p: Vec; v: Vec; holder: PlayerId | null; ignore: PlayerId | null; ignoreUntil: number
   crossing: boolean; spin: number; omega?:Vec; locks?: number[]; setupFoot?:boolean
@@ -50,7 +51,7 @@ export interface Input {
   x: number; y: number; pump: boolean; toss: boolean; pass: boolean; shoot: boolean
   redirect: boolean; mod: boolean
 }
-export type Action = 'inbound' | 'bobble' | 'explosion' | 'mat' | 'pass' | 'shot' | 'dropkick'
+export type Action = 'inbound' | 'bobble' | 'explosion' | 'mat' | 'pass' | 'shot'
   | 'pop' | 'header' | 'kick' | 'rear' | 'spens' | 'clamp' | 'tip' | 'block' | 'save'
   | 'catch' | 'steal' | 'bdt' | 'deflect' | 'rebound' | 'screen' | 'pump' | 'move'
 export interface Contact {

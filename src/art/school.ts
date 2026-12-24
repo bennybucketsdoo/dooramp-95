@@ -319,7 +319,7 @@ function lawn(g:Pixels){
 // Metallic mesh separates the play area from the lawn. The base and
 // corner align with the two runs of collision panels in physics/walls.
 const foot=(x:number)=>216-71*x/318
-function fence(g:Pixels){
+function fenceBack(g:Pixels){
   const shadow=c('182d45')
   for(let x=0;x<=318;x++){
     const y=Math.round(foot(x))
@@ -327,6 +327,24 @@ function fence(g:Pixels){
       const i=(y+j)*g.w+x
       g.a[i]=tint(g.a[i],shadow,j<6?.4:.13)
     }
+  }
+  for(const h of [0,23]){
+    g.line(p(318,145-h),p(390,-2-h),metal[1],3)
+    g.line(p(318,144-h),p(390,-3-h),metal[3])
+  }
+  for(const x of [335,352,369,386])post(g,x,145-(x-318)*145/71)
+}
+
+function post(g:Pixels,x:number,y:number){
+  g.rect(x-2,y-25,5,27,metal[0]);g.rect(x-1,y-25,3,26,metal[2]);g.rect(x-1,y-25,1,26,metal[4])
+  g.oval(x,y-25,3,2,metal[0]);g.oval(x,y-26,2,1,metal[4])
+  g.put(x-1,y-26,metal[5])
+}
+
+// The front rail goes over the students and behind the players.
+export function schoolFence(g:Pixels){
+  for(let x=0;x<=318;x++){
+    const y=Math.round(foot(x))
     for(let j=0;j<24;j++){
       if(!((j+x)%9)||!((j-x)%9)){
         const i=(y-j)*g.w+x
@@ -337,15 +355,8 @@ function fence(g:Pixels){
   for(const h of [0,23]){
     g.line(p(0,216-h),p(318,145-h),metal[0],3)
     g.line(p(0,215-h),p(318,144-h),metal[4])
-    g.line(p(318,145-h),p(390,-2-h),metal[1],3)
-    g.line(p(318,144-h),p(390,-3-h),metal[3])
   }
-  for(const x of [10,54,98,142,186,230,274,318,335,352,369,386]){
-    const y=x<=318?foot(x):145-(x-318)*145/71
-    g.rect(x-2,y-25,5,27,metal[0]);g.rect(x-1,y-25,3,26,metal[2]);g.rect(x-1,y-25,1,26,metal[4])
-    g.oval(x,y-25,3,2,metal[0]);g.oval(x,y-26,2,1,metal[4])
-    g.put(x-1,y-26,metal[5])
-  }
+  for(const x of [10,54,98,142,186,230,274,318])post(g,x,foot(x))
 }
 
 export function paintSchool(g:Pixels){
@@ -363,7 +374,7 @@ export function paintSchool(g:Pixels){
     const first=y*g.w+Math.round(edge)
     g.a.set(base.subarray(first,(y+1)*g.w),first)
   }
-  fence(g)
+  fenceBack(g)
   for(let i=0;i<11;i++)bush(g,378-5*i,i*11-3,17+i%3,15,84+i,-1+(i%4===0?1:0))
   recessGear(g)
   for(const [x,y,w,h] of [[-12,392,41,23],[44,414,39,19],[4,444,56,43],[73,468,67,43],[156,479,58,35],[638,447,54,26],[601,478,78,31]]){

@@ -29,7 +29,7 @@ export function rest(g:Game,points:number){
 /** Prioritize freshness, then the skills the coach is asking for. */
 function value(g:Game,p:Player){
   const plan=g.tactics[p.team]
-  const fit=plan==='attack'?p.shooting+p.jump:plan==='passing'?2*p.control:
+  const fit=plan==='alley'?p.speed+p.control:plan==='attack'?p.shooting+p.jump:plan==='passing'?2*p.control:
     plan==='pressure'?p.defense+p.speed:(p.popUps+p.defense+p.shooting+p.control)*.5
   return p.energy+fit*2+2*p.stamina
 }

@@ -37,7 +37,7 @@ export function drawPhysicsDebug(ctx: CanvasRenderingContext2D, frame: Snapshot,
       last = here
     }
   }
-  const court=frame.court??'original'
+  const court=frame.court??'mice'
   for (const {a,b,topA,topB} of courtWalls[court]){
     segment(a,b,mint)
     segment(a,topA,mint)

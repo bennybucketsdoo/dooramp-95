@@ -15,6 +15,18 @@ const options={training:false,replay:false,debug:false,showMarkers:false}
 const tip=projectWorld(goalBars[1].b)
 const index=(dx:number,dy:number)=>Math.round(tip.y+dy)*640+Math.round(tip.x+dx)
 
+test('the front ground triangle follows the assembly drawing without shrinking the upper goal',()=>{
+  const {feet,belt,opening,top}=dome
+  const [a,b]=[feet[1],feet[2]]
+  const rise=(a.y+b.y)/2-belt[1].y
+  const base=Math.hypot(b.x-a.x,b.y-a.y)
+  assert.ok(rise/base>.72&&rise/base<.77)
+  assert.deepEqual([a,b].map(p=>[Math.round(p.x),Math.round(p.y)]),[[457,205],[536,207]])
+  assert.equal(Math.round(opening.low.y-top.y),86)
+  assert.equal(Math.round(opening.low.y-opening.l.y),65)
+  assert.equal(Math.round(opening.r.x-opening.l.x),61)
+})
+
 test('the lower tier runs all the way around the dome with two triangular faces per bay',()=>{
   const {feet,belt,crown,top,rails}=dome
   const nodes=[...feet,...belt,...crown,top]

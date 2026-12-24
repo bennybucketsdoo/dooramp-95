@@ -168,6 +168,7 @@ const orders={
   pressure:['Pressure','Close down the ball and cut off passing lanes.'],
   passing:['Pass first','Spread wide and look for an open header or tip.'],
   attack:['Shoot first','Drive to goal and chase the rebound.'],
+  alley:['Alley Oop','Pop up, pass wide, then cut up front for the return.'],
 } as const
 
 /** Each play diagram has two teammates, two defenders and the shared goal. */
@@ -196,9 +197,14 @@ function diagram(c:Ctx,x:number,y:number,id:number){
   }else if(id===2){
     player(16,35,true);player(76,27,true);player(45,18,false);player(54,40,false)
     path(21,34,68,27,true);path(73,24,53,9)
-  }else{
+  }else if(id===3){
     player(41,40,true);player(71,33,true);player(21,25,false);player(56,18,false)
     path(42,37,46,10,true);path(70,29,64,15)
+  }else{
+    player(66,43,true);player(19,30,true)
+    player(43,24,false);player(54,38,false)
+    path(62,42,25,31,true);path(23,27,60,15,true)
+    path(67,39,67,19);path(62,13,49,7,true)
   }
 }
 function plansScreen(v:View){
@@ -209,19 +215,22 @@ function plansScreen(v:View){
   else tabs(v,pair.map((team,i)=>(i?'AWAY  ':'HOME  ')+teamLabel(team)))
   const current=p.tactics[side][selectedTeam(v,side)]
   for(const [i,id] of plans.entries()){
-    const y=127+70*i,sel=l.row===i,[title,copy]=orders[id]
-    if(sel)bevel(c,25,y,590,67,true)
-    else panel(c,25,y,590,67)
-    diagram(c,34,y+5,i)
-    print(c,title,146,y+11,2.4,sel?P.night:P.white,'left',310,true,true)
+    const y=122+60*i,sel=l.row===i,[title,copy]=orders[id]
+    if(sel)bevel(c,25,y,590,58,true)
+    else panel(c,25,y,590,58)
+    diagram(c,34,y+1,i)
+    print(c,title,146,y+8,2.4,sel?P.night:P.white,'left',310,true,true)
     if(id===current){
       stripe(c,514,y+9,78,20,sel?P.night:P.mint)
       print(c,'ACTIVE',557,y+14,1.45,sel?P.mint:P.night,'center',73,true)
     }
-    print(c,copy,146,y+40,1.54,sel?P.navy:P.ice,'left',451)
-    area(v,i,25,y,590,67)
+    print(c,copy,146,y+34,1.54,sel?P.navy:P.ice,'left',451)
+    area(v,i,25,y,590,58)
   }
-  print(c,'APPLIES TO THE COMPUTER PLAYERS ON THE SELECTED TEAM',320,419,1.43,P.silver,'center',595)
+  const seat=side<v.humans?side:0,pass=v.input.label('K',seat)
+  const header=v.input.device==='touch'&&!seat?'HEADER':v.input.label('I',seat)
+  print(c,plans[l.row]==='alley'?pass+'  PASS WIDE     '+pass+' + '+header+'  RETURN FOR A HEADER':
+    'APPLIES TO THE COMPUTER PLAYERS ON THE SELECTED TEAM',320,428,1.43,P.silver,'center',595)
   footer(v,(v.seasons.active?'':'← →  TEAM    ')+'↑ ↓  PLAN    ENTER  APPLY')
 }
 function matchupScreen(v:View) {

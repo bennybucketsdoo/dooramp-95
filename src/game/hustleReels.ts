@@ -13,7 +13,7 @@ import { stepGame } from './step.ts'
 const games={
   cutters:{home:13,away:14,seed:2008,court:'cutters'},
   alley:{home:7,away:8,seed:2017,court:'alley'},
-  sewer:{home:3,away:4,seed:1998,court:'sewer'},
+  sewer:{home:3,away:4,seed:2835,court:'sewer'},
   vatos:{home:9,away:10,seed:2019,court:'vatos'},
 } as const
 interface Play {
@@ -25,7 +25,8 @@ export const hustlePlays:Play[]=[
   {title:'ONE-HAND SWAT',player:3,tick:642,lead:28,source:'alley'},
   {title:'EDGE SAVE',player:0,tick:180,lead:22,source:'save'},
   {title:'LOOSE-BALL SLIDE',player:2,tick:700,lead:26,source:'alley'},
-  {title:'INTERCEPTION',player:2,tick:745,lead:27,source:'sewer'},
+  // Start just before the header. The block tips it into Bowers' path.
+  {title:'INTERCEPTION',player:2,tick:1125,lead:39,source:'sewer'},
   {title:'LOW SCOOP',player:1,tick:715,lead:27,source:'vatos'},
   {title:'SHOULDER CHECK',player:2,tick:804,lead:26,source:'alley'},
   {title:'BITES ON THE FAKE',player:2,tick:346,lead:22,source:'fake'},

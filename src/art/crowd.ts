@@ -105,21 +105,6 @@ function towel(g:Pixels,hand:Pt,angle:number,club:Team){
   }
 }
 
-function foamFinger(g:Pixels,hand:Pt,club:Team){
-  const {x,y}=hand
-  for(const border of [1,0]){
-    const color=border?ink:c(club.color)
-    g.rect(x-5-border,y-11-border,11+2*border,13+2*border,color)
-    g.rect(x+1-border,y-21-border,5+2*border,11,color)
-    g.rect(x+5-border,y-8-border,4+2*border,6+2*border,color)
-  }
-  g.rect(x-1,y-9,2,7,c(club.ink))
-  g.rect(x-3,y-8,2,2,c(club.ink))
-  g.rect(x-3,y-3,6,1,c(club.ink))
-  g.rect(x-5,y,11,2,shoes[5])
-  g.rect(x+1,y-20,1,8,shoes[5])
-}
-
 function scarf(g:Pixels,a:Pt,b:Pt,club:Team){
   const color=c(club.color),trim=c(club.trim)
   const left=a.x<b.x?a:b,right=a.x<b.x?b:a
@@ -137,6 +122,48 @@ function scarf(g:Pixels,a:Pt,b:Pt,club:Team){
     const p=lerp(a,b,k)
     g.rect(p.x-1,p.y-3,2,6,shoes[5])
   }
+}
+
+function pom(g:Pixels,hand:Pt,club:Team,beat:number){
+  const gold=c(club.trim),blue=c(club.color)
+  g.oval(hand.x,hand.y,7,7,ink)
+  g.oval(hand.x,hand.y,6,6,blue)
+  for(let n=0;n<21;n++){
+    const a=n*Math.PI*2/21+beat*.6,r=7+Math.sin(beat*3+n)*1.5
+    const end=point(hand.x+r*Math.cos(a),hand.y+r*Math.sin(a))
+    g.line(lerp(hand,end,.18),end,n%3?gold:blue,2)
+    if(n%3===1)g.line(lerp(hand,end,.53),end,shoes[5])
+  }
+  g.oval(hand.x-1,hand.y-1,2,2,shoes[5])
+}
+
+// A hand-painted placard, held at chest level until the home section jumps.
+function schoolSign(g:Pixels,center:Pt,club:Team){
+  const x=center.x,y=center.y,col=c(club.color)
+  g.rect(x-17,y-9,35,20,ink)
+  g.rect(x-16,y-8,33,17,c(club.trim))
+  g.rect(x-15,y-7,31,15,shoes[5])
+  g.rect(x-13,y-5,10,11,col);g.rect(x-11,y-3,8,7,shoes[5])
+  g.rect(x-8,y,5,2,col);g.rect(x-5,y,2,5,col)
+  g.rect(x-1,y-5,9,11,col);g.rect(x+1,y-3,5,7,shoes[5])
+  g.rect(x+10,y-5,3,7,col);g.rect(x+10,y+4,3,2,col)
+}
+
+// Foam paws face the camera. The four toes rock with the wearer's wrist.
+function paw(g:Pixels,hand:Pt,club:Team,tilt:number){
+  const pad=c(club.color),fur=c(club.trim)
+  const at=(x:number,y:number)=>point(hand.x+x-y*tilt,hand.y+y+x*tilt)
+  for(const r of [1,0]){
+    const col=r?ink:fur
+    g.oval(hand.x,hand.y,8+r,7+r,col)
+    for(const k of [-3,-1,1,3]){
+      const toe=at(k*2.3,Math.abs(k)===1?-9:-6)
+      g.oval(toe.x,toe.y,3+r,4+r,col)
+      if(!r)g.oval(toe.x,toe.y,1.5,2,pad)
+    }
+  }
+  g.oval(hand.x,hand.y+1,5,3,pad)
+  g.oval(hand.x,hand.y-1,3,3,pad)
 }
 
 /** A shaded stroke, built with hard stops rather than canvas antialiasing. */
@@ -170,14 +197,16 @@ export function chair(g:Pixels,at:(x:number,y:number)=>Pt,web:Color[]) {
 
 function fan(g:Pixels,s:Snapshot,state:Crowd,index:number,x:number=fans[index][0],y:number=fans[index][1],rail?:number) {
   const f:Fan=fans[index],{tick}=s
-  const seated=rail==null&&f[2]
+  const school=s.court==='school'&&index<3, hills=s.court==='hills'&&index<3
+  const section=school||hills
+  const seated=!section&&rail==null&&f[2]
   // The home spectator stands a little farther back between the benches.
-  const scale=rail!=null?(index===4?.64:.76):index===4?.74:f[6]
+  const scale=section?f[6]*(school?.78:.9):rail!=null?(index===4?.64:.76):index===4?.74:f[6]
   const roll=s.court==='alley'
   const team=index>=6&&!roll?1:0
   const club=s.teams[team]
   const {skin,hair}=kits[index]
-  const shirt=index===1||index===4?tones(c(club.color)):kits[index].shirt
+  const shirt=section&&index===0?tones(c(club.trim)):index===1||index===4?tones(c(club.color)):kits[index].shirt
   const trim=c(club.trim)
   const dir=x<320?1:-1
   const at=(a:number,b:number)=>point(x+a*scale*dir,y+b*scale)
@@ -186,7 +215,6 @@ function fan(g:Pixels,s:Snapshot,state:Crowd,index:number,x:number=fans[index][0
   const ears=s.court==='mice'&&team===0
   const overhead=s.court==='bdt'&&index<4
   const waveTowel=s.court==='cutters'&&index===1
-  const foam=(s.court??'original')==='original'&&index===3
   const beat=tick*(.068+.003*index)+2.5*index
   const bounce=Math.abs(Math.sin(beat))
   const bob=Math.sin(.033*tick+index*2)
@@ -197,13 +225,17 @@ function fan(g:Pixels,s:Snapshot,state:Crowd,index:number,x:number=fans[index][0
   const cycle=(tick+index*193)%(521+index*53)
   const idle=smooth(cycle/25)*smooth((111-cycle)/32)*(1-cheer-shock)*(1-tension)*(1-watch-gasp-applause)
   const lean=(1-cheer)*(Math.max(tension*3,watch*6)+shock*(whistle?-2:3)-gasp*4+applause*2)
-  const sway=ears?cheer*Math.sin(beat)*(2+surge*2):0
+  // The student section and Bobcats recoil at an away goal, then slump.
+  const upset=section&&state.kind==='score'?shock:0
+  const recoil=upset*smooth((65-state.age)/36)
+  const slump=upset-recoil
+  const sway=ears?cheer*Math.sin(beat)*(2+surge*2):slump*Math.sin(beat)*3-recoil*8
   // The alley pair squat, cradle an imaginary boulder, then push it away.
   const time=state.kind==='win'?tick%156:state.age
   const scoop=roll?cheer*smooth((time-15)/27)*smooth((80-time)/26):0
   const push=roll?cheer*smooth((time-67)/30)*smooth((139-time)/20):0
   const shift=sit*3+lean+sway+7*scoop+5*push
-  const waist=-35+16*sit-rise+10*scoop+4*push
+  const waist=-35+16*sit-rise+10*scoop+4*push+5*slump
   g.filterOval(x+3,y+2,Math.round(18*scale),5,col=>tint(col,ink,.52))
   if(seated)chair(g,at,index%2?tones(c('9d4643')):tones(c('4f8891')))
   for(const side of [-1,1]){
@@ -213,7 +245,7 @@ function fan(g:Pixels,s:Snapshot,state:Crowd,index:number,x:number=fans[index][0
     pipe(g,hip,knee,jeans,7)
     pipe(g,ankle,at(side*8+sit*8+5,-2-rise),shoes,4)
   }
-  const shoulderY=waist-19+bob+2*shock-2*cheer+6*scoop+3*push-2*watch
+  const shoulderY=waist-19+bob+2*shock-2*cheer+6*scoop+3*push-2*watch+3*slump
   const shoulders=at(shift,shoulderY)
   const hips=at(0,waist-1)
   g.poly([at(-7,waist+1),at(shift-10,shoulderY),at(shift+10,shoulderY),at(8,waist+1)],shirt[0])
@@ -251,7 +283,25 @@ function fan(g:Pixels,s:Snapshot,state:Crowd,index:number,x:number=fans[index][0
     if(cheer>.6)g.line(face(1,3),face(4,3),shoes[5])
   }else g.put(head.x+3*dir,head.y+4,skin[1])
   if(index===2||index===4||index===7)g.line(face(-1,1),face(5,1),ink,2)
-  if(s.court==='christmas'){
+  if(section){
+    g.put(head.x+3,head.y,shoes[5])
+    if(slump>.5)g.line(face(2,4),face(5,5),ink,2)
+  }
+  if(hills){
+    const wool=c(club.color)
+    g.oval(head.x,head.y-5,7,6,ink)
+    g.oval(head.x,head.y-5,6,5,wool)
+    if(index===1){
+      g.oval(head.x-2,head.y-12,4,4,ink)
+      g.oval(head.x-2,head.y-12,3,3,trim)
+    }else for(const side of [-1,1]){
+      g.poly([face(side,-7),face(side*7,-14),face(side*6,-4)],ink)
+      g.poly([face(side*3,-7),face(side*6,-11),face(side*5,-5)],trim)
+    }
+    g.rect(head.x-7,head.y-5,15,4,ink)
+    g.rect(head.x-6,head.y-5,13,3,trim)
+    for(let i=-5;i<=5;i+=3)g.rect(head.x+i,head.y-4,1,2,shoes[5])
+  }else if(s.court==='christmas'){
     const scarlet=c('dd2635'),snow=c('fffae8')
     const top=face(-1,-15),tip=face(-10,-9),seam=face(-7,-5)
     g.poly([face(-6,-3),face(7,-3),face(3,-13),top,tip,seam],c('8a1d31'))
@@ -268,6 +318,7 @@ function fan(g:Pixels,s:Snapshot,state:Crowd,index:number,x:number=fans[index][0
   }
   const clap=state.close&&!state.action&&applause?1:1+9*Math.sin(beat*1.2)**2
   const banner=surge>.08&&index===4&&!roll&&rail==null&&!ears
+  const lift=cheer*(1.5*bounce+surge)
   let firstHand:Pt|undefined
   for(const side of [1,-1]){
     const arm=(a:number,b:number)=>at(shift+a,shoulderY+b)
@@ -291,7 +342,7 @@ function fan(g:Pixels,s:Snapshot,state:Crowd,index:number,x:number=fans[index][0
     hand=lerp(hand,lerp(rest,alarm,shock),worry)
     elbow=lerp(elbow,arm(side*(palmsOut?12:10),7-4*shock),worry)
 
-    const pump=burst||flag||waveTowel||foam||index===1
+    const pump=burst||flag||waveTowel||index===1
     let target=pump?arm(side*(12+wave),-14-6*bounce):arm(side*clap+3,4)
     let bend=arm(side*14,pump?-6:9)
     if(rail!=null){
@@ -306,7 +357,7 @@ function fan(g:Pixels,s:Snapshot,state:Crowd,index:number,x:number=fans[index][0
     }else if(overhead){
       target=arm(side*clap+3,-21-bounce*3)
       bend=arm(side*12+2,-9)
-    }else if(foam&&side===-1)target=arm(-13,10)
+    }
     if(!gripRail){
       const pointOut=side===1&&index%2===0&&index!==2
       const forward=pointOut?arm(25,13*gaze):face(5+side*3,7)
@@ -317,7 +368,7 @@ function fan(g:Pixels,s:Snapshot,state:Crowd,index:number,x:number=fans[index][0
       elbow=lerp(elbow,arm(side*13,5),Math.max(gasp,applause))
       hand=lerp(hand,target,cheer)
       elbow=lerp(elbow,bend,cheer)
-      if(!roll&&!ears&&!foam&&!waveTowel){
+      if(!roll&&!ears&&!waveTowel){
         hand=lerp(hand,arm(side*(rail!=null?10:15),-23+Math.sin(beat)),surge)
         elbow=lerp(elbow,arm(side*12,-9),surge)
       }
@@ -326,17 +377,40 @@ function fan(g:Pixels,s:Snapshot,state:Crowd,index:number,x:number=fans[index][0
       // Keep the pole outside the face when the other hand cups the mouth.
       hand.x=Math.max(hand.x,head.x+10)
     }
+    const foam=hills&&side===index-1
+    const poms=school&&index!==1
+    if(section&&index===1){
+      const center=arm(0,14+7*slump-47*cheer-lift)
+      hand=point(center.x+side*17,center.y+(hills?side*wave:0))
+      elbow=arm(side*18,11-26*cheer)
+      if(side===1)firstHand=hand
+      else if(firstHand){
+        if(school)schoolSign(g,center,club)
+        else scarf(g,firstHand,hand,club)
+      }
+    }else if(poms||foam){
+      // Shake the props above the head, then drop them to the hips
+      // when the visitors score. Keep them outside the face silhouette.
+      const spread=side*(14+cheer*(5+wave)+10*recoil)
+      hand=arm(spread,14+slump*4-17*recoil-36*cheer+cheer*wave*2-2*lift-6*applause)
+      elbow=arm(side*16,8-16*cheer-8*recoil)
+      if(poms&&side===1-index){
+        hand=lerp(hand,face(side*7,-7),slump)
+        elbow=lerp(elbow,arm(side*18,-3),slump)
+      }
+    }
     pipe(g,shoulder,elbow,skin,4)
     pipe(g,elbow,hand,skin,4)
     if(index!==1&&index!==7)pipe(g,shoulder,lerp(shoulder,elbow,.49),shirt,6)
     g.oval(hand.x,hand.y,2,2,skin[4])
+    if(poms)pom(g,hand,club,side*beat)
+    if(foam)paw(g,hand,club,side*.2+cheer*Math.sin(beat)*.36)
     if(banner){
       if(firstHand)scarf(g,firstHand,hand,club)
       else firstHand=hand
     }
     if(ears&&cheer>.65)mouseEar(g,hand,dir*side,skin,4)
     if(waveTowel&&side===1&&cheer>.45)towel(g,hand,beat*1.25,club)
-    if(foam&&side===1&&cheer>.45)foamFinger(g,hand,club)
     if(flag&&side===-1) {
       const tip=point(hand.x+wave*.9,hand.y-26)
       g.line(hand,tip,metal[4],2)
@@ -347,15 +421,21 @@ function fan(g:Pixels,s:Snapshot,state:Crowd,index:number,x:number=fans[index][0
 }
 
 export function drawCrowd(g:Pixels,s:Snapshot,cheer=0,state=crowdState(s)) {
-  const court=s.court??'original'
+  const court=s.court??'mice'
+  if(court==='school'){
+    fan(g,s,state,2,150,174)
+    fan(g,s,state,1,106,184)
+    fan(g,s,state,0,62,193)
+  }else if(court==='hills'){
+    fan(g,s,state,2,267,171)
+    fan(g,s,state,1,223,167)
+    fan(g,s,state,0,179,176)
+  }
   // Keep the water channel and house façades clear.
   if(court==='mice'||court==='bdt'||court==='cutters'){
     const mice=court==='mice'
     fan(g,s,state,1,mice?83:207,mice?218:173)
     fan(g,s,state,2,mice?52:178,mice?232:187)
-  }
-  if(court==='original'){
-    for(let i=0;i<4;i++)fan(g,s,state,i)
   }
   // Keep spectators behind the two rows of folding chairs. The Summit's
   // own fan and cooler and the graveyard's lanterns occupy this space.
@@ -364,7 +444,7 @@ export function drawCrowd(g:Pixels,s:Snapshot,cheer=0,state=crowdState(s)) {
     fan(g,s,state,7,627,392,cheer)
   }else if(court!=='titans' && court!=='graveyard'){
     fan(g,s,state,4,court==='alley'?565:558,289)
-    if(court!=='junkyard' && court!=='original')
+    if(court!=='junkyard')
       fan(g,s,state,6,602,309)
   }
 }

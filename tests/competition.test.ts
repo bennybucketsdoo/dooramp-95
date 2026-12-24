@@ -11,7 +11,6 @@ import { featuredGame, featuredKeys, highlight, Replay } from '../src/game/repla
 import { coverage } from '../src/game/cpu.ts'
 import { kickTiming } from '../src/game/kicking.ts'
 import { contactPose, shotVelocity } from '../src/game/controls.ts'
-import { buildReaches } from '../src/game/contacts.ts'
 import { stepGame } from '../src/game/step.ts'
 import { landingSpot } from '../src/art/play.ts'
 import { rig } from '../src/art/rig.ts'
@@ -72,13 +71,11 @@ test('A Kicker gives the receiver three extra early ticks only on a low pass',()
   const g=createGame({home:1,lineups:[[0,2],[0,1]]})
   const feed=g.pass={from:0,to:1,tick:0,arrive:80,low:true,redirect:false,aim:{x:0,y:0}}
   assert.equal(specialty(g.players[1]),'kicker')
-  const drop=kickTiming(g,{from:0,arrive:80})
   const kick=kickTiming(g,feed)
   g.pass.to=0
   const normal=kickTiming(g,feed)
   assert.equal(kick.window,normal.window+3)
   assert.equal(kick.late,normal.late)
-  assert.deepEqual(kickTiming(g,{from:0,arrive:80}),drop)
   const mice=createGame()
   assert.ok(scoopTicks(mice.players[1])<TIMING.scoopTicks)
   assert.equal(scoopTicks(mice.players[0]),TIMING.scoopTicks)
@@ -179,10 +176,10 @@ test('Shoulder impacts and late kicks animate without changing possession or gen
   assert.equal(p.pose,'bump')
   assert.equal(g.players[2].pose,'bump')
   assert.equal(g.ball.holder,0)
-  const a=g.agents[p.id]
-  a.drop='dropkick';a.kick={from:p.id,arrive:40,kickAt:4}
-  g.tick=48;g.ball.holder=null
-  assert.ok(!buildReaches(g).some(r=>r.player===p.id&&r.action==='dropkick'))
+  g.pass={from:0,to:p.id,tick:0,redirect:false,low:true,aim:vec(),arrive:40,kickAt:54}
+  g.tick=72;g.ball.holder=g.ref.holder=null
+  stepGame(g)
+  assert.ok(!g.contacts.some(c=>c.player===p.id&&c.action==='kick'))
   assert.equal(p.pose,'whiff')
   const before=rig(p,g.tick,g.ball).legs[1].toe
   p.poseAge=14

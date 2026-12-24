@@ -227,10 +227,8 @@ test('Two local seats can play from the opening through a rear instant winner wh
     assert.equal(r.possession,1)
     for (let t=1;t<5*HZ && !stopped(g);t++) {
       const [attack,defend]=featuredKeys(t,false)
-      // Keep the ball after the pop and time a drop-kick instead of feeding a header.
+      // Keep the ball after the pop and head the toss yourself.
       attack.pass=false
-      const drop=g.agents[2].kick
-      if(drop)attack.redirect=g.tick+8===drop.arrive
       stepGame(g,[defend,attack])
     }
     assert.equal(r.review?.shot?.value,2)
@@ -239,8 +237,8 @@ test('Two local seats can play from the opening through a rear instant winner wh
   assert.deepEqual(r.score,[0,4])
   for (let t=1;t<=268;t++) stepGame(g,featuredKeys(t,false))
   for (let t=1;t<2*HZ && !stopped(g);t++) {
-    const stick=t<12?{}:t===12?{x:-1}:{x:-1,y:-1}
-    play(g,{...stick,pass:t===12,redirect:t>=12,mod:t>12})
+    const stick=t<23?{}:t===23?{x:-1}:{x:-1,y:-1}
+    play(g,{...stick,pass:t===23,redirect:t>=23,mod:t>23})
   }
   assert.equal(r.phase,'final')
   assert.deepEqual(r.score,[3,4])

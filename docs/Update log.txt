@@ -1,23 +1,24 @@
-DOORAMP ’95 v1.9.0-alpha.4
+DOORAMP ’95 v1.9.0-beta.1
+
+GAMEPLAY
+• Choose Alley Oop with F4. Pop up, pass wide with K and cut toward the dome. Press K + I for the return header or K for a catch.
+• The dome sits lower and shots follow a smoother arc into the goal.
+• Drop kicks are gone. Tap I for a self header or use Shift + I for Spens. Both score two. Practice drill 10 teaches self headers. Low-pass kicks still score three.
+
+COURTS AND CROWD CAM
+• All 16 courts belong to teams. Old selections of The Original switch to Home Court.
+• Midville fans raise a GO! sign and shake pom-poms. Pine Hollow fans wave foam paws and a scarf. Watch them react to both teams in Crowd Cam and live games.
 
 FRANCHISE MODE
-• Trade players and picks from the next two drafts outside the playoffs. Rivals weigh team needs and can counter your offer.
-• The 100 named players debut in random groups of 30, 20, 15, 15, 10 and 10 over six years.
-• Undrafted players return. Generated rookies fill the board to 48 in Year 1 and 32 later. Their OVR range rises from 30–70 to 70–100 by Year 10.
-• Start with your captain. Draft three rounds, lowest-rated captain first. Later drafts have two rounds, worst record first. Cut to eight.
+• Trade players and future picks outside the playoffs. Rivals can counter your offer.
+• Start with your captain. Draft three rounds in Year 1, then two per year, worst record first. Cut to eight.
+• The 100 named players debut over six years in groups of 30, 20, 15, 15, 10 and 10. Browse 33 Extras from the save screen.
+• Undrafted players return. Generated rookies fill the board to 48 in Year 1 and 32 later.
 • Two conferences of eight play 30 games. The top four in each advance. Sim games weigh both lineups and bench minutes.
-• Browse 33 Extras below the save slots. Use Q/E to browse Teams. Score with Daniel McCullough for his Baby Oil celebration.
-
-SLEEPY HILLS BOBCATS
-• Tony Patchouli (87) and Justin Barrington (82) lead seven players at misty Pine Hollow.
-
-MIDVILLE STALLIONS
-• Markus Smith (85) and Mack Seymour (78) lead eight at Midville Elementary. Swings move after goals.
 
 TEAM UPDATES
-• David Anderegg has 100 OVR on the Cutters and 96 with BDT’s. Creighton Strong and Tim Spens have 98. Tyler Herd gets a new look and Double Point.
-• Henry Richeston (99), Joseph Garig (97) and Tony Johnston (96) lead the Sharks. Benson Macklemore and Rodrick Hemsworth join.
-• Green Hollow starts Dakary Simons (98) and Markus Johnson (93). Zach Collier has 9 Shooting.
-• Midwood starts Alwick Inglewood (86) and Marcus Eubanc (95). Tyler Thueson has zero Shooting, Pop Ups and Ball Control.
-• Doofus Kruckbuckles (78) leads the KruckBuckles. Masked Mickey Houston’s hidden stats change each game. Wins show a lone shadow.
-• Marcus Lopez (85) and Bernardo Lopez (62) start for Vatos. Ben Quadernos joins as a kicker.
+• Midville Stallions and Sleepy Hills Bobcats join the league.
+• David Anderegg has 100 OVR on the Cutters and 96 with BDT’s. Creighton Strong and Tim Spens have 98. Tyler Herd gets Double Point.
+• Henry Richeston leads the Sharks at 99. Dakary Simons leads Green Hollow at 98. Marcus Eubanc leads Midwood at 95.
+• Masked Mickey Houston’s stats change every game. KruckBuckles wins show a lone shadow.
+• Marcus Lopez (85) and Bernardo Lopez (62) start for Vatos.

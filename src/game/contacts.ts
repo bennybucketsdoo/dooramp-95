@@ -3,14 +3,13 @@ import { bodyPoint, insidePlane, predictPlayer, solveArc, timeToLand } from '../
 import type { Hit, Move, Reach, Response } from '../physics/index.ts'
 import { vec } from '../shared.ts'
 import type { Action, Body, Contact, Player } from '../shared.ts'
-import { overLine } from './cpu.ts'
 import { contactPose, selfHeader, shotVelocity } from './controls.ts'
 import { assisted, enabled } from './assists.ts'
 import { swinging } from './kicking.ts'
 import { scoopTicks } from './specialties.ts'
 import { fatigue } from './conditioning.ts'
 import type { Game } from './model.ts'
-import { attempt, distance, flash, human, pose, select, toward, toWorld } from './model.ts'
+import { attempt, distance, flash, human, overLine, pose, select, toward, toWorld } from './model.ts'
 import { inGoalArea } from '../rules/shots.ts'
 import { officiate, towardDome } from '../rules/index.ts'
 import type { Fact } from '../rules/index.ts'
@@ -40,12 +39,11 @@ export function buildReaches(g:Game):Reach[] {
   for(const p of g.players) {
     const a=g.agents[p.id], id=p.id, input=a.current
     a.want=null
-    if(a.drop==='dropkick' && a.kick?.kickAt!=null && t===a.kick.arrive+8)pose(p,'whiff',35)
-    if(a.drop && (a.kick?t>a.kick.arrive+14:t>g.releaseAt+60)){
-      a.drop=null;a.redirectUntil=-1;delete a.kick
+    if(a.drop && t>g.releaseAt+60){
+      a.drop=null;a.redirectUntil=-1
     }
     if(!p.active || g.freeze.includes(id) || distance(p.p,ball.p)>3.4) continue
-    if(attempt(g) && !a.drop) continue
+    if(attempt(g) && !selfHeader(g,p)) continue
     if(r.openingRebound && p.id!==r.shooter) continue
     const add=(part:Body,action:Action,radius?:number) => out.push({player:id,part,action,radius})
     const pass=g.pass?.to===id, ownToss=r.lastRelease?.player===p.id
@@ -56,16 +54,15 @@ export function buildReaches(g:Game):Reach[] {
     }
     // Check again after movement. A queued lob or kick can span a landing.
     // Human-directed redirects (including a controlled pass) still face review.
-    const queuedShot=input.redirect || a.redirectUntil>=t || (pass && g.pass?.redirect) || a.drop==='dropkick'
+    const queuedShot=input.redirect || a.redirectUntil>=t || (pass && g.pass?.redirect)
     if(queuedShot && a.drop!=='clamp' && !human(g,p) && !attempt(g) &&
         r.status==='live' && overLine(g,p) && !(pass && p.team<g.setup.humans)){
       if(g.pass?.to===id)g.pass.redirect=false
-      if(a.drop==='dropkick'){a.drop=null;delete a.kick}
       a.redirectUntil=-1
       input.redirect=false
       input.toss=true
     }
-    const direct=human(g,p) && input.redirect && input.mod && !a.waitRedirectUp
+    const direct=human(g,p) && input.redirect && input.mod
     if(a.drop==='ground' && !direct){a.drop=null;a.redirectUntil=-1}
     if(direct && r.status!=='live' && !r.shot && (r.entitled==null || r.entitled===p.team)){
       a.want='spens'
@@ -81,12 +78,8 @@ export function buildReaches(g:Game):Reach[] {
     }
     if(a.drop==='ground')a.drop=null
     if(a.drop){
-      if(a.drop==='dropkick'){
-        if(a.kick && swinging(g,a.kick))add('foot','dropkick')
-      }else{
-        a.want='spens'
-        add('legs','clamp')
-      }
+      a.want='spens'
+      add('legs','clamp')
       continue
     }
     const auto=assisted(g,p,'pop'), foe=r.possession!==p.team
@@ -99,7 +92,7 @@ export function buildReaches(g:Game):Reach[] {
     if(g.pass?.low && g.pass.from===p.id)continue
     const recentMat=t-a.matAt<2.25*HZ
     const recentPop=t-a.popAt<.76*HZ
-    const wantsI=(input.redirect || a.redirectUntil>=t || (pass && g.pass?.redirect)) && !recentPop && !a.waitRedirectUp
+    const wantsI=(input.redirect || a.redirectUntil>=t || (pass && g.pass?.redirect)) && !recentPop
     const recover=ownToss && (r.lastRelease?.action==='bobble' || r.lastRelease?.action==='explosion')
     const airborne=!p.grounded
     if(r.status!=='live' && (wantsI || (auto && recentMat)) && !foe &&
@@ -138,11 +131,15 @@ export function buildReaches(g:Game):Reach[] {
           out.push({player:id,part:'legs',action:'clamp',offset:vec(.36*p.face.x,.36*p.face.y,.47),radius:.51})
         }
       } else {
-        const high=ball.p.z-p.p.z>3.65
-        a.want=high?'header':'kick'
+        // A missed self-toss can still be headed. Only offer the low
+        // redirect after a bounce or another player's touch.
+        const ownFlight=recover && ball.ignore===id && !g.recent.some(c=>c.kind==='bounce'&&c.tick>g.releaseAt)
+        a.want=ownFlight||ball.p.z-p.p.z>3.65?'header':'kick'
         add('head','header',.63)
-        add('foot','kick',.73)
-        add('knee','kick',.66)
+        if(!ownFlight){
+          add('foot','kick',.73)
+          add('knee','kick',.66)
+        }
       }
       continue
     }
@@ -231,7 +228,7 @@ export function decideHit(g:Game,hit:Hit,move:Move):Response|null {
       }
       break
   }
-  if(action==='kick' || action==='header' || action==='dropkick' || action==='rear' || action==='tip'){
+  if(action==='kick' || action==='header' || action==='rear' || action==='tip'){
     return {action,v:shotVelocity(g,p,hit.p,action),lock:24}
   }
   return null
@@ -282,6 +279,21 @@ function evidence(g:Game,c:Fact):Fact {
   return c
 }
 
+// Sample the lane once for the camera. Keep a shot near the hands of a
+// potential blocker without warping its path as players move in or out.
+function screened(g:Game,shot:Contact){
+  const {p,after:v}=shot
+  return g.players.some(a=>{
+    if(!a.active||a.id===shot.player||g.freeze.includes(a.id))return false
+    const x=a.p.x-p.x,y=a.p.y-p.y,vx=v.x-a.v.x,vy=v.y-a.v.y
+    const t=Math.min(.38,(x*vx+y*vy)/(vx*vx+vy*vy||1))
+    if(t<=0)return false
+    const height=p.z+t*(v.z-.5*C.gravity*t)
+    const feet=Math.max(0,a.p.z+t*(a.v.z-.5*C.gravity*t))
+    return Math.hypot(x-vx*t,y-vy*t,Math.max(0,height-feet-6.2))<2.1
+  })
+}
+
 export function handleFact(g:Game,c:Contact) {
   const f=evidence(g,c)
   if(c.kind==='catch' || c.kind==='touch' || c.kind==='bounce'){
@@ -294,7 +306,7 @@ export function handleFact(g:Game,c:Contact) {
   officiate(r,f)
   if(c.kind==='release'||c.kind==='touch'||c.kind==='catch'||c.kind==='bounce'){
     if((c.kind==='release'||c.kind==='touch') && r.shot?.tick===c.tick && r.shot.player===c.player)
-      g.ball.shotFrom=r.shot.origin
+      g.ball.shotFrom=screened(g,c)?{...r.shot.origin,screened:true}:r.shot.origin
     else delete g.ball.shotFrom
   }
   contactPose(g,c)
@@ -307,7 +319,7 @@ export function handleFact(g:Game,c:Contact) {
   if(c.player==null) return
   const p=g.players[c.player], a=g.agents[p.id]
   if(c.kind==='catch' && r.holder===p.id){
-    for(const agent of g.agents)if(agent.drop){agent.drop=null;delete agent.kick;agent.redirectUntil=-1}
+    for(const agent of g.agents)if(agent.drop){agent.drop=null;agent.redirectUntil=-1}
     g.lastAction=g.tick
     a.got=g.tick
     a.drop=null; a.tossUntil=-1
@@ -329,7 +341,7 @@ export function handleFact(g:Game,c:Contact) {
       pose(p,c.part==='head'?'header':'knee',33)
       if(r.status==='live') flash(g,'LIVE',54)
     } else if(c.action==='header') pose(p,'header',37)
-    else if(c.action==='dropkick' || c.action==='kick' || c.action==='save') {
+    else if(c.action==='kick' || c.action==='save') {
       if(f.huntsman){
         pose(p,'dive',42)
         if(r.phase==='play'&&!r.penalty)flash(g,'THE HUNTSMAN',68)
@@ -338,7 +350,7 @@ export function handleFact(g:Game,c:Contact) {
     } else if(c.action==='rear') pose(p,'rear',40)
     else if(c.action==='block') pose(p,'block',26)
     else if(c.action==='tip') pose(p,'shoot',27)
-    a.redirectUntil=-1;a.drop=null;delete a.kick
+    a.redirectUntil=-1;a.drop=null
     if(c.action!=='bdt') g.pass=null
   }
 }

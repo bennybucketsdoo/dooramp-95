@@ -24,18 +24,14 @@ export function rallyCue(g:Game,touch=false):Cue|null{
   if(g.pass?.low && g.pass.arrive-TIMING.kickLead===g.tick+1){
     return {keys:'I',text:touch?'Tap Kick now for three.':'Tap I to kick the low pass for three.',ready:i=>i.redirect}
   }
-  const kick=g.agents[0].kick
-  if(kick && kick.arrive-TIMING.kickLead===g.tick+1){
-    return {keys:touch?'I':'I AGAIN',text:touch?'Tap Kick now to finish the drop-kick for two.':'Tap I again now to kick the falling ball for two.',ready:i=>i.redirect}
-  }
   switch(g.tick){
     case 0:return {keys:'SPACE',text:'Step in with the ball. Leave movement neutral.',ready:i=>i.pump}
     case 45:return {keys:'J',text:'Toss before landing. The ball is up for grabs.',ready:i=>i.toss}
     case 137:return {keys:'I',text:'Send it to the mat and pop the falling ball up.',ready:i=>i.redirect}
     case 272:
       if(g.ref.status==='live' && g.ball.holder===0)
-        return {keys:touch?'SHOOT / DROP / PASS / LOW PASS':'L  /  I  /  K  /  SHIFT+K',
-          text:touch?'Choose a finish. Hold Shift to pass low.':'L shoots. I drops. K lobs. SHIFT+K passes low.',ready:i=>i.pass||i.redirect||i.shoot}
+        return {keys:touch?'SHOOT / HEADER / PASS / LOW PASS':'L  /  I  /  K  /  SHIFT+K',
+          text:touch?'Header for two. Hold Shift to pass low.':'L shoots. I heads for two. K lobs. SHIFT+K passes low.',ready:i=>i.pass||i.redirect||i.shoot}
       break
     case 282:
       if(g.pass && !g.pass.low && !g.pass.redirect && !g.pass.tip)
@@ -46,8 +42,8 @@ export function rallyCue(g:Game,touch=false):Cue|null{
 export function inspectRally(g:Game):LessonResult{
   const r=g.ref, shot=r.review?.shot
   if(r.score[0] && shot){
-    const call=shot.action==='tip'?'HAND TIP':shot.action==='dropkick'?'DROP-KICK':
-      shot.action==='shot'?'HAND SHOT':shot.action==='header'&&shot.value===3?'CLEAN HEADER':
+    const call=shot.action==='tip'?'HAND TIP':shot.action==='shot'?'HAND SHOT':
+      shot.action==='header'?(shot.value===3?'CLEAN HEADER':'SELF HEADER'):
       shot.action.toUpperCase()
     return {result:'success',message:call+'   +'+shot.value,hint:'TRY ANOTHER FINISH FROM THE SAME PLAY.'}
   }

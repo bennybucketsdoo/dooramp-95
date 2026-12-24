@@ -211,7 +211,6 @@ async function gameplay(){
   await page.mouse.click(293,417)
   await expect({screen:'plans',tab:0,focus:0})
   await key(next,next)
-  await shot('game-plan')
   await key(ok)
   assert.equal((await prefs()).tactics[0][0],'passing')
   await key(back,'F4',right,next,ok)
@@ -226,7 +225,12 @@ async function gameplay(){
   await expect({screen:'pause',focus:0})
   await key(next,next,ok)
   await expect({screen:'plans',tab:0,focus:3})
-  await key(back,back)
+  await key(next)
+  await expect({screen:'plans',tab:0,focus:4})
+  await shot('game-plan')
+  await key(ok)
+  assert.equal((await prefs()).tactics[0][0],'alley')
+  await key(back)
   await down('l');await clock(64)
   await shot('shot-meter')
   await up('l');await clock(4)
@@ -489,13 +493,13 @@ async function newsTour(){
   await page.mouse.click(490,103)
   await expect({court:'mice',newsPage:last})
   await key(left)
-  await expect({screen:'news',court:'original',newsPage:last})
+  await expect({screen:'news',court:'hills',newsPage:last})
   await page.mouse.click(250,149)
   await expect({screen:'news',court:'mice',newsPage:last})
   await page.mouse.click(145,240)
   await expect({screen:'news',court:'mice',tab:1,newsPage:last})
   await shot('full-court')
-  await key(left,left)
+  await key(left)
   await expect({court:'hills',tab:1,newsPage:last})
   await shot('sleepy-hills')
   await key(left)
@@ -509,7 +513,7 @@ async function newsTour(){
   await clock(42)
   assert.notDeepEqual(await drain(),bills,'Bills should flutter into the Berry Farm drain')
   await shot('money-down-the-drain')
-  await key(right,right,right,right,right,right)
+  await key(right,right,right,right,right)
   await expect({court:'bdt',tab:1,newsPage:last})
   await shot('lower-triangles')
   await key(right,right,right)
@@ -546,9 +550,15 @@ async function crowd(){
   await shot('booth-crowd')
   await key(ok)
   const start=await expect({screen:'crowd',focus:0,court:'mice'})
-  const pixels=()=>page.evaluate(()=>document.querySelector('canvas').toDataURL())
+  // Keep the moving progress bar, arrows and changing captions out of the comparison.
+  const pixels=()=>page.evaluate(()=>{
+    const crop=document.createElement('canvas')
+    crop.width=510;crop.height=292
+    crop.getContext('2d').drawImage(document.querySelector('canvas'),65,56,510,292,0,0,510,292)
+    return crop.toDataURL()
+  })
   const venues=['mice','river','titans','sewer','alley','christmas','bdt','cutters','vatos','mill',
-    'graveyard','sharks','farm','junkyard','school','hills','original']
+    'graveyard','sharks','farm','junkyard','school','hills']
   for(const [i,court] of venues.entries()){
     if(i===1)await page.mouse.click(598,223)
     else if(i===2){await pads([]);await pads([15]);await pads([]);await pads()}
@@ -557,7 +567,15 @@ async function crowd(){
     const idle=await pixels()
     await clock(110)
     await shot('crowd-'+court)
-    assert.ok((await pixels())!==idle,court+' should animate')
+    const cheering=await pixels()
+    assert.notEqual(cheering,idle,court+' should animate')
+    if(court==='school'||court==='hills'){
+      await key(next)
+      await clock(110)
+      await expect({screen:'crowd',court,tab:1})
+      assert.notEqual(await pixels(),cheering,court+' fans should react differently to an away goal')
+      await key(prev)
+    }
     if(!i){
       await key(ok)
       const still=await pixels()
@@ -749,20 +767,19 @@ async function practice(){
       await up('i','ShiftLeft')
     }
     if(i===9){
-      await down('i');await clock(65,true);await up('i')
+      await key('k');await clock(10,true)
       await expect({lesson:'miss',score:'0-0'})
       await key('g')
-      await key('i');await clock(27,true)
-      await shot('drop-kick')
-      await key('i')
+      await key('i');await clock(30,true)
+      await shot('self-header')
     }
     await clock(300,true)
     await expect({lesson:'success'})
-    if(i>=7)await expect({score:i===7?'3-0':'2-0',finish:['kick','spens','dropkick'][i-7]})
+    if(i>=7)await expect({score:i===7?'3-0':'2-0',finish:['kick','spens','header'][i-7]})
     if(i===3)await shot('practice')
     await key(ok)
   }
-  for(const [finish,score] of [['shot',1],['drop',2],['kick',3],['tip',1],['header',3],['bar',0]]){
+  for(const [finish,score] of [['shot',1],['self',2],['kick',3],['tip',1],['header',3],['bar',0]]){
     await expect({screen:'game',lesson:'playing',tick:0})
     for(const [k,tick] of [['Space',45],['j',137],['i',272]]){
       await key(k)
@@ -775,11 +792,7 @@ async function practice(){
       await clock(62,true)
       await shot('one-point-arc')
     }
-    else if(finish==='drop'){
-      await key('i');await clock(80,true)
-      await expect({tick:297})
-      await key('i')
-    }
+    else if(finish==='self')await key('i')
     else if(finish==='kick'){
       await down('ShiftLeft','k');await clock(2,true);await up('k','ShiftLeft')
       await clock(80,true)
@@ -796,11 +809,11 @@ async function practice(){
     await clock(220,true)
     if(finish==='bar')await up('a')
     await expect({lesson:'success',score:score+'-0'})
-    if(finish==='kick'||finish==='drop')await expect({finish:finish==='kick'?'kick':'dropkick'})
+    if(finish==='kick'||finish==='self')await expect({finish:finish==='kick'?'kick':'header'})
     await key(finish==='bar'?ok:'g')
   }
   await expect({screen:'lessons'})
-  console.log('All eleven drills including ground Spens, timed low kick, two-tap drop-kick and guided finishes passed.')
+  console.log('All eleven drills including ground Spens, timed low kick, self header and guided finishes passed.')
 }
 // This uses Quick Game, the default CPU and the actual opening shot.
 // The same key timings produce different outcomes with only the aim changed.

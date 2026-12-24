@@ -97,18 +97,26 @@ test('the same hold sends the ball to the mat, pops it and leaves Catch ready',(
   step(g,{toss:true})
   for(let i=0;i<40 && g.ball.holder==null;i++)step(g,{toss:true})
   assert.equal(touchActions(g).toss,'BOBBLE')
-  assert.equal(touchActions(g).redirect,'DROP')
+  assert.equal(touchActions(g).redirect,'HEADER')
 })
 
-test('a live drop and a set play both relabel for the timed kick',()=>{
+test('a live ball and a free throw each offer a one-tap self header',()=>{
   for(const i of [6,9]){
     const g=createLesson(i)
-    assert.equal(touchActions(g).redirect,'DROP')
-    for(let n=0;n<65 && !g.agents[0].kick;n++)step(g,{redirect:true})
-    assert.ok(g.agents[0].kick)
     const keys=touchActions(g)
-    assert.equal(keys.redirect,'KICK')
-    assert.equal(touchHint(g,keys)[0],'KICK')
+    assert.equal(keys.redirect,'HEADER')
+    assert.match(touchHint(g,keys).join(' '),/HEADER/)
+    for(let n=0;n<260 && g.ref.phase!=='stoppage';n++){
+      step(g,{redirect:n===0})
+      const labels=touchActions(g)
+      assert.notEqual(labels.redirect,'KICK')
+      if(i===6 && g.ref.attempt && !g.ref.attempt.released){
+        assert.equal(labels.redirect,'HEADER')
+        assert.equal(touchHint(g,labels)[0],'HEADER')
+      }
+    }
+    assert.deepEqual(g.ref.score,[2,0])
+    assert.equal(g.ref.review?.shot?.action,'header')
   }
 })
 

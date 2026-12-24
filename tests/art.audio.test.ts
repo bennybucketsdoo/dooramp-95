@@ -181,7 +181,7 @@ test('court loop and score reactions follow the ambience slider alone and stop o
     assert.equal(ctx.nodes.length,6)
     sound.set(0,0,false)
     assert.ok(ctx.nodes[6].loop)
-    sound.court('original')
+    sound.court('mice')
     assert.ok(ctx.nodes[6].stopped)
     sound.court('sewer')
     assert.equal(ctx.nodes.length,7)

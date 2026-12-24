@@ -41,14 +41,14 @@ function distance(root:Vec,ball:Vec,joint:Vec) {
   return Math.hypot(a.x+joint.x-b.x,a.y+joint.y-b.y)
 }
 
-test('early swept headers and drop-kicks keep contact through the rest of the tick',()=>{
+test('early swept headers and kicks keep contact through the rest of the tick',()=>{
   for(const header of [true,false]){
     const p=playerAt(0,0,0)
     p.pose=header?'header':'kick'
     p.face={x:.6,y:-.8}
     p.poseAge=1;p.poseTicks=header?37:40
     const d=header?.72:1.05
-    const hit:Contact={kind:'touch',player:p.id,part:header?'head':'foot',action:header?'header':'dropkick',
+    const hit:Contact={kind:'touch',player:p.id,part:header?'head':'foot',action:header?'header':'kick',
       tick:100,sub:.05,p:vec(.6*d,-.8*d,header?6:1.36),before:vec(2,-15,0),after:vec(-3,27,5)}
     const {x,y,z}=hit.p,t=.95/HZ
     const ball=ballAt(x-3*t,y+27*t,z+5*t)

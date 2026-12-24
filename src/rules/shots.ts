@@ -10,7 +10,7 @@ const partFor = (action: Action): Body => {
   switch (action) {
     case 'header': return 'head'
     case 'rear': return 'rear'
-    case 'kick': case 'dropkick': return 'foot'
+    case 'kick': return 'foot'
     case 'spens': return 'legs'
     default: return 'hands'
   }
@@ -61,7 +61,7 @@ export function releaseShot(r: RefState, c: Fact, id: number) {
   const redirected = meaningful(c.before, c.after)
   const handled = action === 'kick' ? r.lastHand === id : r.hands[id]
   const value: Value = spens ? 2 : part === 'hands' || !redirected ? 1 :
-    handled || action === 'dropkick' ? 2 : 3
+    handled ? 2 : 3
   if (part === 'hands') recordHand(r, id)
   const line = r.lines[id]
   const forwarded = !spens && line != null && launch != null && front(launch) > line

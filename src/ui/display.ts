@@ -1,9 +1,11 @@
 import { projectWorld, renderScene } from '../art/scene.ts'
+import { goalDrop, shotPoint } from '../art/projection.ts'
+import { projectBall } from '../physics/flight.ts'
 import { afterPlay, scored, showLength } from '../art/afterPlay.ts'
 import { frame } from '../game/model.ts'
 import { nearest } from '../game/replay.ts'
 import { restartTeam } from '../game/flow.ts'
-import { HZ } from '../preset.ts'
+import { COURT, HZ } from '../preset.ts'
 import { touchCode } from './input.ts'
 import { touchActions, touchLessonButton, touchLessonKeys } from './touchActions.ts'
 import type { TouchActions } from './touchActions.ts'
@@ -31,7 +33,14 @@ export function between(g:Game,from:Positions|undefined,t:number) {
   const s=frame(g)
   if(!from || from.tick!==g.tick-1 || t>=1 || g.start===g.tick || g.stopped) return s
   s.players=s.players.map((p,i)=>({...p,p:mix(from.players[i],p.p,t)}))
-  if(!g.contacts.length) s.ball={...s.ball,p:mix(from.ball,s.ball.p,t)}
+  if(!g.contacts.length){
+    const b=s.ball
+    // The shot camera predicts the crossing from both position and
+    // velocity. Sample them at the same instant between physics ticks.
+    const dt=(t-1)/HZ
+    s.ball=b.shotFrom?{...b,p:projectBall(b,dt),v:{...b.v,z:b.v.z-COURT.gravity*dt}}:
+      {...b,p:mix(from.ball,b.p,t)}
+  }
   return s
 }
 function replayCaption(s:Snapshot,now:number) {
@@ -67,7 +76,7 @@ function drawHighlight(v:View,s:Snapshot){
   const frame=clip.tick>end?{...s,tick:Math.floor(clip.tick)}:s
   renderScene(c,frame,{training:v.prefs.training,replay:true,debug:false,showMarkers:false})
   // Keep the goal and shooter in the crop as the ball moves downcourt.
-  const focus=projectWorld(s.ball.p)
+  const focus=goalDrop(frame)?.center??shotPoint(s.ball)
   // Ease the crop to the top-right before the scoring touch. The entire
   // goal stays inside the frame and clear of the replay banner.
   const t=Math.max(0,Math.min(1,(clip.tick-start)/Math.max(1,end-start-20)))
@@ -101,7 +110,7 @@ export function drawReplay(v:View) {
   renderScene(c,s,{training:v.prefs.training || !!v.lesson,replay:true,debug:v.debug,showMarkers:true})
   if(clip.zoom){
     // Follow the ball through the call, then pan to the scorer.
-    const focus=projectWorld(s.ball.p)
+    const focus=goalDrop(s)?.center??shotPoint(s.ball)
     const event=scored(s)
     if(event?.player!=null&&s.tick>event.tick){
       const player=afterPlay(s)?.get(event.player)?.player

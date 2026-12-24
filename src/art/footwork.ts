@@ -23,7 +23,6 @@ export function footwork(p:Player,tick:number,ball:Ball,hit:Contact|undefined,
   const receive=!kicking&&!held&&!miss&&!clampPose&&!release&&(prepare??0)>0
   if(!(receive||miss||kicking||clampPose||release))return
 
-  const dropping=kicking&&!held&&hit?.kind==='release'&&hit.action==='bobble'
   const feed=clampPose&&!held&&hit?.kind==='release'&&hit.action==='clamp'
   // A standalone strike in the pose viewer has no preceding release.
   const age=hit&&!miss?Math.max(0,tick-hit.tick):!p.poseTicks&&(release||kicking)?11:Math.max(0,p.poseAge-1)
@@ -98,23 +97,20 @@ export function footwork(p:Player,tick:number,ball:Ball,hit:Contact|undefined,
     return out
   }
 
-  // A falling self-drop winds up from hand height. The incoming low pass
-  // uses the receiver's stored timing instead. A free throw is already
+  // A low pass uses the receiver's stored timing. A free throw is already
   // cradled on top of the instep and skips the backswing entirely.
   const flick=setup||hit?.kind==='release'&&hit.action==='kick'
-  const drop=dropping||hit?.action==='dropkick'
-  const loading=receive||dropping
-  const target=loading||setup?local(ball.p):hit?local(hit.p):vec(.08,1.12,1.14)
-  const phase=loading?prepare??clamp((3.78-target.z)/2.33):1
+  const target=receive||setup?local(ball.p):hit?local(hit.p):vec(.08,1.12,1.14)
+  const phase=receive?prepare!:1
   const load=ease(phase/.48)
   const swing=ease((phase-.53)/.47)
   const wind=load*(1-swing)
-  const weight=loading?load*(dropping?1-ease((age-32)/13):1):setup?1:recover
-  const extend=loading||setup?0:ease(age/(flick?10:drop?8:9))
-  const fold=loading||setup?0:ease((age-14)/14)
+  const weight=receive?load:setup?1:recover
+  const extend=receive||setup?0:ease(age/(flick?10:9))
+  const fold=receive||setup?0:ease((age-14)/14)
   const drive=extend*(1-fold)
-  out.style=loading||setup?0:.6
-  out.lean=(.34*wind-.18-.18*air-(drop?.47:.59)*drive)*weight
+  out.style=receive||setup?0:.6
+  out.lean=(.34*wind-.18-.18*air-.59*drive)*weight
   out.twist=(.29+.14*wind-.58*extend)*weight
   out.tilt=(-.17+.11*drive)*weight
   out.shift=(.16*drive-.11*wind)*weight
@@ -125,24 +121,16 @@ export function footwork(p:Player,tick:number,ball:Ball,hit:Contact|undefined,
   const counter=.78+.18*wind-1.77*extend
   out.hands=[vec(-spread,-counter,h+.24+.41*drive),vec(spread,counter,h-.24-.5*drive)]
   out.handWeight=weight
-  if(dropping){
-    // Leave the palms on the ball at release, then open the arms as it
-    // falls. Do not reach for a passing or already kicked ball.
-    const open=ease(age/13)
-    for(const i of [0,1])out.hands[i]=blend(vec(target.x+(2*i-1)*.33,target.y-.05,
-      Math.max(3.19,target.z-.06)),out.hands[i],open)
-    out.handWeight=1-ease((age-32)/13)
-  }
   // A planted supporting shoe stays under the real mat contact. In the
   // air the opposite heel trails and counters the striking leg.
   out.legs[0]=vec(-.45,-.56-.62*drive+.52*wind,.57+.29*drive)
   out.legWeight=[air*weight,weight]
   out.pitch[0]=.11
   plant(weight)
-  const pitch=flick?-.105:drop?-.09:-.03
-  const heel=vec(.57,drop?-1.31:-1.05,drop?1.28:1.08)
+  const pitch=flick?-.105:-.03
+  const heel=vec(.57,-1.05,1.08)
   const at=instep(target,pitch)
-  const follow=vec(drop?.46:.34,drop?2.08:1.96,flick?2.25:drop?1.82:2.08)
+  const follow=vec(.34,1.96,flick?2.25:2.08)
   const recoil=vec(.55,.39,.94)
   out.legs[1]=blend(blend(heel,at,swing),blend(follow,recoil,fold),extend)
   out.pitch[1]=mix(mix(.24,pitch,swing),-.31+.52*fold,extend)

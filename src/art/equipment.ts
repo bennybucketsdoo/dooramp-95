@@ -38,7 +38,6 @@ const frames={
   junkyard:{rim:orange,rails:[graphite,gold],wraps:[orange,gold,gold],back:graphite},
   school:{rim:indigo,rails:[indigo,orange],wraps:[gold,orange,gold],back:indigo},
   hills:{rim:teal,rails:[orange,teal],wraps:[teal,orange,gold],back:teal},
-  original:{rim:pad,rails:[mint,lake],wraps:[red,orange,gold],back:null},
   mice:{rim:blue,rails:[blue,red],wraps:[graphite,graphite,steel],back:graphite},
   bdt:{rim:steel,rails:[mint,lake],wraps:[blue,blue,teal],back:blue},
   cutters:{rim:graphite,rails:[mint,lake],wraps:[green,green,steel],back:green},
@@ -202,12 +201,21 @@ function flap(g:Pixels,top:Pt,hub:Pt,end:Pt,palette:Color[],side:number){
   g.line(lerp(edge,end,.38),end,palette[4])
 }
 
+// The two hanging corners tuck behind the legs of the front bay.
+const front=dome.rails.filter(({a,b})=>{
+  const {l,r,low}=dome.opening,{belt}=dome
+  return a===l && b===belt[9] || a===r && b===belt[1] ||
+    a===low && b===belt[1] || a===belt[9] && b===low
+})
+const nearRails=dome.rails.filter(e=>e.depth>=.6&&!e.wrapped&&!front.includes(e))
+const nearHubs=[...dome.feet,...dome.belt].filter(h=>h.depth>=.5&&h!==dome.opening.low)
+
 // Cast the actual truss onto the ground, including the open triangles
 // between feet. The ground texture and venue lighting show through.
 export function paintDome(g:Pixels,court:Court) {
   const {origin:p,radius,feet,belt,crown,top,rails:edges}=dome
   const {l,r,low}=dome.opening
-  const {rails,wraps,back}=frames[court]
+  const {rails,back}=frames[court]
   const shade=c('121930')
   g.filterOval(p.x,p.y,radius.x,radius.y,(col,x,y)=>{
     const d=((x-p.x)/radius.x)**2+((y-p.y)/radius.y)**2
@@ -229,14 +237,11 @@ export function paintDome(g:Pixels,court:Court) {
   // This keeps the overlapping triangles legible against the lawn.
   const far=rails.map(palette=>palette.map(col=>tint(col,shade,.28)))
   const hubs=[...feet,...belt,...crown,top]
-  // The two hanging corners tuck behind the legs of the front bay.
   // Keep the rear metalwork behind the fabric, even on open-backed goals.
-  const front=edges.filter(({a,b})=>a===l && b===belt[9] || a===r && b===belt[1] ||
-    a===low && b===belt[1] || a===belt[9] && b===low)
   for(const near of [false,true]){
     for(const edge of edges){
       const {a,b,depth,hoop}=edge
-      if(edge.wrapped || front.includes(edge)||(depth>=0)!==near)continue
+      if(edge.wrapped||front.includes(edge)||nearRails.includes(edge)||(depth>=0)!==near)continue
       const palette=(near?rails:far)[hoop||a===top?0:rails.length-1]
       pole(g,a,b,near,palette)
     }
@@ -244,7 +249,7 @@ export function paintDome(g:Pixels,court:Court) {
   // Draw all of the fasteners after the struts so the joints on
   // the silhouette stay visible even at a shallow viewing angle.
   for(const node of hubs){
-    if(node!==l&&node!==r&&node!==low)cap(g,node,node.depth<-.42?3:4)
+    if(node!==l&&node!==r&&node!==low&&!nearHubs.includes(node))cap(g,node,node.depth<-.42?3:4)
   }
   if(back){
     const high=lerp(l,r,.5)
@@ -257,6 +262,16 @@ export function paintDome(g:Pixels,court:Court) {
     }
     g.line(lerp(high,low,.2),low,back[1])
   }
+  drawDomeFront(g,court)
+}
+
+// A ball dropping inside the cage passes behind the hanging fabric and
+// front supports. Leave the opening itself clear until the wraps go on.
+export function drawDomeFront(g:Pixels,court:Court){
+  const {l,r,low}=dome.opening,{belt}=dome
+  const {rails,wraps}=frames[court]
+  for(const {a,b,hoop} of nearRails)pole(g,a,b,true,rails[hoop?0:rails.length-1])
+  for(const node of nearHubs)cap(g,node,4)
   flap(g,l,low,point(low.x-26,low.y+8),wraps[0],-1)
   flap(g,r,low,point(r.x-12,low.y+27),wraps[1],1)
   for(const {a,b,hoop} of front)pole(g,a,b,true,rails[hoop?0:rails.length-1])
@@ -294,7 +309,7 @@ function tassel(g:Pixels,a:Pt,color:Color[],wave:number,dir:number){
   g.line(point(knot.x-1,knot.y),point(end.x-1,end.y),color[5])
 }
 
-export function drawTowels(g:Pixels,tick:number,shake=0,court:Court='original') {
+export function drawTowels(g:Pixels,tick:number,shake=0,court:Court='mice') {
   const [left,right,top]=frames[court].wraps
   const {l:a,r:b,low:tip}=dome.opening
   const wave=Math.sin(tick*.04)+shake*Math.sin(tick*.64)*1.8
@@ -304,7 +319,7 @@ export function drawTowels(g:Pixels,tick:number,shake=0,court:Court='original') 
   for(const tie of [a,b,tip])cap(g,tie,5)
 }
 
-export function paintEquipment(g:Pixels,court:Court='original') {
+export function paintEquipment(g:Pixels,court:Court='mice') {
   paintDome(g,court);trampoline(g,frames[court].rim,court==='titans'?pine:cloth)
 }
 
@@ -318,7 +333,7 @@ const clothLight=c('8197b2'),pineLight=c('76afa2'),clothShadow=c('020816')
 /** Use the actual stroke for the three-foot depression in matHeight. Once the
  * shoes leave, the centre recoils and a ridge runs out from the launch point.
  * Nothing is integrated frame-to-frame, including in slow motion or replay. */
-export function compressMat(g:Pixels,base:Pixels,player:Player,tick:number,court:Court='original') {
+export function compressMat(g:Pixels,base:Pixels,player:Player,tick:number,court:Court='mice') {
   const loaded=player.grounded,age=tick-player.launchTick
   if(!player.active||(loaded?!player.compress:age<=0||age>=recoilTicks))return
   const [left,right]=loaded?player.feet:player.launch

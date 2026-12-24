@@ -114,7 +114,7 @@ export function breakShow(v:View,elapsed:number){
   const drift=ease(tick/breakLength)
   c.drawImage(c.canvas,Math.round(21+95*drift),18,500,375,0,0,640,480)
   network(c,16,15,true)
-  const venue=courts[g.setup.court??'original']
+  const venue=courts[g.setup.court??'mice']
   const w=width(venue.name,1.8)+28
   stripe(c,190,17,w,27,P.black)
   stripe(c,190,15,w,26,P.night)

@@ -83,12 +83,12 @@ function meter(c:Ctx,s:Snapshot,g:Game,t:TeamId,y:number,timing:boolean){
     return
   }
   if(!timing)return
-  const kick=g.pass?.low && g.pass.from===id?g.pass:g.agents[id].kick
+  const kick=g.pass?.low && g.pass.from===id?g.pass:null
   if(kick){
-    const at=kick.low && kick.kickAt!=null && kickTiming(g,kick,kick.kickAt).grade==='EARLY'?undefined:kick.kickAt
+    const at=kick.kickAt!=null && kickTiming(g,kick,kick.kickAt).grade==='EARLY'?undefined:kick.kickAt
     const {delta,window,grade,late}=kickTiming(g,kick,at)
     const text=at!=null?grade:grade==='EARLY'?'WAIT':grade==='LATE'?'LATE':'KICK'
-    const scale=kick.low?2:3
+    const scale=2
     gauge(c,x,y,text,grade==='ON TIME'?P.mint:text==='WAIT'?P.white:P.orange,
       96+delta*scale,96-window*scale,(window+late)*scale+1)
     return

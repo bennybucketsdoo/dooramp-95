@@ -1,5 +1,19 @@
 # Dooramp ’95
 
+## v1.9 Beta 1 · Alley Oop and Crowd Cam
+
+[Download the standalone game](https://github.com/bennybucketsdoo/dooramp-95/raw/refs/tags/v1.9.0-beta.1/Play/Dooramp%2095.html) · [Website package](https://github.com/bennybucketsdoo/dooramp-95/raw/refs/tags/v1.9.0-beta.1/Website/Dooramp95-website.zip) · [Update log](docs/Update%20log.txt)
+
+Press **F4** and select [Alley Oop](docs/evidence/game-plan.png). Pop the ball up, pass wide with **K**, then let go of movement to cut toward the dome. Use **K + I** for the return header or **K** for a catch. The shorter dome base and revised shot arc give the ball a smoother path into the goal.
+
+Drop kicks are gone. Tap **I** with a live ball for a self header or use **Shift + I** for Spens. The [Self Header drill](docs/evidence/practice-header.png) replaces the old practice drill. Timed kicks off a teammate’s low pass still earn three.
+
+All 16 courts belong to teams. A saved selection of The Original now defaults to Home Court. Watch the two new cheering sections in **Replay Booth → Crowd Cam** or during a game.
+
+| Midville Elementary | Pine Hollow |
+| --- | --- |
+| ![Students raise a GO! sign and wave pom-poms](docs/evidence/crowd-school.png) | ![Bobcats fans hold up foam paws and a scarf](docs/evidence/crowd-hills.png) |
+
 ## v1.9 Alpha 4 · Trades and draft classes
 
 Open [the game](Play/Dooramp%2095.html) and choose **Franchise Mode**. Select **Trade** or press **T** during the draft, cuts, regular season or after the Finals. Offer up to two players or future picks per side. Captains stay with their teams. The CPU considers player value and team needs and may send a [counteroffer](docs/evidence/trade-counter.png).
@@ -33,7 +47,7 @@ In Quick Game, press **Down**, then **Left** from the default home team to pick 
 
 ## Midville Stallions
 
-Pick the [Midville Stallions](docs/rosters.md#midville-stallions) by pressing **Down**, then **Left** twice from the default Quick Game screen. Markus Smith (85 OVR) and Mack Seymour (78 OVR) lead the eight-player [lineup](docs/evidence/stallions-roster.png). They play at Midville Elementary. Watch the [playground swings](docs/evidence/crowd-school.png) after a goal, or bank a low pass off the fence.
+Pick the [Midville Stallions](docs/rosters.md#midville-stallions) by pressing **Down**, then **Left** twice from the default Quick Game screen. Markus Smith (85 OVR) and Mack Seymour (78 OVR) lead the eight-player [lineup](docs/evidence/stallions-roster.png). They play at Midville Elementary. Watch the [student section](docs/evidence/crowd-school.png) after a goal, or bank a low pass off the fence.
 
 ![Midville Elementary school field and playground](docs/evidence/midville-elementary.png)
 
@@ -59,7 +73,7 @@ The [Sharks](docs/rosters.md#centerville-sharks) now have eight players. Henry R
 
 ![Centerville Sharks in Set Starters](docs/evidence/sharks-roster.png)
 
-The [Cutters roster](docs/rosters.md#scooter-cutters) now has the league’s only 100 OVR player, David Anderegg. He stays at 96 with BDT’s. Creighton Strong and Tim Spens each reach 98 with different strengths. Tyler Herd takes the eighth spot as the new number 5. See the [alpha update log](docs/Update%20log.txt) for the full lineup.
+The [Cutters roster](docs/rosters.md#scooter-cutters) now has the league’s only 100 OVR player, David Anderegg. He stays at 96 with BDT’s. Creighton Strong and Tim Spens each reach 98 with different strengths. Tyler Herd takes the eighth spot as the new number 5.
 
 ![Scooter Cutters in Set Starters](docs/evidence/cutters-roster.png)
 
@@ -89,7 +103,7 @@ Press **R** at the title screen to open [What’s New](docs/evidence/v18-news.pn
 ### NDL News and charged jumps
 
 - **[NDL News](docs/evidence/ndl-news.png)** lands with a slap after each game, including your Season simulations. Look for Sid’s take on a comeback, a breakout game or the playoff race. Press **Enter**, press **A** or tap to continue. Turn it off in **Options → NDL News** independently of Broadcast.
-- **Self headers** score two. With a live ball, press **J + I** together to toss it up and head it yourself. On touch, tap **Bobble + Drop**. A clean header off a teammate’s pass still scores three.
+- **Self headers** score two. With a live ball, tap **I** or **Header** on touch to head your own toss. **J + I** still works. A clean header off a teammate’s pass still scores three.
 - **Charged jumps** let you wait for a rebound. Without the ball, hold **Space** or **Jump** as you land on the mat or springs. Release to launch. The meter reaches **JUMP MAX** in 0.6 seconds for 20% more takeoff speed than a regular pump.
 - **Chair Toss** plays when Jack Baker’s team loses, even if he’s on the bench. His opponent ducks and the chair bounces off the mat. Preview it in **Replay Booth → Celebrations**.
 
@@ -113,7 +127,7 @@ Use **← →** for tabs, **E** for the next page, and **↑ ↓** to choose an 
 
 Choose **Options → Touch size** for Small, Medium or Large. When the button turns green, tap **Kick** or lift your thumb from **Release**. Turning **Shot timing** off hides both the glow and meter. Try **Practice → The Full Rally** for a guided finish.
 
-The buttons stay in place and change names as you play. Before the ball is live, hold **Drop** as it changes to **Pop Up**. With a live ball, tap **Drop**, then tap **Kick** on green for two. For a header, tap **Pass** and hold **Header**. On defense, look for **Block**, **Steal** and **Switch**. See the [control guide](docs/How%20to%20play.txt) for more moves and multiplayer.
+The buttons stay in place and change names as you play. Before the ball is live, hold **Drop** as it changes to **Pop Up**. With a live ball, tap **Header** for two. For a clean header worth three, tap **Pass** and hold **Header**. On defense, look for **Block**, **Steal** and **Switch**. See the [control guide](docs/How%20to%20play.txt) for more moves and multiplayer.
 
 ![Green Kick button during The Full Rally](docs/evidence/mobile-kick.png)
 
@@ -129,14 +143,14 @@ David Anderegg wears No. 9 for the BDT’s and goes up for a scissor kick. Downl
 
 Press **R → Enter** from the title screen to open Dome Cam. From The Mouse House, try these views.
 
-- **→ once** shows [The Backyard](docs/evidence/lower-triangles.png). The rebuilt dome has a five-sided crown, ten feet and a full row of triangles around the base. Two towel corners hang below the V. All 17 courts keep the same scoring opening and ball physics.
-- **← twice** shows [Pine Hollow](docs/evidence/sleepy-hills.png). Look for mist moving across the valley.
-- **← three times** shows [Midville Elementary](docs/evidence/midville-elementary.png). The playground sits behind a low fence along the school field.
-- **← five times** shows [The Berry Farm](docs/evidence/money-down-the-drain.png). Follow the bills below the tractor for the Midwood Berry Pickers’ nod to *Money Down the Drain*.
+- **→ once** shows [The Backyard](docs/evidence/lower-triangles.png). The rebuilt dome has a five-sided crown, ten feet and a full row of triangles around the base. Two towel corners hang below the V. All 16 courts keep the same scoring opening and ball physics.
+- **← once** shows [Pine Hollow](docs/evidence/sleepy-hills.png). Look for mist moving across the valley.
+- **← twice** shows [Midville Elementary](docs/evidence/midville-elementary.png). The playground sits behind a low fence along the school field.
+- **← four times** shows [The Berry Farm](docs/evidence/money-down-the-drain.png). Follow the bills below the tractor for the Midwood Berry Pickers’ nod to *Money Down the Drain*.
 
 ## Match reactions
 
-All players blink and change expression during play. Watch their faces after a miss or a call against them. Fans clap more in tight fourth quarters and overtime. Hair follows cuts, jumps and landings. Fans track the action, lean in for a close save and cheer in waves when the lead changes. Open **Replay Booth → Crowd Cam** to watch from the sidelines on all 17 courts.
+All players blink and change expression during play. Watch their faces after a miss or a call against them. Fans clap more in tight fourth quarters and overtime. Hair follows cuts, jumps and landings. Fans track the action, lean in for a close save and cheer in waves when the lead changes. Open **Replay Booth → Crowd Cam** to watch from the sidelines on all 16 courts.
 
 | Replay Booth | From the first clip | What to look for |
 | --- | --- | --- |
@@ -182,15 +196,15 @@ Open **What’s New** on the title screen to browse the courts without changing 
 | --- | --- | --- | --- |
 | Open What’s New | R | Y | Click What’s New |
 | Turn the page | ↑ ↓ | D-pad up/down | Click the page arrows |
-| Browse the 17 courts | ← → | D-pad left/right | Click the court arrows |
+| Browse the 16 courts | ← → | D-pad left/right | Click the court arrows |
 | Switch between close-up and full court | Enter | A | Click the picture or Full Court |
 | Return to the title | Esc | B | Click Back |
 
 ## Previous update · v1.6.0
 
-- **Play at home.** All 16 clubs have a home court. Both Murray Mice rosters share The Mouse House. Choose The Original for a neutral match. Low balls rebound off fences and walls, and high shots can clear them.
+- **Play at home.** All 16 clubs have a home court. Both Murray Mice rosters share The Mouse House. Low balls rebound off fences and walls, and high shots can clear them.
 - **Build a lineup.** Compare overall ratings across 17 rosters. Make free substitutions between League quarters and before overtime. With **Ben Rule** on, Ben Martinsen inbounds for his team at the start of each regulation quarter.
-- **Time your finish.** Use the shot meter to vary the arc of a one-pointer. Kick a live pass directly for three or time a drop-kick for two. Watch the forwarding line through catches and bobbles, and check the [goaltending rules](docs/rules.md) before chasing a shooter off the trampoline.
+- **Time your finish.** Use the shot meter to vary the arc of a one-pointer. Kick a live pass directly for three or try Spens or a self header for two. Watch the forwarding line through catches and bobbles, and check the [goaltending rules](docs/rules.md) before chasing a shooter off the trampoline.
 - **Watch the crowd.** The Mice make ears with their hands and the Bobblers roll an imaginary boulder. The NDL ’95 broadcast adds lineup introductions, period reports and Player of the Game. Try **Replay Booth → Crowd Cam** to see how fans react to a home three.
 - **Choose your controls.** Bind mouse buttons alongside the keyboard or gamepad, and tune individual assists in **Options**.
 
@@ -219,7 +233,7 @@ With **Training cues** on, white dots preview where an airborne receiver will la
 
 ### v1.6 Beta 1 · Dome Cam
 
-Press **R** on the title screen, click **What's New** or press **Y** on a controller. Use **← →** to browse all 17 courts. **Enter** or **A** switches between the close-up and the full court. **Esc** or **B** returns to the title without changing the venue for your next game.
+Press **R** on the title screen, click **What's New** or press **Y** on a controller. Use **← →** to browse all 16 courts. **Enter** or **A** switches between the close-up and the full court. **Esc** or **B** returns to the title without changing the venue for your next game.
 
 | Dome Cam | Full court |
 | --- | --- |
@@ -227,11 +241,13 @@ Press **R** on the title screen, click **What's New** or press **Y** on a contro
 
 The dome sits on one continuous surface at every venue. Fences, canal edges and the mill chains clear the frame. The goal size, trampoline and scoring rules stay the same.
 
-CPU players chase loose passes and rebounds sooner. When trailing by two late, they can take a tying drop kick if a defender covers the lob. Watch the clock count tenths in the last ten seconds of a period. Replays keep the goal in view as shots arrive.
+CPU players chase loose passes and rebounds sooner. When trailing by two late, they can take a tying self header if a defender covers the lob. Watch the clock count tenths in the last ten seconds of a period. Replays keep the goal in view as shots arrive.
 
 ### v1.6 Alpha 6 · Crowd & Atmosphere
 
-Open **Replay Booth → Crowd Cam** to watch all 17 courts from the sidelines. Press **← →** to change courts, **↑ ↓** to change the play and **Enter** to pause or resume. On a controller, use the D-pad and A. With a mouse, click the arrows, the blue play label or the scene. Esc or B returns to the booth.
+Open **Replay Booth → Crowd Cam** to watch all 16 courts from the sidelines. Press **← →** to change courts, **↑ ↓** to change the play and **Enter** to pause or resume. On a controller, use the D-pad and A. With a mouse, click the arrows, the blue play label or the scene. Esc or B returns to the booth.
+
+From the Mouse House, press **Left** once for [Bobcat Paws at Pine Hollow](docs/evidence/crowd-hills.png) or twice for [Recess Rally at Midville Elementary](docs/evidence/crowd-school.png). Switch between **Home Three** and **Away Three** to see the home fans celebrate or slump.
 
 | Mouse Ears | Tube Wave | Mountain Doo Toast |
 | --- | --- | --- |
@@ -265,7 +281,7 @@ Open **Replay Booth → Defense & Hustle** for nine plays at quarter speed. Pres
 
 | One-hand swat | Edge save | Interception |
 | --- | --- | --- |
-| ![Grant Bowers swatting a header](docs/evidence/one-hand-swat.png) | ![Adam Swartzfager returning a ball with his knee at the edge of the mat](docs/evidence/edge-save.png) | ![Grant Bowers intercepting a drop-kick](docs/evidence/interception.png) |
+| ![Grant Bowers swatting a header](docs/evidence/one-hand-swat.png) | ![Adam Swartzfager returning a ball with his knee at the edge of the mat](docs/evidence/edge-save.png) | ![Grant Bowers intercepting a shot](docs/evidence/interception.png) |
 
 Defenders raise both hands for a square block or swat a crossing ball with one hand. Watch a defender lean into a missed steal or bite on a fake. Players chase loose balls, brace after shoulder checks, fight for balance near the rim and bring difficult catches into both hands. Saves follow the foot, knee or head that actually touched the ball.
 
@@ -289,13 +305,13 @@ Press **R** after a score to see the celebration again. The same input still pro
 
 Try **Practice → 11 The Full Rally**. Follow the prompts until the ball is live. Use **K then I** for a header, press **G** to retry and use **K then L** for a one-handed tip. Try **Shift + K then I** to meet a low pass with your foot. Press **R** to replay, **Space** to pause and **Z** to zoom.
 
-Watch the shooting elbow tuck and the wrist follow the height of the shot. Receivers open their hands for a catch and sweep their arms back for a header. Drop-kicks start with the ball leaving the hands. In drill 09, the legs close around the ball on the ground for Spens. Controls, timing windows, ball physics and scoring are unchanged from 4.1.1.
+Watch the shooting elbow tuck and the wrist follow the height of the shot. Receivers open their hands for a catch and sweep their arms back for a header. In drill 09, the legs close around the ball on the ground for Spens. Controls, timing windows, ball physics and scoring are unchanged from 4.1.1.
 
 ![The same hand shot from gather to recovery in Alpha 4.1.1 and 4.2](docs/evidence/shot-motion.png)
 
 ### v1.6 Alpha 4.1.1 · Kicks, walls and training cues
 
-- Kick an incoming ball directly for **3**, even if you handled a previous pass. A drop-kick is still **2**. Try **Practice → The Full Rally** and use **Shift + K**, then **I** when prompted.
+- Kick an incoming ball directly for **3**, even if you handled a previous pass. Try **Practice → The Full Rally** and use **Shift + K**, then **I** when prompted.
 - Low balls bounce off the visible walls and fences. High shots can clear them. Rebounds stay playable under normal rules. Press **F3** to see the boundaries.
 - Change **Training cues** in **Options**. **H** is available to bind. Brief alerts now appear beside the meter so you can still read the next action.
 
@@ -303,13 +319,13 @@ Watch the shooting elbow tuck and the wrist follow the height of the shot. Recei
 
 Press **Enter** twice for Quick Game. Hold **L** and release on the opening shot. Try a sharp change of direction with **WASD**, then tap **Space** as you land on the trampoline. Press **R** to replay, **Space** to pause and **Z** to zoom. Use **← →** to step through the landing.
 
-Watch for the arm swing as players run, shorter steps at the springs and a low stance on side steps. A pumped jump pulls the knees higher. The mat dips under both feet and springs back from the takeoff spot. A yard landing gets its own recovery. The same controls, ball physics and scoring apply on all 17 courts.
+Watch for the arm swing as players run, shorter steps at the springs and a low stance on side steps. A pumped jump pulls the knees higher. The mat dips under both feet and springs back from the takeoff spot. A yard landing gets its own recovery. The same controls, ball physics and scoring apply on all 16 courts.
 
 ![The same jump rendered in Alpha 3 and Alpha 4.1](docs/evidence/movement.png)
 
 ### v1.6 Alpha 3 · Every club has a home court
 
-Press **Enter → C → R** from the title screen to tour all 17 courts. Browse with **← →**, press **Enter** to choose one, then **Enter** to start. You can also click the court name and the preview, or use **X** from Start Game and **Y** from Select Court on a gamepad.
+Press **Enter → C → R** from the title screen to tour all 16 courts. Browse with **← →**, press **Enter** to choose one, then **Enter** to start. You can also click the court name and the preview, or use **X** from Start Game and **Y** from Select Court on a gamepad.
 
 The Titans play outdoors at **The Summit**. Look for **Freddie J’s** and the lone red sneaker near the campfire. Five birds fly above the cabin while a bald eagle swoops low over the snow. A fan takes a sip beside his cooler. Each goal sends sparks up from the fire. All six new venues leave open ground around the goal so you can see the bars and towels.
 
@@ -329,7 +345,7 @@ The Titans play outdoors at **The Summit**. Look for **Freddie J’s** and the l
 | **The Old Yard · Scooter Cutters** | **The Sewer · Freaky Fredholers** |
 | ![Wooden fence and autumn trees](docs/evidence/tour-cutters.png) | ![Mikey graffiti and alligators](docs/evidence/tour-sewer.png) |
 
-**Home Court** and **Away Court** follow the corresponding team. Both Mice rosters share the Mouse House. **The Original** is available as a neutral venue. Choose any named court for a fixed setting, or use **Random** to draw a court once per new match. Rematches and instant replays keep that court. Practice and the three original Replay Booth plays use the original yard. Defense & Hustle also features The Old Yard, The Bowling Alley, The Sewer and El Patio. The celebration previews use each featured team's home court.
+**Home Court** and **Away Court** follow the corresponding team. Both Mice rosters share the Mouse House. Choose any named court for a fixed setting, or use **Random** to draw a court once per new match. Rematches and instant replays keep that court. Practice follows the home team. The first three Replay Booth plays use The Mouse House. Defense & Hustle also features The Old Yard, The Bowling Alley, The Sewer and El Patio. The celebration previews use each featured team's home court.
 
 Use **Options → Court audio** to adjust venue sounds separately from music and game effects. Listen for a fire crackling, a strike scattering the bowling pins or a crane lifting a car. The six new courts and the four added in Alpha 2 have their own soundscapes.
 
@@ -380,9 +396,9 @@ Choose **Options → Assistance** and press **Enter**. Turn **Shooting**, **Bobb
 | --- | --- | --- |
 | **08 Timed Kick** | With a live ball, press **Shift + K** to pass low. Tap **I** when the meter says **KICK**. | **LT + B**, then tap **RB** |
 | **09 Spens 2** | Hold **Shift + I** to scoop the ball off the ground with your legs. Release **I** at the top of the jump. | Hold **LT + RB**, release **RB** |
-| **10 Drop-kick** | Tap **I** to drop a live ball. Let go, then tap **I** again in the green zone. | Tap **RB**, wait for **KICK**, tap **RB** again |
+| **10 Self Header** | Tap **I** with a live ball to head your own toss for two. Keep your aim neutral to shoot at the center. | Tap **RB** |
 
-A clean kick from a low pass earns three if the receiver kicks it directly. Catching and dropping the incoming ball for a kick earns two. For Spens, the direct shot from the legs earns two even with a non-live ball. You can start the move from an inbound by holding **Shift + I** through entry and the ground catch. A drop-kick takes two separate taps. Holding the button or mistiming the second tap leaves the ball loose.
+A clean kick from a low pass earns three if the receiver kicks it directly. For Spens, the direct shot from the legs earns two even with a non-live ball. You can start the move from an inbound by holding **Shift + I** through entry and the ground catch.
 
 | Custom assists | Catching with the legs |
 | --- | --- |
@@ -392,7 +408,7 @@ A clean kick from a low pass earns three if the receiver kicks it directly. Catc
 
 1. Select **Practice**, press **Up** once, and choose **11 The Full Rally**. Each decision waits for a button. The drill uses the same assisted lineup as the featured replays.
 2. Tap **Space** to enter, **J** to toss before landing, then **I** to send the ball into the mat. Watch the knee pop turn the ball live.
-3. Choose **L** for a hand shot worth one or tap **I** twice with a timed gap for a two-point drop-kick. Use **Shift + K** to pass low and tap **I** at the cue to kick for three. For a lob, press **K** and use **I** to head it for three or **L** to tip it for one.
+3. Choose **L** for a hand shot worth one or tap **I** for a self header worth two. Use **Shift + K** to pass low and tap **I** at the cue to kick for three. For a lob, press **K** and use **I** to head it for three or **L** to tip it for one.
 4. For a rebound, hold **A** while heading the pass. Press **G** to try another finish or **R** to inspect the play.
 
 | Clean header | Bar rebound |
@@ -432,6 +448,7 @@ Press **F4** on Team Select or during a match. **Game Plan** is also available f
 - **Pressure** closes down the ball and cuts off passing lanes.
 - **Pass First** spreads players out for headers and tips.
 - **Shoot First** drives toward goal and chases rebounds.
+- **Alley Oop** runs a zigzag. After the pop-up, press **K** to pass wide. Leave movement neutral and the first passer cuts toward the dome. When your teammate catches the ball, press **K + I** to send it back for a header. Use **K** alone for a catch and a shot of your choice.
 
 Watch the energy bar under your name or check everyone’s energy with **B**. Below 45%, a player slows down and loses accuracy on moving passes and mistimed shots. Reserves recover during play. Computer teams can use timeouts and free throws to bring on fresh legs. You manage the bench for your team.
 
@@ -439,7 +456,7 @@ Hold **L** to jump and release when the meter reads **RELEASE**. It grades the a
 
 | Game Plan | On-time release |
 | --- | --- |
-| ![The four available plans](docs/evidence/game-plan.png) | ![Adam releases the ball near the top of his jump](docs/evidence/release.png) |
+| ![All five game plans, with the Alley Oop route highlighted](docs/evidence/game-plan.png) | ![Adam releases the ball near the top of his jump](docs/evidence/release.png) |
 
 ## Controls
 
@@ -460,7 +477,7 @@ One connected pad controls player two in Local Versus. Two pads provide one per 
 
 - Hold **J** for assisted bobbles. Tap it again on descent after a bobble to release and regrab before landing.
 - Face away from a loose live ball and press **Shift + I** to request a rear redirect.
-- Release **L** in the air on a free throw, tap **I** twice with a timed gap for a drop-kick or hold **Shift + I** and release **I** near the peak for a three-point foot attempt.
+- Release **L** in the air on a free throw, tap **I** for a two-point self header or hold **Shift + I** and release **I** near the peak for a three-point foot attempt.
 - Press **F3** for wall boundaries and physical contact markers, **B** for the box score, **T** for a team timeout, **M** to mute and **F** for fullscreen.
 - At a whistle, the offended team can accept with its pass button or play on with its toss button. Press **R** for instant replay. **Replay Booth → On the Line** loops a close forwarding play.
 - In manual replay, **Space** pauses, **Left/Right** step through stored frames, **Up/Down** change playback speed and **Z** zooms. **Esc** returns.

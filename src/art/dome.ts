@@ -8,7 +8,10 @@ type Hub=Pt & {depth:number; shadow:Pt}
 type Rail={a:Hub;b:Hub;hoop:boolean;wrapped:boolean;depth:number}
 const origin=point(503,154)
 const radius=point(128,55)
-const altitude=122
+// The front ground triangle in the 90136 assembly drawing rises about
+// 3/4 of its base. At 79 px across, aim for a 58 px rise. Shorten the
+// legs together so the goal and the rest of the roof keep their shape.
+const altitude=122,lowerTierDrop=7
 const rotation=Math.atan2(COURT.sin,COURT.cos)
 function hub(p:Pt,depth:number):Hub{
   const ground=origin.y+radius.y*depth
@@ -20,7 +23,8 @@ function vertex(a:number,h:number){
   const r=Math.sqrt(1-h*h),d=r*Math.cos(a),x=origin.x+radius.x*r*Math.sin(a)
   // Foreshorten the higher rings so the rear shoulder stays below
   // the apex while the foot of the dome follows the pitch of the lawn.
-  const y=origin.y+radius.y*d*(1-.78*h*h)-altitude*h
+  const height=h===0?0:altitude*h-lowerTierDrop
+  const y=origin.y+radius.y*d*(1-.78*h*h)-height
   return hub(point(x,y),d)
 }
 function buildFrame(){

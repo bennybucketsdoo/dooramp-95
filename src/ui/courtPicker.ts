@@ -84,7 +84,7 @@ export function courtTour(v:View){
 export function news(v:View){
   const {ctx:c,layer:{row,tab,newsPage=0}}=v
   const id=courtIds[row],venue=courts[id]
-  const host=teams.find(t=>t.logo===venue.club)?.name??'Neutral court'
+  const host=teams.find(t=>t.logo===venue.club)!.name
   const count=(i:number,n:number)=>String(i+1).padStart(2,'0')+'/'+String(n).padStart(2,'0')
   c.imageSmoothingEnabled=false
   if(tab===1){
@@ -155,7 +155,7 @@ export function courtPicker(v:View) {
   const shuffle=resolved==='random'
   const id=previewId(v)
   const venue=courts[id]
-  const owner=teams.find(t=>t.logo===venue.club)
+  const owner=teams.find(t=>t.logo===venue.club)!
   const host=choice==='home'?teams[p.home]:choice==='away'?teams[p.away]:owner
   mast(c,'SELECT COURT')
   panel(c,16,84,208,351,P.night)
@@ -187,13 +187,11 @@ export function courtPicker(v:View) {
   c.imageSmoothingEnabled=false
   box(c,236,376,384,2,P.edge)
   box(c,236,378,384,51,P.navy)
-  const x=owner?302:250
-  if(owner){
-    stripe(c,236,378,50,51,owner.color,.24)
-    badge(c,owner,265,403,1.04)
-  }
+  const x=302
+  stripe(c,236,378,50,51,owner.color,.24)
+  badge(c,owner,265,403,1.04)
   print(c,shuffle?'Random court':venue.name,x,384,2.55,P.white,'left',604-x,true,true)
-  const label=shuffle?'Picked at start':id==='original'?'Neutral court':host?.name
+  const label=shuffle?'Picked at start':host.name
   print(c,label+'   /   '+venue.light,x,409,1.45,P.ice,'left',606-x)
   area(v,-1,232,84,392,351,'view')
   footer(v,'↑ ↓  PREVIEW    ENTER  SELECT    '+(v.input.device==='pad'?'Y':'R')+'  FULL VIEW')

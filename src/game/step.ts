@@ -7,6 +7,7 @@ import { buildReaches, decideHit, handleFact } from './contacts.ts'
 import { animate, motion, releaseIntent, route } from './controls.ts'
 import { cpuInput } from './cpu.ts'
 import { exertion } from './conditioning.ts'
+import { trackAlley } from './alley.ts'
 import { command, restartTeam, stationaryTick, stopped } from './flow.ts'
 import type { Game } from './model.ts'
 import { flash, human, pose } from './model.ts'
@@ -64,7 +65,7 @@ export function stepGame(g:Game, inputs:Pair<Input>=[neutral(),neutral()]) {
   const actorFacts=stepPlayers(g.players,moves,t)
   const holder=g.ball.holder
   const ballFacts=stepBall(g.ball,g.players,t,{
-    court:g.setup.court??'original',
+    court:g.setup.court??'mice',
     previous,passive:!!r.shot,reaches:holder==null?buildReaches(g):[],
     respond:hit=>decideHit(g,hit,moves[hit.player.id]),
   })
@@ -85,6 +86,7 @@ export function stepGame(g:Game, inputs:Pair<Input>=[neutral(),neutral()]) {
     g.ball.v=vec(0,0,1)
   }
   recovery(g)
+  if(g.alley||g.tactics[r.possession]==='alley')trackAlley(g)
   // A loose ball can roll off the ring or back onto the bed without a bounce.
   const {p,v}=g.ball
   const rolling=g.ball.holder==null && v.z===0 && p.z<=COURT.ball+matHeight(g.players,p.x,p.y)
@@ -98,6 +100,7 @@ export function stepGame(g:Game, inputs:Pair<Input>=[neutral(),neutral()]) {
   }
   if(stopped(g)) {
     g.stopped=0
+    if(g.contacts.some(c=>c.kind==='goal'))g.ball.goalTick=t
     const score=r.events.slice(-6).find(e=>e.tick===t && e.kind==='score')
     if(score) for(const p of g.players) if(p.active && p.team===score.team) pose(p,p.id===score.player?'celebrate':'cheer',110)
   }

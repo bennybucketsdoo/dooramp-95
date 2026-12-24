@@ -3,6 +3,7 @@ import {test} from 'node:test'
 import {crc32} from 'node:zlib'
 import {courtIds, previewCourt, selectCourt, teamCourt} from '../src/courts.ts'
 import {teams, openingFixture} from '../src/fixture.ts'
+import {createGame} from '../src/game/flow.ts'
 import {Replay, featuredGame, featuredKeys} from '../src/game/replay.ts'
 import {stepGame} from '../src/game/step.ts'
 import {Pixels} from '../src/art/pixels.ts'
@@ -30,6 +31,8 @@ const hash=(g:Pixels)=>crc32(new Uint8Array(g.a.buffer))
 
 test('home and away follow club identity across renames and both Mice rosters',()=>{
   assert.equal(defaults().court,'home')
+  assert.equal(courtIds.length,16)
+  assert.deepEqual(new Set(courtIds),new Set(teams.map(teamCourt)))
   const venues:Record<string,string>={
     mice:'mice',mice25:'mice',bdt:'bdt',fredholers:'sewer',scooters:'cutters',
     kings:'river',vatos:'vatos',hoppers:'mill',jackracker:'christmas',
@@ -45,6 +48,13 @@ test('home and away follow club identity across renames and both Mice rosters',(
     assert.equal(previewCourt('away',teams[3],home),expected)
     assert.equal(selectCourt('cutters',home,teams[3]),'cutters')
   }
+})
+
+test('drills and legacy setups without an active venue follow the host club',()=>{
+  const home=teams.findIndex(t=>t.logo==='hoppers')
+  assert.equal(createGame({home}).setup.court,'mill')
+  const older=JSON.parse(JSON.stringify({home,court:'original'}))
+  assert.equal(createGame(older).setup.court,'mill')
 })
 
 test('older settings retain the court and timing but discard the retired wall on load and save',()=>{
@@ -64,6 +74,12 @@ test('older settings retain the court and timing but discard the retired wall on
     assert.ok(!('bricks' in saved.config))
     assert.equal(saved.config.quarter,45)
     assert.equal(saved.court,'sewer')
+    data.set(storageKey,JSON.stringify({...saved,court:'original'}))
+    const migrated=loadPrefs()
+    assert.equal(migrated.court,'home')
+    assert.equal(migrated.config.quarter,45)
+    assert.ok(savePrefs(migrated))
+    assert.equal(JSON.parse(data.get(storageKey)!).court,'home')
   }finally{
     if(original)Object.defineProperty(globalThis,'localStorage',original)
     else Reflect.deleteProperty(globalThis,'localStorage')
@@ -99,7 +115,6 @@ test('all court previews remain distinct and redraw exactly after visiting every
 
 test('moving scenery stays outside the dome on all courts, even during celebrations',()=>{
   const animations:Record<typeof courtIds[number],(g:Pixels,tick:number,cheer:number)=>void>={
-    original:()=>{},
     mice:(g,t)=>animateBackyard(g,'mice',t),bdt:(g,t)=>animateBackyard(g,'bdt',t),
     cutters:(g,t)=>animateBackyard(g,'cutters',t),river:animateRiver,sewer:animateSewer,
     mill:animateMill,christmas:animateChristmas,vatos:patioFence,

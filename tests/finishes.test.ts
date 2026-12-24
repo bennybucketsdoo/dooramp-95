@@ -3,11 +3,12 @@ import assert from 'node:assert/strict'
 import { defaultConfig } from '../src/fixture.ts'
 import { assistKeys, enabled, preset, setAll, toggleAssist } from '../src/game/assists.ts'
 import { createGame, defaultSetup, place, stopped } from '../src/game/flow.ts'
+import { nextHint } from '../src/game/controls.ts'
 import { featuredGame, featuredKeys, highlight, Replay } from '../src/game/replay.ts'
 import { frame } from '../src/game/model.ts'
 import { stepGame } from '../src/game/step.ts'
 import type { Game } from '../src/game/model.ts'
-import { createLesson, inspectLesson } from '../src/practice/index.ts'
+import { createLesson } from '../src/practice/index.ts'
 import { reconcile } from '../src/rules/index.ts'
 import { neutral, vec } from '../src/shared.ts'
 import type { Input, MatchConfig } from '../src/shared.ts'
@@ -180,18 +181,39 @@ test('The low pass can be kicked in full play against the standard defense',()=>
   assert.deepEqual(g.ref.score,[3,0])
 })
 
-test('A drop-kick needs a separate, timed second tap even with every assist on',()=>{
-  for(const help of [false,true])for(const second of ['hold','none',-12,-6,0,12] as const){
-    const g=practice(9,{assisted:!help,assists:{kicking:help}})
-    step(g,{redirect:true})
-    const target=g.agents[0].kick!.arrive-7
-    for(let tick=0;tick<130 && !stopped(g);tick++)
-      step(g,{redirect:second==='hold'||typeof second==='number' && g.tick+1===target+second})
-    const score=second===0 || (help && second===-6)
-    assert.equal(g.ref.stats[0].attempts[1],score?1:0)
-    assert.equal(g.ref.score[0],score?2:0)
-    assert.equal(inspectLesson(g).result,score?'success':'miss')
+test('A tap or hold with the ball sets up a real self-header in play and on free throws',()=>{
+  for(const lesson of [3,6])for(const help of [false,true])for(const hold of [false,true]){
+    const g=practice(lesson,{assists:{kicking:help}})
+    let toss=0,header=0
+    for(let tick=0;tick<240&&!stopped(g);tick++){
+      step(g,{redirect:tick===0||hold})
+      if(lesson===6&&tick===0)assert.deepEqual(nextHint(g,g.players[0]),['QUEUED','SELF HEADER'])
+      for(const c of g.contacts)if(c.player===0){
+        if(c.action==='bobble'&&c.part==='hands'&&c.after.z>0)toss=c.tick
+        if(c.action==='header'&&c.part==='head')header=c.tick
+        assert.notEqual(c.action,'kick')
+      }
+    }
+    assert.ok(toss>0&&header>toss)
+    assert.equal(g.ref.stats[0].attempts[1],1)
+    assert.equal(g.ref.score[0],2)
+    assert.deepEqual(reconcile(g.ref.events),{score:g.ref.score,stats:g.ref.stats})
   }
+})
+
+test('a late redirect cannot kick your own bobble before its first bounce',()=>{
+  const g=practice(3,{assists:{catching:false}})
+  let passedFoot=false,bounced=false
+  for(let tick=0;tick<180&&!bounced;tick++){
+    const low=g.ball.holder==null && g.ball.p.z-g.players[0].p.z<2
+    step(g,{toss:tick===0,redirect:low})
+    if(low&&g.ball.p.z<g.players[0].p.z)passedFoot=true
+    for(const c of g.contacts){
+      if(c.kind==='bounce')bounced=true
+      if(!bounced)assert.notEqual(c.action,'kick')
+    }
+  }
+  assert.ok(passedFoot&&bounced)
 })
 
 test('Holding a three-point free throw through landing cannot fire a shot',()=>{

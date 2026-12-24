@@ -11,8 +11,7 @@ import { createLesson } from '../src/practice/index.ts'
 import { COURT, DIFFICULTY, HZ } from '../src/preset.ts'
 import { beginInbound, reconcile } from '../src/rules/index.ts'
 import type { Tactic } from '../src/shared.ts'
-
-const plans: Tactic[] = ['balanced','pressure','passing','attack']
+import { plans } from '../src/ui/settings.ts'
 
 // One visible half-court situation for comparing the decisions of both sides.
 function court(order: Tactic = 'balanced') {
@@ -182,28 +181,28 @@ test('the CPU saves a forced three for a late deficit, not an early quarter brea
   assert.ok(plansAt(4).every(action=>action==='lob'))
 })
 
-test('Matching catches produce more passes on Passing and more kicks on Attack', () => {
+test('Matching catches produce more passes on Passing and more two-point finishes on Attack', () => {
   const checkpoint=liveCatch()
   function contacts(order:Tactic) {
-    let passes=0, kicks=0
+    let passes=0, twos=0
     for (let seed=1;seed<=32;seed++) {
       const g=structuredClone(checkpoint)
       g.tactics[0]=order
       g.rng=seed*17
-      for (let t=0;t<HZ && !stopped(g);t++) {
+      for (let t=0;t<2*HZ && !stopped(g);t++) {
         stepGame(g)
-        const action=g.contacts.find(c=>c.player===0 && ['pass','dropkick','shot'].includes(c.action??''))
+        const action=g.contacts.find(c=>c.player===0 && ['pass','header','spens','shot'].includes(c.action??''))
         if (!action) continue
         if (action.action==='pass') passes++
-        if (action.action==='dropkick') kicks++
+        if (action.action==='header'||action.action==='spens') twos++
         break
       }
     }
-    return {passes,kicks}
+    return {passes,twos}
   }
   const passing=contacts('passing'), attack=contacts('attack'), normal=contacts('balanced')
   assert.ok(passing.passes>normal.passes && normal.passes>attack.passes)
-  assert.ok(attack.kicks>normal.kicks && normal.kicks>passing.kicks)
+  assert.ok(attack.twos>normal.twos && normal.twos>passing.twos)
 })
 
 test('Every plan can finish a full CPU match with a reconciled box score', () => {

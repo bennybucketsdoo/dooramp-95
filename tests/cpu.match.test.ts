@@ -73,7 +73,7 @@ test('default League plays through four two-minute quarters with live rallies fo
   assert(pops > 30 && recovered > pops * .5)
   const goals = r.events.filter(e => e.kind === 'score').length
   assert.ok(headerThrees * 20 < goals, 'three-point headers should be under 5% of goals in this match')
-  for (const action of ['shot', 'pop', 'header', 'dropkick', 'pass', 'block', 'steal']) {
+  for (const action of ['shot', 'pop', 'header', 'spens', 'pass', 'block', 'steal']) {
     assert(actions.has(action), 'missing action ' + action)
   }
   assert(r.stats.some(p => p.assists > 0))

@@ -1,5 +1,13 @@
 # Playtest record
 
+## v1.9 Beta 1 · Alley Oop and Crowd Cam
+
+The [Alley Oop tests](../tests/alley.test.ts) follow the pop-up, both passes and the header against live defenders. They also cover an intercepted pass, switching plans mid-flight and a late return for a catch and hand shot. The [Self Header drill](evidence/practice-header.png) occupies the former drop-kick slot.
+
+The [Crowd Cam tests](../tests/atmosphere.test.ts) compare each scoring side with a quiet frame at the same tick. They count visible changes to the fans at [Midville Elementary](evidence/crowd-school.png) and [Pine Hollow](evidence/crowd-hills.png), excluding the moving scenery and captions.
+
+Offline Chrome opened the [Beta 1 title](evidence/title.png), all 24 pages of What’s New and the 16 team courts in Crowd Cam. The first two pages cover Alley Oop and Crowd Cam.
+
 ## v1.9 Alpha 4 · Trades and draft classes
 
 TypeScript and all 605 tests passed. Eleven draft classes introduced all 100 named players over the first six years and filled the boards with [generated rookies](evidence/draft-rookie.png) inside the requested ranges. Tests covered saved appearances and ratings, two slots with the same generated name, returning players, older draft boards, roster limits and future pick ownership.
@@ -296,7 +304,7 @@ The full browser suite passed in Chrome 159.0.8154.59 and Edge 159.0.4402.55. Ed
 
 ## Court tests
 
-[Select a court](evidence/preview-mice.png) to see all 15 venues. Each of the 14 clubs has a home court. Both Murray Mice rosters play in the same yard. The Original remains a neutral venue.
+[Select a court](evidence/preview-mice.png) to see all 16 team venues. Both Murray Mice rosters play in the same yard. Older preferences for the retired neutral venue now select Home Court.
 
 | Alpha 3 court | What changes on a goal |
 | --- | --- |
@@ -311,7 +319,7 @@ The six new courts leave open ground around the goal. Each animation is sampled 
 
 Alpha 2 added [King’s Landing](evidence/tour-river.png), [El Patio](evidence/tour-vatos.png), [the Lumber Mill](evidence/tour-mill.png) and [Christmas Court](evidence/tour-christmas.png). The rendering tests isolate reactions in the inner tubes, the chain-link fence, the mill chains and the holiday lights. They also check the alligators in the Sewer. At Alpha 2 the lights and alligators reacted only to three-pointers. Alpha 6 extends both reactions to all goals.
 
-The original courts are [the Mouse House](evidence/tour-mice.png), [the Backyard](evidence/tour-bdt.png), [the Old Yard](evidence/tour-cutters.png), [the Sewer](evidence/tour-sewer.png) and [the Original](evidence/tour-original.png). The Mouse House has a connected balcony roof and an open lawn leading to the back door. Only the right edge has a garden wall. Both Murray Mice teams share this setting.
+The first team venues were [the Mouse House](evidence/tour-mice.png), [the Backyard](evidence/tour-bdt.png), [the Old Yard](evidence/tour-cutters.png) and [the Sewer](evidence/tour-sewer.png). The Mouse House has a connected balcony roof and an open lawn leading to the back door. Only the right edge has a garden wall. Both Murray Mice teams share this setting.
 
 The browser tests compare actual court pixels at the opening and on the first recorded frame. They check preview changes, the full-size tour, saved choices, cancel, a local match, a random CPU exhibition and a rematch. An older settings file with the brick wall enabled retains the selected court and quarter length on save, and drops the obsolete wall setting. Each court now uses its own visible boundaries. The same header rally produces identical events, player statistics, ball motion and game random state on every court.
 
@@ -343,13 +351,13 @@ The [website ZIP](../Website/Dooramp95-website.zip) contains the same game as th
 | [Mice vs. Mice](evidence/mice-years.png) → [opening shot](evidence/mice-game.png) → [away box score](evidence/mice25-box.png) | The 2025 and 2026 rosters can meet on court. The 2025 roster keeps Ben’s 60 OVR while the 2026 roster has him at 80. |
 | [Bowling Bobblers lineup](evidence/bobblers-lineup.png) | Max Goodman swaps into the second starting spot. Each player has seven attributes and one overall rating. |
 | [Saved starters](evidence/lineup.png) and [visitors’ box score](evidence/away-lineup.png) | Frank Patrone moves into the second starting spot and keeps his jersey after reload. |
-| [Game Plan](evidence/game-plan.png) | Switch between four plans for the home or away computer players. |
+| [Game Plan](evidence/game-plan.png) | Select any of five plans. Alley Oop sends the first passer up front for the return. |
 | [Meter](evidence/shot-meter.png) → [release](evidence/release.png) | The moving marker becomes an on-time grade when the shot leaves Adam’s hand. |
 | [Options](evidence/options.png) → [clear view](evidence/clean-court.png) | Hide shot timing and player names independently of the training prompts. |
 | [Individual assists](evidence/assistance.png) | Shooting is off while Bobbling and the other four assists stay on. |
 | [Low pass](evidence/kick-timing.png) → [kick](evidence/kick-three.png) | The foot meets the low pass without a hand catch. |
 | [Ground catch](evidence/leg-catch.png) → [Spens](evidence/spens.png) | The ball remains half-live through the pickup and leg shot. |
-| [Drop-kick](evidence/drop-kick.png) | The meter signals when to tap again. Holding the first press misses the kick. |
+| [Self Header](evidence/practice-header.png) | Tap I with a live ball to head your own toss for two. |
 | [Bench](evidence/bench.png) | Both Mice rosters and the Bowling Bobblers have three reserves. The Scooter Cutters have six reserves. |
 | [League final](evidence/league-final.png) and [box score](evidence/league-stats.png) | 65–59 at The Mouse House after four two-minute quarters. |
 | [Classic final](evidence/classic-final.png) and [box score](evidence/classic-stats.png) | 8–2, first to seven with a two-point lead. |

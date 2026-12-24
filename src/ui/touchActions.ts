@@ -1,4 +1,5 @@
 import { nextHint, ownToss, selfHeader } from '../game/controls.ts'
+import { alleyHint } from '../game/alley.ts'
 import { restartTeam, stopped } from '../game/flow.ts'
 import { kickTiming } from '../game/kicking.ts'
 import { attempt } from '../game/model.ts'
@@ -23,21 +24,18 @@ export function touchActions(g:Game,shift=false):TouchActions{
   const p=g.players[id],a=g.agents[id],defense=r.possession!==p.team
   const held=ball.holder===id,live=r.status==='live',set=attempt(g)
   const shoot=a.charge>=0 && a.fire<0?'RELEASE':'SHOOT'
-  // The ball has already left the hands during a timed drop-kick, including
-  // one taken for possession or on a free throw.
-  const kicking=!held && a.drop==='dropkick' && a.kick
   if(set){
-    if(kicking)return {...idle,redirect:'KICK'}
+    if(selfHeader(g,p))return {...idle,redirect:'HEADER'}
     if(r.shooter!==id || !held)return idle
     const foot=ball.setupFoot || (shift && !g.attempting && a.charge<0)
-    return {...idle,pump:'JUMP',shoot,redirect:foot?(g.attempting?'RELEASE':'KICK'):'DROP'}
+    return {...idle,pump:'JUMP',shoot,redirect:foot?(g.attempting?'RELEASE':'KICK'):'HEADER'}
   }
   if(r.openingRebound && defense)return idle
   const pump=held && r.phase==='inbound'?'ENTER':jumpPower(p)?'RELEASE':'JUMP'
   if(selfHeader(g,p))return {...idle,pump,redirect:'HEADER'}
   if(held){
     if(r.clamp===id)return {...idle,pump,redirect:'RELEASE'}
-    return {pump,toss:'BOBBLE',pass:live && shift?'LOW PASS':'PASS',shoot,redirect:shift?'SPENS':'DROP'}
+    return {pump,toss:'BOBBLE',pass:live && shift?'LOW PASS':'PASS',shoot,redirect:shift?'SPENS':live?'HEADER':'DROP'}
   }
 
   const feed=g.pass && g.players[g.pass.to].team===p.team?g.pass:null
@@ -49,7 +47,6 @@ export function touchActions(g:Game,shift=false):TouchActions{
   const behind=(ball.p.x-receiver.p.x)*receiver.face.x+(ball.p.y-receiver.p.y)*receiver.face.y<-.08
   let redirect='-'
   if(!shift && ownToss(g,p) && g.tick<ball.ignoreUntil)redirect='HEADER'
-  else if(kicking)redirect='KICK'
   else if(ball.holder==null && (feed || g.tick-a.popAt>=.76*HZ)){
     if(!live && shift && !r.shot && (r.entitled==null || r.entitled===p.team))redirect='SPENS'
     else if(!live && !defense && (r.mat || g.tick-a.matAt<2.25*HZ))redirect='POP UP'
@@ -67,10 +64,9 @@ export function touchTiming(g:Game,keys:TouchActions):'shoot'|'redirect'|'pump'|
   if(id==null || stopped(g) || g.ref.mustBobble===id)return
   if(keys.pump==='RELEASE' && jumpPower(g.players[id])===1)return 'pump'
   if(keys.redirect==='KICK'){
-    const target=g.pass?.low && g.pass.from===id?g.pass:g.agents[id].kick
-    if(!target)return
-    // An early low pass can be retried. A drop-kick gets one swing.
-    if(target.kickAt!=null && (!target.low || kickTiming(g,target,target.kickAt).grade!=='EARLY'))return
+    const target=g.pass
+    if(!target?.low || target.from!==id)return
+    if(target.kickAt!=null && kickTiming(g,target,target.kickAt).grade!=='EARLY')return
     if(kickTiming(g,target).grade==='ON TIME')return 'redirect'
     return
   }
@@ -83,18 +79,19 @@ export function touchTiming(g:Game,keys:TouchActions):'shoot'|'redirect'|'pump'|
 // One hint for the current move. Avoid expanding keyboard cues like "L BLOCK"
 // into "BLOCK BLOCK", or describing a future tap with the current button name.
 export function touchHint(g:Game,keys:TouchActions):[string,string]{
-  const id=g.controlled[0]!,a=g.agents[id],r=g.ref
+  const id=g.controlled[0]!,r=g.ref
   if(keys.pump==='RELEASE')return ['RELEASE','LIFT YOUR THUMB TO JUMP']
-  if(selfHeader(g,g.players[id]))return ['HEADER','AIM YOUR SELF HEADER FOR TWO']
+  if(selfHeader(g,g.players[id]))return ['HEADER',r.phase==='opening'?'AIM YOUR SELF HEADER':'AIM YOUR SELF HEADER FOR TWO']
   if(keys.redirect==='HEADER' && ownToss(g,g.players[id]))return ['HEADER','TAP TO HEAD YOUR TOSS FOR TWO']
-  if(a.kick || (g.pass?.low && g.pass.from===id)){
+  if(g.pass?.low && g.pass.from===id){
     const [key,note]=nextHint(g,g.players[id])
     return [key==='I'?'KICK':key,note.replace('TAP I','TAP KICK')]
   }
   if(attempt(g)){
     if(keys.redirect==='RELEASE')return ['RELEASE','AT THE PEAK FOR THREE']
     if(keys.redirect==='KICK')return ['KICK','HOLD TO LEAP   RELEASE AT PEAK']
-    return [keys.shoot,keys.shoot==='RELEASE'?'AT THE PEAK':'HOLD TO LEAP']
+    if(keys.redirect==='HEADER' && g.agents[id].redirectUntil>=g.tick)return ['HEADER','SELF HEADER READY']
+    return [keys.shoot,keys.shoot==='RELEASE'?'AT THE PEAK':'HOLD TO LEAP OR TAP HEADER']
   }
   if(keys.redirect==='RELEASE')return ['RELEASE','AT THE PEAK FOR SPENS 2']
   if(keys.shoot==='RELEASE')return ['RELEASE','GREEN FOR HIGH ARC']
@@ -107,7 +104,7 @@ export function touchHint(g:Game,keys:TouchActions):[string,string]{
   if(keys.redirect==='POP UP')return ['POP UP','KEEP HOLDING AS THE BALL FALLS']
   if(g.ball.holder===id){
     if(r.status!=='live')return ['DROP','HOLD THROUGH POP UP   SHIFT FOR SPENS']
-    return ['SHOOT','BOBBLE + DROP FOR A SELF HEADER']
+    return alleyHint(g,'PASS','HEADER')??['HEADER','HEAD YOUR OWN TOSS FOR TWO']
   }
   if(g.pass && r.status==='live')return [keys.redirect,'OR TIP FOR ONE']
   return [keys.toss,keys.redirect==='-'?'MEET THE BALL IN THE AIR':'OR '+keys.redirect+' WITHOUT HANDS']
@@ -118,13 +115,13 @@ export const touchLessonKeys=[
   'HOLD DROP THROUGH POP UP, THEN CATCH',
   'HOLD BOBBLE',
   '↑+→ WITH SHOOT, RELEASE AT PEAK',
-  'PASS + DROP OR PASS THEN HEADER',
+  'PASS + HEADER OR PASS THEN HEADER',
   'STEAL, THEN BOBBLE',
   'HOLD SAVE TO RETURN THE BALL',
-  'SHOOT 1 / DROP 2 / SHIFT + KICK 3',
+  'SHOOT 1 / HEADER 2 / SHIFT + KICK 3',
   'SHIFT + LOW PASS, THEN KICK',
   'SHIFT + SPENS, RELEASE AT PEAK',
-  'TAP DROP, THEN KICK ON GREEN',
+  'TAP HEADER WITH NEUTRAL AIM',
 ]
 export function touchLessonButton(i:number,key:string,labels?:TouchActions){
   const current=(value:string|undefined,fallback:string)=>value && value!=='-'?value:fallback
@@ -132,8 +129,8 @@ export function touchLessonButton(i:number,key:string,labels?:TouchActions){
     if(i===7)return 'KICK'
     if(i===8)return 'SPENS'
     if(i===5)return 'SAVE'
-    if(i===3)return 'HEADER'
-    return current(labels?.redirect,'DROP')
+    if(i===3 || i===9)return 'HEADER'
+    return current(labels?.redirect,i===6?'HEADER':'DROP')
   }
   if(key==='J')return current(labels?.toss,i===4?'STEAL':'BOBBLE')
   if(key==='L')return labels?.shoot==='TIP'?'TIP':'SHOOT'

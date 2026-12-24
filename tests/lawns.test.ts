@@ -6,7 +6,7 @@ import { previewPixels } from '../src/art/scene.ts'
 import { courtIds } from '../src/courts.ts'
 import { c, Pixels, tint } from '../src/art/pixels.ts'
 import { paintRiver } from '../src/art/river.ts'
-import { paintYard, turf } from '../src/art/yard.ts'
+import { turf } from '../src/art/yard.ts'
 import { projectWorld, SX, SY, world } from '../src/art/projection.ts'
 import { courtWalls, sweepWalls } from '../src/physics/walls.ts'
 import { COURT } from '../src/preset.ts'
@@ -46,14 +46,13 @@ test('the raised Mouse House wall has a mulched border on the grass side',()=>{
 // Check the plate before the equipment and its own cast shadows are added.
 // Comparing the actual grass pattern also catches a flat painted patch, a
 // copied rectangle or a misplaced tree shadow behind the back of the goal.
-test('the five lawns continue unbroken from the open grass through the whole dome',()=>{
+test('the four lawns continue unbroken from the open grass through the whole dome',()=>{
   const grass=new Pixels()
   turf(grass)
   const center=world(0,COURT.domeY)
-  for(const court of ['mice','bdt','cutters','original','river'] as const){
+  for(const court of ['mice','bdt','cutters','river'] as const){
     const plate=new Pixels()
-    if(court==='original')paintYard(plate)
-    else if(court==='river')paintRiver(plate)
+    if(court==='river')paintRiver(plate)
     else paintBackyard(plate,court)
     const wash=c(court==='cutters'?'624739':'555e6b')
     const amount=court==='cutters'?.39:court==='bdt'?.33:0

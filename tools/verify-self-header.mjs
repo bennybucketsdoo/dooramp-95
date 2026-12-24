@@ -1,5 +1,5 @@
-/** Play an offline Quick Game from the title screen with a keyboard and two
- * fingers. Run with node tools/verify-self-header.mjs [path/to/Dooramp 95.html]. */
+/** Test one-tap self headers in an offline Quick Game on keyboard and touch.
+ * Run with node tools/verify-self-header.mjs [path/to/Dooramp 95.html]. */
 import assert from 'node:assert/strict'
 import {mkdir} from 'node:fs/promises'
 import {resolve} from 'node:path'
@@ -76,9 +76,9 @@ async function run(touch){
   await expect(15,{screen:'game',status:'live',holder:0,tick:464,score:'0-0'})
   if(touch){
     assert.equal(await button('toss').getAttribute('aria-label'),'BOBBLE')
-    assert.equal(await button('redirect').getAttribute('aria-label'),'DROP')
+    assert.equal(await button('redirect').getAttribute('aria-label'),'HEADER')
   }
-  await press(3,'toss','redirect')
+  await press(3,'redirect')
   await expect(5,{holder:'',controlled:'0,',score:'0-0'})
   if(touch)assert.equal(await button('redirect').getAttribute('aria-label'),'HEADER')
   await page.screenshot({path:out+'/'+mode+'-toss.png'})

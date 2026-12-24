@@ -104,7 +104,7 @@ function fingerprint(rect=[8,110,122,78]){
 }
 
 const courts=['mice','bdt','cutters','sewer','river','vatos','mill','christmas',
-  'titans','graveyard','alley','sharks','farm','junkyard','school','hills','original']
+  'titans','graveyard','alley','sharks','farm','junkyard','school','hills']
 async function manual(){
   const art=new Set(),previews=new Set()
   // Keep one browser session for every venue to catch stale scene caches.
@@ -175,7 +175,6 @@ async function tour(){
   await pad(3)
   await expect({screen:'courts',focus:0})
   await pad(3)
-  await pad(14)
   await pad(14)
   await expect({screen:'tour',court:'hills'})
   await pad(0)

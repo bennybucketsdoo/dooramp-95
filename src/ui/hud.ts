@@ -97,7 +97,6 @@ export function lower(c:Ctx,lead:string,text:string,ink=P.yellow) {
 function seatHint(g:Game,t:TeamId,button:(k:string,t:TeamId)=>string,touch?:TouchActions):[string,string]{
   const player=g.players[g.controlled[t]!],r=g.ref,a=g.agents[player.id]
   if(attempt(g) && r.shooter!==player.id) return [g.teams[t].short,'WAIT FOR SHOT']
-  if(touch && !t && a.kick)return touchHint(g,touch)
   if(r.attempt?.released && attempt(g))return ['NDL',r.phase==='opening'?'SHOT FOR POSSESSION':'FREE THROW']
   if(r.openingRebound && player.id!==r.shooter)return ['NDL','PROTECTED REBOUND']
   if(touch && !t)return touchHint(g,touch)
@@ -132,7 +131,7 @@ export function playHud(c:Ctx,s:Snapshot,g:Game,training:boolean,button:(k:strin
     const side=event?.team??r.possession
     const shot=r.review?.shot
     const method=shot?.action==='shot'?'HAND SHOT':shot?.action==='tip'?'HAND TIP':
-      shot?.action==='dropkick'?'DROP-KICK':shot?.action==='spens'?'SPENS 2':shot?.action
+      shot?.action==='header'&&shot.value===2&&shot.assist==null?'SELF HEADER':shot?.action==='spens'?'SPENS 2':shot?.action
     const title=scored && shot && method && r.review?.rule!=='9.1' && r.review?.rule!=='8.6'?
       g.players[shot.player].name+'   /   '+method:event?.text??'WHISTLE'
     const prefix=r.phase==='period'?periodText(r.period):scored?'+'+event.value:g.teams[side].short

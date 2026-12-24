@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { crc32 } from 'node:zlib'
+import { drawCrowd } from '../src/art/crowd.ts'
 import { Pixels } from '../src/art/pixels.ts'
-import { renderPixels } from '../src/art/scene.ts'
-import { courtIds, teamCourt } from '../src/courts.ts'
+import { renderStands } from '../src/art/scene.ts'
+import { courtIds, courts, teamCourt } from '../src/courts.ts'
 import { crowdState, venueCheer } from '../src/game/atmosphere.ts'
 import { closeCall } from '../src/game/closecall.ts'
 import { command, createGame } from '../src/game/flow.ts'
@@ -12,7 +13,7 @@ import { stepGame } from '../src/game/step.ts'
 import { HZ, PRESET } from '../src/preset.ts'
 import type { RuleEvent, Snapshot, TeamId } from '../src/shared.ts'
 import { gameClock } from '../src/ui/hud.ts'
-import { cameras, crowdFrame, moments } from '../src/ui/crowdCam.ts'
+import { cameras, crowdCrop, crowdFrame, moments } from '../src/ui/crowdCam.ts'
 
 test('the scoreboard shows tenths in the last ten seconds without an early zero',()=>{
   assert.equal(gameClock(90*HZ),'1:30')
@@ -85,14 +86,23 @@ test('pressure rises only in a close fourth quarter, overtime or Classic finish'
   for(const phase of ['opening','stoppage','period','final'] as const)assert.equal(pressure({phase}),0)
 })
 
+function standPixels(shot:Snapshot){
+  const g=new Pixels()
+  const ctx={
+    createImageData:()=>({data:new Uint8ClampedArray(g.a.buffer)}),
+    putImageData(){},
+  } as unknown as CanvasRenderingContext2D
+  renderStands(ctx,shot)
+  return g
+}
+
 test('Crowd Cam has one shot per court, five moments, stable rosters and repeatable pixels',()=>{
   assert.deepEqual(cameras.map(([id])=>id).sort(),[...courtIds].sort())
-  const g=new Pixels()
-  for(const [row,[court,,cx,cy,width]] of cameras.entries()){
+  for(const [row,[court]] of cameras.entries()){
     const cam=(tab:number,elapsed=110)=>crowdFrame({page:'crowd',row,tab,elapsed,note:''})
     const s=cam(0)
     assert.equal(s.court,court)
-    if(court!=='original')assert.equal(teamCourt(s.teams[0]),court)
+    assert.equal(teamCourt(s.teams[0]),court)
     const momentsSeen=moments.map((_,tab)=>{
       const snap=cam(tab)
       assert.equal(snap.teams,s.teams)
@@ -103,10 +113,8 @@ test('Crowd Cam has one shot per court, five moments, stable rosters and repeata
     assert.equal(crowdState(cam(1)).team,1)
     assert.equal(crowdState(cam(3)).team,0)
     const image=(shot:Snapshot)=>{
-      renderPixels(g,shot,{debug:false,replay:true,training:false,showMarkers:false})
+      const g=standPixels(shot),{x,y:top,w:width}=crowdCrop(row,0)
       let hash=0
-      const x=Math.round(Math.max(0,Math.min(640-width,cx-width/2)))
-      const top=Math.round(Math.max(0,cy-width*3/8))
       for(let y=top+Math.round(width*.08);y<top+width*.57;y++)
         hash=crc32(new Uint8Array(g.a.buffer,(y*g.w+x)*4,width*4),hash)
       return hash
@@ -115,5 +123,31 @@ test('Crowd Cam has one shot per court, five moments, stable rosters and repeata
     assert.notEqual(image({...s,events:[]}),home,court+' reaction should be in frame')
     assert.notEqual(image(cam(1)),home,court+' distinguishes the visitors')
     assert.equal(image(cam(0,398)),home,court+' loops exactly')
+  }
+})
+
+for(const court of ['school','hills'] as const)test(`Crowd Cam shows ${courts[court].name} fans reacting to both sides in close-up`,()=>{
+  const row=cameras.findIndex(([id])=>id===court)
+  const fans=(s:Snapshot)=>{
+    const g=new Pixels()
+    drawCrowd(g,s,venueCheer(s))
+    return g.a
+  }
+  for(const tab of [0,1]){
+    const {x,y,w,h}=crowdCrop(row,tab)
+    for(const elapsed of [80,120]){
+      const s=crowdFrame({page:'crowd',row,tab,elapsed,note:''}),idle={...s,events:[]}
+      const live=standPixels(s),still=standPixels(idle)
+      const a=fans(s),b=fans(idle)
+      // Ignore the camera graphics and count only visible spectator motion.
+      // The swings and birds already move even when no fans are in the shot.
+      let changed=0,total=0
+      for(let j=y+Math.ceil(h*.12);j<y+h*.75;j++)for(let i=x+Math.ceil(w*.1);i<x+w*.9;i++){
+        const k=j*live.w+i
+        if(a[k]!==b[k]&&live.a[k]!==still.a[k])changed++
+        total++
+      }
+      assert.ok(changed>total*.01,`${moments[tab]} at ${elapsed} changed only ${changed} of ${total} visible pixels`)
+    }
   }
 })

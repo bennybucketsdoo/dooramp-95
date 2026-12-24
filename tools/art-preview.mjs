@@ -2,7 +2,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { crc32, deflateSync } from 'node:zlib'
 import { Pixels } from '../src/art/pixels.ts'
-import { paintYard } from '../src/art/yard.ts'
+import { paintBackyard } from '../src/art/backyards.ts'
 import { paintEquipment, drawTowels } from '../src/art/equipment.ts'
 import { drawPlayer } from '../src/art/players.ts'
 import { fromScreen } from '../src/art/projection.ts'
@@ -36,7 +36,7 @@ function save(g,name) {
 
 mkdirSync('scratch/art',{recursive:true})
 const g=new Pixels()
-paintYard(g)
+paintBackyard(g,'mice')
 save(g,'yard')
 paintEquipment(g)
 drawTowels(g,0)

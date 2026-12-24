@@ -57,7 +57,7 @@ function liveCourt(v:View,tick:number){
   }
   const slide=1-ease((tick-9)/32)
   if(slide>=1||tick>=220)return
-  const venue=courts[g.setup.court??'original']
+  const venue=courts[g.setup.court??'mice']
   const w=clamp(width(venue.name,3.95)+68,333,486)
   c.save()
   c.translate(Math.round(-575*slide),24)
@@ -173,7 +173,7 @@ function matchup(v:View,tick:number){
   const config=g.ref.config
   const mode=config.mode==='classic'?'CLASSIC   /   FIRST TO '+PRESET.classicTarget:
     'LEAGUE   /   '+clockText(config.quarter*HZ)+' QUARTERS'
-  print(c,courts[g.setup.court??'original'].name,23,448,1.9,P.white,'left',277,true,true)
+  print(c,courts[g.setup.court??'mice'].name,23,448,1.9,P.white,'left',277,true,true)
   print(c,mode,612,448,1.9,P.ice,'right',277,true)
 }
 

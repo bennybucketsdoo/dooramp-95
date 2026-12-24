@@ -45,19 +45,18 @@ export const TIMING = {
   explosionFlight:.148, explosionLock:10, explosionCatch:18,
   approachSeconds:.105, assistedBobble:.21, practiceRate:.7,
   kickLead:7, kickWindow:7, assistedKickWindow:15, scoopTicks:10,
-  dropSpeed:9.6, dropWindow:4, assistedDropWindow:7,
   whistleSeconds:2.15, periodSeconds:3.5, penaltySeconds:3, exhibitionSeconds:1,
 }
 
 /** Tactical choices only. No difficulty changes the contact geometry. */
 export const STYLES: Record<Team['style'], {
-  spread: number; lead: number; entryPass: number; pass: number; kick: number; shade: number
+  spread: number; lead: number; entryPass: number; pass: number; two: number; shade: number
 }> = {
-  pace:     { spread: 4.7, lead: 3.3, entryPass: .21, pass: .30, kick: .33, shade: -.08 },
-  power:    { spread: 4.3, lead: 2.8, entryPass: .27, pass: .22, kick: .51, shade: .05 },
-  passing:  { spread: 4.4, lead: 3.8, entryPass: .35, pass: .51, kick: .17, shade: .18 },
-  pressure: { spread: 4.0, lead: 2.4, entryPass: .26, pass: .28, kick: .33, shade: -.12 },
-  aerial:   { spread: 4.6, lead: 3.6, entryPass: .32, pass: .39, kick: .44, shade: .03 },
+  pace:     { spread: 4.7, lead: 3.3, entryPass: .21, pass: .30, two: .33, shade: -.08 },
+  power:    { spread: 4.3, lead: 2.8, entryPass: .27, pass: .22, two: .51, shade: .05 },
+  passing:  { spread: 4.4, lead: 3.8, entryPass: .35, pass: .51, two: .17, shade: .18 },
+  pressure: { spread: 4.0, lead: 2.4, entryPass: .26, pass: .28, two: .33, shade: -.12 },
+  aerial:   { spread: 4.6, lead: 3.6, entryPass: .32, pass: .39, two: .44, shade: .03 },
 }
 // Keep an Easy player's teammate responsive to cuts and defensive switches.
 export const EASY_TEAMMATE = {

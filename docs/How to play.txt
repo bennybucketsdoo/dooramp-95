@@ -1,5 +1,5 @@
 DOORAMP '95
-Two on two in the backyard    v1.9 Alpha 4
+Two on two in the backyard    v1.9 Beta 1
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.
@@ -27,12 +27,11 @@ The paper is on by default. Switch it off under Options > NDL News.
 Changing Broadcast leaves the paper setting alone.
 
 SELF HEADERS
-With the ball live, press Toss and Redirect together to toss the ball
-above your own head and meet it in the air. Give yourself room first.
-Defenders can reach the toss. Leave the stick neutral to aim at center.
-Use J + I for P1, Num 1 + Num 5 for P2, X + RB on a controller or
-Bobble + Drop on touch. A self header is worth 2. A clean header off
-a teammate's pass is worth 3.
+With a live ball, tap Redirect to toss it up and head it for 2.
+Use I for P1, Num 5 for P2, RB on a controller or Header on touch.
+You can also press Toss and Redirect together. Give yourself room
+first. Defenders can reach the toss. Leave the stick neutral to aim
+at center. A clean header off a teammate's pass is worth 3.
 
 FRANCHISE MODE
 Choose a save slot, a team, quarter length and difficulty. Start Draft
@@ -151,9 +150,8 @@ tap it. The timing window is the same as the on-court meter.
 
 Before the ball is live, hold Drop as it changes to Pop Up. Reach for
 the ball with Catch. Tap Bobble before landing to toss it up again.
-With a live ball, tap Drop, lift your thumb and tap Kick on green for 2.
-Tap Bobble and Drop together for a self header worth 2.
-Tap Pass and hold Header for 3, or tap Pass and Drop together. To tip
+With a live ball, tap Header to head your own toss for 2.
+Tap Pass and hold Header for 3, or tap Pass and Header together. To tip
 the pass for 1, tap Tip while the ball is in the air.
 Hold Shift and tap Low Pass, then tap Kick on green for 3. For Spens,
 hold Shift and Spens through the leg catch. Release at the peak.
@@ -183,12 +181,12 @@ Press Enter or A again, or tap the center to return to the same page.
 Browsing leaves your next match settings alone.
 
 From the title screen, press R then Enter. Press Right once to see the
-RAMP sign in The Backyard (02/17). Christmas Court (08/17)
+RAMP sign in The Backyard (02/16). Christmas Court (08/16)
 has a cocoa stand with two walls you can bank shots off. On The Berry
-Farm (13/17), watch the money disappear down the drain by the tractor.
-Press Left twice from The Mouse House for Pine Hollow (16/17). Watch the
+Farm (13/16), watch the money disappear down the drain by the tractor.
+Press Left once from The Mouse House for Pine Hollow (16/16). Watch the
 mist move through the trees. Press Left again for Midville Elementary
-(15/17) and its playground.
+(15/16) and its playground.
 
 LEAGUE CLOCK
 Each play starts with the clock paused. Time starts when the ball first
@@ -287,7 +285,7 @@ Try drill 09 to see the legs trap the ball for Spens.
 
 MOVEMENT AND REPLAY
 Hair sways on cuts and landings. Watch players blink, grin and grimace.
-In Replay Booth, open Crowd Cam to see fans react across all 17 courts.
+In Replay Booth, open Crowd Cam to see fans react across all 16 courts.
 After the opening shot, move with WASD and change direction. Tap Space
 as you land on the mat for a higher bounce. Watch the knees tuck, the
 feet plant and the mat spring back. Press R for replay, Space to pause
@@ -323,9 +321,8 @@ Reno Reapers                The Graveyard       Ghosts rise by the lanterns
 Centerville Sharks          The Shark Tank      Reef fish scatter
 Midwood Berry Pickers       The Berry Farm      Tractor blows smoke rings
 KruckBuckles                The Junkyard        Crane sparks and headlights
-Midville Stallions          Midville Elementary Playground swings sway
-Sleepy Hills Bobcats        Pine Hollow         Mist drifts through pines
-Neutral                     The Original        Foam finger
+Midville Stallions          Midville Elementary Pom-poms and a GO! sign
+Sleepy Hills Bobcats        Pine Hollow         Foam paws and a team scarf
 
 Options > Court audio also controls background sounds in the tour.
 Picking a named court keeps it selected when changing teams. Random picks
@@ -375,9 +372,8 @@ FINISHING DRILLS
                  legs. Keep I down until the jump peaks, then release I.
                  A direct leg shot can score 2 even before the ball is live.
                  From an inbound, hold Shift + I to step in and set it down.
-10  Drop-kick    Tap I to drop a live ball, let go, then tap I again in
-                 the green zone to kick for 2. Holding I won't kick it.
-                 An early or late second tap leaves the ball loose.
+10  Self Header  Tap I with a live ball to head your own toss for 2.
+                 Keep your aim neutral to shoot at the center.
 
 On a gamepad, use LT for Shift, B for K and RB for I. Try neutral aim first.
 Press G to retry a drill.
@@ -424,6 +420,13 @@ The game saves a plan for each club on each side. It guides CPU players.
     Pressure       Crowd the ball and cut off passes
     Pass First     Spread out for headers and tips
     Shoot First    Attack the goal and chase rebounds
+    Alley Oop      Pass wide and cut to the front for the return
+
+For Alley Oop, pop the ball up and pass across the trampoline with K.
+Leave movement neutral to start the cut, or steer the first passer
+yourself. Control switches when the teammate catches it. Press K + I
+to feed the cutter for a header before landing. For a regular return,
+press K alone, catch it and choose your shot.
 
 ENERGY AND SUBS
 Watch the bar under your player's name. Below 45% energy, movement slows
@@ -468,7 +471,7 @@ The clock waits for each decision. Tap each button when its cue appears.
 When the ball is LIVE, choose a finish.
 
     L          Tap for a hand shot worth 1
-    I then I   Drop, wait for KICK, then tap again for 2
+    I          Tap to head your own toss for 2
     Shift+K    Pass low, then tap I when prompted for a clean kick worth 3
     K then I   Pass to your teammate for a clean header worth 3
     J + I      Toss to yourself and head the ball for 2
@@ -500,7 +503,7 @@ after a catch for an explosion, a short release and regrab.
 Hold I before LIVE for mat and knee. With Catching off, press J to catch.
 For Spens, hold Shift + I to trap with the legs and release I at the peak.
 Face away from a loose ball with Shift + I for a rear redirect.
-Free throws use L for one. For two, tap I to start, then I on the green.
+Free throws use L for one. Tap I for a self header worth two.
 For three, hold Shift + I from the start and release I at the top.
 
 MATCH KEYS

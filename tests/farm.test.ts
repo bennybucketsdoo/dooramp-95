@@ -39,7 +39,7 @@ test('The Berry Farm shows the same drain in previews, play and rewound replays'
     s.tick=70
     renderPixels(g,s,{debug:false,training:false,showMarkers:true,replay})
     assert.deepEqual(region(),cash)
-    previewPixels(g,'original',70)
+    previewPixels(g,'mice',70)
     assert.notDeepEqual(region(),cash)
   }
 })

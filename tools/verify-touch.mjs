@@ -159,7 +159,7 @@ try{
   await screen('lessons')
   await select(238,181)
   await screen('game')
-  await labels({toss:'BOBBLE',pass:'PASS',redirect:'DROP',shoot:'SHOOT'})
+  await labels({toss:'BOBBLE',pass:'PASS',redirect:'HEADER',shoot:'SHOOT'})
   await page.screenshot({path:out+'/attack.png'})
   const pass=await finger('pass',1),kick=await finger('redirect',2)
   await touch('touchStart',pass,kick)
@@ -203,11 +203,15 @@ try{
     await screen('lessons')
     await select(238,362)
     await screen('game')
-    for(const [tick,key] of [[0,'pump'],[45,'toss'],[137,'redirect'],[272,'redirect']]){
+    for(const [tick,key] of [[0,'pump'],[45,'toss'],[137,'redirect']]){
       await page.locator('#game[data-tick="'+tick+'"]').waitFor()
       await tap(key)
     }
-    await page.locator('#game[data-tick="297"]').waitFor()
+    await page.locator('#game[data-tick="272"]').waitFor()
+    await labels({redirect:'HEADER',pass:'PASS'})
+    await touch('touchStart',await finger('mod',1),await finger('pass',2))
+    await page.locator('#game[data-tick="330"]').waitFor()
+    await touch('touchEnd')
     await labels({redirect:'KICK'})
   }
   await rally()

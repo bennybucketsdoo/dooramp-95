@@ -30,9 +30,8 @@ export const cameras=[
   ['sharks','Feeding Frenzy',174,85,308],
   ['farm','Tractor Salute',79,178,244],
   ['junkyard','Scrap Yard Sparks',162,94,212],
-  ['school','Recess',164,100,324],
-  ['hills','Misty Pines',180,95,332],
-  ['original','Number One',198,110,292],
+  ['school','Recess Rally',132,127,264],
+  ['hills','Bobcat Paws',224,117,216],
 ] as const satisfies ReadonlyArray<readonly [Court,string,number,number,number]>
 export const moments=['Home Three','Away Three','Big Block','No Score','Close Finish'] as const
 const loop=288
@@ -70,17 +69,23 @@ export function crowdFrame({row,tab,elapsed=0}:Layer):Snapshot {
     phase:stopped?'stoppage':'play',stopped:stopped?tick-last.tick:0}
 }
 
-export function crowdCam(v:View) {
-  const {row,tab,paused}=v.layer,c=v.ctx
-  const s=crowdFrame(v.layer),[court,title,cx,cy,width]=cameras[row]
-  const home=s.teams[0]
-  renderStands(c,s)
+export function crowdCrop(row:number,tab:number){
+  const [court,,cx,cy,width]=cameras[row]
   // For defensive plays and tight finishes show both benches. At El Patio
   // the seats sit closer together just behind the rail.
   const wide=tab>1,patio=court==='vatos'
   const w=wide?400:width,h=w*.75
   const x=Math.round(clamp((wide?550:cx)-w/2,0,640-w))
   const y=Math.round(clamp((wide?patio?300:315:cy)-h/2,0,480-h))
+  return {x,y,w,h}
+}
+
+export function crowdCam(v:View) {
+  const {row,tab,paused}=v.layer,c=v.ctx
+  const s=crowdFrame(v.layer),[court,title]=cameras[row]
+  const home=s.teams[0]
+  renderStands(c,s)
+  const {x,y,w,h}=crowdCrop(row,tab)
   c.imageSmoothingEnabled=false
   c.drawImage(c.canvas,x,y,w,h,0,0,640,480)
   network(c,14,15)
@@ -104,7 +109,7 @@ export function crowdCam(v:View) {
   print(c,courts[court].name,95,412,1.85,P.white,'left',300,true)
   stripe(c,401,381,202,24,P.blue)
   print(c,moments[tab]==='Close Finish'?'Q4   '+Math.ceil(s.clock/HZ)+' SEC':moments[tab],507,386,1.8,P.white,'center',175,true)
-  print(c,paused?'PAUSED':court==='original'?'NEUTRAL COURT':home.name,606,413,1.55,P.ice,'right',205,true)
+  print(c,paused?'PAUSED':home.name,606,413,1.55,P.ice,'right',205,true)
   area(v,-2,398,375,219,60,'down')
   area(v,-2,67,47,506,319)
   footer(v,'← → COURT    ↑ ↓ PLAY    ENTER '+(paused?'RESUME':'PAUSE'))

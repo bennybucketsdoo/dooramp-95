@@ -60,7 +60,6 @@ export const courtWalls:Record<Court,readonly Panel[]>={
   // Low fence separating the school playground from the field.
   school:run(1.42,[-12.037,-2.608],[-6.51,7],[-4.7615,9.2986],[-5.392,11],[-9.017,19.491]),
   hills:[], // Open clearing with trees beyond the save lane.
-  original:run(4.7,[-10.42,-3.85],[-10.26,7],[-9.76,11],[-9.75,11.67],[-9.65,17.74]),
 }
 
 /** Earliest sphere contact with a finite, two-sided upright panel.

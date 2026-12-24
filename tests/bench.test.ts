@@ -11,7 +11,7 @@ import type {Snapshot} from '../src/shared.ts'
 
 function paint(s:Snapshot){
   const pixels=new Pixels()
-  drawBench(pixels,s,s.court??'original')
+  drawBench(pixels,s,s.court??'mice')
   return pixels
 }
 const hash=(s:Snapshot)=>crc32(new Uint8Array(paint(s).a.buffer))

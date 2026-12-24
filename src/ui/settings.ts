@@ -23,7 +23,7 @@ export interface Preferences {
   training:boolean; ambience:number; music:number; effects:number; mute:boolean; bindings:Bindings
 }
 export const storageKey='dooramp95.settings.v1'
-export const plans:Tactic[]=['balanced','pressure','passing','attack']
+export const plans:Tactic[]=['balanced','pressure','passing','attack','alley']
 export function defaults():Preferences{
   return {touchSize:'medium',court:'home',config:{...defaultConfig},home:0,away:1,labels:[],training:true,ambience:.6,music:.4,effects:.8,mute:false,
     tactics:[teams.map(()=>'balanced'),teams.map(()=>'balanced')],meter:true,nameplates:true,broadcast:true,highlights:true,landing:true,ndlNews:true,

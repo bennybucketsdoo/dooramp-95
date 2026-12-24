@@ -22,36 +22,12 @@ test('a low feed opens the hip and loads the heel before a timed swing',()=>{
   assert.deepEqual(load,footwork(p,2,b,undefined,identity,.54))
 })
 
-test('the drop leaves the palms before the backswing and a missed tap stays short',()=>{
-  const g=createLesson(9),p=g.players[0]
-  stepGame(g,[{...neutral(),redirect:true},neutral()])
-  const hit=g.contacts.find(c=>c.action==='bobble')
-  assert.ok(hit)
-  // Coordinates along the receiver's forward axis, in feet.
-  const local=(v:Vec)=>vec((v.x-p.p.x)*p.face.y-(v.y-p.p.y)*p.face.x,
-    (v.x-p.p.x)*p.face.x+(v.y-p.p.y)*p.face.y,v.z-p.p.z)
-  const at=footwork(p,g.tick,g.ball,hit,local,0)!
-  assert.equal(at.legWeight[1],0)
-  assert.ok(at.hands.every(hand=>Math.abs(hand.z-3.78)<.1))
-  for(let t=0;t<30;t++)stepGame(g)
-  // An untracked drop can derive its windup from height. A tracked zero
-  // explicitly suppresses it until the timing window opens.
-  assert.ok(footwork(p,g.tick,g.ball,hit,local)!.legs[1].y>0)
-  assert.equal(footwork(p,g.tick,g.ball,hit,local,0)!.legWeight[1],0)
-  const miss=footwork(p,g.tick,g.ball,hit,local,.54)!
-  assert.ok(miss.hands.every(hand=>Math.abs(hand.x)>1.5))
-  assert.ok(miss.legs[1].y< -1)
-  const swing=footwork(p,g.tick,g.ball,hit,local,1)!
-  assert.ok(swing.legs[1].y>0)
-  assert.equal(g.ref.shot,null)
-})
-
 test('a foot strike starts at measured contact, extends, then yields to the landing',()=>{
   const p=playerAt(0,0,0),ball=ballAt(-4,-3,1)
   p.pose='kick';p.poseTicks=40
   const contact=vec(.09,1.32,1.48)
-  for(const action of ['kick','dropkick'] as const){
-    const hit={tick:9,kind:'touch' as const,action,part:'foot' as const,p:contact,before:vec(),after:vec()}
+  for(const kind of ['touch','release'] as const){
+    const hit={tick:9,kind,action:'kick' as const,part:'foot' as const,p:contact,before:vec(),after:vec()}
     function pose(age:number){
       p.poseAge=age+1
       return footwork(p,9+age,ball,hit,identity)!

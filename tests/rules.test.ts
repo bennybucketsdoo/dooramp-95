@@ -70,7 +70,7 @@ function withShot(value: 1 | 2 | 3 = 1) {
   if (value === 1) shoot(r)
   else if (value === 2) {
     toss(r)
-    head(r, 0, {action:'dropkick',part:'foot'})
+    head(r, 0)
   } else {
     toss(r, 0, 'pass')
     launch(r, 1)
@@ -321,21 +321,21 @@ describe('§4 contact-dependent scoring', () => {
     goal(r)
     assert.deepEqual(r.score, [2, 0])
   })
-  test('a kick uses the incoming ball’s hand contact while a drop-kick remains two', () => {
-    for (const kind of ['direct','accidental','deliberate','caught','dropkick'] as const) {
+  test('a kick uses the incoming ball’s hand contact', () => {
+    for (const kind of ['direct','accidental','deliberate','caught'] as const) {
       const r = live()
       grab(r)
       toss(r,0,'pass')
       launch(r,1)
       grab(r,1)
       toss(r,1,'pass')
-      if (kind === 'caught' || kind === 'dropkick') {
+      if (kind === 'caught') {
         grab(r)
         toss(r)
       } else if (kind !== 'direct') {
         emit(r,'touch',{player:0,part:'hands',intentional:kind==='deliberate'})
       }
-      head(r,0,{action:kind==='dropkick'?'dropkick':'kick',part:'foot'})
+      head(r,0,{action:'kick',part:'foot'})
       const value = kind==='direct' || kind==='accidental' ? 3 : 2
       assert.equal(r.shot?.value,value,kind)
       if (value === 3) {
@@ -484,10 +484,10 @@ describe('§5 free throw awards and attempts', () => {
       beginFreeThrow(r, 0)
       launch(r, 0, mat(-5.6))
       if (value === 1) shoot(r)
-      else {
-        if (value === 2) toss(r)
-        shoot(r, 0, {action:value === 2 ? 'dropkick' : 'kick', part:'foot'})
-      }
+      else if (value === 2) {
+        toss(r)
+        head(r, 0)
+      } else shoot(r, 0, {action:'kick', part:'foot'})
       goal(r)
       assert.equal(r.score[0], 0)
       assert.equal(r.phase, 'freeThrow')

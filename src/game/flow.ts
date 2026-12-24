@@ -1,4 +1,5 @@
 import { ballAt, defaultConfig, stillFeet } from '../fixture.ts'
+import { courtIds, teamCourt } from '../courts.ts'
 import { HZ, MYSTERY_PLAYER, TIMING } from '../preset.ts'
 import { bodyPoint } from '../physics/index.ts'
 import { createRef } from '../rules/state.ts'
@@ -19,6 +20,8 @@ export const defaultSetup: Setup = {
 export function createGame(options:Partial<Setup>={}):Game {
   const setup=structuredClone({...defaultSetup,...options})
   const teams=matchup(setup.home,setup.away,setup.labels,setup.rosters)
+  // Drills and older setups can omit the venue or name a retired one.
+  if(!setup.court||!courtIds.includes(setup.court))setup.court=teamCourt(teams[setup.road?1:0])
   // Quick games and rematches get a fresh roll. Scheduled games and recordings
   // already supply a stable seed, including when a saved game is reopened.
   if(options.seed===undefined && teams.some((t,i)=>(setup.rosters?.[i]??bios(t)).some(([name])=>name===MYSTERY_PLAYER)))
@@ -51,8 +54,11 @@ export function lineUp(g:Game) {
   const [d1,d2]=r.active.filter(i=>g.players[i].team!==a.team)
   for(const p of g.players) p.active=r.active.includes(p.id)
   if(r.phase==='inbound'){
-    place(a,-1.0,-7.72)
-    place(g.players[same],3.65,-1.4)
+    // Start Alley Oop on the right, with the outlet already on the left.
+    // Changing plans during a possession never relocates a player.
+    const side=g.tactics[a.team]==='alley'?1:-1
+    place(a,side,-7.72)
+    place(g.players[same],-side*3.65,-1.4)
     place(g.players[d1],-3.3,2.55)
     place(g.players[d2],2.05,3.72)
   } else {
@@ -69,6 +75,7 @@ export function lineUp(g:Game) {
   g.ball={...ballAt(0,0,0,id),p:bodyPoint(a,'hands')}
   g.agents[id].got=g.tick
   g.pass=null; g.attempting=false; g.stopped=0
+  delete g.alley
   g.recent=[]; g.note=''; g.noteUntil=0
   g.start=g.lastAction=g.lastMotion=g.tick
   g.releaseAt=-1
@@ -158,7 +165,6 @@ export function command(g:Game, cmd:Command):boolean {
       Object.assign(b,structuredClone({p,v,face,feet,launch,grounded,compress,impactSpeed,pump,stolen,launchTick,landTick,
         pose:state,poseAge,poseTicks}))
       g.agents[b.id]={...g.agents[a.id],mind:undefined}
-      if(g.agents[b.id].kick)g.agents[b.id].kick!.from=b.id
       g.agents[a.id]=newAgent()
       if(g.ball.holder===a.id) g.ball.holder=b.id
       if(g.ball.ignore===a.id) g.ball.ignore=b.id

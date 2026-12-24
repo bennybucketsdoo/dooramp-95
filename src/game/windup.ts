@@ -16,16 +16,15 @@ export function windup(g:Game,p:Player):Windup|undefined {
     return
   }
   const pass=g.pass?.to===p.id?g.pass:null
-  const kick=pass?.low?pass:a.drop==='dropkick'?a.kick:null
-  if(kick){
-    const left=kick.arrive-tick
-    const timed=kick.kickAt!=null && kickTiming(g,kick,kick.kickAt).grade==='ON TIME'
+  if(pass?.low){
+    const left=pass.arrive-tick
+    const timed=pass.kickAt!=null && kickTiming(g,pass,pass.kickAt).grade==='ON TIME'
     const load=unit((28-left)/24)
     // A receiver can set the leg for an incoming feed, but the full
     // swing depends on an actual tap inside the timing window.
-    const swing=timed?unit((tick-kick.kickAt!+1)/4):0
+    const swing=timed?unit((tick-pass.kickAt!+1)/4):0
     const amount=Math.min(load,.54+.46*swing)*unit((left+13)/11)
-    if(amount>0 || !kick.low)return {kind:'kick',amount}
+    if(amount>0)return {kind:'kick',amount}
     return
   }
   if(p.pose!=='rise'&&p.pose!=='fall'&&p.pose!=='land'&&p.pose!=='pump'&&

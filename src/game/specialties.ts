@@ -9,7 +9,7 @@ import type { Game } from './model.ts'
 // must never change a player's specialty.
 export const specialties={
   shooter:['Shooter','Steadier hand shots while moving or under pressure.'],
-  kicker:['Kicker','A wider window on low passes and better drop-kick aim.'],
+  kicker:['Kicker','More time to kick low passes and better aim on foot strikes.'],
   spens:['Spens','A quicker leg release with less timing error.'],
   anchor:['Anchor','Longer blocks and a quicker recovery between steals.'],
   playmaker:['Playmaker','Less sideways drift on the run and better passing leads.'],

@@ -112,7 +112,7 @@ export function edition(game?:Game,season?:Season){
   const ot=!!game&&!classic&&game.ref.period>4
   const star=game?teamLeader(game,game.ref.winner!):undefined
   const instant=!!star?.line.specials||won<=lost
-  const court=game?.setup.court??(fixture?teamCourt(teams[fixture.home]):'original')
+  const court=game?.setup.court??(fixture?teamCourt(teams[fixture.home]):'mice')
   const name=shortName(a),venue=courts[court].name
   const byline='SID AT COURTSIDE'
   // Reading the same issue twice must never change it or advance the game RNG.

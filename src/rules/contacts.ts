@@ -370,7 +370,7 @@ function applyFact(r: RefState, c: Fact): void {
   }
   if (c.kind === 'catch' || c.controlled) return acquire(r, c, id)
   if (c.action === 'pop') return pop(r, c, id)
-  if (c.shot || c.action === 'shot' || c.action === 'dropkick' || c.action === 'header' ||
+  if (c.shot || c.action === 'shot' || c.action === 'header' ||
     c.action === 'kick' || c.action === 'rear' || c.action === 'spens' ||
     (c.action === 'tip' && c.kind === 'release')) return releaseShot(r, c, id)
   if (c.kind === 'release') return release(r, c, id)

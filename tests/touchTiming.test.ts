@@ -43,12 +43,12 @@ test('no green hand release for a non-live ball, required bobble, or buffered ea
   }
 })
 
-test('the Kick glow tracks the real assisted and manual windows on low passes and drops',()=>{
-  for(const low of [true,false])for(const kicking of [true,false]){
-    const g=createLesson(low?7:9)
+test('the Kick glow tracks the real assisted and manual windows on low passes',()=>{
+  for(const kicking of [true,false]){
+    const g=createLesson(7)
     g.ref.config.assists={kicking}
-    step(g,low?{mod:true,pass:true}:{redirect:true})
-    const target=low?g.pass!:g.agents[0].kick!
+    step(g,{mod:true,pass:true})
+    const target=g.pass!
     const {window,late}=kickTiming(g,target)
     let green=0
     while(g.tick<=target.arrive){
@@ -62,18 +62,16 @@ test('the Kick glow tracks the real assisted and manual windows on low passes an
   }
 })
 
-test('early low-pass taps can be retried, but a drop or accepted tap never asks for another kick',()=>{
-  for(const low of [true,false]){
-    const g=createLesson(low?7:9)
-    step(g,low?{mod:true,pass:true}:{redirect:true})
-    const target=low?g.pass!:g.agents[0].kick!
-    step(g)
-    step(g,{redirect:true})
-    assert.equal(kickTiming(g,target,target.kickAt).grade,'EARLY')
-    while(kickTiming(g,target).grade==='EARLY')step(g)
-    assert.equal(glow(g),low?'redirect':undefined)
-    step(g,{redirect:true})
-    assert.equal(kickTiming(g,target,target.kickAt).grade,low?'ON TIME':'EARLY')
-    assert.equal(glow(g),undefined)
-  }
+test('early low-pass taps can be retried and accepted taps end the glow',()=>{
+  const g=createLesson(7)
+  step(g,{mod:true,pass:true})
+  const target=g.pass!
+  step(g)
+  step(g,{redirect:true})
+  assert.equal(kickTiming(g,target,target.kickAt).grade,'EARLY')
+  while(kickTiming(g,target).grade==='EARLY')step(g)
+  assert.equal(glow(g),'redirect')
+  step(g,{redirect:true})
+  assert.equal(kickTiming(g,target,target.kickAt).grade,'ON TIME')
+  assert.equal(glow(g),undefined)
 })

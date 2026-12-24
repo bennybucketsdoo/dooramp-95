@@ -39,9 +39,9 @@ test('broadcast projection agrees with floor axes and keeps the marked opening c
   }
 })
 
-test('the raised dome clears the overlays and the lawn projection stays reversible across the gap',()=>{
+test('the lowered dome clears the overlays and the lawn projection stays reversible across the gap',()=>{
   const tip=projectWorld(goalBars[1].b)
-  assert.equal(Math.round(tip.y),118)
+  assert.equal(Math.round(tip.y),125)
   for(const bar of [...domeBars,...goalBars])for(const v of [bar.a,bar.b]){
     const {x,y}=projectWorld(v)
     assert.ok(x>410+5 || y>45+5,'score and status panels')

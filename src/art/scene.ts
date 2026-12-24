@@ -17,13 +17,12 @@ import { paintAlley, animateAlley } from './alley.ts'
 import { paintSharks, animateSharks } from './sharks.ts'
 import { paintFarm, animateFarm } from './farm.ts'
 import { paintJunkyard, animateJunkyard } from './junkyard.ts'
-import { paintSchool, animateSchool } from './school.ts'
+import { paintSchool, animateSchool, schoolFence } from './school.ts'
 import { paintHills, animateHills } from './hills.ts'
 import type { Court } from '../courts.ts'
-import { paintYard } from './yard.ts'
-import { compressMat, drawTowels, paintEquipment } from './equipment.ts'
+import { compressMat, drawDomeFront, drawTowels, paintEquipment } from './equipment.ts'
 import { drawBall, drawImpacts, drawSurfaceCues, locate, chevron } from './play.ts'
-import { projectWorld, depth } from './projection.ts'
+import { projectWorld, depth, goalDrop } from './projection.ts'
 import { Pixels } from './pixels.ts'
 import { drawCrowd } from './crowd.ts'
 import { drawBench } from './bench.ts'
@@ -41,7 +40,6 @@ const backyard=(id:'mice'|'cutters'|'bdt'):Scenery=>({
   animate:(g,tick)=>animateBackyard(g,id,tick),
 })
 const scenery:Record<Court,Scenery>={
-  original:{paint:paintYard},
   mice:backyard('mice'),bdt:backyard('bdt'),cutters:backyard('cutters'),
   vatos:{paint:paintPatio},
   sewer:{paint:paintSewer,animate:animateSewer},
@@ -78,9 +76,14 @@ function venue(g:Pixels,court:Court,tick:number,cheer:number,state?:CrowdState) 
   return base
 }
 
+function foregroundFence(g:Pixels,court:Court,tick:number,cheer:number){
+  if(court==='vatos')patioFence(g,tick,cheer)
+  if(court==='school')schoolFence(g)
+}
+
 export function previewPixels(g:Pixels,court:Court,tick:number){
   venue(g,court,tick,0)
-  if(court==='vatos')patioFence(g,tick,0)
+  foregroundFence(g,court,tick,0)
   drawTowels(g,tick,0,court)
 }
 
@@ -90,7 +93,7 @@ function stands(g:Pixels,s:Snapshot,court:Court) {
   const base=venue(g,court,s.tick,cheer,state)
   drawCrowd(g,s,cheer,state)
   drawBench(g,s,court,state)
-  if(court==='vatos')patioFence(g,s.tick,cheer)
+  foregroundFence(g,court,s.tick,cheer)
   return base
 }
 
@@ -101,15 +104,17 @@ export function renderPixels(g:Pixels,s:Snapshot,options:SceneOptions) {
     const ball=gatherBall(s)
     if(ball!==s.ball)s={...s,ball}
   }
-  const court=s.court??'original'
+  const court=s.court??'mice'
   const base=stands(g,s,court)
   const actors=options.debug?undefined:afterPlay(s)
   const players=s.players.filter(p=>p.active).map(p=>actors?.get(p.id)?.player??p)
   players.sort((a,b)=>depth(a.p.x,a.p.y)-depth(b.p.x,b.p.y)||a.id-b.id)
   for(const p of players)compressMat(g,base,p,s.tick,court)
-  drawSurfaceCues(g,s,options,players)
+  const drop=options.debug?undefined:goalDrop(s)
+  drawSurfaceCues(g,s,options,players,drop)
   const crossed=s.ball.p.y>COURT.goalY
-  if(crossed)drawBall(g,s)
+  if(crossed)drawBall(g,s,drop)
+  if(drop)drawDomeFront(g,court)
   let shake=0
   for(const hit of s.contacts)if(hit.surface==='bar'&&s.tick>=hit.tick)shake=Math.max(shake,1-(s.tick-hit.tick)/32)
   drawTowels(g,s.tick,shake,court)
@@ -138,7 +143,7 @@ export function renderPixels(g:Pixels,s:Snapshot,options:SceneOptions) {
   }
   for(const {p,head} of heads)chevron(g,s,p,head)
   if(!crossed)drawBall(g,s)
-  if(options.showMarkers)locate(g,s,players)
+  if(options.showMarkers&&!drop)locate(g,s,players)
   drawImpacts(g,s)
 }
 
@@ -156,7 +161,7 @@ function sceneBuffer(ctx:CanvasRenderingContext2D) {
 // A TV cutaway uses the match's actual scenery and stands, omitting the
 // foreground players, ball and HUD so each fan stays visible in close-up.
 export function renderStands(ctx:CanvasRenderingContext2D,s:Snapshot) {
-  const buffer=sceneBuffer(ctx),court=s.court??'original'
+  const buffer=sceneBuffer(ctx),court=s.court??'mice'
   stands(buffer.pixels,s,court)
   drawTowels(buffer.pixels,s.tick,0,court)
   ctx.putImageData(buffer.image,0,0)

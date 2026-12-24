@@ -1,5 +1,5 @@
-import {COURT} from '../preset.ts'
-import type {Ball,Vec} from '../shared.ts'
+import {COURT,HZ} from '../preset.ts'
+import type {Ball,Snapshot,Vec} from '../shared.ts'
 import {projectBall} from '../physics/flight.ts'
 import {clamp, point, lerp} from './pixels.ts'
 import {dome} from './dome.ts'
@@ -71,10 +71,36 @@ export function shotPoint(ball:Ball, seconds=0){
   // without allowing a second upward turn. Fast shots start at release.
   const span=Math.sqrt(2*Math.abs(offsetY)/(.8*COURT.gravity*SZ))
   const duration=(COURT.goalY-from.y)/v.y
-  const t=Math.max(0,1-(remaining-seconds)/Math.min(duration,span))
+  const approach=Math.min(duration,span)
+  const t=Math.max(0,1-(remaining-seconds)/approach)
   const bend=Math.min(1,(duration/span)**2)
   const b=flat(p.x,p.y,p.z)
   const arc=point(b.x+t*t*(mark.x-plain.x),b.y+t*(1-bend*(1-t))*offsetY)
+  // The raised panel and the depth of the yard can visually cancel a
+  // descending throw. Preserve some of its actual fall speed at entry.
+  const fall=(COURT.gravity*remaining-v.z)*SZ
+  // Fade out at the edges so a grazing miss cannot switch curves
+  // between two interpolated frames.
+  const margin=Math.min(gate.z-COURT.ball,COURT.top+COURT.ball-gate.z,
+    COURT.halfWidth+COURT.ball-Math.abs(gate.x))
+  if(fall>0 && margin>0){
+    const slope=SY*depth(v.x,v.y)+fall+offsetY*(1+bend)/approach
+    const weight=clamp(margin/COURT.ball)*clamp(fall/(4*SZ))
+    const extra=Math.max(0,Math.min(165,.55*fall)-slope)*duration*weight
+    // A higher power holds the ball closer to the physical path in
+    // traffic, particularly for knee-high kicks. All powers have the
+    // same release, crossing, and slope at entry. Continue on the
+    // tangent while the trailing edge clears the plane.
+    const limit=SZ*Math.max(.65,from.z-3.2)
+    const power=from.screened?Math.max(3,Math.min(1+extra/limit,duration*HZ/4)):3
+    const u=Math.max(0,1-(remaining-seconds)/duration)
+    arc.y+=extra*(u<1?(u**power-u)/(power-1):u-1)
+    // Ease the highest lobs under the scoreboard. Leave both anchors
+    // untouched, including shots starting above the usual release point.
+    const ceiling=Math.min(76,mark.y,flat(from.x,from.y,from.z).y)
+    const room=ceiling-55
+    if(room>0&&arc.y<ceiling)arc.y=55+room*Math.exp((arc.y-ceiling)/room)
+  }
   // Let the whole ball clear the plane before blending misses back into
   // the yard. Any real contact ends this projection immediately.
   const behind=clamp((p.y-COURT.goalY-2*COURT.ball)/(2-2*COURT.ball))
@@ -83,6 +109,32 @@ export function shotPoint(ball:Ball, seconds=0){
 
 // Keep a shot's shadow down on the grass, clear of the elevated goal.
 export const shotShadow=(p:Vec,z:number)=>courtPoint(p.x,p.y,z)
+
+// The whistle preserves the exact crossing for the referee. Let the visible
+// ball carry on from that pixel, fall to the lawn and take a short bounce.
+// Derive the pose from the frame alone so scrubbing a replay is reversible.
+export function goalDrop({ball,tick,phase}:Snapshot){
+  const {goalTick,p,v}=ball
+  if(goalTick==null||tick<=goalTick||ball.holder!=null||
+    (phase!=='stoppage'&&phase!=='period'&&phase!=='final'))return
+  const t=(tick-goalTick)/HZ, start=shotPoint(ball), shade=shotShadow(p,0)
+  // Keep the landing inside the front half of the actual footprint.
+  const drag=.15
+  const d=depth(p.x+drag*v.x,p.y+drag*v.y-COURT.domeY)/COURT.domeRadius
+  const lawn=dome.origin.y+dome.radius.y*clamp(d,0,.7)
+  const floor=lawn-Math.round(COURT.ball*SX)
+  // Carry the incoming screen velocity through the whistle, too.
+  const g=COURT.gravity*SZ, vy=(shotPoint(ball,-1/HZ).y-start.y)*HZ
+  const impact=Math.sqrt(vy*vy+2*g*Math.max(0,floor-start.y))
+  const land=(impact+vy)/g, since=t-land
+  const y=since<0?start.y+t*(.5*g*t-vy):floor-Math.max(0,since*(.28*impact-.5*g*since))
+  // The fabric and grass absorb the forward roll inside the frame.
+  const travel=drag*(1-Math.exp(-t/drag))*(COURT.cos*v.x+COURT.sin*v.y)*SX
+  const x=start.x+travel
+  const ground=lerp(shade,point(x,lawn),clamp(t/land))
+  return {center:point(x,y),ground,spin:ball.spin+travel/(COURT.ball*SX)}
+}
+
 // Each side of the approach has a linear fade. On the ground the four
 // slopes change by the depth and lateral components of the same shift.
 const yardLift=COURT.cos*lift/SY

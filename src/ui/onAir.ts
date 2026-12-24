@@ -62,7 +62,7 @@ function band(c:Ctx,left:number,right:number,top:number,height:number,slant:numb
 // Keep it clear until the timing result expires for both local seats.
 function timingActive(g:Game){
   return g.ref.phase==='stoppage'&&g.controlled.some(id=>id!=null&&(
-    g.agents[id].kick||g.pass?.low&&g.pass.from===id||
+    g.pass?.low&&g.pass.from===id||
     g.ball.holder===id&&!g.players[id].grounded||
     g.recent.some(c=>c.player===id&&c.kind==='release'&&g.tick-c.tick<.62*HZ&&
       (c.action==='shot'||c.action==='spens'||c.action==='kick'))))

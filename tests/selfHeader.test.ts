@@ -34,8 +34,8 @@ test('both seats can toss and head their own live ball for two without a pass or
     if(mode==='pad')input.pads=[{id:'P1',axes:[],buttons:[false,false,true,false,false,true]},{id:'P2',axes:[],buttons:[]}]
     else if(mode==='touch'){
       assert.equal(touchActions(g).toss,'BOBBLE')
-      assert.equal(touchActions(g).redirect,'DROP')
-      assert.match(touchHint(g,touchActions(g))[1],/BOBBLE \+ DROP/)
+      assert.equal(touchActions(g).redirect,'HEADER')
+      assert.match(touchHint(g,touchActions(g))[1],/HEAD YOUR OWN TOSS/)
       input.press(touchCode('toss'));input.press(touchCode('redirect'))
     }else{
       if(mode==='remapped'){

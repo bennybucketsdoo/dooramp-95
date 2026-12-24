@@ -66,6 +66,17 @@ test('the featured blocks and catches prepare before contact and meet the ball w
   }
 })
 
+test('the interception clip shows the header and block before the defender secures possession',()=>{
+  const {anchor,frames,play}=hustleReel(4,0)
+  const contacts=frames.flatMap(s=>s.contacts.filter(c=>c.tick===s.tick&&c.tick<=anchor.tick))
+  const touches=contacts.filter(c=>c.kind==='touch'||c.kind==='catch')
+  assert.deepEqual(touches.map(c=>c.action),['header','block','steal'])
+  assert.equal(touches[2].player,play.player)
+  assert.notEqual(frames[0].possession,anchor.possession)
+  assert.equal(anchor.possession,anchor.players[play.player].team)
+  assert.equal(anchor.ball.holder,play.player)
+})
+
 test('a tough gather starts at the swept contact, cushions once and hands off at the normal carry point',()=>{
   for(const i of [4,5]){
     const {anchor:s,frames,play}=hustleReel(i,0)

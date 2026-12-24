@@ -24,7 +24,7 @@ export const lessons: Lesson[] = [
   {name:'FREE THROW', goal:'Shoot in the air and land behind the trampoline.', keys:'L FOR 1, I FOR 2, SHIFT+I FOR 3'},
   {name:'TIMED KICK', goal:'Send a low pass. Tap I as it reaches the foot.', keys:'SHIFT+K, THEN TAP I'},
   {name:'SPENS 2', goal:'Catch off the mat with your legs. Shoot without a pop.', keys:'HOLD SHIFT+I, RELEASE I AT PEAK'},
-  {name:'DROP-KICK', goal:'Tap I to drop. Tap again when it reaches your foot.', keys:'TAP I TWICE WITH A SHORT GAP'},
+  {name:'SELF HEADER', goal:'Toss the live ball and head it yourself for two.', keys:'TAP I WITH NEUTRAL AIM'},
 ]
 
 /** Substitute the current device labels only for complete button names. */
@@ -87,7 +87,7 @@ function leadIn(g: Game, side: TeamId, lesson: number) {
     drive(g, side, {})
   }
   // A low jumper may catch during mat compression. Clear the lead-in toss
-  // and reach takeoff before the first one-tap pass or drop, even at zero buffer.
+  // and reach takeoff before the first pass or self toss, even at zero buffer.
   if (lesson === 3 || lesson === 7 || lesson === 9) {
     g.agents[id].tossUntil = -1
     for (let n = player.compress; n > 0; n--) drive(g, side, {})
@@ -186,16 +186,14 @@ export function inspectLesson(g: Game): LessonResult {
   const timedOut = age > HZ * 4
   const done = stopped(g) || timedOut
   if(i===9){
-    if(r.score[0]===2 && shot?.action==='dropkick')
-      return success('DROP-KICK FOR TWO.', 'THE SECOND TAP MET THE FALLING BALL.')
-    if(shot)return done||bar||r.status!=='live'?miss('THE KICK MISSED.', 'AIM NEUTRAL AND TIME THE SECOND TAP.'):playing('TRACK THE KICK.')
-    const kick=a.kick
-    if(!kick)return age===0||(!contact&&age<40)?playing('TAP I ONCE TO DROP THE BALL.'):miss('NO DROP-KICK.',keys)
-    const {grade}=kickTiming(g,kick,kick.kickAt)
-    if(kick.kickAt!=null && grade!=='ON TIME')return miss(grade+' SECOND TAP.', 'WAIT FOR KICK. TAP I ONCE IN THE GREEN.')
-    if(grade==='LATE'||g.tick>kick.arrive+7)return miss('MISSED THE SECOND TAP.', 'LET GO AFTER THE DROP. TAP AGAIN AT THE SHOE.')
-    if(kick.kickAt!=null)return playing('WATCH THE FOOT MEET THE BALL.')
-    return playing(grade==='EARLY'?'LET GO. WAIT FOR THE BALL TO FALL.':'TAP I AGAIN NOW.')
+    if(shot && (shot.player!==0 || shot.action!=='header' || shot.assist!=null || shot.value!==2))
+      return miss('TRY A SELF HEADER.',keys)
+    if(shot && r.score[0]===2)
+      return success('SELF HEADER FOR TWO.', 'YOU HEADED YOUR OWN TOSS.')
+    if(done||bar||r.status!=='live')return miss('THE HEADER MISSED.',keys)
+    if(shot)return playing('TRACK THE HEADER THROUGH THE TOWELS.')
+    if(g.pass || age>HZ)return miss('HEAD YOUR OWN TOSS.',keys)
+    return playing(g.ball.holder===0?keys:'MEET THE BALL WITH YOUR HEAD.')
   }
   if(i===7){
     if(r.score[0]===3 && shot?.action==='kick' && shot.part==='foot')
@@ -283,9 +281,10 @@ export function inspectLesson(g: Game): LessonResult {
     if (r.score[0] > 0) return success('FREE THROW GOOD.', 'YOU RELEASED IN AIR AND LANDED BEHIND.')
     if (r.review?.text === 'LAND OFF THE BACK')
       return miss('NO LEGAL RELEASE AND LANDING.', 'RELEASE L AT THE TOP OF THE JUMP.')
-    if (!g.attempting && !done) return playing('HOLD L FOR ONE, I FOR TWO OR SHIFT+I FOR THREE.')
+    if (!g.attempting && !done) return playing('HOLD L FOR ONE, TAP I FOR TWO OR SHIFT+I FOR THREE.')
     if(g.ball.setupFoot)return playing(p.grounded||p.v.z>1.6?'HOLD I. BALANCE THE BALL ON THE SHOE.':'RELEASE I AT THE TOP FOR THREE.')
-    if(a.kick)return playing(kickTiming(g,a.kick).grade==='EARLY'?'WAIT FOR THE DROP.':'TAP I AGAIN TO KICK.')
+    if(g.ball.holder===0 && a.redirectUntil>=g.tick)return playing('SELF HEADER READY. KEEP YOUR AIM NEUTRAL.')
+    if(!shot && (a.headerUntil??-1)>=g.tick)return playing('MEET YOUR TOSS WITH YOUR HEAD.')
     if (r.attempt?.through) return playing('THROUGH! WAIT FOR THE LANDING.')
   }
   if (bar && bar.after.y < 0) return miss('OFF THE BAR.', 'AIM NEUTRAL AT THE TOP OF THE JUMP.')

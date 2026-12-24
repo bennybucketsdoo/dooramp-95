@@ -165,7 +165,7 @@ test('the drafted wolfman turns with the play and Jones keeps both hands stained
   const home=[ROSTER.mice[0],ROSTER.mice[1],wolf,jones]
   const s=snapshot(createGame({home:0,away:1,benny:false,rosters:[home,ROSTER.titans]}))
   const team=s.teams[0],bench=new Pixels()
-  drawBench(bench,s,'original')
+  drawBench(bench,s,'mice')
   assert.ok(bench.a.includes(c('ffd04e')))
   assert.ok(bench.a.includes(c('bf1122')))
   const ball=ballAt(9,9,0)

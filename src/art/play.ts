@@ -6,7 +6,9 @@ import type { Feet, Player, SceneOptions, Snapshot } from '../shared.ts'
 import { vec } from '../shared.ts'
 import { Pixels, c, colors, point, clamp, lerp, mix, tint, tau } from './pixels.ts'
 import type { Color, Pt } from './pixels.ts'
-import { CX, CY, SX, SY, SZ, world, projectWorld, shotPoint, shotShadow } from './projection.ts'
+import { CX, CY, SX, SY, SZ, world, projectWorld, shotPoint, shotShadow, type goalDrop } from './projection.ts'
+
+type Drop=ReturnType<typeof goalDrop>
 
 const dark=c('080e21'),shadow=c('030919'),white=c('fff8d8')
 const amber=c('ffcd39'),blue=c('60edff'),mint=c('80facc'),cream=c('fff9dd')
@@ -146,7 +148,7 @@ export function landingSpot(s:Snapshot) {
   if(p.y>=COURT.goalY || Math.hypot(p.x,p.y)>10.6)return
   // A ricochet changes the landing point. Wait for the collision before
   // drawing the next flight instead of pointing through the fence.
-  if(sweepWalls(s.court??'original',b.p,p,.5*COURT.gravity*t*t))return
+  if(sweepWalls(s.court??'mice',b.p,p,.5*COURT.gravity*t*t))return
   return {p:vec(p.x,p.y,z),t}
 }
 
@@ -172,7 +174,7 @@ function landingCue(g:Pixels,s:Snapshot,from:Pt){
 function wallLip(s:Snapshot,ground:Pt){
   if(s.ball.holder!=null || Math.hypot(s.ball.p.x,s.ball.p.y)<=COURT.ring)return Infinity
   let lip=Infinity
-  for(const panel of courtWalls[s.court??'original']){
+  for(const panel of courtWalls[s.court??'mice']){
     const a=projectWorld(panel.a),b=projectWorld(panel.b)
     const t=(ground.x-a.x)/(b.x-a.x)
     if(t<0||t>1||!Number.isFinite(t))continue
@@ -182,7 +184,7 @@ function wallLip(s:Snapshot,ground:Pt){
   return lip
 }
 
-export function drawSurfaceCues(g:Pixels,s:Snapshot,options:SceneOptions,players:Player[]) {
+export function drawSurfaceCues(g:Pixels,s:Snapshot,options:SceneOptions,players:Player[],drop?:Drop) {
   if(options.training&&(s.phase==='opening'||s.phase==='freeThrow'))freeThrow(g)
   if(options.training)forwardLine(g,s)
   for(const p of players){
@@ -201,14 +203,14 @@ export function drawSurfaceCues(g:Pixels,s:Snapshot,options:SceneOptions,players
   }
   const b=s.ball
   const bed=matHeight(s.players,b.p.x,b.p.y)
-  const ground=b.shotFrom?shotShadow(b.p,bed):world(b.p.x,b.p.y,bed)
+  const ground=drop?.ground??(b.shotFrom?shotShadow(b.p,bed):world(b.p.x,b.p.y,bed))
   const r=clamp(1-b.p.z*.047,.57,1)
   const visible=wallLip(s,ground)===Infinity
   if(visible){
     shadowAt(g,ground,11*r,5*r,.4*r)
     shadowAt(g,ground,8*r,4*r,.94*r)
   }
-  if(options.showMarkers && options.landing && b.holder==null){
+  if(!drop && options.showMarkers && options.landing && b.holder==null){
     landingCue(g,s,ground)
     if(visible&&b.p.z>1.4){
       g.arc(ground.x,ground.y,8*r,4*r,amber,1,.22,Math.PI-.22)
@@ -256,13 +258,13 @@ function leather(spin:number) {
   return g
 }
 
-export function drawBall(g:Pixels,s:Snapshot) {
+export function drawBall(g:Pixels,s:Snapshot,drop?:Drop) {
   const {ball}=s
-  const b=shotPoint(ball)
-  const sheet=leather(ball.spin),r=(sheet.w-1)/2
+  const b=drop?.center??shotPoint(ball)
+  const sheet=leather(drop?.spin??ball.spin),r=(sheet.w-1)/2
   const speed=Math.hypot(ball.v.x,ball.v.y,ball.v.z)
   const lip=wallLip(s,world(ball.p.x,ball.p.y))
-  if(speed>15&&ball.holder==null&&b.y+r<lip){
+  if(!drop&&speed>15&&ball.holder==null&&b.y+r<lip){
     const next=shotPoint(ball,1/40)
     for(const sign of [-1,1]){
       const p=point(b.x+sign*(next.y-b.y)*.42,b.y-sign*(next.x-b.x)*.42)
@@ -367,7 +369,7 @@ export function drawImpacts(g:Pixels,s:Snapshot) {
     }else if(hit.action==='save'){
       burst(g,p,age/14,5,8,mint)
     }else if(hit.action==='header'||hit.action==='pop'||hit.action==='block'||hit.action==='kick'
-      ||hit.action==='dropkick'||hit.action==='spens'||hit.action==='rear'){
+      ||hit.action==='spens'||hit.action==='rear'){
       burst(g,p,age/16,6,10,hit.action==='block'?blue:amber)
     }else if(hit.kind==='bounce'&&hit.surface==='mat'&&age<14){
       const a=age/14

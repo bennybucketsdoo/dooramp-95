@@ -39,7 +39,7 @@ const moves=[
 export const showcase=moves.map(([kind,title,logo,index])=>{
   if(logo==='extras'){
     const team={...draftUniform,draftedNames:[index]}
-    return {kind,title,team,players:[playerAt(0,0,0,0,playerBio(index))],court:'original' as const}
+    return {kind,title,team,players:[playerAt(0,0,0,0,playerBio(index))],court:'mice' as const}
   }
   const team=teams.find(t=>t.logo===logo)!
   const members=bios(team)
@@ -119,7 +119,7 @@ export function chairCutaway(v:View,tick:number){
   if(!cast)return
   const {jack,target}=cast,{teams,setup}=v.game,c=v.ctx
   const g=stage()
-  previewPixels(g,setup.court??'original',tick)
+  previewPixels(g,setup.court??'mice',tick)
   drawChairToss(g,jack,teams[jack.team],target,teams[target.team],tick)
   paint.putImageData(image,0,0,0,159,lineupWidth,151)
   c.drawImage(screen,0,159,lineupWidth,151,26,92,lineupWidth,151)

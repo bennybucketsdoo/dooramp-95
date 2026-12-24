@@ -23,7 +23,7 @@ function controls(g: Game, lesson: number, elapsed: number): Partial<Input> {
     case 6: return {shoot:elapsed < 66}
     case 7: return {pass:!elapsed,mod:!elapsed,redirect:g.pass?.arrive===g.tick+8}
     case 8: return {mod:true,redirect:g.ref.clamp!==0 || g.players[0].grounded || g.players[0].v.z>1}
-    case 9: return {redirect:!elapsed || g.agents[0].kick?.arrive===g.tick+8}
+    case 9: return {redirect:!elapsed}
     default: throw Error('Unexpected lesson')
   }
 }
@@ -49,7 +49,7 @@ function run(index: number, input = controls, setup: Setup = defaultSetup) {
 const required: Action[][] = [
   ['mat','pop','catch'], ['bobble','catch'], ['shot'], ['pass','header'],
   ['steal','bobble','catch'], ['save'], ['shot'],
-  ['pass','kick'], ['clamp','spens'], ['bobble','dropkick'],
+  ['pass','kick'], ['clamp','spens'], ['bobble','header'],
 ]
 const matchups = teams.flatMap((_,home) => teams.map((_,away) => ({home,away})))
 for (const [index, lesson] of lessons.entries()) {
@@ -78,6 +78,12 @@ for (const [index, lesson] of lessons.entries()) {
       }
       if (index === 5) assert.ok(g.recent.some(c => c.kind === 'return'))
       if (index === 6) assert.equal(g.ref.review?.shot?.free, true)
+      if (index === 9) {
+        assert.equal(g.ref.score[0],2)
+        assert.equal(g.ref.review?.shot?.part,'head')
+        assert.equal(g.ref.review?.shot?.player,0)
+        assert.ok(!seen.includes('pass'))
+      }
     }
   })
 }

@@ -1,10 +1,20 @@
-export const version='V1.9.0-alpha.4'
-export const releaseLabel='V1.9 ALPHA 4'
+export const version='V1.9.0-beta.1'
+export const releaseLabel='V1.9 BETA 1'
 
 // At native resolution each story has space for three 34-character lines.
 type Story=readonly [title:string,...lines:string[]]
 type Page=readonly [heading:string,first:Story,second:Story,third:Story]
 const current:readonly Page[]=[
+  ['Alley Oop',
+    ['Run the zigzag','Pick Alley Oop in Game Plan.','Pop up, pass wide and cut to','the front for a return header.'],
+    ['Two-point finishes','Tap I for a self header or use','Shift + I for Spens. Practice','drill 10 teaches self headers.'],
+    ['Dome shots','Shorter triangles at the base','lower the goal. Shots follow','a smoother arc into the net.'],
+  ],
+  ['Crowd Cam',
+    ['Recess Rally','At Midville Elementary, fans','shake pom-poms and lift a GO!','sign behind the fence.'],
+    ['Bobcat Paws','At Pine Hollow, watch the fans','wave foam paws and hold a team','scarf above their heads.'],
+    ['16 team courts','The Original has retired. If','you had it selected, your next','game uses Home Court.'],
+  ],
   ['Franchise Mode',
     ['Start with your captain','Finn Anderegg leads the Jolly','Jackrackers. His 76 OVR gives','them the first pick in Year 1.'],
     ['Three rounds in Year 1','Draft for your team. The CPU','picks for the other 15. Each','round reverses the order.'],
@@ -91,7 +101,7 @@ export const updates:readonly Page[]=[
   ],
   ['On the mat',
     ['Charged jumps','Off the ball, hold Jump as you','land to stop bouncing. Release','for a higher leap.'],
-    ['Self headers','Press J + I or tap Bobble + Drop','with a live ball. Toss it up','and head it yourself for two.'],
+    ['Self headers','Press I or tap Header with a','live ball. Toss it up and head','it yourself for two.'],
     ['Rebuilt dome','Every court has a new frame','with a raised crown and towels','tucked behind the bars.'],
   ],
   ['After the game',
@@ -107,7 +117,7 @@ export const updates:readonly Page[]=[
   ['Ball skills',
     ['Pop Ups','Pop Ups replaced Passing. It','helps players reach knee and','head pop-ups.'],
     ['Ball Control','Ball Control now steadies your','passes while you move.'],
-    ['Catch timing','Catch on a sinking mat and your','clean header, timed kick or','drop-kick waits for takeoff.'],
+    ['Catch timing','Catch on a sinking mat and your','clean header or timed kick','waits for takeoff.'],
   ],
   ['Season Mode',
     ['One league','Pick a team, including either','Murray Mice roster. Set quarter','length and difficulty.'],

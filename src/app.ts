@@ -318,7 +318,6 @@ export class App {
         const cue=rally?rallyCue(g):null
         if((g.practice===7||g.practice===8) && inputs[0].mod && !inputs[0].pass && !inputs[0].redirect)return
         if(cue?!cue.ready(inputs[0]):!Object.values(inputs[0]).some(Boolean)) return
-        if(cue && g.agents[0].kick)g.agents[0].previous.redirect=false
       }
       lesson.waiting=false
     }
@@ -494,7 +493,7 @@ export class App {
     c.canvas.dataset.newsPage=page==='news'?String(v.layer.newsPage??0):''
     c.canvas.dataset.court=page==='news'?courtIds[v.layer.row]:page==='crowd'?cameras[v.layer.row][0]:page==='matchup'||page==='courts'||page==='tour'
       ?previewCourt(page==='matchup'?v.prefs.court:courtChoices[v.layer.row],teams[v.prefs.home],teams[v.prefs.away])
-      :(v.clip?v.clip.frames[0].court:g.setup.court)??'original'
+      :(v.clip?v.clip.frames[0].court:g.setup.court)??'mice'
     c.canvas.dataset.broadcast=part??''
     c.canvas.dataset.callout=call??''
     c.canvas.dataset.phase=r.phase

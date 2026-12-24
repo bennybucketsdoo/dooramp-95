@@ -1,11 +1,12 @@
-import { COURT as C, EASY_TEAMMATE, HZ, PRESET, TIMING, STYLES as styles, DIFFICULTY as difficulty } from '../preset.ts'
+import { COURT as C, EASY_TEAMMATE, HZ, PRESET, STYLES as styles, DIFFICULTY as difficulty } from '../preset.ts'
 import { insidePlane, PHYSICS, projectBall, surfaceAt, timeToLand } from '../physics/index.ts'
 import { neutral, vec } from '../shared.ts'
 import type { Ball, Input, Player, Tactic, V2, Vec } from '../shared.ts'
 import { front } from '../rules/state.ts'
 import { fatigue } from './conditioning.ts'
 import { specialty } from './specialties.ts'
-import { attempt, distance, limit, mate, random, toScreen } from './model.ts'
+import { alleyCut, leadSide } from './alley.ts'
+import { attempt, distance, limit, mate, overLine, random, toScreen } from './model.ts'
 import type { Game } from './model.ts'
 
 /** One serializable decision record per player. Never consult the next input
@@ -30,12 +31,6 @@ type Tune = typeof difficulty.pro
 const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(high, n))
 const signed = (g: Game) => random(g) * 2 - 1
 const legal = (p: Player) => p.launch.every(f => f.surface === 'mat' || f.surface === 'springs')
-
-// Use the same leading foot as the referee. Airborne drift after takeoff is legal.
-export function overLine(g:Game,p:Player) {
-  const line=g.ref.lines[p.id]
-  return line!=null && g.ref.possession===p.team && front(p.grounded?p.feet:p.launch)>line
-}
 
 // A player with more stamina can keep pressing on a smaller reserve.
 const effortCost = (p: Player) => Math.min(1, fatigue(p) * (1.1 - p.stamina*.1))
@@ -212,7 +207,8 @@ function plan(g: Game, p: Player, m: Mind, tune: Tune) {
   }
   if (r.phase === 'inbound') {
     const entry = style.entryPass + (passing ? .24 : attack ? -.12 : 0) + (p.control-7)*.018
-    m.action = roll < entry && laneSpace(g,p,friend.p,tune.look) > .85 ? 'pass' : 'inbound'
+    m.action = m.tactic!=='alley' && roll < entry && laneSpace(g,p,friend.p,tune.look) > .85 ? 'pass' : 'inbound'
+    if(m.tactic==='alley')m.entry={x:.43*leadSide(p,friend),y:.86}
     m.start += 22 + Math.floor(random(g)*28)
     return
   }
@@ -227,18 +223,30 @@ function plan(g: Game, p: Player, m: Mind, tune: Tune) {
   const role=specialty(p)
   const passChance = clamp(style.pass + advantage + (pressure ? .22 : 0) + (role==='playmaker'?.1:0) +
     (passing ? .33 : attack ? -.21 : 0), .04, .92)
-  const kick = clamp(style.kick + (attack ? .24 : 0) + (p.control-7)*.035 - tired*.22 +
-    (role==='kicker'?.12:role==='shooter'?-.09:0) - (pressure?.08:0), .08, .88)
+  const two = clamp(style.two + (attack ? .24 : 0) + (p.control-7)*.035 - tired*.22 +
+    (role==='aerial'||role==='spens'?.12:role==='shooter'?-.09:0) - (pressure?.08:0), .08, .88)
   const clock = r.config.mode === 'classic' ? Infinity : r.clock/HZ
-  // Only force a header for a late tie or lead. In untimed Classic a
-  // drop kick is still in play until the opponent reaches match point.
+  if(m.tactic==='alley'&&r.status==='live'&&r.clamp==null&&r.mustBobble==null&&
+      clock>.8&&insidePlane(friend.p)&&!r.openingRebound){
+    if(g.alley?.returning){
+      // A caught return resets the receiver's line. Finish instead of
+      // starting another exchange.
+      m.action='one'
+    }else if(g.alley?.wing===p.id){
+      m.action=legal(friend)&&!overLine(g,friend)?'lob':'pass'
+      m.start=Math.min(m.start,g.tick+10)
+    }else m.action='pass'
+    return
+  }
+  // Only force a three-point header for a late tie or lead. A handled
+  // self-header or a Spens can still tie a two-point deficit.
   const forceHeader = needThree && (r.config.mode==='classic' ?
     lead===-3 && r.score[1-p.team]>=PRESET.classicTarget-1 : lead>=-3 && clock<=20)
   if (r.mustBobble === p.id) {
     m.action = lane && (forcedPass || roll < passChance) ? 'pass' : 'bobble'
     m.start = g.tick + 4
   } else if (forceHeader && clean && clock > .8 && r.passer === null && (!marked || lead<=-3)) {
-    // With a tie available, prefer a drop kick to a lob into coverage.
+    // With a tie available, prefer a self-header to a lob into coverage.
     // Down three, take the chance if the passing lane is still open.
     m.action = 'lob'
   } else if (needThree && clock > .38 && legal(p)) {
@@ -252,8 +260,8 @@ function plan(g: Game, p: Player, m: Mind, tune: Tune) {
       (specialty(friend)==='aerial'?.5:0))
     m.action = clean && !marked && random(g) < lob ? 'lob' :
       pressure && p.control >= 5 && timeToLand(p) > .36 ? 'fake' : 'pass'
-  } else if (roll < Math.min(.94, (lane && r.passer === null ? passChance : 0) + kick) && legal(p)) {
-    m.action = roll < (role==='spens'?.24:.075) && p.control >= 6 && tired < .5 ? 'clamp' : 'two'
+  } else if (roll < Math.min(.94, (lane && r.passer === null ? passChance : 0) + two) && legal(p)) {
+    m.action = (role==='spens'||roll<.18) && p.control >= 6 && tired < .5 ? 'clamp' : 'two'
   } else m.action = 'one'
 }
 
@@ -327,7 +335,7 @@ function carrier(g: Game, p: Player, m: Mind, tune: Tune): Input {
       if (left > .105 && (a.charge < 0 || t - a.charge < 14)) return input
     }
     input.pass = true
-    input.redirect = m.action === 'lob'
+    input.redirect = m.action === 'lob' && !(g.alley?.wing===p.id&&overLine(g,mate(g,p)))
     // Carry the passer's sampled aim through a CPU feed instead of always
     // feeding the center. The pass and header share the usual control axes.
     if(input.redirect && p.team>=g.setup.humans){
@@ -484,23 +492,38 @@ function offBall(g: Game, p: Player, m: Mind, tune: Tune): Input {
   const input = neutral(), r = g.ref, b = g.ball, t = g.tick, a = g.agents[p.id]
   const ours = p.team === r.possession
   const d = distance(p.p, b.p), high = b.p.z - p.p.z
-  if(a.drop==='dropkick' && a.kick){
-    // The same two inputs as a human, with the player's planned timing error.
-    input.redirect=t===a.kick.arrive-TIMING.kickLead+Math.round((m.timing-.65)*2.5)
-    Object.assign(input,toScreen({x:m.aim.x*1.75,y:m.aim.y*1.25}))
+  if ((a.headerUntil??-1)>=t && b.ignore===p.id && r.lastRelease?.player===p.id) {
+    Object.assign(input,toScreen(m.aim))
     return input
   }
   if (attempt(g) || r.openingRebound && p.id !== r.shooter) return input
   if (a.drop) {
-    input.redirect = true
-    input.mod = a.drop === 'clamp'
-    if (!input.mod) Object.assign(input, toScreen({ x: m.aim.x*1.75, y: m.aim.y*1.25 }))
+    input.redirect = input.mod = true
     return input
   }
   if (g.pass?.to === p.id) {
     if (g.pass.redirect && r.status === 'live') input.redirect = true
     else input.toss = true
     return input
+  }
+  if(ours&&g.tactics[p.team]==='alley'&&!r.shot&&!r.openingRebound&&r.entitled==null){
+    const friend=mate(g,p)
+    if(g.alley?.lead===p.id&&!g.alley.returning){
+      m.role='wing'
+      return Object.assign(input,toScreen(alleyCut(p,g.alley.side)))
+    }
+    if(!g.alley&&!brokenPass(g)&&(b.holder??r.lastTouch)===friend.id){
+      // Get wide during the pop. Pick the clearer of two passing lanes
+      // on the opposite side and keep the front corner free for the cut.
+      if(m.role!=='wing'||t>=m.next){
+        const x=-leadSide(friend,p)*4.45
+        const wide={x,y:-.45}, back={x,y:-2.2}
+        m.goal=laneSpace(g,friend,back,tune.look)>laneSpace(g,friend,wide,tune.look)+.4?back:wide
+        m.role='wing'
+        m.next=t+tune.delay
+      }
+      return Object.assign(input,run(p,m.goal))
+    }
   }
   if (ours && !r.shot && b.holder == null && !brokenPass(g)) {
     const own = r.lastRelease?.player === p.id && t - r.lastRelease.tick < HZ*1.8

@@ -25,7 +25,7 @@ function canvas(w:number,h:number){
 function photo(c:Ctx,issue:Issue,frames:Snapshot[]){
   const g=new Pixels()
   const shot=frames.slice().reverse().find(s=>s.contacts.some(e=>e.tick===s.tick &&
-    e.player!=null && ['shot','kick','dropkick','header','tip','rear'].includes(e.action??'')))
+    e.player!=null && ['shot','kick','spens','header','tip','rear'].includes(e.action??'')))
   const scene=shot??frames[Math.floor(frames.length*.5)]
   if(scene)renderPixels(g,scene,{training:false,replay:true,debug:false,showMarkers:false})
   else previewPixels(g,issue.court,120)
