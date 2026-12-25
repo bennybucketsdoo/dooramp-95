@@ -4,8 +4,8 @@ import { cameras, crowdFrame } from './ui/crowdCam.ts'
 import { boothLength, saluteCrossed, scoreSalute, victoryDelay, victoryLength, withReactions } from './art/afterPlay.ts'
 import { showcase } from './ui/showcase.ts'
 import { stepGame } from './game/step.ts'
-import { Replay, featured, highlight, nearest } from './game/replay.ts'
-import { closeCall } from './game/closecall.ts'
+import { Replay, highlight, nearest } from './game/replay.ts'
+import { GamePlayback, GameRecorder, ReplayArchive } from './game/archive.ts'
 import { courtChoices, courtIds, previewCourt, selectCourt } from './courts.ts'
 import type { Court } from './courts.ts'
 import { teams } from './fixture.ts'
@@ -43,7 +43,7 @@ export function startView(canvas:HTMLCanvasElement,cover:HTMLImageElement):View 
   const root=layer('home')
   const drills=[...lessons,rallyLesson]
   return {ctx:canvas.getContext('2d',{alpha:false})!,cover,prefs,input,seasons:new SeasonBook(),now:0,intro:0,humans:1,
-    stack:[root],layer:root,targets:[],game:createGame(),tape:new Replay(),clip:null,debug:false,lesson:null,
+    stack:[root],layer:root,targets:[],game:createGame(),tape:new Replay(),archive:new ReplayArchive(),clip:null,debug:false,lesson:null,
     tip:'',tipUntil:0,names:[],editing:'',binding:false,lessonNames:drills.map(l=>l.name),lessonGoals:drills.map(l=>l.goal)}
 }
 
@@ -51,6 +51,7 @@ export class App {
   v:View
   last=0
   previous?:Positions
+  private recording?:GameRecorder
   accumulator=0
   sound=new Sound()
   soundStart=-1
@@ -76,6 +77,8 @@ export class App {
     if(v.stack.at(-1)?.page==='interval' && !quarterBreak(v.game))v.stack.pop()
     if(v.stack.at(-1)?.page==='game' && quarterBreak(v.game))v.stack.push(layer('interval'))
     v.layer=v.stack.at(-1)!
+    if(v.layer.page==='game' && this.recording)this.recording.changed=true
+    if(v.layer.page==='home' || v.layer.page==='seasonHub')this.recording=undefined
     v.layer.entered=v.now
     if(v.layer.page==='paper')this.sound.cue('paper')
     if(['pause','result','throws','sub','quit'].includes(v.layer.page))
@@ -113,6 +116,7 @@ export class App {
       v.game=createGame({...matchSettings(v.prefs),humans:v.humans,court})
     }
     v.lesson=null;v.tape.reset();v.tape.record(v.game)
+    this.recording=new GameRecorder()
     this.root('game')
     if(v.prefs.broadcast)v.layer.opening=0
   }
@@ -139,10 +143,13 @@ export class App {
   skipShow(){
     const part=this.segment()
     if(part==='pregame')this.v.layer.opening=undefined
-    else if(part==='interval' && this.v.layer.page==='game')command(this.v.game,{kind:'next'})
+    else if(part==='interval' && this.v.layer.page==='game')this.advance()
     else return false
     this.v.input.clear(part==='pregame')
     return true
+  }
+  private advance(){
+    if(command(this.v.game,{kind:'next'}) && this.recording)this.recording.changed=true
   }
   // A regular opening lets the player go straight into the possession
   // shot. Ben starts with an inbound, where that same shot is a turnover.
@@ -155,6 +162,7 @@ export class App {
   }
   practice(index:number) {
     const v=this.v
+    this.recording=undefined
     if(index===rallyIndex){
       v.game=createRally()
       v.lesson={...rallyLesson,...inspectRally(v.game),waiting:true}
@@ -193,9 +201,16 @@ export class App {
       repeat,zoom:false,classic:repeat?false:v.game.ref.config.mode==='classic'}
     this.go('replay')
   }
-  showFeature(index:number){
-    const {frames}=index===2?closeCall():featured(index===1)
-    this.clip(withReactions(frames),['CLEAN HEADER','BAR REBOUND','ON THE LINE'][index],true)
+  watchGame(index:number){
+    const v=this.v,recording=v.archive.games[index]
+    if(!recording){
+      this.notify(v.archive.loading?'LOADING REPLAYS':'FINISH A GAME TO SAVE A REPLAY')
+      return
+    }
+    const full=new GamePlayback(recording)
+    v.clip={frames:[full.at(0),recording.final],full,tick:0,speed:1,paused:false,name:'REPLAY',
+      repeat:false,zoom:false,classic:recording.final.mode==='classic'}
+    this.go('replay')
   }
   nav(key:Nav){
     const v=this.v, {layer:l,clip}=v
@@ -222,9 +237,15 @@ export class App {
         else clip.paused=!clip.paused
       }
       if(key==='left'||key==='right'){
+        if(clip.full){
+          clip.paused=true;clip.tick=Math.max(from,Math.min(to,Math.round(clip.tick)+(key==='left'?-2:2)))
+          return
+        }
         const i=nearest(clip.frames,clip.tick)+(key==='left'?-1:1)
         clip.paused=true;clip.tick=clip.frames[Math.min(clip.frames.length-1,Math.max(0,i))].tick
       }
+      if(clip.full && (key==='prev'||key==='next'))
+        clip.tick=Math.max(from,Math.min(to,clip.tick+(key==='prev'?-10:10)*HZ))
       if(key==='up'||key==='down'){clip.speed=Math.min(2,Math.max(.25,clip.speed*(key==='up'?2:.5)))}
       return
     }
@@ -257,6 +278,7 @@ export class App {
     }
     if(v.layer.page==='replay') {
       if(code==='KeyZ'){this.nav('extra');return}
+      if(code==='KeyE' && v.clip?.full){this.nav('next');return}
       if(code==='KeyR'){this.back();return}
     }
     if(code==='KeyF'){this.fullscreen();return}
@@ -286,7 +308,7 @@ export class App {
         if(code==='Enter'){
           const g=v.game
           if(g.ref.freeThrow && g.ref.freeThrow.team<g.setup.humans){this.go('throws');return}
-          if(!g.ref.penalty || restartTeam(g)<g.setup.humans) command(g,{kind:'next'})
+          if(!g.ref.penalty || restartTeam(g)<g.setup.humans) this.advance()
           if(quarterBreak(g))this.go('interval')
           return
         }
@@ -325,7 +347,7 @@ export class App {
     if(g.ref.penalty){
       const t=restartTeam(g)
       if(t<g.setup.humans && inputs[t].toss && !g.inputs[t].toss) {
-        command(g,{kind:'decline'})
+        if(command(g,{kind:'decline'}) && this.recording)this.recording.changed=true
         v.input.clear()
         if(quarterBreak(g))this.go('interval')
         return
@@ -333,6 +355,7 @@ export class App {
     }
     this.previous=positions(g)
     const index=g.ref.events.length
+    this.recording?.before(g,inputs,v.tape)
     stepGame(g,inputs)
     v.tape.record(g)
     this.sound.play(g.contacts,g.ref.events.slice(index))
@@ -348,6 +371,9 @@ export class App {
         lesson.end=v.now
       }
     }else if(g.ref.phase==='final'){
+      const recording=this.recording?.finish(g,v.tape,v.seasons.active?.season.franchise?.year)
+      this.recording=undefined
+      if(recording)void v.archive.add(recording)
       if(v.seasons.active)v.seasons.record(g.ref.score,g.ref.winner,g.injuries,g.forfeit)
       this.go('result')
     }
@@ -432,7 +458,7 @@ export class App {
       const c=v.clip
       const before=c.tick
       c.tick+=dt*HZ*c.speed
-      const s=c.frames[nearest(c.frames,c.tick)]
+      const s=c.full?.at(c.tick)??c.frames[nearest(c.frames,c.tick)]
       // Snapshots include the trailing second of contacts. Play a sound only
       // when the cursor actually crosses its timestamp, never while scrubbing.
       const crossed=(e:{tick:number})=>e.tick>before && e.tick<=c.tick
@@ -509,6 +535,7 @@ export class App {
     c.canvas.dataset.period=String(r.period)
     c.canvas.dataset.highlight=v.clip?.highlight?.title??''
     c.canvas.dataset.frame=v.clip?String(Math.round(v.clip.tick)):''
+    c.canvas.dataset.replays=page==='chooser'&&!v.archive.loading?String(v.archive.games.length):''
     c.canvas.dataset.zoom=v.clip?.zoom?'on':'off'
     c.canvas.dataset.holder=String(g.ball.holder??'')
     c.canvas.dataset.tab=String(v.layer.tab)

@@ -14,7 +14,7 @@ export function closeCallKeys(t:number):Pair<Input> {
   return [attack,neutral()]
 }
 
-/** The third booth clip plays the full sequence through the whistle. */
+/** Deterministic forwarding fixture for the referee and replay tests. */
 export function closeCall() {
   const game=featuredGame(), replay=new Replay()
   replay.record(game)

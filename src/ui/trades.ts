@@ -4,7 +4,7 @@ import { playerAt, teams } from '../fixture.ts'
 import { teamLabel } from '../game/roster.ts'
 import { bioSpecialty, specialties } from '../game/specialties.ts'
 import { healthReport } from '../health.ts'
-import { HZ, MYSTERY_PLAYER, overall } from '../preset.ts'
+import { FREDDIE, HZ, MYSTERY_PLAYER, overall } from '../preset.ts'
 import { seasonClubs } from '../season.ts'
 import type { Pair } from '../shared.ts'
 import { tradeAssets, tradeOpen, tradeReview } from '../trades.ts'
@@ -160,14 +160,16 @@ export function tradeNav(app:App,key:Nav){
 type Status=ReturnType<typeof healthReport>[number]
 const availability=(injury:Status)=>injury.games==='season'?'Out / Yr':injury.games==='career'?'Retired':
   injury.games?'Out '+injury.remaining+'G':'Limited'
+const expiry=(item:TradeAsset)=>item.key===FREDDIE?'One season':'Retiring'
 
 function details(c:Ctx,x:number,item:TradeAsset,compare?:TradeAsset,injury?:Status){
   const b=item.bio
   box(c,x,323,296,68,P.night)
   box(c,x,323,296,21,P.steel)
-  print(c,item.label,x+8,328,1.5,P.white,'left',injury?144:192,true)
+  print(c,item.label,x+8,328,1.5,P.white,'left',injury||item.expiring?144:192,true)
   const role=b?ratingLabel(b[0],specialties[bioSpecialty(b)][0]):'Pick'
-  print(c,injury?.kind??role,x+288,328,1.4,injury?P.orange:P.ice,'right',injury?128:84)
+  const note=item.expiring?ratingLabel(item.key,overall(b!))+' OVR • '+expiry(item):role
+  print(c,injury?.kind??note,x+288,328,1.4,injury?P.orange:item.expiring?P.yellow:P.ice,'right',injury||item.expiring?128:84)
   if(!b){
     print(c,'Future draft pick',x+8,349,1.65,P.white)
     print(c,'Estimated value',x+8,368,1.53,P.ice)
@@ -239,11 +241,12 @@ function roster(v:View,t:TradeScreen,side:0|1,club:number){
     }
     const two=step>=36
     const injury=report.find(i=>i.name===item.key)
-    print(c,item.label,x+32,mid-(two?13:6),1.75,ink,'left',injury?142:201,true)
+    print(c,item.label,x+32,mid-(two?13:6),1.75,ink,'left',injury||item.expiring?142:201,true)
     if(injury)print(c,availability(injury),x+242,mid-5,1.38,focus?P.night:P.orange,'right',61,true)
+    else if(item.expiring)print(c,expiry(item),x+242,mid-5,1.38,focus?P.night:P.yellow,'right',61,true)
     if(two)print(c,b?ratingLabel(b[0],specialties[bioSpecialty(b)][0]):'Draft pick',x+32,mid+3,1.38,edge)
     box(c,x+249,mid-10,45,20,P.night)
-    print(c,b?ratingLabel(b[0],overall(b)):Math.round(item.value),x+271,mid-7,1.9,b?P.mint:P.yellow,'center',39,true)
+    print(c,b?ratingLabel(b[0],Math.round(item.value)):Math.round(item.value),x+271,mid-7,1.9,b?P.mint:P.yellow,'center',39,true)
     area(v,id,x+4,y,296,step)
   })
   const item=list[t.cursor[side]]
@@ -267,7 +270,7 @@ function offerItem(v:View,x:number,y:number,id:number,item:TradeAsset,changed:bo
     print(c,p.rookie?p.name:p.name.slice(last+1),x+73,y+22,1.92,P.white,'left',158,true,true)
     print(c,ratingLabel(p.name,p.ovr)+' OVR',x+73,y+44,1.65,P.mint,'left',79,true)
     const role=ratingLabel(p.name,specialties[bioSpecialty(bio)][0])
-    print(c,injury?availability(injury):role,x+233,y+45,1.39,injury?P.orange:P.ice,'right',81)
+    print(c,item.expiring?expiry(item):injury?availability(injury):role,x+233,y+45,1.39,item.expiring?P.yellow:injury?P.orange:P.ice,'right',81)
   }else{
     badge(c,team,x+30,y+31,1.05)
     print(c,'Draft pick',x+73,y+6,1.5,P.ice)

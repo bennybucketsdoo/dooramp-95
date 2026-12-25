@@ -1,8 +1,12 @@
 # David Anderegg on the Dooramp ’95 cover
 
-## Winter cover
+## Winterdome trophy cover
 
-The [winter title screen](evidence/title.png) uses the [snowy illustration](../src/assets/cover-winter.png). The built-in OpenAI image generation tool edited the original game illustration. The game draws the lettering and controls separately. The [winter box cover](evidence/david-anderegg-winter.png) uses the same art, wordmark and BDT’s badge.
+The [v1.9 title screen](evidence/title.png) shows David Anderegg with the Winterdome trophy beside a decorated Christmas tree. OpenAI’s built-in image generation tool used the previous snowy illustration as its reference for David, his red No. 9 jersey and Santa hat, and the backyard. The [new artwork](../src/assets/cover-winterdome.png) leaves the left side open for the menu. The [box cover](evidence/david-anderegg-winterdome.png) uses the game's wordmark and BDT’s badge.
+
+## v1.8 winter cover
+
+The v1.8 title screen used the [snowy illustration](../src/assets/cover-winter.png). The built-in OpenAI image generation tool edited the original game illustration. The game draws the lettering and controls separately. The [winter box cover](evidence/david-anderegg-winter.png) uses the same art, wordmark and BDT’s badge.
 
 ### Winter edit prompt
 

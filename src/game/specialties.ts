@@ -1,5 +1,5 @@
 import { extraProfiles } from '../extras.ts'
-import { COURT, MYSTERY_PLAYER, TIMING } from '../preset.ts'
+import { COURT, FREDDIE, MYSTERY_PLAYER, TIMING } from '../preset.ts'
 import type { Bio } from '../preset.ts'
 import { rookieSpecialty } from '../rookies.ts'
 import type { Player } from '../shared.ts'
@@ -46,8 +46,8 @@ export const assignments:Record<string,Specialty>={
   'Tony Patchouli':'shooter','Justin Barrington':'playmaker','Arthur Barrington':'aerial',
   'Clint Roughwood':'anchor','John Leon':'kicker','Parker Spens':'spens','Malaki Jackson':'aerial',
 }
-export const specialty=(p:Pick<Player,'name'|'rookie'>)=>p.rookie?.specialty??assignments[p.name]??extraProfiles.get(p.name)?.specialty
-export const bioSpecialty=(bio:Bio)=>bio[12]===undefined?specialty({name:bio[0]}):rookieSpecialty(bio[12])
+export const specialty=(p:Pick<Player,'name'|'rookie'>)=>p.name===FREDDIE?'shooter':p.rookie?.specialty??assignments[p.name]??extraProfiles.get(p.name)?.specialty
+export const bioSpecialty=(bio:Bio)=>bio[12]==null?specialty({name:bio[0]}):rookieSpecialty(bio[12])
 
 export const scoopTicks=(p:Player)=>specialty(p)==='spens'?7:TIMING.scoopTicks
 

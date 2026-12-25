@@ -1,13 +1,13 @@
 import { teams } from './fixture.ts'
-import { clubRoster, pickKey, pickTeam, rosterLimit, totalPicks } from './franchise.ts'
+import { clubRoster, finalSeason, pickKey, pickTeam, rosterLimit, totalPicks } from './franchise.ts'
 import type { Franchise } from './franchise.ts'
 import { random } from './game/model.ts'
-import { MYSTERY_PLAYER, overall } from './preset.ts'
+import { FREDDIE, MYSTERY_PLAYER, overall } from './preset.ts'
 import type { Bio } from './preset.ts'
 import { rookieRange } from './rookies.ts'
 import type { Season } from './season.ts'
 
-export interface TradeAsset {key:string;label:string;bio?:Bio;value:number}
+export interface TradeAsset {key:string;label:string;bio?:Bio;value:number;expiring?:boolean}
 export interface TradeOffer {other:number;give:string[];receive:string[];week:number}
 interface Review {accepted:boolean;message:string;counter?:{give:string[];receive:string[]}}
 
@@ -15,13 +15,25 @@ export function tradeOpen(s:Season){
   return !!s.franchise&&(s.champion!=null||!s.games.some(g=>g.stage!=='regular'))
 }
 
+// A one-season player starts at 82% of normal value. Even the last
+// regular-season game leaves a potential playoff run with the buyer.
+function rentalFactor(s:Season,club:number){
+  const schedule=s.games.filter(g=>g.stage==='regular'&&(g.home===club||g.away===club))
+  return .58+.24*schedule.filter(g=>!g.score).length/schedule.length
+}
+
 export function tradeAssets(s:Season,club:number):TradeAsset[]{
   const f=s.franchise
   if(!f?.order.includes(club))return []
   const retired=new Set(s.injuries?.filter(i=>i.games==='career').map(i=>i.name))
-  const list:TradeAsset[]=clubRoster(f,club).slice(1).filter(b=>!retired.has(b[0])).map(bio=>({
-    key:bio[0],label:bio[0],bio,value:bio[0]===MYSTERY_PLAYER?50:overall(bio),
-  }))
+  const list:TradeAsset[]=[]
+  for(const bio of clubRoster(f,club).slice(1)){
+    const key=bio[0],expiring=key===FREDDIE||finalSeason(f,key,club)
+    if(retired.has(key)||expiring&&s.champion!=null)continue
+    const rating=key===MYSTERY_PLAYER?50:overall(bio)
+    const value=expiring?Math.round(rating*rentalFactor(s,club)):rating
+    list.push({key,label:key,bio,value,expiring})
+  }
   for(let year=f.year+1;year<=f.year+2;year++){
     const [min,max]=rookieRange(year)
     for(const round of [1,2])for(const origin of f.order){

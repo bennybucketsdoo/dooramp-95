@@ -6,7 +6,7 @@ import { matchBio, startingPair } from './game/roster.ts'
 import { gameDay } from './gameDay.ts'
 import { finishHealth, forfeitTeam, healthReport, limitSkills, validHealth, type Injury } from './health.ts'
 import { rollInjury, type MatchInjury } from './injury.ts'
-import { MYSTERY_PLAYER } from './preset.ts'
+import { FREDDIE, MYSTERY_PLAYER } from './preset.ts'
 import type { MatchConfig, Pair } from './shared.ts'
 import { validTradeOffer, weeklyTrades } from './trades.ts'
 
@@ -242,7 +242,7 @@ function rotation(s:Season,team:number,seed:number,options:SimOptions){
     const weight=share*10/4.25
     attack+=weight*skills[i].attack
     defense+=weight*skills[i].defense
-    if(s.franchise&&!incident&&!limited.includes(name)){
+    if(s.franchise&&name!==FREDDIE&&!incident&&!limited.includes(name)){
       risk-=.03*share*(1+(2-stamina)*.16)*Math.sqrt(s.quarter/120)
       if(risk<0){
         const event=rollInjury(stream,name,team)

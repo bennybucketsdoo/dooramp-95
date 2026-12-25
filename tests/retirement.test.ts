@@ -5,7 +5,7 @@ import {
   openingDraft, pickKey, pickTeam, totalPicks, validFranchise, type Franchise,
 } from '../src/franchise.ts'
 import { createGame } from '../src/game/flow.ts'
-import { overall } from '../src/preset.ts'
+import { FREDDIE, overall } from '../src/preset.ts'
 import { advance, createFranchise, nextGame, validSeason } from '../src/season.ts'
 import { SeasonBook, slotKey } from '../src/seasonSaves.ts'
 import { tradeAssets } from '../src/trades.ts'
@@ -61,7 +61,7 @@ test('retiring a promoted rookie and a named player excludes both from future dr
   assert.deepEqual(captainBio(team,f),rookie)
   assert.equal(clubRoster(f,team).length,2)
   draftUntilTurn(f,-1,95)
-  const nextBest=clubRoster(f,team).slice(1).sort((a,b)=>overall(b)-overall(a))[0]
+  const nextBest=clubRoster(f,team).slice(1).filter(([name])=>name!==FREDDIE).sort((a,b)=>overall(b)-overall(a))[0]
   f=following(f,[rookie[0]])
   assert.equal(captainBio(team,f)[0],nextBest[0])
   for(let i=0;i<5;i++){

@@ -1,10 +1,16 @@
 # Playtest record
 
+## v1.9.0 stable
+
+TypeScript and all 683 automated tests passed. Both offline entry points opened the game, Quick Game and Game Plan. The extracted play ZIP matched the standalone game and both text guides byte for byte. The HTML SHA-256 is `47a106b859910acb081b5df57f3d05c17d8f87f983e33a44e6653e032bd75790`. The website ZIP passed desktop, narrow desktop, portrait phone and landscape phone checks.
+
+The [title screen](evidence/title.png) uses the Winterdome illustration. The [What’s New menu](evidence/v19-news.png) has 20 v1.9 pages. Offline Chrome checked page navigation, wraparound and Dome Cam with keyboard, mouse and gamepad. The [menu tests](../tests/updates.test.ts) check text widths, new content and removal of the earlier notes.
+
 ## v1.9 Beta 2 · Franchise injuries, trades and coaching
 
 TypeScript and all 672 automated tests passed. The [injury simulation](injury-rates.md) followed 2,000,000 players across 31,250 fresh Year 1 leagues. The regular-season chance of an injury was 13.96% overall, 22.58% for opening starters and 5.35% for the opening bench.
 
-Offline Chrome verified [the title](evidence/title.png), all 27 pages of [What’s New](evidence/v19-news.png), player switching, substitutions, both exhibition formats, controls and replays. The standalone download and website package opened offline on desktop. The embedded build also passed narrow, portrait phone and landscape phone checks.
+Offline Chrome verified the Beta 2 title and release notes, player switching, substitutions, both exhibition formats, controls and replays. The standalone download and website package opened offline on desktop. The embedded build also passed narrow, portrait phone and landscape phone checks.
 
 The [Alley Oop checks](../tests/alley.test.ts) cover a one-point finish after a catch, a two-point self-header and the three points earned when a human redirects the return directly. The CPU uses a regular return pass even when trailing by three at game point.
 

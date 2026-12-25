@@ -1,12 +1,12 @@
 import type { App } from '../app.ts'
 import { appearance } from '../art/appearance.ts'
 import { playerAt, teams } from '../fixture.ts'
-import { availablePlayers, canPass, captainBio, clubRoster, draftRounds, extraPlayers, originalPick, pickTeam, playerBio, rosterLimit } from '../franchise.ts'
+import { availablePlayers, canPass, captainBio, careerLabel, clubRoster, draftRounds, extraPlayers, originalPick, pickTeam, playerBio, rosterLimit } from '../franchise.ts'
 import { rookieRange } from '../rookies.ts'
 import type { Franchise } from '../franchise.ts'
 import { teamLabel } from '../game/roster.ts'
 import { bioSpecialty, specialties, specialty } from '../game/specialties.ts'
-import { HZ, MYSTERY_PLAYER, overall } from '../preset.ts'
+import { FREDDIE, HZ, MYSTERY_PLAYER, overall } from '../preset.ts'
 import type { Bio } from '../preset.ts'
 import { badge } from './badges.ts'
 import { footer, mast } from './brand.ts'
@@ -118,7 +118,9 @@ function playerCard(v:View,bio:Bio,id?:number){
   print(c,'Roster',350,340,1.41,P.ice)
   print(c,(f.members[s.team].length+1)+' / '+rosterLimit,610,339,1.62,P.white,'right')
   const chosen=f.picks.filter((name,i)=>name&&pickTeam(f,i)===s.team)
-  const note=cut?'Captain protected':name===MYSTERY_PLAYER?'Stats change every game':
+  const note=name===FREDDIE?'100 OVR  •  Leaves after Finals':
+    f.members[s.team].includes(name)||name===captainBio(s.team,f)[0]?careerLabel(f,name,s.team):
+    cut?'Captain protected':name===MYSTERY_PLAYER?'Stats change every game':
     !canPass(f)?'Draft your second starter':chosen.length?'Last pick  '+chosen.at(-1):
     f.year===1?'First pick starts with captain':'Your roster carries over'
   print(c,note,480,362,1.48,P.mint,'center',263,true)
@@ -215,7 +217,8 @@ export function drawDraft(v:View,l=v.layer){
   badge(c,team,49,107,.94)
   print(c,teamLabel(team),88,93,1.88,team.ink,'left',238,true,true)
   const retired=f.retirements?.filter(r=>r.team===s.team&&r.year===f.year-1)
-  const message=retired?.length===1?retired[0].name+' retired':retired?.length?retired.length+' players retired':'On the clock'
+  const message=retired?.length===1?retired[0].name+' retired':retired?.length?retired.length+' players retired':
+    f.members[s.team].includes(FREDDIE)?'Freddie Johnson  •  One season':'On the clock'
   print(c,cut?'Choose your cuts':message,88,113,1.36,team.ink,'left',227,true)
   const status=cut?'Cut '+(f.members[s.team].length+1-rosterLimit)+' to reach '+rosterLimit:
     'Round '+round+' / '+draftRounds(f.year)+'   •   Pick '+(f.picks.length+1)

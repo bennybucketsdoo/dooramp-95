@@ -1,5 +1,5 @@
 DOORAMP '95
-Two on two in the backyard    v1.9 Beta 2
+Two on two in the backyard    v1.9.0
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.
@@ -164,11 +164,32 @@ Four teams advance in each conference. First plays fourth and second
 plays third. Win two games in the conference semifinals and two in the
 conference finals. The conference champions play a best-of-five Finals.
 
-After the finals choose Start Year 2. Keep your roster and draft for two
-rounds. The worst regular-season record picks first, then the order
+After the finals choose Start Year 2. Keep returning players and draft
+for two rounds. The worst regular-season record picks first, then the order
 reverses. Traded picks go to their new owners. If you have more than eight players
 after the draft, choose who to release. The captain cannot be cut.
-Released players leave the league.
+Released players leave the league, with one exception below.
+
+AGING AND RETIREMENT
+Check Teams for a player's career year. A player stays at full ratings for
+3 to 5 seasons. For the next two seasons Speed and Jump each drop by one
+every year. Then all six skills and Stamina drop by one each year for
+2 to 4 more seasons. Skills stop at zero and Stamina stops at 1/3.
+
+The final season is marked on Teams and in trades. Players retire after
+7 to 11 seasons unless an injury ends their career sooner. The best
+returning permanent teammate takes over as captain. Trades and promotions
+keep a player's career year. Undrafted players do not age. In older saves
+the current season counts as the first year of each active player's career.
+
+FREDDIE JOHNSON
+Before every draft from Year 2 on, the team that finished last in the
+regular season gets Freddie for one year, even if it traded its first pick.
+He has 100 OVR and 3/3 Stamina. He never ages, retires or gets injured.
+He can be traded. Each year he moves to the new last-place team, even
+after a trade or release. If the same team finishes last, it gets him again.
+The Trade screen values Freddie and retiring players for the time left
+this season. Their playing ratings stay separate from that trade value.
 
 Finished games save automatically in this browser. Keep opening the
 same file or website on this device. Leaving an unfinished game lets
@@ -216,7 +237,7 @@ or switching players keeps the line visible. A new possession resets it.
 
 WHAT'S NEW AND DOME CAM
 On the title screen, press R, press Y on a gamepad or click WHAT'S NEW.
-Use Up and Down for the update notes. Left and Right switch courts.
+Use Up and Down for the v1.9 changes. Left and Right switch courts.
 Press Enter or A, or tap FULL COURT to enlarge the Dome Cam preview.
 Press Enter or A again, or tap the center to return to the same page.
 Browsing leaves your next match settings alone.
@@ -325,6 +346,16 @@ For a three-point kick, pass low with Shift + K and tap I at the cue.
 Try drill 09 to see the legs trap the ball for Spens.
 
 MOVEMENT AND REPLAY
+Replay Booth saves your three most recent completed games on this device,
+newest first. It includes Quick Game, Local Versus, CPU exhibitions and
+played Franchise games. Practice, Sim Game and unfinished games are skipped.
+The fourth game replaces the oldest. If browser storage is blocked, the
+three games stay available until you close or reload the page.
+Choose a game and press Enter to watch from the opening play to the final
+whistle. Press Q or E (LB or RB on a controller) to skip ten seconds, or
+click or tap the timeline to jump anywhere. Press Space or A at the end
+to watch again. Esc or B returns to Replay Booth.
+
 Hair sways on cuts and landings. Watch players blink, grin and grimace.
 In Replay Booth, open Crowd Cam to see fans react across all 16 courts.
 After the opening shot, move with WASD and change direction. Tap Space

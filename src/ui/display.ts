@@ -15,7 +15,7 @@ import type { Game } from '../game/model.ts'
 import type { Snapshot, Vec } from '../shared.ts'
 import { playHud, scoreboard } from './hud.ts'
 import { playerCues } from './onCourt.ts'
-import { P, box, panel, print, shadow, stripe } from './pixel.ts'
+import { P, box, clockText, panel, print, shadow, stripe } from './pixel.ts'
 import type { Ctx } from './pixel.ts'
 import type { View } from './view.ts'
 import { showcase } from './showcase.ts'
@@ -105,7 +105,7 @@ function drawHighlight(v:View,s:Snapshot){
 export function drawReplay(v:View) {
   const clip=v.clip!
   const c=v.ctx,frames=clip.frames,from=frames[0].tick,end=frames[frames.length-1].tick
-  const s=frames[nearest(frames,clip.tick)]
+  const s=clip.full?.at(clip.tick)??frames[nearest(frames,clip.tick)]
   if(clip.highlight)return drawHighlight(v,s)
   renderScene(c,s,{training:v.prefs.training || !!v.lesson,replay:true,debug:v.debug,showMarkers:true})
   if(clip.zoom){
@@ -126,7 +126,13 @@ export function drawReplay(v:View) {
     c.imageSmoothingEnabled=false
     c.drawImage(c.canvas,x,y,400,300,0,0,640,480)
   }
-  scoreboard(c,s,clip.name==='INSTANT REPLAY'?'REPLAY':clip.name,clip.classic)
+  scoreboard(c,s,clip.full&&s.phase==='final'?'FINAL':clip.name==='INSTANT REPLAY'?'REPLAY':clip.name,clip.classic)
+  if(clip.full){
+    panel(c,13,392,614,29,P.night)
+    print(c,clockText(s.tick)+' / '+clockText(end),25,400,1.65,P.white,'left',185,true)
+    const jump=v.input.device==='pad'?'LB / RB  SKIP 10 SEC':v.input.device==='touch'?'FULL GAME':'Q / E  SKIP 10 SEC'
+    print(c,jump,612,401,1.5,P.ice,'right',373)
+  }
   panel(c,13,421,614,48,P.night)
   stripe(c,19,426,100,21,P.red)
   print(c,clip.paused?'PAUSED':(clip.speed===1?'PLAY':clip.speed+'X'),72,430,1.8,P.white,'center',89,true,true)

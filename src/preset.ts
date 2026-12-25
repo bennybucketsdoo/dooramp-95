@@ -71,8 +71,9 @@ export const DIFFICULTY = {
 /** Six 0–10 skills, followed by a separate 1–3 stamina level. */
 export type Bio = [name:string, number:number, speed:number, jump:number, shooting:number,
   popUps:number, defense:number, control:number, stamina:Stamina, signature:Signature, skin:string, hair:string,
-  rookieSeed?:number]
+  rookieSeed?:number, mysteryDecline?:number]
 export const MYSTERY_PLAYER='Mickey Houston'
+export const FREDDIE='Freddie Johnson'
 
 // Menus and Season Mode share the same weighted average, rounded once out of 100.
 export function overall([,,speed,jump,shooting,popUps,defense,control]:Bio){

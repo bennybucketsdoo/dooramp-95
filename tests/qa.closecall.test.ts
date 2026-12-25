@@ -9,7 +9,7 @@ import { reconcile } from '../src/rules/index.ts'
 import { front } from '../src/rules/state.ts'
 import { choices } from '../src/ui/overlay.ts'
 
-test('C opens courts only in Team Select and the booth leaves the recorded match intact',t=>{
+test('C opens courts only in Team Select and an empty booth keeps the instant replay intact',t=>{
   Object.defineProperty(globalThis,'document',{configurable:true,value:{getElementById:()=>({})}})
   t.after(()=>{Reflect.deleteProperty(globalThis,'document')})
   const canvas={dataset:{},getContext:()=>({canvas})} as unknown as HTMLCanvasElement
@@ -30,17 +30,15 @@ test('C opens courts only in Team Select and the booth leaves the recorded match
     assert.ok(!choices(v).some(([action])=>action==='review'))
   }
   app.root('chooser')
-  app.showFeature(2)
-  assert.ok(v.clip?.repeat)
+  app.watchGame(2)
+  assert.equal(v.clip,null)
   app.key('KeyC',undefined,'c')
-  assert.equal(v.layer.page,'replay')
-  app.nav('back')
   assert.equal(v.layer.page,'chooser')
   assert.equal(v.game,game)
   assert.equal(v.tape.frames,frames)
 })
 
-test('Booth replay captures the original line, deciding takeoff, release and complete crossing', () => {
+test('Forwarding fixture captures the original line, deciding takeoff, release and complete crossing', () => {
   const {game,frames}=closeCall()
   const r=game.ref, review=r.review, shot=review?.disallowed
   assert.equal(game.practice,null)
@@ -70,14 +68,14 @@ test('Booth replay captures the original line, deciding takeoff, release and com
   assert.deepEqual(call.score,[0,0])
   assert.notDeepEqual(call.players[shot.player].launch,shot.launch)
 
-  // Repeat the full play with only the recorded buttons, bypassing the booth.
+  // Repeat the full play with only the recorded buttons.
   const repeat=featuredGame()
   for (let t=1;t<=game.tick;t++) stepGame(repeat,closeCallKeys(t))
   assert.deepEqual(repeat.ref.review,review)
   assert.deepEqual(repeat.ref.events,r.events)
 })
 
-test('The booth records a single no-score decision and preserves the original frames', () => {
+test('The forwarding fixture records a single no-score decision and preserves the original frames', () => {
   const {game,frames}=closeCall()
   const r=game.ref, original=frames.at(-1)!
   assert.equal(r.review?.rule,'2.3')

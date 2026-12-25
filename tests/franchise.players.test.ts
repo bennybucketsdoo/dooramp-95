@@ -5,7 +5,7 @@ import { extraProfiles } from '../src/extras.ts'
 import { annualDraft, availablePlayers, clubRoster, draftPlayer, draftUntilTurn, extraPlayers, openingDraft, pickTeam, totalPicks, validFranchise } from '../src/franchise.ts'
 import { createGame } from '../src/game/flow.ts'
 import { specialty } from '../src/game/specialties.ts'
-import { overall, ROSTER } from '../src/preset.ts'
+import { FREDDIE, overall, ROSTER } from '../src/preset.ts'
 import { legacyDraft, openingDraftWith } from './draftFixtures.ts'
 
 const spens=new Map([['Daniel Spens',77],['Mike Spens',46],['Patrick Spens',66],['Clark Spens',72]])
@@ -99,7 +99,7 @@ test('older draft pools retain past picks and gradually introduce any missing ex
     let previous=old
     for(let year=1;year<8;year++){
       const next=annualDraft(previous,{year,champion:team,rank:1,wins:25,losses:5},old.order)
-      if(year===1&&pick)assert.equal(next.members[old.order[0]][0],pick)
+      if(year===1&&pick)assert.deepEqual(next.members[old.order[0]].slice(0,2),[FREDDIE,pick])
       const taken=new Set([...previous.members.flat(),...previous.released])
       const remaining=[...(previous.development?.waiting??[]),...previous.pool.filter(name=>!taken.has(name))]
       const waiting=next.development?.waiting??[],all=[...next.pool,...waiting]
@@ -137,8 +137,8 @@ test('a 100-player Alpha 3 board keeps all named players and gains generated pla
   const picks=[...first.picks,...second.picks]
   assert.ok(!picks.includes(null))
   assert.equal(new Set(picks).size,picks.length)
-  assert.deepEqual(new Set(second.members.flat()),new Set(picks))
-  assert.ok(second.order.every(id=>clubRoster(second,id).length===6))
+  assert.deepEqual(new Set(second.members.flat()),new Set([...picks,FREDDIE]))
+  assert.ok(second.order.every(id=>clubRoster(second,id).length===(id===second.order[0]?7:6)))
   assert.ok(validFranchise(second,second.order[0],second.order.length))
 
   const third=annualDraft(second,{year:2,champion:second.order[0],rank:1,wins:24,losses:6},second.order)
@@ -150,8 +150,10 @@ test('a 100-player Alpha 3 board keeps all named players and gains generated pla
   assert.equal(third.development?.waiting?.length??0,0)
   draftUntilTurn(third,-1,2028)
   assert.equal(third.picks.length,totalPicks(third))
-  const all=[...picks,...third.picks]
-  assert.ok(!all.includes(null))
+  // The club with Freddie can already be full on its last turn.
+  const untaken=third.pool.filter(name=>!third.picks.includes(name))
+  assert.equal(untaken.length,third.picks.filter(n=>n===null).length)
+  const all=[...picks,...third.picks.filter(n=>n!==null),...untaken]
   assert.equal(new Set(all).size,all.length)
   assert.ok(first.pool.every(name=>all.includes(name)))
   assert.ok(validFranchise(third,third.order[0],third.order.length))

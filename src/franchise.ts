@@ -1,10 +1,14 @@
+import { careerBio, secondSeason, validCareer, type Career } from './careers.ts'
 import { extraProfiles } from './extras.ts'
 import { teams } from './fixture.ts'
 import { random } from './game/model.ts'
-import { MYSTERY_PLAYER, overall, ROSTER } from './preset.ts'
+import { FREDDIE, MYSTERY_PLAYER, overall, ROSTER } from './preset.ts'
 import type { Bio } from './preset.ts'
 import { generateRookies, validRookie } from './rookies.ts'
 import type { TradeOffer } from './trades.ts'
+
+export { FREDDIE }
+const freddie:Bio=[FREDDIE,1,10,10,10,10,10,10,3,'windmill','#99502e','#211824']
 
 // Team IDs are also used for courts, artwork and lineups. Keep the 2025
 // Mice in the base game and the player pool, but out of new franchise draws.
@@ -18,7 +22,7 @@ export function captainBio(team:number):Bio
 export function captainBio(team:number,f:Franchise|undefined):Bio
 export function captainBio(team:number,f?:Franchise):Bio{
   const name=f?.promotions?.[team]
-  return name?playerBio(name,f):ROSTER[teams[team].logo][0]
+  return name?playerBio(name,f):careerBio(ROSTER[teams[team].logo][0],f?.careers?.['#'+team])
 }
 const captains=new Set(teams.map((_,i)=>captainBio(i)[0]))
 const players=new Map<string,Bio>()
@@ -59,6 +63,9 @@ export interface Franchise {
   // a single former draft pick, protected separately from the other members.
   promotions?:Record<number,string>
   retirements?:{year:number;team:number;name:string}[]
+  // Original captains age per club. Everyone else keeps a career by name
+  // through trades and captain promotions. Debut seasons need no entry.
+  careers?:Record<string,Career>
   history:FranchiseYear[]
   // Missing on pre-Alpha 4 saves. The board is frozen until the next draft.
   development?:{seed:number;rookies:Record<string,Bio>;waiting?:string[]}
@@ -69,7 +76,23 @@ export interface Franchise {
   rights?:Record<string,number>
 }
 export const draftRounds=(year:number)=>year===1?3:2
-export const playerBio=(name:string,f?:Franchise):Bio=>players.get(name)??f!.development!.rookies[name]
+export const playerBio=(name:string,f?:Franchise):Bio=>name===FREDDIE?freddie:
+  careerBio(players.get(name)??f!.development!.rookies[name],f?.careers?.[name])
+
+const careerKey=(name:string,team:number)=>captains.has(name)?'#'+team:name
+export function finalSeason(f:Franchise,name:string,team:number){
+  const c=f.careers?.[careerKey(name,team)]
+  return !!c&&c.year===c.last
+}
+
+export function careerLabel(f:Franchise,name:string,team:number){
+  if(name===FREDDIE)return 'One season only'
+  const c=f.careers?.[careerKey(name,team)]
+  if(!c)return 'Y1  Prime'
+  const decline=c.year-c.prime
+  const phase=c.year===c.last?'Final season':decline<=0?'Prime':decline<=2?'SPD JMP -1':'All stats -1'
+  return 'Y'+c.year+'  '+phase
+}
 export const totalPicks=(f:Franchise)=>f.order.length*draftRounds(f.year)
 export function availablePlayers(f:Franchise){
   // An older save retains its draft pool and picks. Use the current rating
@@ -151,8 +174,8 @@ type Retiree={team:number;name:string}
 function offseasonRosters(f:Franchise,previous:Franchise,retirees:Retiree[],seed:number){
   if(previous.promotions)f.promotions={...previous.promotions}
   if(previous.retirements)f.retirements=previous.retirements.slice()
+  f.careers={}
   const signings:Bio[]=[]
-  if(!retirees.length)return signings
   const leaving=new Set(retirees.map(r=>r.name))
   const available=returningPlayers(previous)
   const used=new Set(Object.keys(previous.development?.rookies??{}))
@@ -165,32 +188,37 @@ function offseasonRosters(f:Franchise,previous:Franchise,retirees:Retiree[],seed
     return bio[0]
   }
   for(const team of f.order){
-    const retire=(name:string)=>{
-      f.retirements??=[]
-      f.retirements.push({year:previous.year,team,name})
-      if(!captains.has(name))f.released.push(name)
+    const returns=(name:string,injured:boolean)=>{
+      const key=careerKey(name,team),career=previous.careers?.[key]
+      if(injured||finalSeason(previous,name,team)){
+        f.retirements??=[]
+        f.retirements.push({year:previous.year,team,name})
+        if(!captains.has(name))f.released.push(name)
+        return false
+      }
+      f.careers![key]=career?{...career,year:career.year+1}:secondSeason(key,seed)
+      return true
     }
-    // A traded player's final club can differ from the injury report.
-    const row=f.members[team]
-    for(const name of row.filter(n=>leaving.has(n))){
-      retire(name)
-      row.splice(row.indexOf(name),1)
-    }
+    // Only original captains can have two club editions. A traded player's
+    // last club can differ from the one in the original injury report.
+    const row=f.members[team]=previous.members[team].filter(n=>n!==FREDDIE&&returns(n,leaving.has(n)))
     const captain=captainBio(team,previous)[0]
-    if(retirees.some(r=>r.team===team&&r.name===captain)){
-      retire(captain)
-      const best=row.map(n=>playerBio(n,previous)).sort(byRating)[0]
+    if(!returns(captain,retirees.some(r=>r.team===team&&r.name===captain))){
+      const best=row.map(n=>careerBio(players.get(n)??previous.development!.rookies[n],f.careers![n])).sort(byRating)[0]
       f.promotions??={}
       f.promotions[team]=best?row.splice(row.indexOf(best[0]),1)[0]:sign()
     }
+    // The reverse standings are independent of traded picks. Settle
+    // succession first so Freddie can never become a permanent captain.
+    if(team===f.order[0])row.unshift(FREDDIE)
     if(!row.length)row.push(sign())
   }
   return signings
 }
 
 export function annualDraft(previous:Franchise,year:FranchiseYear,order:number[],seed=previous.development?.seed??1,retirees:Retiree[]=[]):Franchise{
-  const next:Franchise={year:year.year+1,phase:'draft',members:previous.members.map(row=>row.slice()),
-    order,picks:[],pool:[],released:[...previous.released],history:[...previous.history,year]}
+  const next:Franchise={year:year.year+1,phase:'draft',members:teams.map(()=>[]),
+    order,picks:[],pool:[],released:previous.released.filter(n=>n!==FREDDIE),history:[...previous.history,year]}
   if(previous.conferences)next.conferences=structuredClone(previous.conferences)
   const signings=offseasonRosters(next,previous,retirees,seed)
   populateDraft(next,seed,previous,signings)
@@ -250,8 +278,12 @@ export function draftUntilTurn(f:Franchise,team:number,seed:number){
   if(f.phase==='cuts')for(const id of f.order){
     if(id===team)continue
     const row=f.members[id]
-    const keep=new Set(row.map(n=>playerBio(n,f)).sort(byRating).slice(0,rosterLimit-1).map(b=>b[0]))
-    f.released.push(...row.filter(name=>!keep.has(name)))
+    const keep=new Set(row.map(n=>playerBio(n,f)).sort((a,b)=>Number(b[0]===FREDDIE)-Number(a[0]===FREDDIE)||byRating(a,b))
+      .slice(0,rosterLimit-1).map(b=>b[0]))
+    for(const name of row)if(!keep.has(name)){
+      f.released.push(name)
+      delete f.careers?.[name]
+    }
     f.members[id]=row.filter(name=>keep.has(name))
   }
   if(f.phase==='cuts'&&(f.members[team]?.length??0)<rosterLimit)f.phase='season'
@@ -261,6 +293,7 @@ export function cutPlayer(f:Franchise,team:number,name:string){
   const row=f.members[team]
   if(f.phase!=='cuts'||row.length<rosterLimit||!row.includes(name))throw Error('Invalid roster cut')
   row.splice(row.indexOf(name),1)
+  delete f.careers?.[name]
   f.released.push(name)
   if(row.length<rosterLimit)f.phase='season'
 }
@@ -287,16 +320,22 @@ export function validFranchise(f:Franchise,team:number,count:number){
   if(d!==undefined&&(!d||!Number.isInteger(d.seed)||d.seed<0||d.seed>0xffffffff||
     !d.rookies||typeof d.rookies!=='object'||Array.isArray(d.rookies)||
     !Object.entries(d.rookies).every(([n,b])=>validRookie(b)&&b[0]===n&&!players.has(n)&&!captains.has(n))))return false
-  const unique=(names:string[])=>Array.isArray(names)&&names.every(name=>typeof name==='string'&&
-    (players.has(name)||!!d&&Object.hasOwn(d.rookies,name)))&&new Set(names).size===names.length
+  const unique=(names:string[],allowFreddie=false)=>Array.isArray(names)&&names.every(name=>typeof name==='string'&&
+    (allowFreddie&&name===FREDDIE||players.has(name)||!!d&&Object.hasOwn(d.rookies,name)))&&new Set(names).size===names.length
   const promoted=f.promotions
   if(promoted!==undefined&&(!promoted||typeof promoted!=='object'||Array.isArray(promoted)||
     !Object.keys(promoted).every(key=>String(Number(key))===key&&club(Number(key)))))return false
   const names=[...f.members.flat(),...Object.values(promoted??{})]
   const used=new Set([...names,...(Array.isArray(f.released)?f.released:[])])
   const selected=f.picks.filter((name):name is string=>name!==null)
-  if(!unique(f.pool)||!unique(selected)||!unique(f.released)||!unique(names)||
+  if(!unique(f.pool)||!unique(selected)||!unique(f.released,!!f.careers)||!unique(names,!!f.careers)||
       names.length+f.released.length!==used.size||f.picks.length>totalPicks(f))return false
+  if(f.careers!==undefined){
+    if(f.year===1||!f.careers||typeof f.careers!=='object'||Array.isArray(f.careers)||
+      !f.members.some(row=>row.includes(FREDDIE))&&!f.released.includes(FREDDIE))return false
+    const keys=new Set([...names.filter(n=>n!==FREDDIE),...ids.filter(id=>!promoted?.[id]).map(id=>'#'+id)])
+    if(!Object.entries(f.careers).every(([key,c])=>keys.has(key)&&!selected.includes(key)&&validCareer(c,f.year)))return false
+  }
   if(f.retirements!==undefined&&!Array.isArray(f.retirements))return false
   const replaced=new Set<number>(),retired=new Set<string>()
   for(const r of f.retirements??[]){
@@ -323,6 +362,12 @@ export function validFranchise(f:Franchise,team:number,count:number){
     !Object.entries(f.rights).every(([key,id])=>validKey(key,f.year)&&club(id))))return false
   const counts=f.members.map(()=>0)
   const owner=new Map<string,number>()
+  if(f.careers){
+    // The league assignment is an extra arrival before the draft. A full
+    // club can keep him through both rounds, then cut back to eight.
+    owner.set(FREDDIE,f.order[0])
+    counts[f.order[0]]++
+  }
   for(const [i,name] of f.picks.entries()){
     if(name===null)continue
     const id=pickTeam(f,i)

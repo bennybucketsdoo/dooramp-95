@@ -2,11 +2,11 @@ import { Pixels } from '../art/pixels.ts'
 import { previewPixels } from '../art/scene.ts'
 import { courts, teamCourt } from '../courts.ts'
 import { teams } from '../fixture.ts'
-import { clubRoster, totalPicks } from '../franchise.ts'
+import { careerLabel, clubRoster, finalSeason, totalPicks } from '../franchise.ts'
 import { availableRoster, forfeitTeam, healthReport } from '../health.ts'
 import { teamLabel } from '../game/roster.ts'
 import { bioSpecialty, specialties } from '../game/specialties.ts'
-import { overall } from '../preset.ts'
+import { FREDDIE, overall } from '../preset.ts'
 import { tradeOpen } from '../trades.ts'
 import { conferenceIndex, conferenceStandings, nextGame, playoffSize, qualifiersPerConference,
   regularGames, seasonClubs, seasonSize, seriesPairings, stageNames, standings, winnerOf } from '../season.ts'
@@ -153,7 +153,7 @@ function pageTitle(v:View,s:Season,title:string,page:number,id=s.team){
   panel(c,26,123,588,273,P.night)
   box(c,30,127,n===1?579:browse?390:448,31,team.color)
   badge(c,team,51,142,.72)
-  print(c,teamLabel(team),77,135,2,team.ink,'left',238,true,true)
+  print(c,teamLabel(team),77,135,2,team.ink,'left',browse?226:238,true,true)
   print(c,title,n===1?597:browse?411:466,137,1.6,team.ink,'right',n===1?266:browse?90:139)
   if(n===1)return
   if(browse){
@@ -221,6 +221,8 @@ function overview(v:View,s:Season,game:Fixture|undefined,rows:Standing[],forfeit
     print(c,'Review before next game',590,375,1.48,P.white,'right',242)
     chevron(c,600,381,1,P.yellow,5)
     area(v,4,30,371,579,20,'trade')
+  }else if(s.franchise&&s.champion!=null){
+    print(c,'Next year   •   Freddie Johnson joins '+teamLabel(teams[rows.at(-1)!.team]),320,377,1.54,P.yellow,'center',554,true)
   }else if(last){
     const won=winnerOf(last)===s.team
     print(c,last.forfeit!=null?'Forfeit':'Last game',40,377,1.5,last.forfeit!=null?P.orange:P.ice)
@@ -436,14 +438,13 @@ function squads(v:View,s:Season,rows:Standing[]){
     print(c,String(no).padStart(2,'0'),52,mid-6,1.7,j===0?P.yellow:P.ice,'center')
     const injury=report.find(i=>i.name===name)
     const knock=injury&&!injury.games
-    const detail=!compact||knock
     const color=injury?P.orange:P.white
-    const top=detail?(compact?11:14):6
-    rosterName(c,team,no,name,80,mid-top,compact&&detail?1.55:1.77,172,color)
-    if(detail){
-      const sub=knock?injury.kind+' • 1 game':ratingLabel(name,specialties[bioSpecialty(bio)][0])
-      print(c,sub,80,mid+(compact?2:5),compact?1.25:1.4,injury?color:P.ice,'left',172)
-    }
+    rosterName(c,team,no,name,80,mid-(compact?11:14),compact?1.55:1.77,172,color)
+    const stage=careerLabel(s.franchise!,name,id)
+    const highlight=name===FREDDIE||finalSeason(s.franchise!,name,id)
+    const role=ratingLabel(name,specialties[bioSpecialty(bio)][0])
+    const sub=knock?injury.kind+' • 1 game':highlight?stage:role+' • '+stage
+    print(c,sub,80,mid+(compact?2:5),compact?1.25:1.4,knock?color:highlight?P.yellow:P.ice,'left',172)
     box(c,257,mid-10,40,20,P.night)
     print(c,ratingLabel(name,overall(bio)),277,mid-7,1.95,P.mint,'center',36,true)
     if(injury?.games){

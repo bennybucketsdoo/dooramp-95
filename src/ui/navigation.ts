@@ -391,7 +391,7 @@ export function navigate(app:App,key:Nav){
     if(l.row===3)app.go('crowd')
     else if(l.row===4)app.go('hustle')
     else if(l.row===5)app.go('celebrations')
-    else app.showFeature(l.row)
+    else app.watchGame(l.row)
   }
   else if(page==='remap') {
     if(l.row===actions.length){

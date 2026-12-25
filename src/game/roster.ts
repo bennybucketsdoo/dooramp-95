@@ -1,3 +1,4 @@
+import { decline } from '../careers.ts'
 import { playerAt, teams } from '../fixture.ts'
 import { MYSTERY_PLAYER, ROSTER as book } from '../preset.ts'
 import type { Bio } from '../preset.ts'
@@ -14,7 +15,7 @@ export function matchBio(bio:Bio,seed:number):Bio {
   const rolled:Bio=[...bio]
   for(const i of [2,3,4,5,6,7] as const)rolled[i]=Math.floor(random(stream)*11)
   rolled[8]=(1+Math.floor(random(stream)*3)) as Stamina
-  return rolled
+  return decline(rolled,bio[13]??0)
 }
 export const teamLabel=(team:Team)=>team.year==null?team.name:team.name+" '"+String(team.year).slice(2)
 const martinsen='Ben Martinsen'

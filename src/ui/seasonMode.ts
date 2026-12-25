@@ -1,11 +1,11 @@
 import type { App } from '../app.ts'
 import { teams } from '../fixture.ts'
 import { teamLabel } from '../game/roster.ts'
-import { franchiseClubs } from '../franchise.ts'
+import { clubRoster, finalSeason, franchiseClubs } from '../franchise.ts'
 import { availableRoster, forfeitTeam } from '../health.ts'
-import { createFranchise, nextGame, seasonClubs } from '../season.ts'
+import { createFranchise, nextGame, seasonClubs, standings } from '../season.ts'
 import { quarterLengths } from '../seasonSaves.ts'
-import { HZ } from '../preset.ts'
+import { FREDDIE, HZ } from '../preset.ts'
 import { tradeOpen } from '../trades.ts'
 import { drawTrades, openTrades, tradeNav } from './trades.ts'
 import { badge } from './badges.ts'
@@ -68,10 +68,17 @@ export function drawSeasonMode(v:View){
     badge(c,teams[season.team],320,194,1.16)
     const name=year||pass?teamLabel(teams[season.team]):selectedBio(v,parent)[0]
     print(c,name,320,230,2.32,P.white,'center',430,true,true)
-    const message=year?'Keep your roster and bring in a new draft class.':
+    const message=year?'Freddie Johnson joins '+teamLabel(teams[standings(season).at(-1)!.team])+' for one year.':
       pass?'Give up this pick and leave all players available.':
+      cut&&name===FREDDIE?'Freddie leaves now and returns to last place next year.':
       cut?'This player will leave the league.':'The CPU will draft until your next turn.'
-    print(c,message,320,264,1.58,P.ice,'center',448)
+    print(c,message,320,year?254:264,1.58,P.ice,'center',448)
+    if(year){
+      const leaving=clubRoster(f,season.team).filter(([n])=>finalSeason(f,n,season.team)||
+        season.injuries?.some(i=>i.team===season.team&&i.name===n&&i.games==='career'))
+      print(c,leaving.length?'Retiring   '+leaving.map(([n])=>n).join(', '):'Your returning players age one year.',
+        320,277,1.53,leaving.length?P.yellow:P.ice,'center',447,true)
+    }
     button(v,0,'Cancel',94,303,218,42)
     button(v,1,year?'Start Year':pass?'Pass':cut?'Release':'Draft',328,303,218,42)
     return

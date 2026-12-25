@@ -131,8 +131,8 @@ export function titleScreen(v:View) {
   const x=23-Math.floor(280*delay**3)
   stripe(c,x+11,30,52,18,P.red)
   print(c,'NDL',x+20,33,1.85,P.white,'left',36,true,true)
-  print(c,'NATIONAL DOORAMP LEAGUE',x+74,35,1.4,P.ice,'left',185,false,true)
-  wordmark(c,x-4,55)
+  print(c,'NATIONAL DOORAMP LEAGUE',x+74,35,1.4,P.ice,'left',169,false,true)
+  wordmark(c,x-4,59,254)
   for(let i=0;i<homes.length;i++){
     const active=v.layer.row===i, y=198+i*35
     const off=delay?Math.floor((delay**2)*270*(1+.23*i)):0

@@ -31,31 +31,35 @@ function turn(g:Game,previous?:readonly V2[]){
 }
 
 /** Stored visual frames are independent from the live world and referee. */
+const still=()=>({tick:-1,facing:[] as V2[],windups:[] as (Windup|undefined)[],hustle:[] as (Hustle|undefined)[]})
 export class Replay {
   frames:Snapshot[]=[]
   last:Snapshot[]=[]
-  private facing:V2[]=[]
-  private windups:(Windup|undefined)[]=[]
-  private hustle:(Hustle|undefined)[]=[]
-  private facingTick=-1
-  reset(){ this.frames=[];this.last=[];this.facing=[];this.windups=[];this.hustle=[];this.facingTick=-1 }
+  motion=still()
+  reset(){ this.frames=[];this.last=[];this.motion=still() }
   present(s:Snapshot):Snapshot {
-    if(this.facingTick===s.tick){
-      s.renderFacing=this.facing
-      s.windup=this.windups
-      s.hustle=this.hustle
+    if(this.motion.tick===s.tick){
+      s.renderFacing=this.motion.facing
+      s.windup=this.motion.windups
+      s.hustle=this.motion.hustle
     }
     return s
   }
+  // Full-game playback needs the same poses without a second instant-replay buffer.
+  animate(g:Game){
+    if(g.ref.phase==='stoppage' && g.stopped>0) return
+    const m=this.motion
+    if(m.tick!==g.tick){
+      const continuous=m.tick===g.tick-1 && g.start!==g.tick
+      m.facing=turn(g,continuous?m.facing:undefined)
+      m.windups=g.players.map(p=>windup(g,p))
+      m.hustle=g.players.map(p=>effort(g,p,m.windups[p.id],continuous?m.hustle[p.id]:undefined))
+      m.tick=g.tick
+    }
+  }
   record(g:Game) {
     if(g.ref.phase==='stoppage' && g.stopped>0) return
-    if(this.facingTick!==g.tick){
-      const continuous=this.facingTick===g.tick-1 && g.start!==g.tick
-      this.facing=turn(g,continuous?this.facing:undefined)
-      this.windups=g.players.map(p=>windup(g,p))
-      this.hustle=g.players.map(p=>effort(g,p,this.windups[p.id],continuous?this.hustle[p.id]:undefined))
-      this.facingTick=g.tick
-    }
+    this.animate(g)
     const decision=g.ref.phase==='final' || g.ref.phase==='period' || g.ref.phase==='stoppage'
     if(this.frames.at(-1)?.tick===g.tick || (g.tick%2 && !g.contacts.length && !decision)) return
     this.frames.push(this.present(snapshot(g)))

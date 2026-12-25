@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { annualDraft, availablePlayers, captainBio, clubRoster, draftPlayer, draftUntilTurn, openingDraft,
+import { annualDraft, availablePlayers, captainBio, clubRoster, draftPlayer, draftUntilTurn, finalSeason, openingDraft,
   pickTeam, totalPicks, validFranchise } from '../src/franchise.ts'
 import type { Franchise } from '../src/franchise.ts'
 import { createGame } from '../src/game/flow.ts'
+import { FREDDIE, overall } from '../src/preset.ts'
 import { advance, createSeason, nextGame, validSeason } from '../src/season.ts'
 import type { Season } from '../src/season.ts'
 import { SeasonBook } from '../src/seasonSaves.ts'
@@ -179,6 +180,60 @@ test('the CPU rejects a lopsided offer without a counter',()=>{
   assert.equal(tradeReview(rival,team,[rookie[0]],[star]).counter,undefined)
 })
 
+test('Freddie keeps 100 OVR but buyers value only his remaining season',()=>{
+  const {f,star,team:other}=league()
+  const second=nextDraft(f),team=second.order[0]
+  let s=createSeason(team,1996,30,'pro',second.order.length,second)
+  const freddie=()=>tradeAssets(s,team).find(a=>a.key===FREDDIE)
+  assert.equal(freddie()!.expiring,true)
+  assert.equal(freddie()!.value,82)
+  assert.equal(overall(freddie()!.bio!),100)
+  reject(s,other,[FREDDIE],[star])
+  const pick='@3:1:'+other
+  const traded=structuredClone(s)
+  exchange(traded,other,[FREDDIE],[pick])
+  assert.ok(validSeason(traded))
+  assert.equal(tradeAssets(traded,other).find(a=>a.key===FREDDIE)!.value,82)
+  draftUntilTurn(second,-1,s.seed)
+  const bidSeason=advance({...s,seed:1}),bid=bidSeason.franchise!.offer!
+  assert.deepEqual(bid.give,[FREDDIE])
+  assert.ok(tradeAssets(bidSeason,bid.other).find(a=>bid.receive.includes(a.key))!.value<90)
+  assert.ok(tradeReview(bidSeason,bid.other,bid.give,bid.receive).accepted)
+  assert.ok(validSeason(bidSeason))
+  for(let i=1;i<=21;i++){
+    s=advance(s,nextGame(s)!.home===team?[5,0]:[0,5],team)
+    if(i===11)assert.equal(freddie()!.value,70)
+  }
+  assert.equal(freddie()!.value,59)
+  assert.equal(overall(freddie()!.bio!),100)
+  const first=tradeAssets(s,other).find(a=>a.key.startsWith('@3:1:'))
+  assert.ok(first)
+  reject(s,other,[FREDDIE],[first.key])
+  const counter=tradeReview(s,other,[FREDDIE],[first.key]).counter!
+  assert.ok(tradeReview(s,other,counter.give,counter.receive).accepted)
+  while(nextGame(s))s=advance(s)
+  assert.ok(tradeOpen(s))
+  assert.equal(freddie(),undefined)
+  reject(s,other,[FREDDIE],[first.key])
+})
+
+test('the final year discount also applies to retiring players and expires after the Finals',()=>{
+  let f=league().f
+  for(let year=2;year<=12;year++){
+    f=nextDraft(f)
+    draftUntilTurn(f,-1,1995+year)
+    const team=f.order.find(id=>f.members[id].some(name=>name!==FREDDIE&&finalSeason(f,name,id)))
+    if(team==null)continue
+    const s=createSeason(team,1995+year,30,'pro',f.order.length,f)
+    const item=tradeAssets(s,team).find(a=>a.key!==FREDDIE&&a.expiring)
+    assert.ok(item?.bio)
+    assert.equal(item.value,Math.round(overall(item.bio)*.82))
+    assert.ok(!tradeAssets({...s,champion:team},team).some(a=>a.key===item.key))
+    return
+  }
+  assert.fail('No retiring players appeared during 12 seasons')
+})
+
 test('trades preserve a playable pair, respect the eight-player limit and allow only equal player counts during cuts',()=>{
   const {s,f,team,other,star}=league(true)
   draftPlayer(f,null)
@@ -195,7 +250,9 @@ test('trades preserve a playable pair, respect the eight-player limit and allow 
   assert.ok(validSeason(full))
   assert.equal(clubRoster(third,other).length,8)
   reject(full,other,[star],[`@4:2:${other}`])
+  assert.ok(third.members[team].includes(FREDDIE))
   const fourth=nextDraft(third)
+  assert.ok(!fourth.members[team].includes(FREDDIE))
   draftUntilTurn(fourth,team,s.seed)
   for(let i=0;i<2;i++){
     draftPlayer(fourth,availablePlayers(fourth)[0][0])
@@ -205,9 +262,11 @@ test('trades preserve a playable pair, respect the eight-player limit and allow 
   assert.equal(fourth.phase,'cuts')
   assert.ok(tradeOpen(cuts))
   reject(cuts,other,[star],[`@5:2:${other}`])
+  const before=clubRoster(fourth,team).length
+  assert.equal(before,9) // Eight minus Freddie plus two draft picks.
   const target=tradeAssets(cuts,other).filter(a=>a.bio).sort((a,b)=>a.value-b.value)[0]
   exchange(cuts,other,[star],[target.key])
-  assert.equal(clubRoster(fourth,team).length,10)
+  assert.equal(clubRoster(fourth,team).length,before)
   assert.equal(fourth.phase,'cuts')
   assert.ok(validSeason(cuts))
 })

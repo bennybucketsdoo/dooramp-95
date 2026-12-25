@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { extraProfiles } from '../src/extras.ts'
 import { teams } from '../src/fixture.ts'
-import { ROSTER, overall } from '../src/preset.ts'
+import { FREDDIE, ROSTER, overall } from '../src/preset.ts'
 import { annualDraft, availablePlayers, canPass, captainBio, clubRoster, draftClass, draftPlayer,
   draftRounds, draftUntilTurn, franchiseClubs, openingDraft, openingOrder, pickTeam, totalPicks } from '../src/franchise.ts'
 import { createGame } from '../src/game/flow.ts'
@@ -277,11 +277,12 @@ test('worst record drafts first, the second round reverses and only undrafted pl
   draftUntilTurn(f,-1,y2.seed)
   assert.equal(f.picks.length,totalPicks(f))
   assert.equal(f.phase,'season')
-  assert.equal(f.members.flat().length,48+f.picks.length)
+  assert.equal(f.members.flat().length,48+f.picks.length+1)
+  assert.equal(f.members[order[0]][0],FREDDIE)
   assert.deepEqual(s.franchise!.members[jolly],initial.members[jolly])
   f.members.forEach((m,i)=>{
     const before=s.franchise!.members[i]
-    assert.deepEqual(m.slice(0,before.length),before)
+    assert.deepEqual(m.filter(n=>n!==FREDDIE).slice(0,before.length),before)
   })
   s=y2
   for(let year=3;year<=8;year++){

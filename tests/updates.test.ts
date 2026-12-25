@@ -5,8 +5,8 @@ import { newsPages, releaseLabel, updates, updatesLabel, version } from '../src/
 import { width } from '../src/ui/pixel.ts'
 
 test('release notes fit the native menu without clipping or squeezing',()=>{
-  for(const [page,[heading,...stories]] of updates.entries()){
-    assert.ok(width(updatesLabel(page),2.25)<=80,updatesLabel(page))
+  assert.ok(width(updatesLabel,2.25)<=80,updatesLabel)
+  for(const [heading,...stories] of updates){
     assert.ok(width(heading,2.45)<=319,heading)
     for(const [title,...lines] of stories){
       assert.ok(width(title,2)<=310,title)
@@ -16,8 +16,13 @@ test('release notes fit the native menu without clipping or squeezing',()=>{
   }
 })
 
-test('What’s New covers the revamped teams and keeps the previous pages labeled v1.8',()=>{
-  const [injuries,league,play,alley,crowd,franchise,playoffs,trades,classes,extras,...current]=updates.filter((_,i)=>updatesLabel(i)==='V1.9')
+test('What’s New covers only v1.9 changes, including the Winterdome cover and full-game replays',()=>{
+  assert.equal(updatesLabel,'V1.9')
+  const [cover,careers,injuries,league,play,alley,crowd,franchise,playoffs,trades,classes,extras,...current]=updates
+  for(const term of ['David','Winterdome trophy','Christmas tree','Replay Booth','last three games','Q or E','timeline'])
+    assert.ok(cover.flat().join(' ').includes(term),term)
+  for(const term of ['3-5 prime years','2-4 years','Freddie Johnson','100 OVR','Retirement'])
+    assert.ok(careers.flat().join(' ').includes(term),term)
   for(const term of ['Minor injuries','1 to 3 games','career','forfeit 1-0'])assert.ok(injuries.flat().join(' ').includes(term))
   for(const term of ['Trade offers','NDL News','Draft night','22 games','QTR'])assert.ok(league.flat().join(' ').includes(term))
   for(const term of ['CPU Coach','Manual switching','Header scoring'])assert.ok(play.flat().join(' ').includes(term))
@@ -51,23 +56,16 @@ test('What’s New covers the revamped teams and keeps the previous pages labele
     assert.ok(current[6].flat().join(' ').includes(term))
   for(const term of ['Pine Hollow','Tony Patchouli','Justin Barrington','22 games','Older saves'])
     assert.ok(current[7].flat().join(' ').includes(term))
-  for(let page=current.length+10;page<newsPages;page++)assert.equal(updatesLabel(page),'V1.8')
   assert.equal(newsPages,updates.length)
   const text=updates.flat(2).join(' ')
-  assert.doesNotMatch(text,/\b(alpha|beta|team photos)\b/i)
-  const additions=[
-    'Winter cover','RAMP thank-you','Christmas Court','Upper goal','Bench Ben','Next quarter',
-    'NDL News','Charged jumps','Self headers','Chair Toss','Rebuilt dome',
-    'Player ratings','Ball Control','Pop Ups','Stamina','Catch timing',
-    'Season Mode','One league','Home and away','Save slots','Standings','Playoff bracket','Championship',
-  ]
-  for(const item of additions)assert.ok(text.includes(item),item)
-  for(const retired of ['Home courts','The v1.5 rosters','Six new teams','Quarter breaks','Clean headers','Last Call','Press C','v1.7'])
+  assert.doesNotMatch(text,/\b(alpha|beta|team photos|v1\.8)\b/i)
+  for(const retired of ['Winter update','Ben Rule','At the goal','On the mat','After the game','Player ratings',
+    'Ball skills','Season Mode','Road to the title','Home courts','The v1.5 rosters','Six new teams','Quarter breaks','Clean headers','Last Call','Press C','v1.7'])
     assert.ok(!text.includes(retired),retired)
 })
 
 test('the title matches the release and the update log fits a 2000-character post',()=>{
-  assert.equal(releaseLabel,'V1.9 BETA 2')
+  assert.equal(releaseLabel,'V1.9.0')
   const manifest=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8'))
   assert.equal(version,'V'+manifest.version)
   const log=readFileSync(new URL('../docs/Update log.txt',import.meta.url),'utf8')

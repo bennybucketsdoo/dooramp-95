@@ -1,6 +1,6 @@
 import { captainBio, clubRoster } from './franchise.ts'
 import { validDuration, type MatchInjury } from './injury.ts'
-import { MYSTERY_PLAYER, type Bio } from './preset.ts'
+import { FREDDIE, MYSTERY_PLAYER, type Bio } from './preset.ts'
 import type { Fixture, Season, Stage } from './season.ts'
 
 // Old saves contain only a regular-season week and a one-game knock.
@@ -33,7 +33,7 @@ export function finishHealth(s:Season,game:Fixture,events:MatchInjury[]){
     const active=(s.injuries??[]).filter(i=>remaining(s,i)>0&&belongs(s,team,i))
     for(const i of active)if(typeof i.games==='number'&&i.remaining!=null&&--i.remaining===0)i.cleared={team,stage,round}
     const event=events.find(e=>e.team===team)
-    if(!event||!belongs(s,team,event)||active.some(i=>i.name===event.name)||
+    if(!event||event.name===FREDDIE||!belongs(s,team,event)||active.some(i=>i.name===event.name)||
       !validDuration(event.kind,event.games))continue
     s.injuries??=[]
     s.injuries.push({...event,week:round,stage,remaining:typeof event.games==='number'?event.games||1:1})
@@ -79,7 +79,7 @@ export function validHealth(s:Season){
   const played=(team:number,stage:Stage,round:number)=>s.games.findIndex(g=>g.stage===stage&&
     g.round===round&&g.score&&(g.home===team||g.away===team))
   return s.injuries.every(i=>{
-    if(!i||!f.order.includes(i.team)||typeof i.name!=='string'||!validDuration(i.kind,i.games??0))return false
+    if(!i||i.name===FREDDIE||!f.order.includes(i.team)||typeof i.name!=='string'||!validDuration(i.kind,i.games??0))return false
     const start=played(i.team,i.stage??'regular',i.week)
     const key=start+'-'+i.team
     if(start<0||seen.has(key))return false

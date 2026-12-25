@@ -1,8 +1,18 @@
 # Dooramp ’95
 
-## v1.9 Beta 2 · Franchise injuries, trades and coaching
+## [v1.9.0 · Franchise Mode](https://github.com/bennybucketsdoo/dooramp-95/releases/tag/v1.9.0)
 
-[Download the standalone game](https://github.com/bennybucketsdoo/dooramp-95/raw/refs/tags/v1.9.0-beta.2/Play/Dooramp%2095.html) · [Website package](https://github.com/bennybucketsdoo/dooramp-95/raw/refs/tags/v1.9.0-beta.2/Website/Dooramp95-website.zip) · [Update log](docs/Update%20log.txt)
+**[Download the game](https://github.com/bennybucketsdoo/dooramp-95/releases/download/v1.9.0/Dooramp95-play.zip)** · [Website package](https://github.com/bennybucketsdoo/dooramp-95/releases/download/v1.9.0/Dooramp95-website.zip) · [Update log](https://github.com/bennybucketsdoo/dooramp-95/releases/download/v1.9.0/Update-log.txt) · [How to play](docs/How%20to%20play.txt)
+
+Extract **Dooramp95-play.zip** and open **Dooramp 95.html** in Chrome or Edge. To keep existing saves, use the same browser profile and file location.
+
+Start with your captain, draft a team and take it through as many seasons as you like. Trade players and picks, manage injuries and plan for retirement. Replay Booth keeps your last three completed games.
+
+![David lifts the Winterdome trophy](docs/evidence/title.png)
+
+David holds the Winterdome trophy on the [new title screen](docs/evidence/title.png). Press **R**, press **Y** on a gamepad or tap [What’s New](docs/evidence/v19-news.png) to browse the 20 pages of v1.9 changes. Use **↑ ↓** to turn pages and **← →** to switch courts in Dome Cam.
+
+## Injuries, trades and coaching
 
 Follow injuries and recovery on **Teams**, review incoming offers from rival clubs and read the week's results in **NDL News**. New franchises play 22 regular-season games. Use **QTR** to change the length of future games in an existing save.
 
@@ -20,7 +30,7 @@ All 16 courts belong to teams. A saved selection of The Original now defaults to
 | --- | --- |
 | ![Students raise a GO! sign and wave pom-poms](docs/evidence/crowd-school.png) | ![Bobcats fans hold up foam paws and a scarf](docs/evidence/crowd-hills.png) |
 
-## v1.9 Alpha 4 · Trades and draft classes
+## Trades and draft classes
 
 Open [the game](Play/Dooramp%2095.html) and choose **Franchise Mode**. Select **Trade** or press **T** during the draft, cuts, regular season or after the Finals. Offer up to two players or future picks per side. Captains stay with their teams. The CPU considers player value and team needs and may send a [counteroffer](docs/evidence/trade-counter.png).
 
@@ -33,6 +43,10 @@ Use **Q / E** or the arrows on the **Teams** tab to browse in either direction. 
 ## Franchise Mode
 
 Open [the game](Play/Dooramp%2095.html), choose **Franchise Mode**, select a save slot and choose your team. You start with your captain. The other 15 teams draft automatically.
+
+The **Teams** tab shows each player's career year. After 3–5 seasons at full ratings, Speed and Jump fall by one each year for two seasons. All skills and Stamina then drop by one per year for another 2–4 seasons before retirement. Players keep their career year through trades and promotions.
+
+**Freddie Johnson** joins the team with the worst regular-season record before each draft from Year 2 on. He has 100 OVR and 3/3 Stamina, never ages and cannot be injured. You can trade him for the rest of the season. The Trade screen discounts Freddie and retiring players as the season winds down.
 
 ![Generated player on the first-year draft board](docs/evidence/draft-rookie.png)
 
@@ -52,7 +66,7 @@ Open [the game](Play/Dooramp%2095.html), choose **Franchise Mode**, select a sav
 - **Year 2 onward** keeps your team together. The worst regular-season record picks first and the second round goes in reverse. Undrafted players return. Any picks left when the pool empties are skipped. After the draft choose cuts down to eight, with your captain protected.
 - **History** lists your record and the champion for every completed year. In **Teams**, use **Q / E**, the **LB / RB** bumpers or the arrows beside the team number to browse rosters in either direction. Your picks, lineup and results save to the selected slot. Existing single-season saves can still be finished.
 
-## v1.9 Alpha 1 · Sleepy Hills Bobcats
+## Sleepy Hills Bobcats
 
 In Quick Game, press **Down**, then **Left** from the default home team to pick the [Sleepy Hills Bobcats](docs/rosters.md#sleepy-hills-bobcats). Tony Patchouli (87 OVR) and Justin Barrington (82 OVR) start. Open [Set Starters](docs/evidence/bobcats-roster.png) to see all seven players. Their home court, Pine Hollow, sits in a clearing where morning mist drifts through the pines between two hills.
 
@@ -90,21 +104,15 @@ The [Cutters roster](docs/rosters.md#scooter-cutters) now has the league’s onl
 
 ![Scooter Cutters in Set Starters](docs/evidence/cutters-roster.png)
 
-## Latest stable release
+## v1.8 archive
 
 **[v1.8.0](https://github.com/bennybucketsdoo/dooramp-95/releases/tag/v1.8.0)** · Play a full season, start a two-on-two game against the computer, share the screen with a friend or watch a CPU exhibition. There are 15 teams and 15 courts.
 
 [Download the game](https://github.com/bennybucketsdoo/dooramp-95/releases/download/v1.8.0/Dooramp95-play.zip) · [Website package](https://github.com/bennybucketsdoo/dooramp-95/releases/download/v1.8.0/Dooramp95-website.zip) · [Short update log](https://github.com/bennybucketsdoo/dooramp-95/releases/download/v1.8.0/Update-log.txt) · [Control guide](https://github.com/bennybucketsdoo/dooramp-95/blob/v1.8.0/docs/How%20to%20play.txt)
 
-Extract **Dooramp95-play.zip** and open **Dooramp 95.html** to play offline.
-
-## What’s new in v1.8
-
-Press **R** at the title screen to open [What’s New](docs/evidence/v18-news.png). Use **↑ ↓** to browse the v1.8 changes and **← →** to switch courts in Dome Cam.
-
 ### Winter cover, courts and Ben Rule
 
-- **[Winter cover](docs/evidence/david-anderegg-winter.png)** puts Dave in a Santa hat above a snow-covered backyard. The [title screen](docs/evidence/title.png) uses the same artwork.
+- The [v1.8 winter cover](docs/evidence/david-anderegg-winter.png) featured Dave in a Santa hat above a snow-covered backyard.
 - **Goaltending** uses the strip directly between the trampoline and the goal. Incidental deflections to either side stay in play. Take off and land with both feet on black to block.
 - **[The Backyard](docs/evidence/backyard-ramp.png)** has a RAMP thank-you sign. On **[Christmas Court](docs/evidence/christmas-cocoa.png)** the ball can rebound off the front and side of the cocoa stand.
 - **Forwarding** uses the exact position of the leading foot at takeoff.
@@ -152,7 +160,7 @@ The buttons stay in place and change names as you play. Before the ball is live,
 
 ## David Anderegg on the cover
 
-David Anderegg wears No. 9 for the BDT’s and goes up for a scissor kick. Download the [winter cover](docs/evidence/david-anderegg-winter.png) or the [original cover](docs/evidence/david-anderegg.png) without the menu.
+David Anderegg wears No. 9 for the BDT’s. Download the [Winterdome trophy cover](docs/evidence/david-anderegg-winterdome.png), the [winter scissor kick](docs/evidence/david-anderegg-winter.png) or the [original cover](docs/evidence/david-anderegg.png) without the menu.
 
 Press **R → Enter** from the title screen to open Dome Cam. From The Mouse House, try these views.
 
@@ -164,6 +172,8 @@ Press **R → Enter** from the title screen to open Dome Cam. From The Mouse Hou
 ## Match reactions
 
 All players blink and change expression during play. Watch their faces after a miss or a call against them. Fans clap more in tight fourth quarters and overtime. Hair follows cuts, jumps and landings. Fans track the action, lean in for a close save and cheer in waves when the lead changes. Open **Replay Booth → Crowd Cam** to watch from the sidelines on all 16 courts.
+
+**Replay Booth** saves the last three completed games on this device, newest first. Choose a game to watch the full match with its original lineup, subs, court and final score. **Q / E** or **LB / RB** skip ten seconds. Click or tap the timeline to jump to a play. Practice, Sim Game and unfinished games leave all three slots intact. If the browser blocks storage, the replays last for the current session.
 
 | Replay Booth | From the first clip | What to look for |
 | --- | --- | --- |
@@ -358,7 +368,7 @@ The Titans play outdoors at **The Summit**. Look for **Freddie J’s** and the l
 | **The Old Yard · Scooter Cutters** | **The Sewer · Freaky Fredholers** |
 | ![Wooden fence and autumn trees](docs/evidence/tour-cutters.png) | ![Mikey graffiti and alligators](docs/evidence/tour-sewer.png) |
 
-**Home Court** and **Away Court** follow the corresponding team. Both Mice rosters share the Mouse House. Choose any named court for a fixed setting, or use **Random** to draw a court once per new match. Rematches and instant replays keep that court. Practice follows the home team. The first three Replay Booth plays use The Mouse House. Defense & Hustle also features The Old Yard, The Bowling Alley, The Sewer and El Patio. The celebration previews use each featured team's home court.
+**Home Court** and **Away Court** follow the corresponding team. Both Mice rosters share the Mouse House. Choose any named court for a fixed setting, or use **Random** to draw a court once per new match. Rematches and replays keep that court. Practice follows the home team. Defense & Hustle also features The Old Yard, The Bowling Alley, The Sewer and El Patio. The celebration previews use each featured team's home court.
 
 Use **Options → Court audio** to adjust venue sounds separately from music and game effects. Listen for a fire crackling, a strike scattering the bowling pins or a crane lifting a car. The six new courts and the four added in Alpha 2 have their own soundscapes.
 
@@ -419,7 +429,7 @@ A clean kick from a low pass earns three if the receiver kicks it directly. For 
 
 ## Try a full rally
 
-1. Select **Practice**, press **Up** once, and choose **11 The Full Rally**. Each decision waits for a button. The drill uses the same assisted lineup as the featured replays.
+1. Select **Practice**, press **Up** once, and choose **11 The Full Rally**. Each decision waits for a button.
 2. Tap **Space** to enter, **J** to toss before landing, then **I** to send the ball into the mat. Watch the knee pop turn the ball live.
 3. Choose **L** for a hand shot worth one or tap **I** for a self header worth two. Use **Shift + K** to pass low and tap **I** at the cue to kick for three. For a lob, press **K** and use **I** to head it for three or **L** to tip it for one.
 4. For a rebound, hold **A** while heading the pass. Press **G** to try another finish or **R** to inspect the play.
@@ -497,7 +507,7 @@ One connected pad controls player two in Local Versus. Two pads provide one per 
 - Face away from a loose live ball and press **Shift + I** to request a rear redirect.
 - Release **L** in the air on a free throw, tap **I** for a two-point self header or hold **Shift + I** and release **I** near the peak for a three-point foot attempt.
 - Press **F3** for wall boundaries and physical contact markers, **B** for the box score, **T** for a team timeout, **M** to mute and **F** for fullscreen.
-- At a whistle, the offended team can accept with its pass button or play on with its toss button. Press **R** for instant replay. **Replay Booth → On the Line** loops a close forwarding play.
+- At a whistle, the offended team can accept with its pass button or play on with its toss button. Press **R** for instant replay. Open **Replay Booth** after the game to watch a close call again.
 - In manual replay, **Space** pauses, **Left/Right** step through stored frames, **Up/Down** change playback speed and **Z** zooms. **Esc** returns.
 
 ## How to verify it

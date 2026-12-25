@@ -12,7 +12,7 @@ Each player has a signature animation and six skills rated from 0 to 10. Speed a
 
 **Stamina** runs from 1 to 3 and stays separate from OVR. Higher Stamina slows energy loss and speeds up bench recovery.
 
-Live matches and the ten individual practice drills use the current roster ratings. The Full Rally and the recorded Replay Booth plays keep their original timing so the same button cues still work.
+Live matches and the ten individual practice drills use the current roster ratings. The Full Rally keeps its original timing so the same button cues still work. Each saved game in Replay Booth keeps its own lineup and ratings, including midgame substitutions.
 
 ## Draft classes
 

@@ -5,7 +5,7 @@ import { mkdir,writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium,devices } from 'playwright-core'
-import { captainBio,clubRoster,extraPlayers,pickTeam } from '../src/franchise.ts'
+import { captainBio,clubRoster,extraPlayers,FREDDIE,pickTeam } from '../src/franchise.ts'
 import { conferenceStandings,nextGame,seriesPairings,standings,validSeason } from '../src/season.ts'
 import { slotKey } from '../src/seasonSaves.ts'
 import { teamCourt } from '../src/courts.ts'
@@ -355,7 +355,9 @@ try{
     assert.deepEqual(f.order,standings(completed).reverse().map(r=>r.team))
     assert.equal(f.picks.length,Math.min(f.pool.length,2*f.order.length))
     assert.ok(f.picks.every(name=>!completed.franchise.picks.includes(name)))
-    f.members.forEach((row,i)=>assert.deepEqual(row.slice(0,completed.franchise.members[i].length),completed.franchise.members[i]))
+    assert.equal(f.members[f.order[0]][0],FREDDIE)
+    assert.equal(f.members.flat().filter(n=>n===FREDDIE).length,1)
+    f.members.forEach((row,i)=>assert.deepEqual(row.filter(n=>n!==FREDDIE).slice(0,completed.franchise.members[i].length),completed.franchise.members[i]))
     assert.ok(yearTwo.games.every(g=>!g.score))
     await shot('year-two')
     await key('ArrowLeft','ArrowLeft')

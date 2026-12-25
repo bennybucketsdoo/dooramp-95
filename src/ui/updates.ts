@@ -1,10 +1,21 @@
-export const version='V1.9.0-beta.2'
-export const releaseLabel='V1.9 BETA 2'
+export const version='V1.9.0'
+export const releaseLabel=version
 
 // At native resolution each story has space for three 34-character lines.
 type Story=readonly [title:string,...lines:string[]]
 type Page=readonly [heading:string,first:Story,second:Story,third:Story]
-const current:readonly Page[]=[
+export const updatesLabel='V1.9'
+export const updates:readonly Page[]=[
+  ['Cover and replays',
+    ['Winterdome trophy','David holds the Winterdome','trophy on the new cover. Look','for the Christmas tree behind him.'],
+    ['Replay Booth','Rewatch your last three games','from start to finish. Sim Game','leaves your replays alone.'],
+    ['Find the play','Press Q or E to skip 10 seconds','or tap the timeline. Use LB or','RB on a controller.'],
+  ],
+  ['Franchise careers',
+    ['Aging','After 3-5 prime years, Speed and','Jump drop by one each year for','two years. Check the Teams tab.'],
+    ['Retirement','All stats then drop by one each','year for 2-4 years. When your','captain retires, a teammate leads.'],
+    ['Freddie Johnson','Last place gets the 100 OVR star','for a year. You can trade him.','He never ages or gets injured.'],
+  ],
   ['Franchise injuries',
     ['Check the Teams tab','See who is hurt and how long','they will miss. Injuries can','happen in games and sims.'],
     ['Limited or out','Minor injuries cost 1 Speed and','Jump through the next game.','Moderate ones cost 1 to 3 games.'],
@@ -47,7 +58,7 @@ const current:readonly Page[]=[
   ],
   ['Draft classes',
     ['Six years of debuts','The 100 named players arrive in','random order. Each year adds','30, 20, 15, 15, 10, then 10.'],
-    ['Fresh faces','Rookies like Randy F. fill open','spots. They have unique looks','and keep their skills each year.'],
+    ['Fresh faces','Rookies like Randy F. fill open','spots. Each draft generates new','names, looks and skills.'],
     ['48 spots, then 32','Undrafted players return. New','rookies start at 30 to 70 OVR','and reach 70 to 100 in Year 10.'],
   ],
   ['Franchise Extras',
@@ -94,55 +105,6 @@ const current:readonly Page[]=[
     ['Starting pair','Tony Patchouli (87 OVR) and','Justin Barrington (82 OVR) lead','the seven-player roster.'],
     ['Pine Hollow','Play between two rolling hills','as morning mist drifts through','the pines.'],
     ['Franchise schedule','22 games. Face your conference','twice and the rest once. Older','saves finish the current draw.'],
-  ],
-]
-export const updatesLabel=(page:number)=>page<current.length?'V1.9':'V1.8'
-export const updates:readonly Page[]=[
-  ...current,
-  ['Winter update',
-    ['Winter cover','Dave wears a Santa hat above','a snowy backyard lit by a','string of Christmas lights.'],
-    ['The Backyard','Look for the RAMP thank-you','sign by the white fence.'],
-    ['Christmas Court','Shots now bounce off both walls','of the cocoa stand.'],
-  ],
-  ['Ben Rule',
-    ['Bench Ben','Confirm the swap to give his','replacement the inbound for','that quarter.'],
-    ['Next quarter','A change to Ben Rule kicks in','next quarter. In Q4 it waits','until the next game.'],
-    ['Skip the intro','Press Enter to skip the intro.','Ben keeps the inbound until','you make your first move.'],
-  ],
-  ['At the goal',
-    ['Upper goal','The towels mark a triangle below','the crown. Shots now follow a','smooth arc into that opening.'],
-    ['Goaltending','Only the strip directly between','the trampoline and the goal','counts as the goal area.'],
-    ['Forwarding','The referee now checks your','exact takeoff position when','calling forwarding.'],
-  ],
-  ['On the mat',
-    ['Charged jumps','Off the ball, hold Jump as you','land to stop bouncing. Release','for a higher leap.'],
-    ['Self headers','Press I or tap Header with a','live ball. Toss it up and head','it yourself for two.'],
-    ['Rebuilt dome','Every court has a new frame','with a raised crown and towels','tucked behind the bars.'],
-  ],
-  ['After the game',
-    ['NDL News','Read Sid’s take on the game','when the front page lands.','Turn NDL News off in Options.'],
-    ['Season editions','Simulate a game and Sid will','cover the result and the','playoff race.'],
-    ['Chair Toss','Jack Baker throws a chair after','a loss. See the move in Replay','Booth under Celebrations.'],
-  ],
-  ['Player ratings',
-    ['New ratings','All 39 roster spots on the 2025','and 2026 teams got new ratings.'],
-    ['Overall','Shooting and Defense count twice.','Ball Control counts 1.5 times.','Other skills count once.'],
-    ['Stamina','Stamina now runs from 1 to 3.','It affects fatigue and recovery','and stays out of OVR.'],
-  ],
-  ['Ball skills',
-    ['Pop Ups','Pop Ups replaced Passing. It','helps players reach knee and','head pop-ups.'],
-    ['Ball Control','Ball Control now steadies your','passes while you move.'],
-    ['Catch timing','Catch on a sinking mat and your','clean header or timed kick','waits for takeoff.'],
-  ],
-  ['Season Mode',
-    ['One league','Pick a team, including either','Murray Mice roster. Set quarter','length and difficulty.'],
-    ['Home and away','Play or simulate each matchup','once at home and once on the','road.'],
-    ['Save slots','Three local slots save lineups','and results after each game.'],
-  ],
-  ['Road to the title',
-    ['Standings','Track wins, losses and point','differential. The top eight earn','a spot in the playoffs.'],
-    ['Playoff bracket','Win two games to advance in the','quarterfinals and semifinals.','The higher seed hosts Game 1.'],
-    ['Championship','First to three wins takes the','title. Reopen a completed slot','to see the final bracket.'],
   ],
 ]
 export const newsPages=updates.length

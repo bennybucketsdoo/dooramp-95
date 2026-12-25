@@ -1,7 +1,8 @@
 import { teams } from '../fixture.ts'
-import { projectWorld, renderScene } from '../art/scene.ts'
-import { featured, nearest } from '../game/replay.ts'
-import { closeCall } from '../game/closecall.ts'
+import { renderScene } from '../art/scene.ts'
+import { frame } from '../game/model.ts'
+import type { Recording } from '../game/archive.ts'
+import { courts } from '../courts.ts'
 import { matchup, bios, benIndex, teamLabel } from '../game/roster.ts'
 import { HZ, MYSTERY_PLAYER, overall } from '../preset.ts'
 import { healthReport } from '../health.ts'
@@ -381,50 +382,61 @@ export function tabs(v:View,labels:string[]) {
     area(v,-10-i,x,85,span-2,33,'next')
   })
 }
-const previews:HTMLCanvasElement[]=[]
-function thumbnail(index:number) {
-  if(previews[index])return previews[index]
-  const {game,frames}=index===2?closeCall():featured(index===1)
-  const t=index===2?game.ref.review!.tick:index===1?
-    frames.find(s=>s.contacts.some(f=>f.surface==='bar'))!.tick+4:
-    frames.find(s=>s.contacts.some(f=>f.action==='header'))!.tick+1
-  const s=frames[nearest(frames,t)]
+const previews=new WeakMap<Recording,HTMLCanvasElement>()
+function thumbnail(reel:Recording) {
+  const saved=previews.get(reel)
+  if(saved)return saved
+  const part=reel.segments.find(p=>p.game.ref.phase==='play')??reel.segments[0]
+  const s=frame({...part.game,ref:{...part.game.ref,events:reel.events.slice(0,part.eventCount)}})
   const scene=document.createElement('canvas')
   scene.width=640;scene.height=480
-  renderScene(scene.getContext('2d')!,s,{training:index===2,debug:false,replay:true,showMarkers:false})
+  renderScene(scene.getContext('2d')!,s,{training:false,debug:false,replay:true,showMarkers:false})
   const thumb=document.createElement('canvas')
   thumb.width=162;thumb.height=88
-  const p=projectWorld(index===2?s.players[0].p:s.ball.p)
   const c=thumb.getContext('2d')!
-  c.imageSmoothingEnabled=false
-  const y=[33,45,97][index]
-  c.drawImage(scene,Math.round(p.x-122),Math.round(p.y-y),243,132,0,0,162,88)
-  return previews[index]=thumb
+  c.drawImage(scene,0,86,640,348,0,0,162,88)
+  previews.set(reel,thumb)
+  return thumb
 }
 function booth(v:View) {
-  const c=v.ctx
+  const c=v.ctx,{games,loading,saved}=v.archive
   mast(c,'REPLAY BOOTH')
-  const clips=[
-    ['CLEAN HEADER','Pass to Martinsen. No hands, three points.','P1   /   PASS + REDIRECT'],
-    ['BAR REBOUND','Same pass. A little left aim finds the bar.','P1   /   AIM LEFT ON CONTACT'],
-    ['ON THE LINE','See where Swartzfager took off.','SLOW MOTION   /   FORWARDING'],
-  ]
-  clips.forEach(([name,caption,info],i)=>{
-    const y=87+i*108,sel=v.layer.row===i,ink=sel?P.night:P.white
+  for(let i=0;i<3;i++){
+    const reel=games[i],y=87+i*108,sel=v.layer.row===i,ink=sel?P.night:P.white
     if(sel)bevel(c,20,y,600,102,true)
     else panel(c,20,y,600,102)
     box(c,26,y+5,166,92,P.black)
-    c.drawImage(thumbnail(i),28,y+7)
-    print(c,name,210,y+15,2.4,ink,'left',363,true,true)
-    print(c,caption,211,y+46,1.5,ink,'left',387)
-    print(c,info,211,y+75,1.37,sel?P.steel:P.ice,'left',375)
-    chevron(c,591,y+23,1,sel?P.night:P.edge)
+    if(reel){
+      const s=reel.final
+      c.drawImage(thumbnail(reel),28,y+7)
+      box(c,28,y+7,i===0?83:28,18,P.night)
+      print(c,i===0?'01 NEWEST':'0'+(i+1),34,y+11,1.35,P.yellow,'left',73,true)
+      box(c,133,y+77,57,18,P.night)
+      print(c,clockText(s.tick),184,y+81,1.45,P.white,'right',46,true)
+      s.teams.forEach((team,side)=>{
+        const top=y+10+side*30
+        badge(c,team,222,top+12,.64)
+        print(c,teamLabel(team),245,top+4,2,ink,'left',267,true)
+        print(c,s.score[side],565,top+2,2.55,s.winner===side?(sel?P.blue:P.yellow):ink,'right',47,true)
+      })
+      const mode=reel.year?'FRANCHISE Y'+reel.year:s.mode==='classic'?'CLASSIC':s.exhibition?'EXHIBITION':'LEAGUE'
+      const venue=courts[s.court??'mice'].name
+      print(c,mode+'   /   '+venue+'   /   FINAL'+(s.period>4?' OT':''),210,y+77,1.44,sel?P.steel:P.ice,'left',375)
+      chevron(c,590,y+50,1,sel?P.night:P.edge)
+    }else{
+      box(c,28,y+7,162,88,P.night)
+      for(let j=0;j<10;j++)box(c,28,y+7+j*9,162,1,P.steel)
+      print(c,'0'+(i+1),109,y+31,5,P.edge,'center',118,true,true)
+      print(c,loading?'LOADING...':'EMPTY SLOT',211,y+20,2.35,sel?ink:P.muted,'left',350,true,true)
+      print(c,['Finish a game to save the full replay.','Quick Game, Local Versus or Franchise.',
+        'Only the last three games are kept.'][i],211,y+58,1.53,sel?P.steel:P.muted,'left',385)
+    }
     area(v,i,20,y,600,102)
-  })
+  }
   button(v,3,'CROWD CAM',20,411,171,31)
   button(v,4,'DEFENSE & HUSTLE',197,411,225,31)
   button(v,5,'CELEBRATIONS',428,411,192,31)
-  footer(v,'↑ ↓  CHOOSE     ENTER  PLAY')
+  footer(v,saved?'↑ ↓  CHOOSE     ENTER  PLAY     LAST 3 GAMES':'REPLAYS KEPT FOR THIS SESSION')
 }
 function listScreen(v:View) {
     const c=v.ctx,labels=v.lessonNames

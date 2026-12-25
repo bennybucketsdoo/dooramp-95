@@ -1,20 +1,17 @@
-DOORAMP ’95 v1.9.0-beta.2
+DOORAMP ’95 v1.9.0
 
 FRANCHISE MODE
-• New seasons last 22 games. Play the seven teams in your conference twice and the other eight once. Four teams per conference make the playoffs. Older saves finish their current schedule.
-• Change quarter length from the Franchise hub with QTR. The change applies to future games in that save.
-• Draft picks walk onto the stage. Replay the walk from Draft Results.
-• Rival clubs send trade offers during the season and make deals with each other. Accept, decline or counter an offer before your next game.
-• Open NDL News after games for scores, trades, injuries and returns.
+• Build a team over multiple seasons. Start with your captain and draft three rounds in Year 1, then two each year. Keep up to eight players.
+• The league has 16 teams in two random conferences. Play 22 games, then take one of four playoff spots in your conference. Change quarter length from the hub.
+• The 100 named draft prospects arrive over six years. Generated rookies fill the board. Watch draft picks walk onto the stage.
+• Trade players and future picks outside the playoffs. CPU teams make offers, counter and trade with each other. NDL News covers the week’s moves, scores and injuries.
+• Injuries can happen in live games, sims and playoffs. Check Teams for recovery times. A team with fewer than two available players forfeits.
+• Players stay in their prime for 3–5 years, then lose Speed and Jump for two years. All stats decline for another 2–4 years before retirement.
+• Last place gets Freddie Johnson for one season. He’s a tradable 100 OVR player with 3/3 Stamina who never ages or gets injured.
 
-INJURIES
-• Injuries can happen during Franchise games, sims and playoffs. Check Teams for each player's status.
-• Minor injuries cost one point of Speed and Jump for the rest of the game and the next one.
-• Moderate injuries take a player off the court and cost another 1–3 games. Rare injuries can end a season or a career.
-• A teammate steps in automatically. Teams with fewer than two available players forfeit 1–0. Forfeits count toward recovery.
-
-GAMEPLAY
-• CPU teams rotate players and change game plans as the score and fatigue change.
-• Manual switching is off by default. Turn it on in Options to stay with one player. Use the separate Switch binding to change players without passing.
-• In Alley Oop, pop up, pass wide with K and cut toward the dome. Press K again for the return. The CPU catches it and tries a one-point shot or a two-point self-header.
-• A direct header off a teammate's pass earns three, even on a return pass. The CPU is less accurate on these shots.
+ON THE COURT
+• Meet the Midville Stallions and Sleepy Hills Bobcats, play their new courts and check out six revamped rosters.
+• CPU teams substitute and change game plans. Manual switching and a separate Switch key are available in Options.
+• Run the Alley Oop give-and-go. A self-header scores two. A direct header off a teammate’s pass scores three. Shots enter the dome more smoothly.
+• Replay Booth saves your last three completed games. Skip 10 seconds with Q/E or the controller bumpers.
+• David lifts the Winterdome trophy on the new cover. What’s New now shows only v1.9 changes.

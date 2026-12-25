@@ -1,4 +1,5 @@
 import { teams } from '../fixture.ts'
+import { FREDDIE } from '../preset.ts'
 import { conferenceStandings, regularGames, stageNames, winnerOf } from '../season.ts'
 import type { Fixture, Season } from '../season.ts'
 
@@ -47,6 +48,18 @@ export function leagueNews(s:Season,fixture:Fixture){
   const week=fixture.round,stage=fixture.stage,regular=stage==='regular'
   const games=s.games.filter(g=>g.stage===stage&&g.round===week&&g.score)
   const health=injuryNews(s,fixture),briefs=health.local
+  if(regular&&week===1&&s.franchise.careers){
+    const f=s.franchise,club=short(f.order[0])
+    briefs.push({tag:'Offseason',title:club+' landed '+FREDDIE,
+      text:'Last place earned '+club+' one season with the 100 OVR star.'})
+    const retired=f.retirements?.filter(r=>r.year===f.year-1)??[]
+    for(const r of retired.filter(r=>r.team===s.team)){
+      briefs.push({tag:'Retirement',title:r.name+' retired',text:'Last played for '+teams[r.team].name+' in Year '+r.year+'.'})
+    }
+    const rest=retired.filter(r=>r.team!==s.team)
+    if(rest.length)briefs.push({tag:'Retirement',title:rest.length===1?rest[0].name+' retired':rest.length+' retirements around the NDL',
+      text:rest.slice(0,3).map(r=>r.name+' ('+short(r.team)+')').join(', ')+(rest.length>3?' and more.':'.')})
+  }
   if(regular&&s.franchise.conferences)for(const t of s.franchise.trades??[]){
     // Our deals happen between games. The rest of the league deals at
     // the end of its round, just before the paper goes to print.

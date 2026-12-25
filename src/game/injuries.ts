@@ -1,5 +1,5 @@
 import { rollInjury } from '../injury.ts'
-import { HZ, PRESET } from '../preset.ts'
+import { FREDDIE, HZ, PRESET } from '../preset.ts'
 import { injuryForfeit } from '../rules/book.ts'
 import type { Contact, Player } from '../shared.ts'
 import { benchValue, fatigue, limitMobility } from './conditioning.ts'
@@ -51,7 +51,7 @@ export function checkInjuries(g:Game){
     const p=g.players[id],team=p.team?g.setup.away:g.setup.home
     const risk=.003*Math.sqrt(PRESET.quarter/r.config.quarter)*(1+.75*fatigue(p))
     if(roll>=risk)continue
-    if(!p.active || isLimited(g,p) || g.injuries?.some(i=>i.team===team))continue
+    if(!p.active || p.name===FREDDIE || isLimited(g,p) || g.injuries?.some(i=>i.team===team))continue
     const injury=rollInjury(stream,p.name,team)
     const replacement=injury.games?bestReserve(g,p):undefined
     // A referee restriction on a particular play is never a roster forfeit.

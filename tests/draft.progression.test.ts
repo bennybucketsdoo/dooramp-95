@@ -4,7 +4,7 @@ import { annualDraft,availablePlayers,draftClass,draftPlayer,draftUntilTurn,open
   openingOrder,pickTeam,playerBio,validFranchise } from '../src/franchise.ts'
 import type { Franchise } from '../src/franchise.ts'
 import { createGame } from '../src/game/flow.ts'
-import { overall } from '../src/preset.ts'
+import { FREDDIE, overall } from '../src/preset.ts'
 import type { Bio } from '../src/preset.ts'
 import { rookieProfile } from '../src/rookies.ts'
 import { createFranchise,validSeason } from '../src/season.ts'
@@ -53,7 +53,9 @@ test('eleven CPU drafts debut all 100 names in six waves and fill each remaining
       assert.ok(!drafted.has(name))
       drafted.add(name)
     }
-    assert.deepEqual(new Set([...f.members.flat(),...f.released]),drafted)
+    const known=[...f.members.flat(),...Object.values(f.promotions??{}),...f.released]
+    assert.equal(known.filter(n=>n===FREDDIE).length,Number(year>1))
+    assert.deepEqual(new Set(known.filter(n=>n!==FREDDIE)),drafted)
     if(year<ranges.length)f=following(JSON.parse(JSON.stringify(f)))
   }
   assert.deepEqual(new Set([...introduced].filter(n=>catalog.has(n))),catalog)

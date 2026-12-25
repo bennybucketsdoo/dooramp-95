@@ -7,6 +7,7 @@ import { exchange } from './trades.ts'
 import { gameDay, preferredStarters } from './gameDay.ts'
 import { forfeitTeam, healthReport } from './health.ts'
 import type { MatchInjury } from './injury.ts'
+import { FREDDIE } from './preset.ts'
 import type { Season } from './season.ts'
 import type { Pair, Tactic, TeamId } from './shared.ts'
 import { matchSettings, plans } from './ui/settings.ts'
@@ -70,6 +71,12 @@ export class SeasonBook {
     const before=clubRoster(save.season.franchise!,team),after=clubRoster(season.franchise!,team)
     const lineup=save.lineup.map(i=>after.findIndex(b=>b[0]===before[i][0])) as Pair<number>
     for(const [slot,index] of lineup.entries())if(index<0)lineup[slot]=after.findIndex((_,i)=>!lineup.includes(i))
+    // The default pair is the captain and first teammate. Start Freddie
+    // there when he arrives, while preserving custom starters by name.
+    if(after[1][0]===FREDDIE&&save.lineup[0]===0&&save.lineup[1]===1){
+      lineup[0]=0
+      lineup[1]=1
+    }
     const ben=benIndex(teams[team],after)
     this.write({...save,season,lineup,benBenchSlot:ben<0||lineup.includes(ben)?undefined:save.benBenchSlot})
   }

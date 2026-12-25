@@ -1,6 +1,6 @@
 import { extraProfiles } from '../extras.ts'
 import type { Player, Team } from '../shared.ts'
-import { MYSTERY_PLAYER, ROSTER } from '../preset.ts'
+import { FREDDIE, MYSTERY_PLAYER, ROSTER } from '../preset.ts'
 
 export interface Look {
   skin:string
@@ -30,6 +30,7 @@ export const tallHead=(look?:Look)=>!!(look?.hat||look?.wolf)
 // Returning players keep their artwork across seasons, lineup changes,
 // team renames and substitutions. These overrides never enter the simulation.
 const looks:Partial<Record<string,Look>>={
+  [FREDDIE]:{skin:'#99502e',hair:'#211824',cut:'curlyFade',headband:'#ffcf3d',wristband:'#ffcf3d',smile:'grin'},
   'Ben Martinsen':   {skin:'#e4ab80',hair:'#332126',cut:'short',glasses:'wire',hat:'propeller'},
   'Adam Swartzfager':{skin:'#dfa58b',hair:'#4c3029',cut:'tousled'},
   'Clark Sheffield': {skin:'#f0b995',hair:'#925032',cut:'crop'},

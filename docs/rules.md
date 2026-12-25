@@ -53,7 +53,7 @@ The rulebook leaves these decisions to officials or does not give a numeric thre
 
 The ruling is final at the whistle. The offended side can accept a penalty or choose to play on. Press **R** to watch an instant replay.
 
-The referee compares the forwardmost planted foot at takeoff with the recorded forwarding line. Launching on the line is legal. A made shot launched beyond it is waved off immediately, with the usual exception for Spens. **Replay Booth → On the Line** plays a looping example.
+The referee compares the forwardmost planted foot at takeoff with the recorded forwarding line. Launching on the line is legal. A made shot launched beyond it is waved off immediately, with the usual exception for Spens. Use **R** to inspect the takeoff or open **Replay Booth** after the game and seek to the play.
 
 ## Scope of the evidence
 

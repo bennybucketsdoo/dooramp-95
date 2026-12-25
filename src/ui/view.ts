@@ -1,6 +1,7 @@
 import type { Snapshot } from '../shared.ts'
 import type { Game } from '../game/model.ts'
 import type { Highlight, Replay } from '../game/replay.ts'
+import type { GamePlayback, ReplayArchive } from '../game/archive.ts'
 import type { Controls, Nav } from './input.ts'
 import type { Preferences } from './settings.ts'
 import type { Ctx } from './pixel.ts'
@@ -21,6 +22,7 @@ export interface Layer {
 export interface HitArea {x:number;y:number;w:number;h:number;row:number;action?:Nav}
 export interface Clip {
   highlight?:Highlight
+  full?:GamePlayback
   frames:Snapshot[]; tick:number; speed:number; paused:boolean; name:string
   classic:boolean; repeat:boolean; zoom:boolean
 }
@@ -31,6 +33,7 @@ export interface LessonState {
 }
 export interface View {
   seasons:SeasonBook
+  archive:ReplayArchive
   ctx:Ctx; cover:HTMLImageElement; prefs:Preferences; input:Controls; now:number; intro:number
   humans:0|1|2; stack:Layer[]; layer:Layer; targets:HitArea[]
   game:Game; tape:Replay; clip:Clip|null; debug:boolean; lesson:LessonState|null
