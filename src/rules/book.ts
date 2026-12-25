@@ -77,6 +77,11 @@ function lockFinal(r: RefState, team: TeamId, reason: string, rule: string) {
   r.stoppedAt = r.tick
   log(r, {kind: 'final', team, text: reason, rule})
 }
+export function injuryForfeit(r:RefState,player:PlayerId){
+  r.active=r.active.filter(id=>id!==player)
+  r.holder=null
+  lockFinal(r,other(sideOf(r,player)),'INJURY FORFEIT','FORFEIT')
+}
 /** Account for a live tick even when a contact stops play before tickRef.
  * clockTick prevents the same interval from being charged a second time. */
 function clockTo(r: RefState, tick: number) {
@@ -113,7 +118,8 @@ function closePeriod(r: RefState) {
  * inbound, timeout, whistle and overtime shoot-off retain their own rules. */
 export function nextQuarterBen(r: RefState) {
   if (r.config.mode !== 'league' || r.period >= 4 || r.phase === 'final') return null
-  return r.pendingBen === undefined ? r.config.ben : r.pendingBen
+  const ben = r.pendingBen === undefined ? r.config.ben : r.pendingBen
+  return ben!=null && r.injured?.includes(ben) ? null : ben
 }
 function returnSlot(r:RefState, ben:PlayerId) {
   const current = r.active.indexOf(ben)
@@ -380,7 +386,7 @@ export function substitute(r: RefState, outId: PlayerId, inId: PlayerId, confirm
   const required = requiresBenConfirmation(r, outId)
   if ((!interval && r.timeout == null && r.phase !== 'freeThrow' && !r.freeThrow) ||
       idx < 0 || !Number.isInteger(inId) || inId < 0 || inId >= r.stats.length || r.active.includes(inId) ||
-      sideOf(r, outId) !== sideOf(r, inId) || r.freeThrow?.player === outId || r.shooter === outId ||
+      r.injured?.includes(inId) || sideOf(r, outId) !== sideOf(r, inId) || r.freeThrow?.player === outId || r.shooter === outId ||
       awaitingLanding(r, outId) || (required && !confirmBen)) return false
   if (required) {
     r.benSlot = idx
@@ -393,7 +399,7 @@ export function substitute(r: RefState, outId: PlayerId, inId: PlayerId, confirm
   }
   r.active[idx] = inId
   transferPlay(r, outId, inId)
-  log(r, {kind: 'sub', player: inId, team: sideOf(r, inId), text: 'SUBSTITUTION', rule: '10.3'})
+  log(r, {kind: 'sub', player: inId, out: outId, team: sideOf(r, inId), text: 'SUBSTITUTION', rule: '10.3'})
   return true
 }
 

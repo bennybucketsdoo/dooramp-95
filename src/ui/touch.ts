@@ -101,6 +101,7 @@ function menuButtons(v:View){
   if(page==='home')extra=button('view','NEWS')
   if(page==='seasonSlots'&&v.seasons.slots[row])extra=button('extra','NEW')
   if(page==='seasonExtras')confirm='RETURN'
+  if(page==='seasonStage'){confirm='SKIP';back=''}
   if(page==='seasonSetup'&&row===3)confirm='DRAFT'
   if(page==='seasonDraft'){
     extra=button('extra','LISTS')
@@ -109,12 +110,13 @@ function menuButtons(v:View){
   if(page==='seasonHub'){
     if(tab===5)extra=button('prev','PREV','Previous team')+button('extra','NEXT','Next team')
     else if(tab===1||tab===2||tab===4)extra=button('extra','PAGE')
-    confirm=['PLAY','SIM','LINEUP','SLOTS','TRADE'][row]
+    confirm=['PLAY','SIM','LINEUP','SLOTS',v.seasons.current?.franchise?.offer?'OFFER':'TRADE','QTR'][row]
     if(row===0&&v.seasons.current?.champion!=null)confirm='NEXT'
   }
   if(page==='seasonTrade'&&v.layer.trade?.phase==='select')
     extra=button('prev','PREV','Previous team')+button('extra','NEXT','Next team')
-  if(page==='seasonConfirm')confirm=row?'YES':'CANCEL'
+  if(page==='seasonTrade'&&v.layer.trade?.phase==='incoming')confirm=['DECLINE','COUNTER','ACCEPT'][row]
+  if(page==='seasonConfirm')confirm=row?v.layer.note==='length'?'SAVE':'YES':'CANCEL'
   if(page==='benWarning')confirm=row?'BENCH':'KEEP'
   if(page==='paper'){confirm='CONTINUE';back=''}
   if(page==='news')confirm=tab?'NOTES':'COURT'
@@ -304,7 +306,9 @@ export function touchPanel(app:App,canvas:HTMLCanvasElement){
     }else if(id){
       fingers.set(e.pointerId,[id])
       if(actions.includes(id as Key)){
-        holds.set(e.pointerId,[id as Key])
+        // Preserve the touch button's displayed action until this thumb lifts.
+        const switching=id==='pass' && v.game.setup.manualSwitch && e.target.closest('button')?.dataset.label==='SWITCH'
+        holds.set(e.pointerId,[switching?'switch':id as Key])
         app.openingInput()
       }else{
         if(id==='ok' && v.layer.opening!=null)input.press('Touch.skip')

@@ -42,7 +42,7 @@ export function touchActions(g:Game,shift=false):TouchActions{
   if(feed?.low)return {...idle,pump,redirect:'KICK'}
   if(a.drop==='ground'||a.drop==='clamp')return {...idle,pump,redirect:'SPENS'}
   const toss=defense?'STEAL':r.shot?'REBOUND':'CATCH'
-  const pass=feed?'-':'SWITCH'
+  const pass=feed&&!g.setup.manualSwitch?'-':'SWITCH'
   const receiver=feed?g.players[feed.to]:p
   const behind=(ball.p.x-receiver.p.x)*receiver.face.x+(ball.p.y-receiver.p.y)*receiver.face.y<-.08
   let redirect='-'
@@ -99,13 +99,15 @@ export function touchHint(g:Game,keys:TouchActions):[string,string]{
   if(r.mustBobble===id && g.ball.holder===id)return ['BOBBLE','OR PASS TO YOUR TEAMMATE']
   if(keys.redirect==='SAVE')return ['SAVE','RETURN THE BALL BEFORE IT LANDS']
   if(keys.shoot==='BLOCK')return ['BLOCK','STEAL TO CATCH   SWITCH TO CHANGE PLAYER']
+  if(keys.pass==='SWITCH' && g.ball.holder!=null)return ['SWITCH','OR GET OPEN FOR A PASS']
   if(keys.pass==='LOW PASS')return ['LOW PASS','TAP TO FEED A KICK   SPENS TO TRAP']
   if(keys.redirect==='SPENS')return ['SPENS','HOLD TO CATCH WITH YOUR LEGS']
   if(keys.redirect==='POP UP')return ['POP UP','KEEP HOLDING AS THE BALL FALLS']
   if(g.ball.holder===id){
     if(r.status!=='live')return ['DROP','HOLD THROUGH POP UP   SHIFT FOR SPENS']
-    return alleyHint(g,'PASS','HEADER')??['HEADER','HEAD YOUR OWN TOSS FOR TWO']
+    return alleyHint(g,'PASS','SHOOT','HEADER')??['HEADER','HEAD YOUR OWN TOSS FOR TWO']
   }
+  if(g.pass&&!g.pass.redirect&&!g.pass.tip&&g.alley?.returning)return ['ALLEY OOP','CATCH THE RETURN']
   if(g.pass && r.status==='live')return [keys.redirect,'OR TIP FOR ONE']
   return [keys.toss,keys.redirect==='-'?'MEET THE BALL IN THE AIR':'OR '+keys.redirect+' WITHOUT HANDS']
 }

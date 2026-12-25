@@ -3,6 +3,7 @@ import { appearance } from '../art/appearance.ts'
 import { playerAt, teams } from '../fixture.ts'
 import { teamLabel } from '../game/roster.ts'
 import { bioSpecialty, specialties } from '../game/specialties.ts'
+import { healthReport } from '../health.ts'
 import { HZ, MYSTERY_PLAYER, overall } from '../preset.ts'
 import { seasonClubs } from '../season.ts'
 import type { Pair } from '../shared.ts'
@@ -23,7 +24,7 @@ import type { View } from './view.ts'
 // declining a counteroffer returns to the user's original selections.
 type Offer=Pair<TradeAsset[]>
 export interface TradeScreen {
-  phase:'select'|'confirm'|'counter'|'accepted'|'declined'
+  phase:'select'|'incoming'|'confirm'|'counter'|'accepted'|'declined'
   other:number
   lists:Offer
   selected:Offer
@@ -41,10 +42,19 @@ export function openTrades(app:App,preferredClub?:number){
   const s=app.v.seasons.current!
   if(!tradeOpen(s)){app.notify('TRADES CLOSED FOR PLAYOFFS');return}
   const ids=seasonClubs(s).filter(id=>id!==s.team)
-  const other=ids.find(id=>id===preferredClub)??ids[0]
+  const pending=s.franchise?.offer
+  const offer=preferredClub==null||preferredClub===pending?.other?pending:undefined
+  const other=offer?.other??ids.find(id=>id===preferredClub)??ids[0]
   app.go('seasonTrade')
   app.v.layer.trade={phase:'select',other,lists:[tradeAssets(s,s.team),tradeAssets(s,other)],
     selected:[[],[]],cursor:[0,0],message:''}
+  if(offer){
+    const t=app.v.layer.trade
+    t.phase='incoming'
+    t.selected=[t.lists[0].filter(a=>offer.give.includes(a.key)),t.lists[1].filter(a=>offer.receive.includes(a.key))]
+    t.message='Reply before your next game. Back keeps this offer open.'
+    app.v.layer.row=1
+  }
 }
 
 function submit(app:App,t:TradeScreen){
@@ -70,6 +80,17 @@ function submit(app:App,t:TradeScreen){
 export function tradeNav(app:App,key:Nav){
   const {layer:l,seasons}=app.v,t=l.trade!,s=seasons.current!
   const ok=key==='ok'||key==='start',vertical=key==='up'||key==='down',side=key==='left'||key==='right'
+  if(t.phase==='incoming'){
+    if(key==='back'){app.back();return}
+    if(vertical||side){l.row=(l.row+(key==='up'||key==='left'?2:1))%3;return}
+    if(!ok)return
+    if(l.row===0){seasons.declineOffer();app.back();app.notify('OFFER DECLINED');return}
+    if(l.row===2){submit(app,t);return}
+    t.phase='select'
+    t.message=''
+    l.row=0
+    return
+  }
   if(t.phase!=='select'){
     const result=t.phase==='accepted'||t.phase==='declined'
     if(!result&&(vertical||side)){l.row=1-l.row;return}
@@ -136,12 +157,17 @@ export function tradeNav(app:App,key:Nav){
   }
 }
 
-function details(c:Ctx,x:number,item:TradeAsset,compare?:TradeAsset){
+type Status=ReturnType<typeof healthReport>[number]
+const availability=(injury:Status)=>injury.games==='season'?'Out / Yr':injury.games==='career'?'Retired':
+  injury.games?'Out '+injury.remaining+'G':'Limited'
+
+function details(c:Ctx,x:number,item:TradeAsset,compare?:TradeAsset,injury?:Status){
   const b=item.bio
   box(c,x,323,296,68,P.night)
   box(c,x,323,296,21,P.steel)
-  print(c,item.label,x+8,328,1.5,P.white,'left',192,true)
-  print(c,b?ratingLabel(b[0],specialties[bioSpecialty(b)][0]):'Pick',x+288,328,1.4,P.ice,'right',84)
+  print(c,item.label,x+8,328,1.5,P.white,'left',injury?144:192,true)
+  const role=b?ratingLabel(b[0],specialties[bioSpecialty(b)][0]):'Pick'
+  print(c,injury?.kind??role,x+288,328,1.4,injury?P.orange:P.ice,'right',injury?128:84)
   if(!b){
     print(c,'Future draft pick',x+8,349,1.65,P.white)
     print(c,'Estimated value',x+8,368,1.53,P.ice)
@@ -197,6 +223,7 @@ function roster(v:View,t:TradeScreen,side:0|1,club:number){
   }
   const start=page*pageSize,shown=list.slice(start,start+pageSize)
   const step=Math.min(48,Math.floor(168/shown.length))
+  const report=healthReport(v.seasons.current!,club)
   shown.forEach((item,j)=>{
     const id=side*column+start+j,y=153+j*step,mid=y+Math.floor(step/2)
     const focus=active===id,picked=chosen.includes(item),b=item.bio
@@ -211,17 +238,20 @@ function roster(v:View,t:TradeScreen,side:0|1,club:number){
       for(let k=0;k<6;k++)box(c,x+16+k,mid+1-k,2,2,ink)
     }
     const two=step>=36
-    print(c,item.label,x+32,mid-(two?13:6),1.75,ink,'left',201,true)
+    const injury=report.find(i=>i.name===item.key)
+    print(c,item.label,x+32,mid-(two?13:6),1.75,ink,'left',injury?142:201,true)
+    if(injury)print(c,availability(injury),x+242,mid-5,1.38,focus?P.night:P.orange,'right',61,true)
     if(two)print(c,b?ratingLabel(b[0],specialties[bioSpecialty(b)][0]):'Draft pick',x+32,mid+3,1.38,edge)
     box(c,x+249,mid-10,45,20,P.night)
     print(c,b?ratingLabel(b[0],overall(b)):Math.round(item.value),x+271,mid-7,1.9,b?P.mint:P.yellow,'center',39,true)
     area(v,id,x+4,y,296,step)
   })
-  details(c,x+4,list[t.cursor[side]],t.lists[1-side][t.cursor[1-side]])
+  const item=list[t.cursor[side]]
+  details(c,x+4,item,t.lists[1-side][t.cursor[1-side]],report.find(i=>i.name===item.key))
 }
 
 let portrait:ReturnType<typeof portraitStage>|undefined
-function offerItem(v:View,x:number,y:number,id:number,item:TradeAsset,changed:boolean){
+function offerItem(v:View,x:number,y:number,id:number,item:TradeAsset,changed:boolean,injury?:Status){
   const c=v.ctx,team=teams[id],bio=item.bio
   box(c,x,y,241,64,changed?'#124f5a':P.night)
   box(c,x,y,61,64,team.color)
@@ -236,7 +266,8 @@ function offerItem(v:View,x:number,y:number,id:number,item:TradeAsset,changed:bo
     print(c,p.rookie?'#'+p.number:p.name.slice(0,last),x+73,y+6,1.5,P.ice,'left',158)
     print(c,p.rookie?p.name:p.name.slice(last+1),x+73,y+22,1.92,P.white,'left',158,true,true)
     print(c,ratingLabel(p.name,p.ovr)+' OVR',x+73,y+44,1.65,P.mint,'left',79,true)
-    print(c,ratingLabel(p.name,specialties[bioSpecialty(bio)][0]),x+233,y+45,1.39,P.ice,'right',81)
+    const role=ratingLabel(p.name,specialties[bioSpecialty(bio)][0])
+    print(c,injury?availability(injury):role,x+233,y+45,1.39,injury?P.orange:P.ice,'right',81)
   }else{
     badge(c,team,x+30,y+31,1.05)
     print(c,'Draft pick',x+73,y+6,1.5,P.ice)
@@ -248,7 +279,8 @@ function offerItem(v:View,x:number,y:number,id:number,item:TradeAsset,changed:bo
 function dialog(v:View,t:TradeScreen){
   const c=v.ctx,own=v.seasons.current!.team
   const success=t.phase==='accepted',rejected=t.phase==='declined',counter=t.phase==='counter'
-  const title=success?'Trade completed':rejected?'Offer declined':counter?'Counteroffer':'Send this offer?'
+  const incoming=t.phase==='incoming'
+  const title=success?'Trade completed':rejected?'Offer declined':incoming?'Offer from '+teamLabel(teams[t.other]):counter?'Counteroffer':'Send this offer?'
   const color=success?P.mint:rejected?P.orange:counter?P.cyan:P.yellow
   v.targets=[]
   dim(c,.8)
@@ -260,13 +292,19 @@ function dialog(v:View,t:TradeScreen){
     const x=69+261*side,id=side?t.other:own
     print(c,side?(success?'You got':'You get'):(success?'You gave':'You give'),x+120,136,1.83,color,'center',230,true)
     print(c,teamLabel(teams[id]),x+120,155,1.49,P.ice,'center',230)
+    const report=healthReport(v.seasons.current!,success?(side?own:t.other):id)
     terms[side].forEach((item,i)=>offerItem(v,x,175+67*i+(terms[side].length===1?32:0),id,item,
-      counter&&!t.selected[side].includes(item)))
+      counter&&!t.selected[side].includes(item),report.find(i=>i.name===item.key)))
   }
   const note=t.phase==='confirm'?'Accepted trades take effect immediately.':t.message
   print(c,note,320,counter?319:331,1.65,P.white,'center',491)
   if(counter)print(c,'New terms highlighted   •   Accept to complete',320,342,1.55,P.mint,'center',488)
   if(success||rejected)button(v,0,success?'Done':'Edit offer',161,371,318,48)
+  else if(incoming){
+    button(v,0,'Decline',70,371,151,48)
+    button(v,1,'Counter',227,371,179,48)
+    button(v,2,'Accept',412,371,158,48)
+  }
   else{
     button(v,0,counter?'Decline':'Cancel',70,371,242,48)
     button(v,1,counter?'Accept trade':'Send offer',328,371,242,48)

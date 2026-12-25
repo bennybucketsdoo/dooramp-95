@@ -1,15 +1,23 @@
 import { COURT as C, HZ, PRESET } from '../preset.ts'
 import type { Bio } from '../preset.ts'
+import type { MatchInjury } from '../injury.ts'
 import { neutral } from '../shared.ts'
 import type { Ball, Contact, Input, MatchConfig, Pair, Player, Pose, Snapshot, Tactic, Team, TeamId, V2 } from '../shared.ts'
 import { front, type RefState } from '../rules/state.ts'
+import type { Coach } from './coach.ts'
 
 export interface Setup {
   config: MatchConfig; home:number; away:number; labels:string[]
   humans:0|1|2; seed:number; lineups?:Pair<Pair<number>>; benny?:boolean
-  rosters?:Pair<Bio[]> // Franchise squads in lineup order, captain first on each side.
+  rosters?:Pair<Bio[]> // Only eligible players on the match sheet.
+  captains?:Pair<string>
+  injuries?:boolean
+  limited?:string[][] // Players carrying a minor injury, by seat rather than venue.
   benBenchSlot?:0|1 // Confirmed replacement in Martinsen's starting pair for Q1 only.
   tactics?:Pair<Tactic>; court?:Snapshot['court']; road?:boolean
+  fixedPlans?:boolean // Keep recorded plays and practice setups on their original orders.
+  recordedFeed?:boolean // Reproduce the original camera reel's pass aim.
+  manualSwitch?:boolean // Keep each human seat on its chosen player between possessions.
 }
 export interface Agent {
   mind?:import('./cpu.ts').Mind
@@ -35,12 +43,17 @@ export interface Pass {
 }
 export interface Game {
   tactics:Pair<Tactic>
+  coaches:Pair<Coach>
   alley?:{lead:number;wing:number;side:number;tick:number;returning:boolean}
   setup: Setup; ref:RefState; tick:number; players:Player[]; teams:Pair<Team>; ball:Ball
   agents:Agent[]; controlled:Pair<number|null>; inputs:Pair<Input>; rng:number
   start:number; stopped:number; releaseAt:number; pass:Pass|null
   attempting:boolean; lastAction:number; lastMotion:number
   contacts:Contact[]; recent:Contact[]; // per tick and rolling FX window
+  injuries?:MatchInjury[]
+  forfeit?:TeamId // Seat unable to continue with two players.
+  injuryStream?:{rng:number}
+  injuryNotice?:{team:TeamId;replacement?:string;until:number}
   practice:number|null; freeze:number[]; note:string; noteUntil:number
 }
 export type Command =
@@ -102,7 +115,7 @@ export function frame(g:Game):Snapshot {
   // Signal an available three. A clean path and the actual contact still
   // decide the result, including whether a defender can intercept the pass.
   const ready=r.phase==='play' && r.status==='live' && !!receiver &&
-    (g.pass?.low?r.lastHand!==receiver.id:!r.hands[receiver.id]) &&
+    r.lastHand!==receiver.id &&
     (receiver.grounded?receiver.feet:receiver.launch)
       .every(f=>f.surface==='mat' || f.surface==='springs')
   return { court:g.setup.court,tick:g.tick,players:g.players,teams:g.teams,ball:g.ball,controlled:g.controlled,target,ready,

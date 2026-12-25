@@ -49,7 +49,7 @@ export interface Ball {
 /** Screen-positive right and up, transformed to a world vector by controller code. */
 export interface Input {
   x: number; y: number; pump: boolean; toss: boolean; pass: boolean; shoot: boolean
-  redirect: boolean; mod: boolean
+  redirect: boolean; mod: boolean; switch: boolean
 }
 export type Action = 'inbound' | 'bobble' | 'explosion' | 'mat' | 'pass' | 'shot'
   | 'pop' | 'header' | 'kick' | 'rear' | 'spens' | 'clamp' | 'tip' | 'block' | 'save'
@@ -69,7 +69,7 @@ export interface RuleEvent {
   tick: number; kind: 'call' | 'score' | 'status' | 'stat' | 'restart' | 'period' | 'review'
     | 'penalty' | 'timeout' | 'sub' | 'final' | 'opening' | 'freeThrow'
   text: string; rule?: string; team?: TeamId; player?: PlayerId; value?: number
-  restart?: TeamId; stat?: string; sides?: TeamId[]
+  restart?: TeamId; stat?: string; sides?: TeamId[]; out?: PlayerId
 }
 export interface LineScore {
   made: [number, number, number]; attempts: [number, number, number]
@@ -114,7 +114,7 @@ export interface SceneOptions {
   training: boolean; debug: boolean; replay: boolean; showMarkers: boolean
 }
 export const vec = (x=0, y=0, z=0): Vec => ({ x, y, z })
-export const neutral = (): Input => ({x:0,y:0,pump:false,toss:false,pass:false,shoot:false,redirect:false,mod:false})
+export const neutral = (): Input => ({x:0,y:0,pump:false,toss:false,pass:false,shoot:false,redirect:false,mod:false,switch:false})
 export const other = (t: TeamId): TeamId => t === 0 ? 1 : 0
 /** Conventional slots for stand-alone fixtures. Live games use the actual player or referee roster. */
 export const teamOf = (id: PlayerId): TeamId => (id<4 ? id<2 : id%2===0) ? 0 : 1

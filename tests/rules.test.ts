@@ -348,7 +348,7 @@ describe('§4 contact-dependent scoring', () => {
       checkBook(r)
     }
   })
-  test('returning a pass only renews the kick, leaving a handled header worth two', () => {
+  test('heading the return pass earns three and credits the teammate who sent it back', () => {
     const r = live()
     grab(r)
     toss(r,0,'pass')
@@ -356,8 +356,12 @@ describe('§4 contact-dependent scoring', () => {
     grab(r,1)
     toss(r,1,'pass')
     head(r,0)
+    assert.equal(r.shot?.value,3)
+    assert.equal(r.shot?.assist,1)
     goal(r)
-    assert.deepEqual(r.score,[2,0])
+    assert.deepEqual(r.score,[3,0])
+    assert.deepEqual(r.stats[0].attempts,[0,0,1])
+    assert.equal(r.stats[1].assists,1)
     checkBook(r)
   })
   test('hand tip counts one, accidental BDT cannot score or create a hand touch', () => {

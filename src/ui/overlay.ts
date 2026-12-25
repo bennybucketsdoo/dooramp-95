@@ -1,4 +1,5 @@
 import { nextBen, requiresBenWarning, restartTeam, stopped } from '../game/flow.ts'
+import { isLimited } from '../game/injuries.ts'
 import { teamLabel } from '../game/roster.ts'
 import { specialties, specialty } from '../game/specialties.ts'
 import { other } from '../shared.ts'
@@ -9,6 +10,7 @@ import { chairCutaway, victoryLine } from './showcase.ts'
 import { jackDelay } from '../art/chair.ts'
 import { playerOfGame, quarterBreak } from './breaks.ts'
 import { badge } from './badges.ts'
+import { injuryStatus } from './hud.ts'
 import { ratingLabel } from './ratings.ts'
 import { button, tabs, teamPrefs } from './menu.ts'
 import { area } from './view.ts'
@@ -33,7 +35,7 @@ export function choices(v:View):Item[]{
     const side=page==='sub' ? v.layer.tab as TeamId : r.freeThrow?.team??r.possession
     const reserves=page==='sub' && v.layer.note!==''
     for(const p of g.players){
-      if(p.team!==side || p.active===reserves)continue
+      if(p.team!==side || p.active===reserves || r.injured?.includes(p.id))continue
       if(page==='throws' && r.freeThrow?.player!=null && p.id!==r.freeThrow.player)continue
       rows.push(['slot'+p.id,'#'+p.number+'  '+p.name+(page==='throws'?'   '+ratingLabel(p.name,p.ovr)+' OVR':'')])
     }
@@ -93,8 +95,9 @@ function substitutionMenu(v:View,items:Item[]){
     bevel(c,87,yy,467,36,selected)
     print(c,label,102,yy+4,1.75,selected?P.night:P.white,'left',193,true)
     const warning=requiresBenWarning(g,p.id)
-    print(c,warning?'BEN RULE   /   INBOUNDER':ratingLabel(p.name,specialties[specialty(p)][0]),102,yy+20,1.35,
-      selected?P.navy:warning?P.yellow:P.ice,'left',193)
+    const limited=isLimited(g,p)
+    const detail=limited?'LIMITED   -1 SPD / JMP':warning?'BEN RULE   /   INBOUNDER':ratingLabel(p.name,specialties[specialty(p)][0])
+    print(c,detail,102,yy+20,1.35,selected?P.navy:warning||limited?P.yellow:P.ice,'left',193)
     box(c,301,yy+5,36,23,P.night)
     print(c,ratingLabel(p.name,p.ovr),319,yy+9,2.1,P.mint,'center',32,true)
     for(const [j,n] of [p.shooting,p.popUps,p.defense].entries())print(c,ratingLabel(p.name,n),361+j*46,yy+10,1.8,selected?P.night:P.ice,'center',32,true)
@@ -159,7 +162,7 @@ export function result(v:View){
   print(c,teamLabel(team),264,30,2.15,team.ink,'center',275,true,true)
   badge(c,team,69,53,1.66)
   const special=r.stats.some(row=>row.specials>0)
-  shadow(c,special?'INSTANT WIN':'VICTORY',116,60,2.7,P.yellow,'left',258,true,true)
+  shadow(c,g.forfeit!=null?'WIN BY FORFEIT':special?'INSTANT WIN':'VICTORY',116,60,2.7,P.yellow,'left',258,true,true)
   if(v.prefs.broadcast){
     const finish=r.config.mode==='classic'?'CLASSIC':r.period>4?periodText(r.period):''
     print(c,'FINAL'+(finish?' / '+finish:''),514,24,1.55,P.ice,'center',162,true)
@@ -172,7 +175,16 @@ export function result(v:View){
   }else print(c,r.score[winning]+' - '+r.score[other(winning)],592,39,3.8,P.white,'right',169,true)
   const roster=g.players.filter(p=>p.team===winning)
   const tick=Math.floor(v.layer.elapsed??0),delay=jackDelay(g)
-  if(tick<delay)chairCutaway(v,tick)
+  if(g.forfeit!=null){
+    const losing=g.teams[g.forfeit]
+    panel(c,46,109,548,152,P.navy)
+    badge(c,losing,106,169,1.44)
+    print(c,teamLabel(losing),164,130,2.2,P.white,'left',404,true)
+    print(c,'FEWER THAN TWO ELIGIBLE PLAYERS',164,162,1.85,P.orange,'left',408,true)
+    print(c,'THE GAME ENDS WITH A 1-0 FORFEIT.',164,187,1.65,P.ice,'left',408)
+    print(c,'THE BOX SCORE KEEPS STATS FROM BEFORE THE INJURY.',320,228,1.55,P.ice,'center',514)
+  }
+  else if(tick<delay)chairCutaway(v,tick)
   else{
     victoryLine(c,roster,team,tick-delay)
     if(v.prefs.broadcast)playerOfGame(v,roster)
@@ -185,6 +197,15 @@ export function result(v:View){
   }
   const items=choices(v)
   const y=280+(5-items.length)*17
+  if(g.injuries?.length){
+    const injuries=g.injuries
+    injuries.forEach(({team,name,kind,games},i)=>{
+      const side=g.teams[team===g.setup.home?0:1]
+      const duration=games?injuryStatus(games):'-1 SPD / JMP NEXT GAME'
+      const text=side.short+'   '+name+'   /   '+kind+'   /   '+duration
+      print(c,text,320,y-17*(injuries.length-i),1.48,games?P.orange:P.yellow,'center',558,true)
+    })
+  }
   items.forEach(([,label],i)=>button(v,i,label,138,y+i*36,364,33))
 }
 const totals=(rows:LineScore[])=>{
@@ -215,7 +236,9 @@ export function stats(v:View) {
     const col=p?P.white:P.yellow
     if(p){
       print(c,String(p.number).padStart(2,'0'),29,top-2,1.48,p.active?P.yellow:P.ice)
-      print(c,p.name,52,top-2,1.5,col,'left',122)
+      const status=r.injured?.includes(p.id)?'OUT':isLimited(g,p)?'LTD':''
+      print(c,p.name,52,top-2,1.5,col,'left',status?91:122)
+      if(status)print(c,status,174,top-2,1.35,status==='OUT'?P.orange:P.yellow,'right',27,true)
       box(c,52,top+11,122,2,P.steel)
       box(c,52,top+11,122*p.energy/100,2,p.energy<22?P.red:p.energy<45?P.orange:P.mint)
       print(c,ratingLabel(p.name,p.ovr),197,top,1.55,P.mint,'center',30,true)

@@ -4,6 +4,7 @@ import { random } from './game/model.ts'
 import { MYSTERY_PLAYER, overall, ROSTER } from './preset.ts'
 import type { Bio } from './preset.ts'
 import { generateRookies, validRookie } from './rookies.ts'
+import type { TradeOffer } from './trades.ts'
 
 // Team IDs are also used for courts, artwork and lineups. Keep the 2025
 // Mice in the base game and the player pool, but out of new franchise draws.
@@ -13,7 +14,12 @@ export const franchiseClubs=()=>allClubs.filter(id=>teams[id].logo!=='mice25')
 // Captains belong to a club, including the second editions of the same player.
 // Every other player has one identity across the league. Select a complete
 // ratings row from the team rosters and the franchise extras.
-export const captainBio=(team:number):Bio=>ROSTER[teams[team].logo][0]
+export function captainBio(team:number):Bio
+export function captainBio(team:number,f:Franchise|undefined):Bio
+export function captainBio(team:number,f?:Franchise):Bio{
+  const name=f?.promotions?.[team]
+  return name?playerBio(name,f):ROSTER[teams[team].logo][0]
+}
 const captains=new Set(teams.map((_,i)=>captainBio(i)[0]))
 const players=new Map<string,Bio>()
 const candidates=teams.flatMap(team=>ROSTER[team.logo])
@@ -49,11 +55,16 @@ export interface Franchise {
   picks:(string|null)[] // null records a pass without removing a player.
   pool:string[]
   released:string[]
+  // Original captains can have two club editions. A promoted captain is
+  // a single former draft pick, protected separately from the other members.
+  promotions?:Record<number,string>
+  retirements?:{year:number;team:number;name:string}[]
   history:FranchiseYear[]
   // Missing on pre-Alpha 4 saves. The board is frozen until the next draft.
   development?:{seed:number;rookies:Record<string,Bio>;waiting?:string[]}
-  // Picks stay with the original drafting club. Trades only change ownership.
-  trades?:{other:number;give:string[];receive:string[]}[]
+  // Missing "from" means the managed club, including all older trade logs.
+  trades?:{from?:number;other:number;give:string[];receive:string[];week?:number}[]
+  offer?:TradeOffer
   // A transferred selection follows the original club's standings position.
   rights?:Record<string,number>
 }
@@ -69,7 +80,7 @@ export function availablePlayers(f:Franchise){
 
 export function clubRoster(f:Franchise,team:number):Bio[]{
   if(!f.order.includes(team))return []
-  const captain=captainBio(team),numbers=new Set([captain[1]])
+  const captain=captainBio(team,f),numbers=new Set([captain[1]])
   const roster:Bio[]=[[...captain]]
   for(const name of f.members[team]){
     const bio:Bio=[...playerBio(name,f)]
@@ -87,12 +98,18 @@ export function openingOrder(ids=franchiseClubs()){
 
 export const intake=[30,20,15,15,10,10] as const
 
+function returningPlayers(f:Franchise){
+  const waiting=f.development?.waiting??[]
+  return [...waiting.map(n=>playerBio(n,f)),...availablePlayers(f)]
+}
+
 // A returning player is still in the prior pool. Players who left it are
 // accounted for on rosters or in released, so none can debut a second time.
-function populateDraft(f:Franchise,seed:number,previous?:Franchise){
+function populateDraft(f:Franchise,seed:number,previous?:Franchise,signings:Bio[]=[]){
   const waiting=previous?.development?.waiting??[]
-  const carried=previous?[...waiting.map(n=>playerBio(n,previous)),...availablePlayers(previous)]:[]
-  const seen=new Set([...f.members.flat(),...f.released,...waiting,...(previous?.pool??[])])
+  const signed=new Set(signings.map(b=>b[0]))
+  const carried=previous?returningPlayers(previous).filter(b=>!signed.has(b[0])):[]
+  const seen=new Set([...f.members.flat(),...Object.values(f.promotions??{}),...f.released,...waiting,...(previous?.pool??[])])
   const fresh=draftClass.filter(([name])=>!seen.has(name))
   const rng={rng:Math.imul(seed,0x85ebca6b)^Math.imul(f.year,0x9e3779b1)}
   // Draw without replacement. Once the original 100 have all debuted,
@@ -108,7 +125,7 @@ function populateDraft(f:Franchise,seed:number,previous?:Franchise){
   const slots=totalPicks(f)-count-returning.length
   const generated=generateRookies(f.year,slots,rng.rng^0x27d4eb2d,seen)
   const rookies={...previous?.development?.rookies}
-  for(const bio of generated)rookies[bio[0]]=bio
+  for(const bio of [...signings,...generated])if(bio[12]!==undefined)rookies[bio[0]]=bio
   f.development={seed:seed>>>0,rookies}
   if(carried.length)f.development.waiting=carried.map(b=>b[0])
   f.pool=[...returning,...fresh.slice(0,count),...generated].sort(byRating).map(b=>b[0])
@@ -130,11 +147,53 @@ export function openingDraft(seed=1):Franchise{
   return f
 }
 
-export function annualDraft(previous:Franchise,year:FranchiseYear,order:number[],seed=previous.development?.seed??1):Franchise{
+type Retiree={team:number;name:string}
+function offseasonRosters(f:Franchise,previous:Franchise,retirees:Retiree[],seed:number){
+  if(previous.promotions)f.promotions={...previous.promotions}
+  if(previous.retirements)f.retirements=previous.retirements.slice()
+  const signings:Bio[]=[]
+  if(!retirees.length)return signings
+  const leaving=new Set(retirees.map(r=>r.name))
+  const available=returningPlayers(previous)
+  const used=new Set(Object.keys(previous.development?.rookies??{}))
+  // A club may have traded both picks. Sign only enough players to start
+  // next season, without taking anyone's pick or changing the board size.
+  function sign(){
+    const bio=available.shift()??generateRookies(f.year,1,seed^signings.length,used)[0]
+    signings.push(bio)
+    used.add(bio[0])
+    return bio[0]
+  }
+  for(const team of f.order){
+    const retire=(name:string)=>{
+      f.retirements??=[]
+      f.retirements.push({year:previous.year,team,name})
+      if(!captains.has(name))f.released.push(name)
+    }
+    // A traded player's final club can differ from the injury report.
+    const row=f.members[team]
+    for(const name of row.filter(n=>leaving.has(n))){
+      retire(name)
+      row.splice(row.indexOf(name),1)
+    }
+    const captain=captainBio(team,previous)[0]
+    if(retirees.some(r=>r.team===team&&r.name===captain)){
+      retire(captain)
+      const best=row.map(n=>playerBio(n,previous)).sort(byRating)[0]
+      f.promotions??={}
+      f.promotions[team]=best?row.splice(row.indexOf(best[0]),1)[0]:sign()
+    }
+    if(!row.length)row.push(sign())
+  }
+  return signings
+}
+
+export function annualDraft(previous:Franchise,year:FranchiseYear,order:number[],seed=previous.development?.seed??1,retirees:Retiree[]=[]):Franchise{
   const next:Franchise={year:year.year+1,phase:'draft',members:previous.members.map(row=>row.slice()),
     order,picks:[],pool:[],released:[...previous.released],history:[...previous.history,year]}
   if(previous.conferences)next.conferences=structuredClone(previous.conferences)
-  populateDraft(next,seed,previous)
+  const signings=offseasonRosters(next,previous,retirees,seed)
+  populateDraft(next,seed,previous,signings)
   if(!next.pool.length)next.phase='season'
   if(previous.rights){
     next.rights=Object.fromEntries(Object.entries(previous.rights).filter(([key])=>Number(key.slice(1).split(':')[0])>=next.year))
@@ -173,7 +232,7 @@ export function draftPlayer(f:Franchise,name:string|null){
 // Give CPU teams a small preference for skills their captain lacks. The
 // seeded variation keeps a resumed draft consistent across reloads.
 function cpuChoice(f:Franchise,seed:number){
-  const club=pickTeam(f),captain=captainBio(club)
+  const club=pickTeam(f),captain=captainBio(club,f)
   const rng={rng:seed^Math.imul(f.picks.length+1,0x9e3779b1)}
   let best='',top=-Infinity
   for(const bio of availablePlayers(f)){
@@ -230,10 +289,27 @@ export function validFranchise(f:Franchise,team:number,count:number){
     !Object.entries(d.rookies).every(([n,b])=>validRookie(b)&&b[0]===n&&!players.has(n)&&!captains.has(n))))return false
   const unique=(names:string[])=>Array.isArray(names)&&names.every(name=>typeof name==='string'&&
     (players.has(name)||!!d&&Object.hasOwn(d.rookies,name)))&&new Set(names).size===names.length
-  const names=f.members.flat(),used=new Set([...names,...(Array.isArray(f.released)?f.released:[])])
+  const promoted=f.promotions
+  if(promoted!==undefined&&(!promoted||typeof promoted!=='object'||Array.isArray(promoted)||
+    !Object.keys(promoted).every(key=>String(Number(key))===key&&club(Number(key)))))return false
+  const names=[...f.members.flat(),...Object.values(promoted??{})]
+  const used=new Set([...names,...(Array.isArray(f.released)?f.released:[])])
   const selected=f.picks.filter((name):name is string=>name!==null)
   if(!unique(f.pool)||!unique(selected)||!unique(f.released)||!unique(names)||
       names.length+f.released.length!==used.size||f.picks.length>totalPicks(f))return false
+  if(f.retirements!==undefined&&!Array.isArray(f.retirements))return false
+  const replaced=new Set<number>(),retired=new Set<string>()
+  for(const r of f.retirements??[]){
+    if(!r||!club(r.team)||!Number.isInteger(r.year)||r.year<1||r.year>=f.year)return false
+    if(captainBio(r.team)[0]===r.name){
+      if(!promoted?.[r.team]||replaced.has(r.team))return false
+      replaced.add(r.team)
+    }else{
+      if(!f.released.includes(r.name)||retired.has(r.name))return false
+      retired.add(r.name)
+    }
+  }
+  if(replaced.size!==Object.keys(promoted??{}).length)return false
   if(d?.waiting!==undefined&&(!unique(d.waiting)||d.waiting.some(n=>used.has(n)||f.pool.includes(n))))return false
   if(d&&Object.keys(d.rookies).some(n=>!used.has(n)&&!f.pool.includes(n)&&!d.waiting?.includes(n)))return false
   if(f.year===1&&(f.released.length||openingOrder(ids).some((id,i)=>id!==f.order[i])))return false
@@ -250,23 +326,38 @@ export function validFranchise(f:Franchise,team:number,count:number){
   for(const [i,name] of f.picks.entries()){
     if(name===null)continue
     const id=pickTeam(f,i)
-    if(!f.pool.includes(name))return false
+    if(!f.pool.includes(name)||retired.has(name))return false
     owner.set(name,id)
     counts[id]++
+  }
+  function validDeal(deal:NonNullable<Franchise['trades']>[number]){
+    return deal && club(deal.other) && deal.other!==team &&
+      (deal.week===undefined||Number.isSafeInteger(deal.week)&&deal.week>=0) &&
+      Array.isArray(deal.give)&&Array.isArray(deal.receive)&&
+      deal.give.length>0&&deal.receive.length>0&&deal.give.length<=2&&deal.receive.length<=2&&
+      new Set([...deal.give,...deal.receive]).size===deal.give.length+deal.receive.length
+  }
+  if(f.offer!==undefined){
+    const offer=f.offer
+    if(!validDeal(offer)||f.phase!=='season'||!offer.week||'from' in offer)return false
+    const owns=(id:number,key:string)=>typeof key==='string'&&(key.startsWith('@')?
+      validKey(key,f.year+1)&&(f.rights?.[key]??Number(key.split(':')[2]))===id:f.members[id].includes(key))
+    if(!offer.give.every(key=>owns(team,key))||!offer.receive.every(key=>owns(offer.other,key)))return false
   }
   if(f.trades!==undefined){
     if(!Array.isArray(f.trades))return false
     for(const deal of f.trades){
-      if(!deal||!club(deal.other)||deal.other===team||!Array.isArray(deal.give)||!Array.isArray(deal.receive)||
-        !deal.give.length||!deal.receive.length||deal.give.length>2||deal.receive.length>2||
-        new Set([...deal.give,...deal.receive]).size!==deal.give.length+deal.receive.length)return false
-      for(const [keys,from,to] of [[deal.give,team,deal.other],[deal.receive,deal.other,team]] as const){
+      if(!validDeal(deal))return false
+      if(deal.from!==undefined&&(!club(deal.from)||deal.from===team||deal.from===deal.other||
+        f.phase!=='season'||!deal.week))return false
+      const sender=deal.from??team
+      for(const [keys,from,to] of [[deal.give,sender,deal.other],[deal.receive,deal.other,sender]] as const){
         for(const key of keys){
           if(typeof key!=='string'||(owner.has(key)&&owner.get(key)!==from))return false
           if(key.startsWith('@')){
-            if(!validKey(key,f.year+1))return false
+            if(!validKey(key,f.year+1)||(!owner.has(key)&&f.year===1&&Number(key.split(':')[2])!==from))return false
           }else{
-            if(!used.has(key))return false
+            if(!used.has(key)||retired.has(key))return false
             counts[from]--;counts[to]++
           }
           owner.set(key,to)

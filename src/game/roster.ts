@@ -68,11 +68,12 @@ export function roster(match:Pair<Team>, benny:boolean, lineups?:Pair<Pair<numbe
   for(let i=2;i<Math.max(lists[0].length,lists[1].length);i++){add(0,i);add(1,i)}
   return players
 }
-export function matchup(home=0,away=1,labels?:string[],rosters?:Pair<Bio[]>): Pair<Team> {
+export function matchup(home=0,away=1,labels?:string[],rosters?:Pair<Bio[]>,captains?:Pair<string>): Pair<Team> {
   return [home,away].map((idx,t)=>{
     const entry={...teams[idx]}
     if(rosters){
-      entry.captainNumber=rosters[t][0]?.[1]
+      const captain=captains?.[t]??bios(entry)[0][0]
+      entry.captainNumber=rosters[t].find(([name])=>name===captain)?.[1]
       entry.draftedNames=rosters[t].map(([name])=>name)
     }
     const label=labels?.[idx]?.trim()

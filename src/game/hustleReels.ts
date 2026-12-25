@@ -54,8 +54,11 @@ function huntsmanFeed(){
 function recordPlays(source:Play['source']){
   const g=source==='huntsman'?huntsmanFeed():source==='save'?createLesson(5):
     // Both recordings in the alley predate Finn taking the first spot.
-    source==='fake'||source==='alley'?createGame({...games.alley,humans:source==='fake'?2:0,lineups:[[1,0],[0,1]]}):
-    createGame({...games[source],humans:0})
+    source==='fake'||source==='alley'?createGame({...games.alley,humans:source==='fake'?2:0,lineups:[[1,0],[0,1]],fixedPlans:true}):
+    createGame({...games[source],humans:0,fixedPlans:true})
+  // These clips are anchored to contact frames from the original passes.
+  // Reproduce those inputs even when live CPU accuracy changes.
+  g.setup.recordedFeed=true
   if(source==='alley'||source==='fake')recordedStarters(g,[
     [6,7,5,5,7,5,1],[7,9,8,7,9,8,2],
     [9,9,10,9,8,9,3],[8,9,8,7,7,8,3],

@@ -15,7 +15,7 @@ import { plans } from '../src/ui/settings.ts'
 
 // One visible half-court situation for comparing the decisions of both sides.
 function court(order: Tactic = 'balanced') {
-  const g=createGame({humans:0,seed:813,tactics:[order,order]})
+  const g=createGame({humans:0,seed:813,tactics:[order,order],fixedPlans:true})
   beginInbound(g.ref,0,0)
   lineUp(g)
   place(g.players[0],-1,-2.7)

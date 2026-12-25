@@ -1,10 +1,14 @@
 import { teams } from './fixture.ts'
-import { annualDraft, clubRoster, draftUntilTurn, franchiseClubs, openingDraft, validFranchise } from './franchise.ts'
+import { annualDraft, draftUntilTurn, franchiseClubs, openingDraft, validFranchise } from './franchise.ts'
 import type { Franchise } from './franchise.ts'
 import { random } from './game/model.ts'
 import { matchBio, startingPair } from './game/roster.ts'
-import { ROSTER } from './preset.ts'
+import { gameDay } from './gameDay.ts'
+import { finishHealth, forfeitTeam, healthReport, limitSkills, validHealth, type Injury } from './health.ts'
+import { rollInjury, type MatchInjury } from './injury.ts'
+import { MYSTERY_PLAYER } from './preset.ts'
 import type { MatchConfig, Pair } from './shared.ts'
+import { validTradeOffer, weeklyTrades } from './trades.ts'
 
 export type Stage='regular'|'quarter'|'semi'|'final'
 type PlayoffStage=Exclude<Stage,'regular'>
@@ -16,13 +20,16 @@ export const stageNames=(s:Season)=>s.franchise?.conferences?conferenceStages:st
 export interface Fixture {
   stage:Stage; round:number; home:number; away:number
   // Scores are always in home, away order. Rule 4.5 lets the trailing side win.
-  score?:Pair<number>; winner?:number
+  score?:Pair<number>; winner?:number; forfeit?:number
 }
 export interface Season {
   team:number; seed:number; quarter:number; difficulty:MatchConfig['difficulty']
   // Each save keeps its original draw. Pre-Midville saves have no count.
   clubCount?:number
+  // Earlier conference saves played every opponent home and away.
+  format?:'conference'
   franchise?:Franchise
+  injuries?:Injury[]
   games:Fixture[]; champion?:number
 }
 export interface Standing {
@@ -41,6 +48,8 @@ export function conferenceStandings(s:Season,team:number,rows=standings(s)){
   return group?rows.filter(r=>group.includes(r.team)):rows
 }
 const involved=(f:Fixture,team:number)=>f.home===team || f.away===team
+export const franchiseGames=franchiseClubs().length*3/2-2
+export const regularGames=(s:Season)=>s.games.filter(f=>f.stage==='regular'&&involved(f,s.team)).length
 export const nextGame=(s:Season)=>s.franchise&&s.franchise.phase!=='season'?undefined:s.games.find(f=>!f.score && involved(f,s.team))
 export function winnerOf(f:Fixture){
   if(f.winner!==undefined)return f.winner
@@ -68,20 +77,45 @@ function schedule(team:number,wheel:number[]):Fixture[]{
   return leg.concat(leg.map(f=>({...f,round:f.round+rounds,home:f.away,away:f.home})))
 }
 
-function validOptions({team,seed,quarter,difficulty,clubCount=originalSize,franchise}:Omit<Season,'games'>){
+/** The first 15 weeks cover the whole league once. The final seven
+ * reverse the venues of the first seven conference games. */
+function conferenceSchedule(groups:NonNullable<Franchise['conferences']>,year:number):Fixture[]{
+  const [a,b]=groups.map(ids=>ids.slice().sort((x,y)=>x-y)).sort((x,y)=>x.at(-1)!-y.at(-1)!)
+  const size=a.length
+  const games=[a,b].flatMap(ids=>schedule(ids[0],ids.slice()))
+  for(const game of games)game.round=game.round<size?game.round*2-1:game.round+size
+
+  // Rotate the visitors one slot each week. Each conference hosts four
+  // games per crossover week and each club hosts four of its eight.
+  for(let offset=0;offset<size;offset++){
+    const round=Math.min((offset+1)*2,2*size-1)
+    for(let i=0;i<size;i++){
+      const x=a[i],y=b[(i+offset)%size]
+      const host=(i+2*offset)%4>=2
+      games.push({stage:'regular',round,home:host?x:y,away:host?y:x})
+    }
+  }
+  // Switch the host of each once-a-year matchup in successive seasons.
+  if(year%2===0)for(const game of games)[game.home,game.away]=[game.away,game.home]
+  return games.sort((x,y)=>x.round-y.round)
+}
+
+function validOptions({team,seed,quarter,difficulty,clubCount=originalSize,franchise,format}:Omit<Season,'games'>){
   const ids=franchise?.conferences?franchiseClubs():undefined
   return Number.isInteger(clubCount) && clubCount>=originalSize && clubCount<=teams.length &&
+    (format===undefined||format==='conference'&&!!ids) &&
     (ids?clubCount===ids.length&&ids.includes(team):Number.isInteger(team)&&team>=0&&team<clubCount) &&
     Number.isSafeInteger(seed) &&
     Number.isInteger(quarter) && quarter>=5 && quarter<=600 &&
     ['rookie','pro','allstar'].includes(difficulty)
 }
 
-export function createSeason(team:number,seed:number,quarter:number,difficulty:Season['difficulty'],clubCount=teams.length,franchise?:Franchise):Season{
+export function createSeason(team:number,seed:number,quarter:number,difficulty:Season['difficulty'],clubCount=teams.length,franchise?:Franchise,format:'conference'|'double'=franchise?.conferences?'conference':'double'):Season{
   const s:Season={team,seed,quarter,difficulty,clubCount,games:[]}
   if(franchise)s.franchise=franchise
+  if(format==='conference')s.format=format
   if(!validOptions(s))throw new RangeError('Invalid season options')
-  s.games=schedule(team,seasonClubs(s))
+  s.games=s.format?conferenceSchedule(franchise!.conferences!,franchise!.year):schedule(team,seasonClubs(s))
   return s
 }
 
@@ -99,7 +133,8 @@ export function nextYear(s:Season):Season{
   const qualified=s.games.some(f=>f.stage==='quarter'&&involved(f,s.team))
   const record={year:s.franchise.year,champion:s.champion,rank:rank+1,wins,losses,qualified}
   const seed=(Math.imul(s.seed,1664525)+1013904223)>>>0
-  const draft=annualDraft(s.franchise,record,table.reverse().map(r=>r.team),seed)
+  const draft=annualDraft(s.franchise,record,table.reverse().map(r=>r.team),seed,
+    s.injuries?.filter(i=>i.games==='career'))
   const next=createSeason(s.team,seed,s.quarter,s.difficulty,draft.order.length,draft)
   draftUntilTurn(draft,s.team,seed)
   return next
@@ -174,32 +209,65 @@ interface SimOptions {
   lineup?:Pair<number>
   benny?:boolean
   benchBen?:boolean
+  playedInjuries?:MatchInjury[]
+  playedForfeit?:number
 }
 
 function rotation(s:Season,team:number,seed:number,options:SimOptions){
-  const roster=s.franchise?clubRoster(s.franchise,team):ROSTER[teams[team].logo]
   const managed=team===s.team
-  const starters=startingPair(teams[team],managed?options.lineup:undefined,
+  const {roster,lineup}=gameDay(s,team,managed?options.lineup:undefined)
+  const starters=startingPair(teams[team],lineup,
     !!options.benny&&!(managed&&options.benchBen),roster)
   const players=roster.map(bio=>matchBio(bio,seed))
+  const limited=healthReport(s,team).filter(i=>!i.games).map(i=>i.name)
+  const masked=players.find(b=>b[0]===MYSTERY_PLAYER)
+  if(masked&&limited.includes(MYSTERY_PLAYER))limitSkills(masked)
   // Each starter has half the minutes. A tired starter gives the reserves
   // a larger share. Stamina never changes the player's OVR.
   const minutes=starters.map(i=>players.length===2 ? .5 : .5-.05*(4-players[i][8]))
   const reserve=players.length>2?(1-minutes[0]-minutes[1])/(players.length-2):0
+  // Simulate hard contacts with a separate club stream. A player's share
+  // of the minutes and fatigue both affect their exposure to injury.
+  const stream={rng:seed^Math.imul(team+1,0x85ebca6b)}
+  let risk=s.franchise?random(stream):Infinity
+  let incident:{event:MatchInjury;at:number;forfeit:boolean;attack:number;defense:number}|undefined
   let attack=0,defense=0
-  for(const [i,[,,speed,jump,shooting,popUps,stop,control]] of players.entries()){
+  const skills=players.map(([,,speed,jump,shooting,popUps,stop,control])=>({
+    attack:2*shooting+popUps+1.25*control,defense:2*stop+jump+speed+.25*control,
+  }))
+  for(const [i,player] of players.entries()){
+    const name=player[0],stamina=player[8]
     // Split the 8.5 OVR weights evenly between creating and stopping shots.
-    const weight=(minutes[starters.indexOf(i)]??reserve)*10/4.25
-    attack+=weight*(2*shooting+popUps+1.25*control)
-    defense+=weight*(2*stop+jump+speed+.25*control)
+    const share=minutes[starters.indexOf(i)]??reserve
+    const weight=share*10/4.25
+    attack+=weight*skills[i].attack
+    defense+=weight*skills[i].defense
+    if(s.franchise&&!incident&&!limited.includes(name)){
+      risk-=.03*share*(1+(2-stamina)*.16)*Math.sqrt(s.quarter/120)
+      if(risk<0){
+        const event=rollInjury(stream,name,team)
+        // The replacement plays the injured player's remaining minutes.
+        // A minor knock reduces only mobility for those same minutes.
+        const sub=players.map((_,j)=>j).filter(j=>j!==i&&(!starters.includes(i)||!starters.includes(j)))
+          .sort((a,b)=>(skills[b].attack+skills[b].defense)-(skills[a].attack+skills[a].defense))[0]
+        const after=event.games?skills[sub]??skills[i]:{attack:skills[i].attack,
+          defense:skills[i].defense-Number(player[2]>0)-Number(player[3]>0)}
+        incident={event,at:random(stream),forfeit:!!event.games&&players.length===2,
+          attack:weight*(after.attack-skills[i].attack),defense:weight*(after.defense-skills[i].defense)}
+      }
+    }
   }
-  return {attack,defense}
+  return {attack,defense,incident}
 }
+
+const awarded=(f:Fixture,loser:number):Pair<number>=>loser===f.home?[0,1]:[1,0]
 
 // A quick sim approximates scoring opportunities rather than running
 // hundreds of thousands of physics ticks on the menu thread. Each game
 // has its own stream, so playing one game never rerolls the other results.
-export function simulateFixture(s:Season,f:Fixture,options:SimOptions={}):Pair<number>{
+type Outcome={score:Pair<number>;events:MatchInjury[];forfeit?:number;winner?:number}
+function simulation(s:Season,f:Fixture,options:SimOptions):Outcome{
+  const events:MatchInjury[]=[]
   const matchSeed=fixtureSeed(s,f)
   const stream={rng:matchSeed}
   const chances=Math.round(s.quarter*(.82+.2*random(stream)))
@@ -207,18 +275,41 @@ export function simulateFixture(s:Season,f:Fixture,options:SimOptions={}):Pair<n
   // Cap large mismatches and scale by the spread in scoring opportunities
   // so underdogs still have a chance even with long quarters.
   const rate=(gap:number,venue:number)=>.53+(.43*Math.tanh(gap/19)+venue)/Math.sqrt(chances)
-  const rates=[rate(home.attack-away.defense,.023),rate(away.attack-home.defense,-.023)]
+  const rates=()=>[rate(home.attack-away.defense,.023),rate(away.attack-home.defense,-.023)]
+  let current=rates()
   const score:Pair<number>=[0,0]
+  const incidents=[home,away].filter(club=>club.incident).sort((a,b)=>a.incident!.at-b.incident!.at)
   for(let i=0;i<chances;i++){
+    while(incidents.length&&incidents[0].incident!.at<(i+1)/chances){
+      const club=incidents.shift()!,hit=club.incident!
+      events.push(hit.event)
+      if(hit.forfeit)return {score:awarded(f,hit.event.team),events,forfeit:hit.event.team}
+      club.attack+=hit.attack
+      club.defense+=hit.defense
+      current=rates()
+    }
     for(const side of [0,1] as const){
       // The same chances and point values play out after a lineup change.
       const attempt=random(stream),shot=random(stream)
-      if(attempt>rates[side])continue
+      if(attempt>current[side])continue
       score[side]+=shot<.04?3:shot<.32?2:1
     }
   }
-  if(score[0]===score[1])score[random(stream)<rates[0]/(rates[0]+rates[1])?0:1]++
-  return score
+  if(score[0]===score[1])score[random(stream)<current[0]/(current[0]+current[1])?0:1]++
+  return {score,events}
+}
+
+function outcome(s:Season,f:Fixture,options:SimOptions,score?:Pair<number>,winner?:number):Outcome{
+  const short=forfeitTeam(s,f)
+  if(short!=null)return {score:awarded(f,short),forfeit:short,events:[]}
+  if(!score)return simulation(s,f,options)
+  const events=options.playedInjuries??[],forfeit=options.playedForfeit
+  if(forfeit!=null)return {score:awarded(f,forfeit),events,forfeit}
+  return {score:[...score],winner,events}
+}
+
+export function simulateFixture(s:Season,f:Fixture,options:SimOptions={}):Pair<number>{
+  return outcome(s,f,options).score
 }
 
 export function simulateNext(s:Season,lineup:Pair<number>,benny=false,benchBen=false):Season{
@@ -230,6 +321,7 @@ function validResult(f:Fixture){
   if(!Array.isArray(score) || score.length!==2 || winner===undefined || !involved(f,winner))return false
   for(const n of score)if(!Number.isInteger(n)||n<0||n>=100000)return false
   const side=winner===f.home?0:1
+  if(f.forfeit!==undefined)return involved(f,f.forfeit)&&f.forfeit!==winner&&score[side]===1&&score[1-side]===0
   return score[side]>score[1-side] || score[side]>=3
 }
 
@@ -244,11 +336,18 @@ export function advance(s:Season,score?:Pair<number>,winner?:number,options:SimO
   for(;;){
     for(const f of out.games){
       if(f.score || f.round!==current.round || f.stage!==current.stage)continue
-      f.score=f===managed&&score?[...score]:simulateFixture(out,f,options)
-      f.winner=f===managed&&winner!==undefined?winner:winnerOf(f)
+      const result=outcome(out,f,options,f===managed?score:undefined,winner)
+      finishHealth(out,f,result.events)
+      if(result.forfeit!=null)f.forfeit=result.forfeit
+      f.score=result.score
+      f.winner=result.winner??winnerOf(f)
       if(!validResult(f))throw new RangeError('Invalid season result')
     }
     if(out.games.every(f=>f.score))postseason(out)
+    if(current.stage==='regular' && out.franchise?.conferences){
+      const week=out.games.filter(g=>g.stage==='regular'&&g.score&&involved(g,out.team)).length
+      weeklyTrades(out,week)
+    }
     const pending=out.games.find(f=>!f.score)
     if(!pending || nextGame(out)?.round===pending.round)return out
     current=pending
@@ -262,22 +361,23 @@ export function validSeason(value:unknown):value is Season{
   const s=value as Season
   if(!validOptions(s) || !Array.isArray(s.games))return false
   if(s.franchise!==undefined&&!validFranchise(s.franchise,s.team,seasonSize(s)))return false
-  const check=createSeason(s.team,s.seed,s.quarter,s.difficulty,seasonSize(s),s.franchise)
+  const check=createSeason(s.team,s.seed,s.quarter,s.difficulty,seasonSize(s),s.franchise,s.format??'double')
   let pending:Fixture|undefined
   for(let i=0;i<s.games.length;i++){
     const f=s.games[i], expected=check.games[i]
     if(!expected || !f || f.stage!==expected.stage || f.round!==expected.round ||
       f.home!==expected.home || f.away!==expected.away)return false
     if(f.score===undefined){
-      if(f.winner!==undefined)return false
+      if(f.winner!==undefined||f.forfeit!==undefined)return false
       pending??=f
     }else{
-      if(pending || !validResult(f))return false
+      if(pending || !validResult(f)||f.forfeit!==undefined&&!s.franchise)return false
       check.games[i]=f
       if(i===check.games.length-1)postseason(check)
     }
   }
   if(s.games.length!==check.games.length || s.champion!==check.champion)return false
+  if(!validHealth(s)||s.franchise&&!validTradeOffer(s))return false
   if(s.franchise&&s.franchise.phase!=='season')return !s.games.some(f=>f.score)
   if(!pending)return s.champion!==undefined
   const {round,stage}=pending

@@ -3,12 +3,13 @@ import { previewPixels } from '../art/scene.ts'
 import { courts, teamCourt } from '../courts.ts'
 import { teams } from '../fixture.ts'
 import { clubRoster, totalPicks } from '../franchise.ts'
+import { availableRoster, forfeitTeam, healthReport } from '../health.ts'
 import { teamLabel } from '../game/roster.ts'
 import { bioSpecialty, specialties } from '../game/specialties.ts'
 import { overall } from '../preset.ts'
 import { tradeOpen } from '../trades.ts'
 import { conferenceIndex, conferenceStandings, nextGame, playoffSize, qualifiersPerConference,
-  seasonClubs, seasonSize, seriesPairings, stageNames, standings, winnerOf } from '../season.ts'
+  regularGames, seasonClubs, seasonSize, seriesPairings, stageNames, standings, winnerOf } from '../season.ts'
 import type { Fixture, Season, Stage, Standing } from '../season.ts'
 import { badge, rosterName } from './badges.ts'
 import { footer, mast } from './brand.ts'
@@ -46,14 +47,15 @@ function courtPhoto(id:number){
   return venue
 }
 
-function gameCard(c:Ctx,s:Season,game:Fixture,rows:Standing[]){
+function gameCard(c:Ctx,s:Season,game:Fixture,rows:Standing[],forfeit?:number){
   const court=teamCourt(teams[game.home]),regular=game.stage==='regular'
-  const round=game.stage==='regular'?'Round '+game.round:stageNames(s)[game.stage]+' • Game '+game.round
+  const round=game.stage==='regular'?'Week '+game.round+' / '+regularRounds(s):stageNames(s)[game.stage]+' • Game '+game.round
   const mins=Math.floor(s.quarter/60)+':'+String(s.quarter%60).padStart(2,'0')
   panel(c,26,123,588,107,P.night)
   box(c,30,127,579,22,P.steel)
   print(c,round,40,133,1.6,P.yellow,'left',190,true,true)
-  print(c,courts[court].name,320,133,1.65,P.white,'center',174,true,true)
+  if(forfeit!=null)print(c,teams[forfeit].short+' to forfeit',320,133,1.65,P.orange,'center',174,true,true)
+  else print(c,courts[court].name,320,133,1.65,P.white,'center',174,true,true)
   print(c,levels[s.difficulty]+'  /  '+mins+' QTR',600,133,1.5,P.ice,'right',174)
   c.imageSmoothingEnabled=false
   c.drawImage(courtPhoto(game.home),0,0,640,400,260,151,120,74)
@@ -75,8 +77,11 @@ function gameCard(c:Ctx,s:Season,game:Fixture,rows:Standing[]){
       shadow(c,team.name.slice(0,at),center,172,1.75,P.ice,'center',139,false,true)
       shadow(c,team.name.slice(at+1),center,188,1.95,P.white,'center',139,true,true)
     }else shadow(c,team.name,center,180,2.05,P.white,'center',139,true,true)
-    const summary=regular?record(row):'Series wins '+wins(s.games.filter(f=>f.stage===game.stage),id)
-    print(c,summary,center,split?207:204,1.7,P.ice,'center',144,true)
+    const report=s.franchise?healthReport(s,id):[]
+    const out=report.filter(i=>i.games).length,limited=report.length-out
+    const summary=regular?record(row):(report.length?'Wins ':'Series wins ')+wins(s.games.filter(f=>f.stage===game.stage),id)
+    const status=(out?' • '+out+' OUT':'')+(limited?' • '+limited+(out?' LIM':' LIMITED'):'')
+    print(c,summary+status,center,split?207:204,1.7,report.length?P.orange:P.ice,'center',144,true)
   }
 }
 
@@ -201,23 +206,31 @@ function table(c:Ctx,s:Season,rows:Standing[],start:number,compact:boolean){
   })
 }
 
-function overview(c:Ctx,s:Season,game:Fixture|undefined,rows:Standing[]){
-  if(game)gameCard(c,s,game,rows)
+function overview(v:View,s:Season,game:Fixture|undefined,rows:Standing[],forfeit?:number){
+  const c=v.ctx
+  if(game)gameCard(c,s,game,rows,forfeit)
   else if(s.champion!=null)champions(c,s,s.champion)
   panel(c,26,234,588,162,P.night)
   const local=conferenceStandings(s,s.team,rows),place=local.findIndex(r=>r.team===s.team)
   table(c,s,local,Math.max(0,Math.min(place-2,local.length-5)),true)
   const last=s.games.filter(f=>f.score&&involved(f,s.team)).at(-1)
-  if(last){
+  const offer=s.franchise?.offer
+  if(offer){
+    box(c,30,371,579,20,P.steel)
+    print(c,'Offer from '+teamLabel(teams[offer.other]),40,375,1.62,P.yellow,'left',288,true)
+    print(c,'Review before next game',590,375,1.48,P.white,'right',242)
+    chevron(c,600,381,1,P.yellow,5)
+    area(v,4,30,371,579,20,'trade')
+  }else if(last){
     const won=winnerOf(last)===s.team
-    print(c,'Last game',40,377,1.5,P.ice)
+    print(c,last.forfeit!=null?'Forfeit':'Last game',40,377,1.5,last.forfeit!=null?P.orange:P.ice)
     print(c,(won?'Win  ':'Loss  ')+gameScore(last,s.team),146,377,1.5,won?P.mint:'#ff9898')
     print(c,(last.home===s.team?'vs ':'at ')+teamLabel(teams[opponent(last,s.team)]),277,377,1.5,P.white,'left',204)
     print(c,last.stage==='regular'?'Round '+last.round:stageNames(s)[last.stage],599,377,1.5,P.ice,'right')
   }else if(s.franchise){
     const f=s.franchise,skipped=totalPicks(f)-f.picks.length
     const draft=skipped?'Pool empty  •  '+skipped+' picks skipped':'Draft complete'
-    print(c,draft+'   •   '+(f.members[s.team].length+1)+' on roster   •   '+2*(rows.length-1)+' games',320,377,1.5,P.ice,'center',556)
+    print(c,draft+'   •   '+(f.members[s.team].length+1)+' on roster   •   '+regularGames(s)+' games',320,377,1.5,P.ice,'center',556)
   }else print(c,2*(rows.length-1)+' games   •   Home and away   •   Top '+playoffSize+' make the playoffs',320,377,1.5,P.ice,'center',556)
 }
 
@@ -265,7 +278,9 @@ function schedule(v:View,s:Season,game:Fixture|undefined){
     print(c,f.home===s.team?'Home':'Away',88,mid-6,1.6,next?ink:P.ice)
     badge(c,foe,151,mid,Math.min(.75,(step-2)/40))
     print(c,teamLabel(foe),176,mid-6,1.7,ink,'left',177)
-    print(c,courts[teamCourt(teams[f.home])].name,360,mid-5,1.48,P.ice,'left',145)
+    const forfeit=next?forfeitTeam(s,f):f.forfeit
+    if(forfeit!=null)print(c,teams[forfeit].short+' forfeit',360,mid-5,1.48,P.orange,'left',145)
+    else print(c,courts[teamCourt(teams[f.home])].name,360,mid-5,1.48,P.ice,'left',145)
     if(f.score){
       const won=winnerOf(f)===s.team
       print(c,won?'W':'L',523,mid-6,1.7,won?P.mint:'#ff9898')
@@ -398,12 +413,18 @@ function history(v:View,s:Season,rows:Standing[]){
 function squads(v:View,s:Season,rows:Standing[]){
   const c=v.ctx,ids=seasonClubs(s),page=(v.layer.newsPage??0)%ids.length,id=ids[(ids.indexOf(s.team)+page)%ids.length]
   const roster=clubRoster(s.franchise!,id),team={...teams[id],captainNumber:roster[0][1]}
+  const report=healthReport(s,id),limited=report.some(i=>!i.games)
+  // Keep the full roster and show game-day skills for limited players.
+  if(report.length)for(const bio of availableRoster(s,id)){
+    const index=roster.findIndex(b=>b[0]===bio[0])
+    if(index>=0)roster[index]=bio
+  }
   const local=conferenceStandings(s,id,rows),rank=local.findIndex(r=>r.team===id)
   const prefix=s.franchise?.conferences?conferenceLetter(conferenceIndex(s,id)):'#'
   pageTitle(v,s,prefix+(rank+1)+'  •  '+record(local[rank]),page,id)
   box(c,30,161,579,22,P.steel)
   print(c,'#',52,167,1.55,P.ice,'center')
-  print(c,id===s.team?'Your roster':'Roster',80,167,1.55,P.white,'left',165,true,true)
+  print(c,limited?'Limited • SPD JMP -1':id===s.team?'Your roster':'Roster',80,167,1.55,limited?P.orange:P.white,'left',165,true,true)
   print(c,'OVR',277,167,1.55,P.mint,'center')
   const labels=['SPD','JMP','SHT','POP','DEF','CTL','STA']
   labels.forEach((label,i)=>print(c,label,323+i*44,167,1.5,P.ice,'center'))
@@ -413,19 +434,36 @@ function squads(v:View,s:Season,rows:Standing[]){
     box(c,30,y,579,step-1,j===0?'#244d82':j%2?P.navy:'#112c57')
     if(j===0)box(c,30,y,4,step-1,P.yellow)
     print(c,String(no).padStart(2,'0'),52,mid-6,1.7,j===0?P.yellow:P.ice,'center')
-    rosterName(c,team,no,name,80,mid-(compact?6:14),1.77,172)
-    if(!compact)print(c,ratingLabel(name,specialties[bioSpecialty(bio)][0]),80,mid+5,1.4,P.ice)
+    const injury=report.find(i=>i.name===name)
+    const knock=injury&&!injury.games
+    const detail=!compact||knock
+    const color=injury?P.orange:P.white
+    const top=detail?(compact?11:14):6
+    rosterName(c,team,no,name,80,mid-top,compact&&detail?1.55:1.77,172,color)
+    if(detail){
+      const sub=knock?injury.kind+' • 1 game':ratingLabel(name,specialties[bioSpecialty(bio)][0])
+      print(c,sub,80,mid+(compact?2:5),compact?1.25:1.4,injury?color:P.ice,'left',172)
+    }
     box(c,257,mid-10,40,20,P.night)
     print(c,ratingLabel(name,overall(bio)),277,mid-7,1.95,P.mint,'center',36,true)
+    if(injury?.games){
+      const duration=injury.games==='career'?'Career over':injury.games==='season'?'Out for year':
+        'Out '+injury.remaining+(injury.remaining===1?' game':' games')
+      box(c,304,mid-10,112,20,injury.games==='career'?'#a01e2c':'#822439')
+      print(c,duration,360,mid-5,1.5,P.white,'center',105,true)
+      print(c,injury.kind,429,mid-6,1.62,P.orange,'left',173)
+      continue
+    }
     for(const [i,label] of labels.entries()){
       const stat=bio[i+2] as number
-      print(c,ratingLabel(name,label==='STA'?stat+'/3':stat),323+i*44,mid-6,1.7,P.white,'center',37)
+      print(c,ratingLabel(name,label==='STA'?stat+'/3':stat),323+i*44,mid-6,1.7,injury&&i<2?P.orange:P.white,'center',37)
     }
   }
 }
 
 export function drawSeasonHub(v:View,s:Season,slot:number){
   const {ctx:c,layer:{tab}}=v,rows=standings(s),game=nextGame(s),f=s.franchise
+  const forfeit=game&&f?forfeitTeam(s,game):undefined
   mast(c,f?'Franchise':'Season')
   const post=playoffLog(s)
   const status=!v.seasons.saved?'Session only':s.champion===s.team?'Champions':
@@ -442,31 +480,50 @@ export function drawSeasonHub(v:View,s:Season,slot:number){
   const labels=['Overview','Standings','Schedule','Playoffs']
   if(f)labels.push('History','Teams')
   tabs(v,labels)
-  if(tab===0)overview(c,s,game,rows)
+  if(tab===0)overview(v,s,game,rows,forfeit)
   if(tab===1)league(v,s,rows)
   if(tab===2)schedule(v,s,game)
   if(tab===3)bracket(c,s,rows)
   if(f&&tab===4)history(v,s,rows)
   if(f&&tab===5)squads(v,s,rows)
   const complete=s.champion!=null
-  const trade=v.input.device==='pad'?'Y Trade':v.input.device==='touch'?'Trade':'T Trade'
+  const trade=(v.input.device==='pad'?'Y ':v.input.device==='touch'?'':'T ')+(f?.offer?'Offer':'Trade')
+  const length='QTR '+Math.floor(s.quarter/60)+':'+String(s.quarter%60).padStart(2,'0')
+  const short=forfeit!=null&&availableRoster(s,s.team).length<2
+  const award=forfeit===s.team?'Forfeit 0-1':'Win by forfeit'
+  const noLineup=(x:number,w:number)=>{
+    panel(c,x,401,w,39,P.navy,P.steel)
+    print(c,'Lineup',x+(w>>1),414,1.74,P.muted,'center',w-23,true)
+  }
   if(complete&&f){
-    button(v,0,'Start Year '+(f.year+1),26,401,240,39)
-    button(v,4,trade,269,401,150,39)
-    button(v,3,'Save Slots',422,401,192,39)
+    button(v,0,'Start Year '+(f.year+1),26,401,176,39)
+    button(v,4,trade,205,401,127,39)
+    button(v,5,length,335,401,138,39)
+    button(v,3,'Save Slots',476,401,138,39)
   }else if(complete)button(v,3,'Save Slots',188,401,264,39)
   else if(tradeOpen(s)){
-    button(v,0,'Play Game',26,401,131,39)
-    button(v,1,'Sim Game',160,401,120,39)
-    button(v,2,'Lineup',283,401,103,39)
-    button(v,4,trade,389,401,100,39)
-    button(v,3,'Save Slots',492,401,122,39)
+    const opening=forfeit==null?[[0,'Play Game',105],[1,'Sim Game',118]] as const:[[0,award,226]] as const
+    const items=[...opening,[2,'Lineup',89],[4,trade,99],[5,length,92],[3,'Slots',70]] as const
+    let x=26
+    for(const [id,text,w] of items){
+      if(short&&id===2){noLineup(x,w);x+=w+3;continue}
+      const active=v.layer.row===id
+      bevel(c,x,401,w,39,active)
+      if(active)chevron(c,x+10,420,1,P.night,4)
+      print(c,text,x+(w>>1)+(active?4:0),414,1.74,active?P.night:id===4&&f?.offer?P.yellow:P.white,'center',w-23,true,true)
+      area(v,id,x,401,w,39)
+      x+=w+3
+    }
   }
   else{
-    button(v,0,'Play Game',26,401,159,39)
-    button(v,1,'Sim Game',188,401,141,39)
-    button(v,2,'Lineup',332,401,122,39)
-    button(v,3,'Save Slots',457,401,157,39)
+    if(forfeit==null){
+      button(v,0,'Play Game',26,401,122,39)
+      button(v,1,'Sim Game',151,401,117,39)
+    }else button(v,0,award,26,401,242,39)
+    if(short)noLineup(271,98)
+    else button(v,2,'Lineup',271,401,98,39)
+    button(v,5,length,372,401,116,39)
+    button(v,3,'Save Slots',491,401,123,39)
   }
   const page=hubPages(s,tab)>1
   if(tab===5){

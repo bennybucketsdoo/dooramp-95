@@ -1,7 +1,7 @@
 import { HZ } from '../preset.ts'
 import { timeToLand } from '../physics/index.ts'
 import type { Player } from '../shared.ts'
-import { limit, overLine } from './model.ts'
+import { limit } from './model.ts'
 import type { Game } from './model.ts'
 
 // Mirror the diagram for a pop on the other side. Near the center, use
@@ -43,10 +43,9 @@ export function alleyCut(p:Player,side:number){
 // A late feed can still be caught normally, even if a header would be
 // reviewed for forwarding on the next jump.
 export const lobWindow=.32
-export function alleyHint(g:Game,pass:string,header:string):[string,string]|undefined {
-  if(g.tactics[g.ref.possession]!=='alley'||g.alley?.returning||g.ref.openingRebound)return
+export function alleyHint(g:Game,pass:string,shoot:string,header:string):[string,string]|undefined {
+  if(g.tactics[g.ref.possession]!=='alley'||g.ref.openingRebound)return
   if(!g.alley)return [pass,'ALLEY OOP   PASS WIDE']
-  const lead=g.players[g.alley.lead]
-  if(overLine(g,lead)||timeToLand(lead)<=lobWindow)return [pass,'RETURN FOR A CATCH']
-  return [pass+'+'+header,'RETURN FOR A HEADER']
+  if(!g.alley.returning)return [pass,'RETURN FOR A CATCH']
+  return [shoot,'SHOOT FOR 1   '+header+' SELF HEADER FOR 2']
 }

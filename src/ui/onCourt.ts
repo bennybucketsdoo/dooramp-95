@@ -5,6 +5,7 @@ import { jumpPower } from '../physics/index.ts'
 import type { Snapshot, TeamId } from '../shared.ts'
 import { shortPlayerName } from '../shared.ts'
 import type { Game } from '../game/model.ts'
+import { planName } from '../game/coach.ts'
 import { arcStrength, releaseLabel, timingWindow } from '../game/shooting.ts'
 import { attempt } from '../game/model.ts'
 import { kickTiming } from '../game/kicking.ts'
@@ -147,14 +148,39 @@ export function playerCues(c:Ctx,s:Snapshot,g:Game,names:boolean,timing:boolean)
   const top=g.practice!=null?379:stopped?371:407
   if(names)nameplates(c,s,top-2)
   for(const t of [0,1] as const)meter(c,s,g,t,top,timing)
-  if(g.practice!=null || stopped)return
-  const incoming=s.events.filter(e=>e.kind==='sub' && e.player!=null && e.team!=null &&
-    e.team>=g.setup.humans && s.tick-e.tick<HZ*1.65)
-  if(incoming.length){
-    const text=incoming.map(e=>s.teams[e.team!].short+'  '+shortPlayerName(s.players[e.player!].name)).join('   /   ')
-    const w=Math.min(566,width(text,1.42)+68)
-    box(c,320-w/2,51,w,22,P.night)
-    print(c,'IN',333-w/2,57,1.5,P.mint)
-    print(c,text,369-w/2,57,1.42,P.white,'left',w-56)
+  if(g.practice==null && !stopped && !g.stopped && g.setup.humans<2)coachNotices(c,s,g)
+}
+
+// Stack changes under the score, leaving the Ben Rule banner and dome clear.
+function coachNotices(c:Ctx,s:Snapshot,g:Game){
+  let top=50
+  function row(t:TeamId){
+    const y=top,team=s.teams[t]
+    top+=23
+    box(c,11,y,228,21,P.night)
+    box(c,13,y+2,37,17,team.color)
+    print(c,team.short,32,y+5,1.5,team.ink,'center',33,true)
+    return y+5
+  }
+  for(const t of [0,1] as const){
+    if(t<g.setup.humans)continue
+    const changed=g.coaches[t].changed
+    if(changed>0 && s.tick>=changed && s.tick-changed<2*HZ){
+      const y=row(t)
+      print(c,'PLAN',56,y,1.5,P.mint)
+      print(c,planName(g.tactics[t]),101,y,1.5,P.white,'left',131)
+    }
+    for(const e of s.events){
+      if(e.kind!=='sub'||e.team!==t||e.player==null||s.tick<e.tick||s.tick-e.tick>=2*HZ)continue
+      const y=row(t),into=s.players[e.player],out=e.out==null?null:s.players[e.out]
+      const incoming=shortPlayerName(into.name),outgoing=out?shortPlayerName(out.name):''
+      const same=incoming===outgoing
+      print(c,'IN',56,y,1.4,P.mint)
+      print(c,same?into.name.split(' ')[0]:incoming,77,y,1.4,P.white,'left',out?64:154)
+      if(out){
+        print(c,'OUT',145,y,1.4,P.orange)
+        print(c,same?out.name.split(' ')[0]:outgoing,173,y,1.4,P.white,'left',61)
+      }
+    }
   }
 }

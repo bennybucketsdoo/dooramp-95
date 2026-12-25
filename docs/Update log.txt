@@ -1,24 +1,20 @@
-DOORAMP ’95 v1.9.0-beta.1
-
-GAMEPLAY
-• Choose Alley Oop with F4. Pop up, pass wide with K and cut toward the dome. Press K + I for the return header or K for a catch.
-• The dome sits lower and shots follow a smoother arc into the goal.
-• Drop kicks are gone. Tap I for a self header or use Shift + I for Spens. Both score two. Practice drill 10 teaches self headers. Low-pass kicks still score three.
-
-COURTS AND CROWD CAM
-• All 16 courts belong to teams. Old selections of The Original switch to Home Court.
-• Midville fans raise a GO! sign and shake pom-poms. Pine Hollow fans wave foam paws and a scarf. Watch them react to both teams in Crowd Cam and live games.
+DOORAMP ’95 v1.9.0-beta.2
 
 FRANCHISE MODE
-• Trade players and future picks outside the playoffs. Rivals can counter your offer.
-• Start with your captain. Draft three rounds in Year 1, then two per year, worst record first. Cut to eight.
-• The 100 named players debut over six years in groups of 30, 20, 15, 15, 10 and 10. Browse 33 Extras from the save screen.
-• Undrafted players return. Generated rookies fill the board to 48 in Year 1 and 32 later.
-• Two conferences of eight play 30 games. The top four in each advance. Sim games weigh both lineups and bench minutes.
+• New seasons last 22 games. Play the seven teams in your conference twice and the other eight once. Four teams per conference make the playoffs. Older saves finish their current schedule.
+• Change quarter length from the Franchise hub with QTR. The change applies to future games in that save.
+• Draft picks walk onto the stage. Replay the walk from Draft Results.
+• Rival clubs send trade offers during the season and make deals with each other. Accept, decline or counter an offer before your next game.
+• Open NDL News after games for scores, trades, injuries and returns.
 
-TEAM UPDATES
-• Midville Stallions and Sleepy Hills Bobcats join the league.
-• David Anderegg has 100 OVR on the Cutters and 96 with BDT’s. Creighton Strong and Tim Spens have 98. Tyler Herd gets Double Point.
-• Henry Richeston leads the Sharks at 99. Dakary Simons leads Green Hollow at 98. Marcus Eubanc leads Midwood at 95.
-• Masked Mickey Houston’s stats change every game. KruckBuckles wins show a lone shadow.
-• Marcus Lopez (85) and Bernardo Lopez (62) start for Vatos.
+INJURIES
+• Injuries can happen during Franchise games, sims and playoffs. Check Teams for each player's status.
+• Minor injuries cost one point of Speed and Jump for the rest of the game and the next one.
+• Moderate injuries take a player off the court and cost another 1–3 games. Rare injuries can end a season or a career.
+• A teammate steps in automatically. Teams with fewer than two available players forfeit 1–0. Forfeits count toward recovery.
+
+GAMEPLAY
+• CPU teams rotate players and change game plans as the score and fatigue change.
+• Manual switching is off by default. Turn it on in Options to stay with one player. Use the separate Switch binding to change players without passing.
+• In Alley Oop, pop up, pass wide with K and cut toward the dome. Press K again for the return. The CPU catches it and tries a one-point shot or a two-point self-header.
+• A direct header off a teammate's pass earns three, even on a return pass. The CPU is less accurate on these shots.

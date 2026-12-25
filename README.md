@@ -1,10 +1,16 @@
 # Dooramp ’95
 
-## v1.9 Beta 1 · Alley Oop and Crowd Cam
+## v1.9 Beta 2 · Franchise injuries, trades and coaching
 
-[Download the standalone game](https://github.com/bennybucketsdoo/dooramp-95/raw/refs/tags/v1.9.0-beta.1/Play/Dooramp%2095.html) · [Website package](https://github.com/bennybucketsdoo/dooramp-95/raw/refs/tags/v1.9.0-beta.1/Website/Dooramp95-website.zip) · [Update log](docs/Update%20log.txt)
+[Download the standalone game](https://github.com/bennybucketsdoo/dooramp-95/raw/refs/tags/v1.9.0-beta.2/Play/Dooramp%2095.html) · [Website package](https://github.com/bennybucketsdoo/dooramp-95/raw/refs/tags/v1.9.0-beta.2/Website/Dooramp95-website.zip) · [Update log](docs/Update%20log.txt)
 
-Press **F4** and select [Alley Oop](docs/evidence/game-plan.png). Pop the ball up, pass wide with **K**, then let go of movement to cut toward the dome. Use **K + I** for the return header or **K** for a catch. The shorter dome base and revised shot arc give the ball a smoother path into the goal.
+Follow injuries and recovery on **Teams**, review incoming offers from rival clubs and read the week's results in **NDL News**. New franchises play 22 regular-season games. Use **QTR** to change the length of future games in an existing save.
+
+See [injury rates by player role and severity](docs/injury-rates.md) from 31,250 simulated seasons.
+
+The CPU now rotates players and switches game plans. Turn on **Manual switching** in Options to stay with your player between possessions. Press **U** to switch without passing.
+
+Press **F4** and select [Alley Oop](docs/evidence/game-plan.png). Pop the ball up, pass wide with **K**, then let go of movement to cut toward the dome. Press **K** to pass back. Catch the return and use **L** for one point or **I** for a two-point self-header.
 
 Drop kicks are gone. Tap **I** with a live ball for a self header or use **Shift + I** for Spens. The [Self Header drill](docs/evidence/practice-header.png) replaces the old practice drill. Timed kicks off a teammate’s low pass still earn three.
 
@@ -31,7 +37,14 @@ Open [the game](Play/Dooramp%2095.html), choose **Franchise Mode**, select a sav
 ![Generated player on the first-year draft board](docs/evidence/draft-rookie.png)
 
 - **The league** splits 16 teams at random into two conferences of eight. Murray fields its 2026 team. Its 2025 team remains in Quick Game. The draw stays with your save across years.
-- **Playoffs** take the top four in each conference after 30 games. First plays fourth and second plays third. Both conference rounds are best of three. The conference champions meet in the best-of-five Finals.
+- **The regular season** lasts 22 games, with 11 at home and 11 away. Play all 15 opponents, then face your seven conference rivals again at the opposite venue.
+- **Playoffs** take the top four in each conference. First plays fourth and second plays third. Both conference rounds are best of three. The conference champions meet in the best-of-five Finals.
+- **Draft night** brings each of your picks onstage in team colors. Press Enter to skip. In Draft Results, highlight any pick and press R or Y to replay the walk.
+- **Incoming offers** appear on Overview. Open **Offer** or press **T** to accept, counter or decline. Back keeps it open until the next game. Other teams also trade with one another.
+- **NDL News** reports completed deals, injuries, recoveries and results. Use the arrows to read the inside pages.
+- **Franchise injuries** are rare and can follow a hard collision or landing off the mat. Fatigue raises the risk. Sims account for playing time and stamina. A minor injury costs one point of Speed and Jump through the next game. A moderate injury ends a player's game and costs another 1–3 games. Major injuries end the season, including playoffs. Career-ending injuries permanently retire the player from that save.
+- **Teams** shows who’s out, who’s limited and how many games remain. Substitutes come in automatically. Clubs with fewer than two eligible players forfeit 1–0. Forfeits count toward recovery. Byes don't. Recovery follows players through trades. If a captain retires, the strongest returning teammate becomes captain next year.
+- **QTR** on the hub changes quarter length for future games in that save. Use Left and Right to adjust it, then choose Save.
 - **Year 1** has three rounds. The lowest-rated captain picks first. Every round reverses the order. Finn Anderegg’s Jolly Jackrackers get picks 1, 32 and 33.
 - **Draft classes** introduce the 100 named players in six random groups of 30, 20, 15, 15, 10 and 10. Undrafted players return. The game generates [new rookies](docs/rosters.md#draft-classes) for any open spots on the 48-player opening board and 32-player boards after that. Existing saves keep the draft already underway.
 - **Extras** include [Winston Mattews, Mikey Wilson and Uncle Jerry](docs/evidence/franchise-extras-ten.png). [Evan Kuhnke](docs/evidence/franchise-evan-kuhnke.png) is the 100th player to join the draft pool.
@@ -115,7 +128,7 @@ All 39 roster spots on the 2025 and 2026 teams received [updated ratings](docs/r
 
 Season Mode debuted in v1.8. In v1.9, choose **Franchise Mode** to open an existing season or start a multi-year save.
 
-New franchises play 30 games, facing each opponent once at home and once away. Existing saves keep their original schedules and playoff brackets. Your lineup and game plan are saved with your slot. Simulations use the chosen starters and compare each team’s attack with the other’s defense. Stamina determines how much the bench contributes. CPU difficulty applies when you play.
+Existing saves keep their current schedules and playoff brackets. The next year of a 16-team franchise uses the 22-game schedule. Your lineup and game plan are saved with your slot. Simulations use the chosen starters and compare each team’s attack with the other’s defense. Stamina determines how much the bench contributes. CPU difficulty applies when you play.
 
 Use **← →** for tabs, **E** for the next page, and **↑ ↓** to choose an action. On a controller, press **X** for the next page. On touchscreens, tap the tabs and page counter. The three save slots are local to your browser. Reopen the same file or site to resume after a completed game.
 
@@ -444,13 +457,17 @@ Look for **Pop Ups** to reach the ball with a knee or head and **Ball Control** 
 
 Press **F4** on Team Select or during a match. **Game Plan** is also available from the lineup and pause menus. Choose home or away with **Left/Right**, pick a plan with **Up/Down**, then press **Enter**. The plan guides that club’s computer players, including your teammate. The game remembers each club’s home and away choices separately.
 
+**CPU Coach** is the default for computer teams. It picks an opening plan for the players on court and can change it at breaks based on energy, turnovers, the score and time left. Watch for **PLAN** under the scoreboard. In Quick Game, choose a specific plan to lock it in or select **CPU Coach** to hand tactics back. In a played Franchise game, F4 shows the opponent’s current plan alongside yours.
+
 - **Balanced** adapts to the score, available space and energy.
 - **Pressure** closes down the ball and cuts off passing lanes.
 - **Pass First** spreads players out for headers and tips.
 - **Shoot First** drives toward goal and chases rebounds.
-- **Alley Oop** runs a zigzag. After the pop-up, press **K** to pass wide. Leave movement neutral and the first passer cuts toward the dome. When your teammate catches the ball, press **K + I** to send it back for a header. Use **K** alone for a catch and a shot of your choice.
+- **Alley Oop** runs a zigzag. After the pop-up, press **K** to pass wide. Leave movement neutral and the first passer cuts toward the dome. Use **K** again for the return pass. Catch it and shoot with **L** for one point or tap **I** for a two-point self-header. The CPU uses both finishes.
 
-Watch the energy bar under your name or check everyone’s energy with **B**. Below 45%, a player slows down and loses accuracy on moving passes and mistimed shots. Reserves recover during play. Computer teams can use timeouts and free throws to bring on fresh legs. You manage the bench for your team.
+**Options → Manual switching** starts off. Turn it on to stay with your player through catches and restarts. **U** switches control to your teammate with or without the ball (**Num 4** for P2, **LB** on a controller). The ball stays with its current holder. **K** handles passes and inbounds. Change the switch button in **Options → Control Mapping → Switch Only**. On touch, the same button shows **Pass** or **Switch** depending on who has the ball. If you bench your player, you control the replacement. The setting applies to both local seats. Practice drills keep their usual controls.
+
+Watch the energy bar under your name or check everyone’s energy with **B**. Below 45%, a player slows down and loses accuracy on moving passes and mistimed shots. Reserves recover during play. Computer teams can rotate players at quarter breaks, timeouts and free throws, then bring rested starters back. **IN** and **OUT** show each change. You manage the bench for your team.
 
 Hold **L** to jump and release when the meter reads **RELEASE**. It grades the actual hand shot as **Early**, **On Time** or **Late**. Toggle **Shot timing** and **Player names** separately in **Options**. **Options → Training cues** controls prompts and the forwarding line.
 
@@ -467,7 +484,8 @@ Select **Players** to switch between solo, local versus and CPU versus CPU.
 | Move and aim | WASD | Arrows | Left stick or D-pad |
 | Pump or enter | Space | Num 0 | A |
 | Toss, catch or steal | J | Num 1 | X |
-| Pass, inbound or switch | K | Num 2 | B |
+| Pass or inbound, also switch in automatic mode | K | Num 2 | B |
+| Switch Only in manual mode | U | Num 4 | LB |
 | Shoot or block | L | Num 3 | Y |
 | Knee, header or kick | I | Num 5 | RB |
 | Modifier | Left Shift | Right Shift | LT |

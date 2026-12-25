@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import { after, test } from 'node:test'
 import { App } from '../src/app.ts'
+import { draftSelection, draftStageMs, stageMotion } from '../src/ui/draftStage.ts'
 import { teamCourt } from '../src/courts.ts'
 import { teams } from '../src/fixture.ts'
+import { availablePlayers, captainBio, draftPlayer, openingDraft, pickKey } from '../src/franchise.ts'
 import { createGame } from '../src/game/flow.ts'
 import { MYSTERY_PLAYER, overall, ROSTER } from '../src/preset.ts'
 import { createSeason, nextGame, simulateNext, standings } from '../src/season.ts'
@@ -77,8 +79,69 @@ function boot(disk=memory()){
 
 const kruck=teams.findIndex(team=>team.logo==='kruck')
 function finishOpeningDraft(nav:(...keys:Nav[])=>void){
-  for(let round=0;round<3;round++)nav('ok','ok')
+  for(let round=0;round<3;round++)nav('ok','ok','ok')
 }
+
+test('draft stage shows the confirmed pick, skips safely, and allows replaying CPU selections',()=>{
+  const disk=memory(),{v,app,nav}=boot(disk)
+  app.draw=()=>{}
+  nav('ok','up','ok')
+  const pick=v.seasons.current!.franchise!.picks.length
+  nav('down','ok','ok')
+  assert.equal(v.layer.page,'seasonStage')
+  assert.equal(Number(v.layer.note),pick)
+  const s=v.seasons.current!,f=s.franchise!,selection=draftSelection(f,pick)!
+  assert.equal(selection.club,s.team)
+  assert.equal(selection.round,1)
+  assert.equal(selection.bio[0],f.picks[pick])
+  assert.ok(f.picks.length>pick+1)
+  const saved=disk.getItem(slotKey(0))
+  nav('right','trade','view','ok')
+  assert.equal(v.layer.page,'seasonDraft')
+  assert.equal(v.layer.row,0)
+  nav('extra','view')
+  assert.equal(v.layer.page,'seasonStage')
+  assert.notEqual(draftSelection(f,Number(v.layer.note))!.club,s.team)
+  app.update(draftStageMs-1)
+  assert.equal(v.layer.page,'seasonStage')
+  app.update(draftStageMs)
+  assert.equal(v.layer.page,'seasonDraft')
+  assert.equal(v.layer.tab,1)
+  assert.equal(v.layer.row,f.picks.length-1)
+  assert.equal(disk.getItem(slotKey(0)),saved)
+  nav('back','view','right','ok')
+  assert.equal(v.layer.page,'seasonDraft')
+  assert.equal(draftSelection(v.seasons.current!.franchise!,f.picks.length),undefined)
+  nav('ok','ok')
+  assert.equal(v.layer.page,'seasonStage')
+  assert.equal(draftSelection(v.seasons.current!.franchise!,Number(v.layer.note))!.round,3)
+  nav('back')
+  assert.equal(v.layer.page,'seasonHub')
+})
+
+test('the draft walk reaches center stage, stops and turns to salute',()=>{
+  const entry=stageMotion(0),walk=stageMotion(800),pose=stageMotion(2300)
+  assert.ok(entry.x<walk.x&&walk.x<pose.x&&pose.x===320)
+  assert.ok(Math.hypot(walk.v.x,walk.v.y)>0)
+  assert.equal(Math.hypot(pose.v.x,pose.v.y),0)
+  assert.equal(walk.salute,0)
+  assert.ok(pose.salute>0&&pose.salute<1)
+  assert.notDeepEqual(walk.face,pose.face)
+})
+
+test('a traded selection wears the drafting team jersey and keeps the pool bio intact',()=>{
+  const f=openingDraft(4),club=f.order.find(id=>teams[id].logo==='jackracker')!
+  const captain=captainBio(club)
+  const prospect=availablePlayers(f).find(b=>b[1]===captain[1])!
+  f.rights={[pickKey(1,1,f.order[0])]:club}
+  draftPlayer(f,prospect[0])
+  const selection=draftSelection(f,0)!
+  assert.equal(selection.club,club)
+  assert.equal(selection.bio[0],prospect[0])
+  assert.notEqual(selection.bio[1],captain[1])
+  assert.equal(prospect[1],captain[1])
+})
+
 function mysteryRatings(g:ReturnType<typeof createGame>){
   const p=g.players.find(p=>p.name===MYSTERY_PLAYER)!
   const skills=[p.speed,p.jump,p.shooting,p.popUps,p.defense,p.control] as const
@@ -257,6 +320,8 @@ test('opening an away fixture keeps P1 controls and hosts on the scheduled court
   assert.equal(g.teams[0].logo,teams[f.away].logo)
   assert.deepEqual(g.setup.lineups![0],[2,1])
   assert.equal(g.tactics[0],'pressure')
+  assert.equal(g.coaches[0].changed,-1)
+  assert.equal(g.coaches[1].changed,0)
   assert.deepEqual(v.prefs,prefs)
   Object.assign(r,{phase:'play',clock:1,clockTick:r.tick,period:4,score:[7,4],attempt:null,shooter:null})
   app.tick()

@@ -68,15 +68,15 @@ test('a three can tie, flip the lead, cross ten, or bring a Classic team to game
 })
 
 test('a rapid exchange holds one confirmed defensive stat and leaves a quiet interval',()=>{
-  // The Kings score first, defend a shot, then complete a five-point run.
-  const g=createGame({humans:0,home:2,away:4,seed:3114,config:{...defaultConfig,difficulty:'rookie'}})
+  // Two defensive calls are separated by live play before the tying score.
+  const g=createGame({humans:0,home:2,away:4,seed:4477,config:{...defaultConfig,difficulty:'rookie'}})
   const calls:string[]=[]
-  for(let i=0;i<50*HZ && calls.length<3;i++){
+  for(let i=0;i<55*HZ && calls.length<4;i++){
     stepGame(g)
     const call=broadcastCall(g)
     if(call&&call.tick===g.tick)calls.push(call.title)
   }
-  assert.deepEqual(calls,['FIRST POINTS','BLOCKED!','5-0 RUN'])
+  assert.deepEqual(calls,['FIRST POINTS','BLOCKED!','BLOCKED!','TIED AT 3'])
   const r=g.ref
   r.phase='play'
   g.start=g.tick

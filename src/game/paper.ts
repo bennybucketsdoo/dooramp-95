@@ -8,6 +8,7 @@ import type { Team, TeamId } from '../shared.ts'
 import { periodScores, teamLeader } from './broadcastStats.ts'
 import type { Game } from './model.ts'
 import { teamLabel } from './roster.ts'
+import { leagueNews } from './leagueNews.ts'
 
 const surname=(s:string)=>s.split(' ').at(-1)!
 const shortName=(t:Team)=>surname(t.name).length<=12?surname(t.name):t.short
@@ -110,15 +111,16 @@ export function edition(game?:Game,season?:Season){
   const won=score[first],lost=score[other(first)]
   const classic=game?.ref.config.mode==='classic'
   const ot=!!game&&!classic&&game.ref.period>4
-  const star=game?teamLeader(game,game.ref.winner!):undefined
-  const instant=!!star?.line.specials||won<=lost
+  const forfeit=fixture?.forfeit!=null
+  const star=game&&!forfeit?teamLeader(game,game.ref.winner!):undefined
+  const instant=!forfeit&&(!!star?.line.specials||won<=lost)
   const court=game?.setup.court??(fixture?teamCourt(teams[fixture.home]):'mice')
   const name=shortName(a),venue=courts[court].name
   const byline='SID AT COURTSIDE'
   // Reading the same issue twice must never change it or advance the game RNG.
   const seed=won*7+lost*13+(fixture?.round??0)+a.logo.charCodeAt(0)+b.logo.charCodeAt(0)
   const pick=(...lines:string[])=>lines[seed%lines.length]
-  const rally=game&&!instant&&!classic?comeback(game,won,lost,name):undefined
+  const rally=game&&!forfeit&&!instant&&!classic?comeback(game,won,lost,name):undefined
   const standout=game&&star&&!instant?playerStory(game,star,won,lost):undefined
   let story=rally??standout??scoreStory(name,won,lost,venue,fixture?.away===winner,pick)
   if(ot)story=column(name+' in overtime',
@@ -235,5 +237,12 @@ export function edition(game?:Game,season?:Season){
       (opponent.line.points===1?' point.':' points.')
     else if(!detail&&!lost)detail=teamLabel(b)+' could not get on the board.'
   }
-  return {...story,byline,issue,lead,detail,court,sidebar,rows,winning:a,losing:b,won,lost,instant,simulated:!game}
+  if(forfeit){
+    story=column(name+' win by forfeit',
+      'A win in the books for '+name+'. I would have loved to see this one with both teams at full strength.')
+    lead=teamLabel(b)+' could not field two players. The NDL awarded '+a.short+' a 1–0 win.'
+  }
+  const league=season&&fixture?leagueNews(season,fixture):undefined
+  if(league)issue='Year '+season!.franchise!.year+' • '+league.label
+  return {...story,byline,issue,lead,detail,court,sidebar,rows,league,winning:a,losing:b,won,lost,instant,forfeit,simulated:!game}
 }

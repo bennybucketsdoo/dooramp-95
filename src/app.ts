@@ -32,6 +32,7 @@ import { navigate, bind } from './ui/navigation.ts'
 import { SeasonBook } from './seasonSaves.ts'
 import { drawSeasonMode } from './ui/seasonMode.ts'
 import { drawPaper } from './ui/paper.ts'
+import { draftStageMs } from './ui/draftStage.ts'
 import { chairBounce, chairLength, jackDelay } from './art/chair.ts'
 
 export function layer(page:Page,row=0,tab=0,note=''):Layer {
@@ -347,7 +348,7 @@ export class App {
         lesson.end=v.now
       }
     }else if(g.ref.phase==='final'){
-      if(v.seasons.active)v.seasons.record(g.ref.score,g.ref.winner)
+      if(v.seasons.active)v.seasons.record(g.ref.score,g.ref.winner,g.injuries,g.forfeit)
       this.go('result')
     }
     else if(quarterBreak(g))this.go('interval')
@@ -363,6 +364,7 @@ export class App {
   update(now:number){
     const v=this.v,dt=Math.min(.12,Math.max(0,(now-(this.last||now))/1000))
     v.now=now;this.last=now
+    if(v.layer.page==='seasonStage' && now-(v.layer.entered??now)>=draftStageMs)this.back()
     if(this.introStart<0)this.introStart=now
     v.intro=Math.max(v.intro,Math.min(1,(now-this.introStart)/720))
     v.input.poll((key,id)=>{
@@ -386,6 +388,8 @@ export class App {
         if(saluteCrossed(elapsed%boothLength,end%boothLength))this.sound.cue('spark')
       }else if(page==='celebrations'&&showcase[v.layer.row].kind==='chairToss'){
         if(elapsed%chairLength<chairBounce && end%chairLength>=chairBounce)this.sound.cue('mat')
+      }else if(page==='result'&&v.game.forfeit!=null){
+        if(end>=4*HZ)this.openPaper()
       }else if(page==='result'){
         const intro=jackDelay(v.game)
         if(intro && elapsed<chairBounce && end>=chairBounce)this.sound.cue('mat')
@@ -467,7 +471,7 @@ export class App {
       drawReplay(v)
       if(part==='replay')replayWipe(v)
     }
-    else if(page==='seasonSlots'||page==='seasonExtras'||page==='seasonSetup'||page==='seasonHub'||page==='seasonDraft'||page==='seasonTrade'||page==='seasonConfirm')drawSeasonMode(v)
+    else if(page==='seasonSlots'||page==='seasonExtras'||page==='seasonSetup'||page==='seasonHub'||page==='seasonDraft'||page==='seasonStage'||page==='seasonTrade'||page==='seasonConfirm')drawSeasonMode(v)
     else if(page==='paper')drawPaper(v)
     else if(page==='controls')guide(v)
     else if(page==='stats')stats(v)

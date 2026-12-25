@@ -59,7 +59,9 @@ export function releaseShot(r: RefState, c: Fact, id: number) {
   }
   // A direct hand-free interception begins a fresh team possession.
   const redirected = meaningful(c.before, c.after)
-  const handled = action === 'kick' ? r.lastHand === id : r.hands[id]
+  // A return pass starts a new incoming ball. Heading it directly is a
+  // three even when the cutter handled the first pass of the same play.
+  const handled = action === 'kick' || action === 'header' ? r.lastHand === id : r.hands[id]
   const value: Value = spens ? 2 : part === 'hands' || !redirected ? 1 :
     handled ? 2 : 3
   if (part === 'hands') recordHand(r, id)

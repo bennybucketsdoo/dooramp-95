@@ -7,13 +7,14 @@ import type { Ctx } from './pixel.ts'
 import type { SeasonBook } from '../seasonSaves.ts'
 import type { TradeScreen } from './trades.ts'
 
-export type Page='home'|'seasonSlots'|'seasonExtras'|'seasonSetup'|'seasonHub'|'seasonDraft'|'seasonTrade'|'seasonConfirm'|'news'|'matchup'|'courts'|'tour'|'options'|'controls'|'lessons'|'game'|'interval'|'replay'|'pause'|'result'|
+export type Page='home'|'seasonSlots'|'seasonExtras'|'seasonSetup'|'seasonHub'|'seasonDraft'|'seasonStage'|'seasonTrade'|'seasonConfirm'|'news'|'matchup'|'courts'|'tour'|'options'|'controls'|'lessons'|'game'|'interval'|'replay'|'pause'|'result'|
   'stats'|'remap'|'rename'|'lineup'|'plans'|'sub'|'benWarning'|'quit'|'chooser'|'crowd'|'hustle'|'celebrations'|'throws'|'assists'|'paper'
 export interface Layer {
   page:Page; row:number; tab:number; note:string
   trade?:TradeScreen
   newsPage?:number
   paperRead?:boolean
+  paperPages?:number
   confirmBen?:boolean
   elapsed?:number; paused?:boolean; opening?:number; entered?:number
 }

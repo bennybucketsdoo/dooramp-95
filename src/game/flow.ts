@@ -12,14 +12,15 @@ import type { Player, TeamId } from '../shared.ts'
 import { flash, newAgent, pose, select } from './model.ts'
 import type { Command, Game, Setup } from './model.ts'
 import { benPlayer, bios, matchup, roster } from './roster.ts'
-import { rest, rotateBench } from './conditioning.ts'
+import { limitMobility, rest, rotateBench } from './conditioning.ts'
+import { newCoach, reviewPlans, setGamePlan } from './coach.ts'
 
 export const defaultSetup: Setup = {
   config:defaultConfig,home:0,away:1,labels:[],humans:1,seed:1995,
 }
 export function createGame(options:Partial<Setup>={}):Game {
   const setup=structuredClone({...defaultSetup,...options})
-  const teams=matchup(setup.home,setup.away,setup.labels,setup.rosters)
+  const teams=matchup(setup.home,setup.away,setup.labels,setup.rosters,setup.captains)
   // Drills and older setups can omit the venue or name a retired one.
   if(!setup.court||!courtIds.includes(setup.court))setup.court=teamCourt(teams[setup.road?1:0])
   // Quick games and rematches get a fresh roll. Scheduled games and recordings
@@ -28,14 +29,19 @@ export function createGame(options:Partial<Setup>={}):Game {
     setup.seed=Math.floor(Math.random()*0x100000000)
   const benchSlot=setup.benBenchSlot===0 || setup.benBenchSlot===1?setup.benBenchSlot:undefined
   const players=roster(teams,setup.benny??(setup.config.ben!==null),setup.lineups,benchSlot!=null,setup.seed,setup.rosters)
+  // Other limited players arrive with reduced ratings. Mickey's ratings are
+  // rolled in roster(), so only his adjustment must happen after the roll.
+  for(const p of players)if(p.name===MYSTERY_PLAYER && setup.limited?.[p.team]?.includes(p.name))limitMobility(p)
   setup.config.ben=players.find(p=>p.ben)?.id??null
   const g:Game={
     tactics:setup.tactics?[...setup.tactics]:['balanced','balanced'],
+    coaches:[newCoach(),newCoach()],
     setup,ref:createRef(setup.config,0,players.map(p=>p.team),benchSlot),teams,players,tick:0,ball:ballAt(0,0,4),
     controlled:[null,null],inputs:[neutral(),neutral()],agents:players.map(newAgent),
     start:0,stopped:0,attempting:false,pass:null,rng:setup.seed>>>0,releaseAt:-1,
     contacts:[],recent:[],lastAction:0,lastMotion:0,practice:null,freeze:[],note:'',noteUntil:0,
   }
+  for(const team of [0,1] as const)setGamePlan(g,team,g.tactics[team])
   lineUp(g)
   return g
 }
@@ -69,8 +75,12 @@ export function lineUp(g:Game) {
   }
   for(const p of g.players) if(p.active) p.landTick=g.tick
   g.agents=g.players.map(newAgent)
+  const previous=g.controlled
   g.controlled=[null,null]
-  select(g,a); select(g,g.players[d1])
+  for(const player of [a,g.players[d1]]){
+    const id=previous[player.team]
+    select(g,g.setup.manualSwitch && id!=null && r.active.includes(id)?g.players[id]:player)
+  }
   pose(a,'hold')
   g.ball={...ballAt(0,0,0,id),p:bodyPoint(a,'hands')}
   g.agents[id].got=g.tick
@@ -94,7 +104,7 @@ export function queueBenRule(g:Game,enabled:boolean):boolean {
   const r=g.ref
   if(g.practice!=null || r.config.mode!=='league' || r.period>=4 || r.phase==='final')return false
   const ben=benPlayer(g.teams,g.players,g.setup.rosters)
-  if(ben==null)return false
+  if(ben==null || g.ref.injured?.includes(ben))return false
   const requested=enabled?ben:null
   if(requested===r.config.ben)delete r.pendingBen
   else r.pendingBen=requested
@@ -121,18 +131,22 @@ export function command(g:Game, cmd:Command):boolean {
         if(r.phase==='period'){g.stopped=0;return true}
         if(r.freeThrow && r.freeThrow.team<g.setup.humans){g.stopped=0;return true}
       }
-      if(r.phase==='period'){
+      const interval=r.phase==='period'
+      if(interval){
         rest(g,r.period===2?30:12)
+        rotateBench(g)
         nextPeriod(r)
         if(g.setup.config.ben!==r.config.ben){
           g.setup.config.ben=r.config.ben
           g.setup.benny=r.config.ben!=null
           for(const p of g.players)p.ben=p.id===r.config.ben
         }
+      }else{
+        if(r.freeThrow)beginFreeThrow(r)
+        else beginInbound(r)
+        rotateBench(g)
       }
-      else if(r.freeThrow) beginFreeThrow(r)
-      else beginInbound(r)
-      rotateBench(g)
+      reviewPlans(g,interval)
       lineUp(g)
       return true
     case 'decline':
@@ -146,11 +160,16 @@ export function command(g:Game, cmd:Command):boolean {
       officialStop(r,cmd.kind);return true
     case 'resume':
       if(r.timeout===null) return false
-      if(typeof r.timeout==='number')rest(g,5)
+      if(typeof r.timeout==='number'){
+        rotateBench(g,(out,into)=>command(g,{kind:'sub',out,into}))
+        rest(g,5)
+        reviewPlans(g)
+      }
       closeTimeout(r);return true
     case 'shooter':
       if(!r.freeThrow || !beginFreeThrow(r,cmd.player,g.tick)) return false
       rotateBench(g)
+      reviewPlans(g)
       lineUp(g);return true
     case 'sub': {
       if(!substitute(r,cmd.out,cmd.into,cmd.confirmBen)) return false
@@ -174,6 +193,8 @@ export function command(g:Game, cmd:Command):boolean {
       }
       if(g.pass?.from===a.id) g.pass.from=b.id
       if(g.pass?.to===a.id) g.pass.to=b.id
+      if(g.alley?.lead===a.id)g.alley.lead=b.id
+      if(g.alley?.wing===a.id)g.alley.wing=b.id
       if(g.controlled[a.team]===a.id) select(g,b)
       return true
     }

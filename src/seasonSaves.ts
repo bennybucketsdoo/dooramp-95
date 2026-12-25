@@ -1,9 +1,12 @@
 import { teamCourt } from './courts.ts'
 import { teams } from './fixture.ts'
-import { clubRoster, cutPlayer, draftPlayer, draftUntilTurn, pickTeam } from './franchise.ts'
+import { captainBio, clubRoster, cutPlayer, draftPlayer, draftUntilTurn, pickTeam } from './franchise.ts'
 import { benIndex, lineupVersion, restoreLineup, validLineup } from './game/roster.ts'
 import { advance, fixtureSeed, nextGame, nextYear, simulateNext, validSeason } from './season.ts'
 import { exchange } from './trades.ts'
+import { gameDay, preferredStarters } from './gameDay.ts'
+import { forfeitTeam, healthReport } from './health.ts'
+import type { MatchInjury } from './injury.ts'
 import type { Season } from './season.ts'
 import type { Pair, Tactic, TeamId } from './shared.ts'
 import { matchSettings, plans } from './ui/settings.ts'
@@ -11,6 +14,7 @@ import type { Preferences } from './ui/settings.ts'
 
 // One entry per slot. A damaged or unavailable slot must not prevent opening the others.
 export const slotKey=(slot:number)=>'dooramp95.season.v1.'+slot
+export const quarterLengths=[15,30,60,90,120,180,240,300]
 type Save={season:Season;lineup:Pair<number>;tactic:Tactic;benBenchSlot?:0|1}
 type StoragePort=Pick<Storage,'getItem'|'setItem'>
 function storage(){
@@ -62,7 +66,24 @@ export class SeasonBook {
   }
   startNextYear(){
     const save=this.files[this.slot]!
-    this.write({...save,season:nextYear(save.season)})
+    const season=nextYear(save.season),team=season.team
+    const before=clubRoster(save.season.franchise!,team),after=clubRoster(season.franchise!,team)
+    const lineup=save.lineup.map(i=>after.findIndex(b=>b[0]===before[i][0])) as Pair<number>
+    for(const [slot,index] of lineup.entries())if(index<0)lineup[slot]=after.findIndex((_,i)=>!lineup.includes(i))
+    const ben=benIndex(teams[team],after)
+    this.write({...save,season,lineup,benBenchSlot:ben<0||lineup.includes(ben)?undefined:save.benBenchSlot})
+  }
+  changeQuarter(quarter:number){
+    const save=this.files[this.slot]
+    if(!save||!quarterLengths.includes(quarter))return
+    this.write({...save,season:{...save.season,quarter}})
+  }
+  declineOffer(){
+    const save=this.files[this.slot]
+    if(!save?.season.franchise?.offer)return
+    const season=structuredClone(save.season)
+    delete season.franchise!.offer
+    this.write({...save,season})
   }
   pick(name:string|null){
     const save=this.files[this.slot]!,season=structuredClone(save.season),f=season.franchise!
@@ -109,12 +130,16 @@ export class SeasonBook {
     const prefs=structuredClone(base)
     prefs.home=season.team
     prefs.away=away?game.home:game.away
-    if(season.franchise)prefs.rosters=[clubRoster(season.franchise,prefs.home),clubRoster(season.franchise,prefs.away)]
+    const user=gameDay(season,prefs.home,lineup),cpu=gameDay(season,prefs.away)
+    if(season.franchise){
+      prefs.rosters=[user.roster,cpu.roster]
+      prefs.captains=[captainBio(prefs.home,season.franchise)[0],captainBio(prefs.away,season.franchise)[0]]
+    }
     prefs.labels=[]
     prefs.benBench=[{},{}]
     if(benBenchSlot!=null)prefs.benBench[0][prefs.home]=benBenchSlot
-    prefs.lineups[0][prefs.home]=[...lineup]
-    prefs.lineups[1][prefs.away]=[0,1]
+    prefs.lineups[0][prefs.home]=user.lineup
+    prefs.lineups[1][prefs.away]=cpu.lineup
     prefs.tactics[0][prefs.home]=tactic
     prefs.tactics[1][prefs.away]='balanced'
     prefs.config={...prefs.config,mode:'league',quarter:season.quarter,difficulty:season.difficulty}
@@ -122,19 +147,32 @@ export class SeasonBook {
   }
   saveTeam(){
     const {prefs}=this.active!
-    this.write({season:this.current!,lineup:[...prefs.lineups[0][prefs.home]],tactic:prefs.tactics[0][prefs.home],
-      benBenchSlot:prefs.benBench[0][prefs.home]})
+    const save=this.files[this.slot]!,{franchise}=save.season,team=prefs.home
+    let lineup:Pair<number>=[...prefs.lineups[0][team]]
+    let benBenchSlot:0|1|undefined=prefs.benBench[0][team]
+    if(franchise&&prefs.rosters){
+      const full=clubRoster(franchise,team),roster=prefs.rosters[0]
+      lineup=preferredStarters(full,roster,save.lineup,lineup)
+      if(benIndex(teams[team],roster)<0)benBenchSlot=save.benBenchSlot
+      else if(lineup.includes(benIndex(teams[team],full)))benBenchSlot=undefined
+    }
+    this.write({...save,lineup,tactic:prefs.tactics[0][team],benBenchSlot})
   }
   setup(){
     const {season,prefs,away}=this.active!
     const game=nextGame(season)!
+    if(forfeitTeam(season,game)!=null)throw new RangeError('A team cannot field two players')
     const seed=fixtureSeed(season,game)
-    return {...matchSettings(prefs),humans:1 as const,seed,court:teamCourt(teams[game.home]),road:away}
+    const limited=[prefs.home,prefs.away].map(id=>healthReport(season,id).filter(i=>!i.games).map(i=>i.name))
+    return {...matchSettings(prefs),humans:1 as const,seed,court:teamCourt(teams[game.home]),road:away,
+      injuries:!!season.franchise,limited}
   }
   // Record from the match checkpoint so reopening the result cannot advance twice.
-  record(score:Pair<number>,winner:TeamId|null){
+  record(score:Pair<number>,winner:TeamId|null,playedInjuries?:MatchInjury[],forfeit?:TeamId){
     const {season,prefs,away}=this.active!
-    const next=winner==null?season:advance(season,away?[score[1],score[0]]:[...score],winner===0?prefs.home:prefs.away,{benny:prefs.benny})
+    const playedForfeit=forfeit==null?undefined:forfeit===0?prefs.home:prefs.away
+    const next=winner==null?season:advance(season,away?[score[1],score[0]]:[...score],
+      winner===0?prefs.home:prefs.away,{benny:prefs.benny,playedInjuries,playedForfeit})
     this.write({...this.files[this.slot]!,season:next})
   }
 }

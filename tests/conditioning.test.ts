@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createGame,command } from '../src/game/flow.ts'
+import { createGame,command,lineUp,queueBenRule } from '../src/game/flow.ts'
 import { buildReaches } from '../src/game/contacts.ts'
 import { shotVelocity, releaseIntent } from '../src/game/controls.ts'
 import { frame,snapshot } from '../src/game/model.ts'
@@ -87,6 +87,82 @@ test('CPU chooses the reserve that suits the plan, and waits for a legal substit
     picks.push(g.players[g.ref.active[0]].name)
   }
   assert.deepEqual(picks,['Zachary Armijo','Aiden Shipp'])
+})
+
+function advancePeriod(g:ReturnType<typeof createGame>){
+  Object.assign(g.ref,{phase:'period',shooter:null,holder:null,attempt:null,clock:0})
+  assert.ok(command(g,{kind:'next'}))
+}
+
+test('even a short game gives a reserve a Q2 shift and returns the rested starter at halftime for free',()=>{
+  const g=createGame({humans:1,home:1,away:0}),r=g.ref
+  r.timeouts=[0,0]
+  g.players[1].energy=10
+  advancePeriod(g)
+  assert.deepEqual(r.active.slice(0,3),[0,1,2])
+  const reserve=r.active[3]
+  assert.ok(reserve>=4 && g.players[reserve].active && !g.players[3].active)
+  assert.deepEqual(r.timeouts,[0,0])
+  advancePeriod(g)
+  assert.deepEqual(r.active,[0,1,2,3])
+  assert.ok(!g.players[reserve].active && g.players[3].active)
+  assert.deepEqual(r.events.filter(e=>e.kind==='sub').map(e=>e.player),[reserve,3])
+  assert.ok(!r.events.some(e=>e.kind==='timeout'))
+})
+
+test('a pending Ben Rule reserves his opening slot without an extra CPU substitution',()=>{
+  const g=createGame({humans:1,home:1,away:0,lineups:[[0,1],[0,2]]}),r=g.ref
+  assert.ok(queueBenRule(g,true))
+  const ben=r.pendingBen
+  assert.ok(ben!=null && !r.active.includes(ben))
+  g.players[3].energy=0
+  advancePeriod(g)
+  assert.deepEqual(r.events.filter(e=>e.kind==='sub').map(e=>e.player),[ben])
+  assert.equal(r.active[3],ben)
+  assert.equal(g.ball.holder,ben)
+  assert.ok(r.benRequired)
+})
+
+test('both CPU coaches can rest an exhausted pair and restore their starters for Q4',()=>{
+  const g=createGame({humans:0}),r=g.ref
+  for(const p of g.players)if(p.active)p.energy=0
+  advancePeriod(g)
+  assert.ok(r.active.every(id=>id>=4))
+  for(const p of g.players)p.energy=p.active?0:100
+  r.period=3
+  advancePeriod(g)
+  assert.equal(r.period,4)
+  assert.deepEqual([...r.active].sort(),[0,1,2,3])
+  assert.deepEqual(r.timeouts,[1,1])
+  assert.equal(g.ball.holder,r.holder)
+})
+
+test('CPU uses a human timeout without spending another or disturbing the inbound',()=>{
+  const g=createGame({humans:1}),r=g.ref
+  beginInbound(r,0);lineUp(g)
+  const holder=g.ball.holder,position={...g.players[2].p}
+  g.players[2].energy=10
+  assert.ok(command(g,{kind:'timeout',team:0}))
+  assert.ok(command(g,{kind:'resume'}))
+  const reserve=g.players[r.active[2]]
+  assert.ok(!g.players[2].active && reserve.active)
+  assert.deepEqual(reserve.p,position)
+  assert.equal(g.ball.holder,holder)
+  assert.deepEqual(r.timeouts,[0,1])
+  assert.equal(r.events.filter(e=>e.kind==='timeout').length,1)
+})
+
+test('a tired bench or a practice session never triggers a CPU timeout',()=>{
+  const g=createGame({humans:0})
+  beginInbound(g.ref,0)
+  for(const p of g.players)p.energy=10
+  rotateBench(g)
+  assert.deepEqual(g.ref.timeouts,[1,1])
+  g.practice=1
+  for(const p of g.players)if(!p.active)p.energy=100
+  rotateBench(g)
+  assert.deepEqual(g.ref.active,[0,1,2,3])
+  assert.deepEqual(g.ref.timeouts,[1,1])
 })
 test('Pop Ups affects knee and head pop reach on a descending ball',()=>{
   const g=createGame(),p=g.players[0]

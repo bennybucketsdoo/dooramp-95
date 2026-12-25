@@ -4,7 +4,7 @@ import { captainBio, draftRounds, franchiseClubs, openingOrder, originalPick } f
 import { teamLabel } from '../game/roster.ts'
 import { specialties, specialty } from '../game/specialties.ts'
 import { HZ } from '../preset.ts'
-import { conferenceIndex, nextGame, qualifiersPerConference, stageNames, standings } from '../season.ts'
+import { conferenceIndex, franchiseGames, nextGame, qualifiersPerConference, stageNames, standings } from '../season.ts'
 import type { Season } from '../season.ts'
 import { badge } from './badges.ts'
 import { footer, mast } from './brand.ts'
@@ -182,7 +182,7 @@ export function drawSeasonSetup(v:View,team:number,quarter:number,difficulty:Sea
     }
   })
   panel(c,337,295,287,80,P.night)
-  print(c,count+' teams   •   '+2*(count-1)+' games',480,306,1.8,P.white,'center')
+  print(c,count+' teams   •   '+franchiseGames+' games',480,306,1.8,P.white,'center')
   print(c,'2 random conferences of '+count/2,480,329,1.56,P.ice,'center')
   print(c,'Top '+qualifiersPerConference+' in each make playoffs',480,351,1.6,P.mint,'center')
   const active=l.row===3

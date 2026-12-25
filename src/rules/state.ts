@@ -54,6 +54,7 @@ export interface RefState {
   openingTeam: TeamId; benRequired: boolean; benSlot: number; personal: number[]; teamInfractions: Pair<number>
   pendingBen?:PlayerId|null // Undefined keeps the current rule. Null turns it off next quarter.
   benchBenNext?:boolean // A confirmed substitution at this break only.
+  injured?:PlayerId[] // Ruled out for the rest of this game.
   penaltyPhase: Phase; penaltyGoal: boolean; stoppedAt: number; startTick: number
   // Last accounted tick, or null while waiting for the ball to touch the trampoline.
   clockTick: number | null
@@ -75,7 +76,7 @@ export interface RefState {
 }
 
 const oldSix: TeamId[] = [0, 0, 1, 1, 0, 1]
-// Kicks use the most recent deliberate hand contact. Other redirects
+// Headers and kicks use the most recent deliberate hand contact. Other redirects
 // retain the individual hand history for the full team possession.
 export function recordHand(r: RefState, id: PlayerId) {
   r.hands[id] = true
@@ -101,6 +102,13 @@ export type Counted = Exclude<keyof LineScore, 'points' | 'attempts' | 'made'> |
 /** Scoring and stats are projections of the same ordered event stream. Review
  * corrections are additive, preserving what the player actually saw on court. */
 function applyEvent(book: Pick<RefState, 'score' | 'stats' | 'sides'>, event: RuleEvent) {
+  // A forfeit awards an official result without inventing a scorer or
+  // erasing individual stats already earned before play ended.
+  if(event.kind==='final' && event.rule==='FORFEIT' && event.team!=null){
+    book.score[0]=Number(event.team===0)
+    book.score[1]=Number(event.team===1)
+    return
+  }
   const { player, value, stat } = event
   if (player == null) return
   const row = book.stats[player]

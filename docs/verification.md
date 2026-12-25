@@ -1,12 +1,20 @@
 # Playtest record
 
+## v1.9 Beta 2 · Franchise injuries, trades and coaching
+
+TypeScript and all 672 automated tests passed. The [injury simulation](injury-rates.md) followed 2,000,000 players across 31,250 fresh Year 1 leagues. The regular-season chance of an injury was 13.96% overall, 22.58% for opening starters and 5.35% for the opening bench.
+
+Offline Chrome verified [the title](evidence/title.png), all 27 pages of [What’s New](evidence/v19-news.png), player switching, substitutions, both exhibition formats, controls and replays. The standalone download and website package opened offline on desktop. The embedded build also passed narrow, portrait phone and landscape phone checks.
+
+The [Alley Oop checks](../tests/alley.test.ts) cover a one-point finish after a catch, a two-point self-header and the three points earned when a human redirects the return directly. The CPU uses a regular return pass even when trailing by three at game point.
+
 ## v1.9 Beta 1 · Alley Oop and Crowd Cam
 
 The [Alley Oop tests](../tests/alley.test.ts) follow the pop-up, both passes and the header against live defenders. They also cover an intercepted pass, switching plans mid-flight and a late return for a catch and hand shot. The [Self Header drill](evidence/practice-header.png) occupies the former drop-kick slot.
 
 The [Crowd Cam tests](../tests/atmosphere.test.ts) compare each scoring side with a quiet frame at the same tick. They count visible changes to the fans at [Midville Elementary](evidence/crowd-school.png) and [Pine Hollow](evidence/crowd-hills.png), excluding the moving scenery and captions.
 
-Offline Chrome opened the [Beta 1 title](evidence/title.png), all 24 pages of What’s New and the 16 team courts in Crowd Cam. The first two pages cover Alley Oop and Crowd Cam.
+Offline Chrome opened the Beta 1 title, all 24 pages of What’s New and the 16 team courts in Crowd Cam. The first two pages covered Alley Oop and Crowd Cam.
 
 ## v1.9 Alpha 4 · Trades and draft classes
 

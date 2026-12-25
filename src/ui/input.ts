@@ -1,17 +1,17 @@
 import { neutral } from '../shared.ts'
 import type { Input, Pair } from '../shared.ts'
 
-export const actions=['up','down','left','right','pump','toss','pass','shoot','redirect','mod'] as const
+export const actions=['up','down','left','right','pump','toss','pass','shoot','redirect','mod','switch'] as const
 export type Key=typeof actions[number]
 export type Bindings={ keys:Pair<string[]>; mouse:Pair<number[]>; pad:number[] }
 export const defaultKeys:Bindings={
   keys:[
-    ['KeyW','KeyS','KeyA','KeyD','Space','KeyJ','KeyK','KeyL','KeyI','ShiftLeft'],
-    ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Numpad0','Numpad1','Numpad2','Numpad3','Numpad5','ShiftRight'],
+    ['KeyW','KeyS','KeyA','KeyD','Space','KeyJ','KeyK','KeyL','KeyI','ShiftLeft','KeyU'],
+    ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Numpad0','Numpad1','Numpad2','Numpad3','Numpad5','ShiftRight','Numpad4'],
   ],
   // Each mouse button belongs to one action across the two local seats.
-  mouse:[[-1,-1,-1,-1,4,1,3,0,2,-1],Array(10).fill(-1)],
-  pad:[12,13,14,15,0,2,1,3,5,6],
+  mouse:[[-1,-1,-1,-1,4,1,3,0,2,-1,-1],Array(actions.length).fill(-1)],
+  pad:[12,13,14,15,0,2,1,3,5,6,4],
 }
 export const mouseName=(button:number)=>['LEFT','MIDDLE','RIGHT','SIDE 1','SIDE 2'][button]??'-'
 export const mouseCode=(button:number)=>'Mouse'+button
@@ -31,7 +31,7 @@ export type Nav='up'|'down'|'left'|'right'|'ok'|'back'|'start'|'extra'|'prev'|'n
 export type Device='keyboard'|'pad'|'touch'
 // Touch buttons are fixed P1 actions, independent of both keyboard layouts.
 export const touchCode=(key:Key)=>'Touch.'+key
-const touchLabels=['↑','↓','←','→','JUMP','TOSS','PASS','SHOOT','KICK','SHIFT']
+const touchLabels=['↑','↓','←','→','JUMP','TOSS','PASS','SHOOT','KICK','SHIFT','SWITCH']
 const navKeys:Record<string,Nav>={
   KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right',ArrowUp:'up',ArrowDown:'down',
   ArrowLeft:'left',ArrowRight:'right',Enter:'ok',Space:'ok',NumpadEnter:'ok',
@@ -51,7 +51,7 @@ export function readInput(keys:Set<string>,pad:Pad|undefined,b:Bindings,seat:0|1
   const x=Number(down('right'))-Number(down('left')) || stick(pad?.axes[0])
   const y=Number(down('up'))-Number(down('down')) || -stick(pad?.axes[1])
   return {x,y,pump:down('pump'),toss:down('toss'),pass:down('pass'),shoot:down('shoot'),
-    redirect:down('redirect'),mod:down('mod')}
+    redirect:down('redirect'),mod:down('mod'),switch:down('switch')}
 }
 export class Controls {
   bindings:Bindings

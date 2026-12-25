@@ -119,7 +119,7 @@ async function broadcast(){
   await clock(180)
   await expect({phase:'opening',tick:225})
   await home()
-  await key(prev,ok,prev,prev,prev,prev,prev,prev)
+  await key(prev,ok,...Array(7).fill(prev))
   await expect({screen:'options',focus:11})
   await shot('broadcast-setting')
   await key(left)
@@ -192,7 +192,7 @@ async function assistChoices(){
   await expect({screen:'pause'})
   await key(prev,prev,prev,ok)
   await expect({screen:'options'})
-  await page.mouse.click(196,144)
+  await page.mouse.click(196,132)
   await expect({screen:'assists',focus:1})
   await pads([13]);await pads([]);await pads([0]);await pads([])
   await expect({screen:'assists',focus:2})
@@ -203,6 +203,47 @@ async function assistChoices(){
   await key(back,back,back)
   await expect({screen:'game',tick:0})
   console.log('Individual assists saved across reload, pause, mouse and gamepad. All-assist reset passed.')
+}
+async function manualSwitching(){
+  // Play the same inbound twice. The default follows the catch and
+  // the saved manual setting leaves the passer under P1's control.
+  for(const manual of [false,true]){
+    await home(!manual)
+    await key(ok,ok,'l')
+    await clock(186)
+    await key(ok)
+    await expect({phase:'inbound',holder:0,controlled:'0,'})
+    await down('k');await clock(2);await up('k')
+    await clock(52)
+    await expect({phase:'play',holder:1,controlled:manual?'0,':'1,'})
+    if(manual){
+      await down('u');await clock(2);await up('u')
+      await expect({holder:1,controlled:'1,'})
+      await key('F1',ok,prev,prev)
+      await expect({screen:'remap',focus:10,tab:0})
+      await shot('switch-only')
+      await key(ok,'h',back,back)
+      assert.equal((await prefs()).bindings.keys[0][10],'KeyH')
+      // Test the saved key before the inbound, when the CPU has time to
+      // hold the ball. A live receiver can start a pop-up immediately.
+      await home(false)
+      await key(ok,ok,'l')
+      await clock(186)
+      await key(ok)
+      await down('u');await clock(1);await up('u')
+      await expect({phase:'inbound',holder:0,controlled:'0,'})
+      await down('h');await clock(2);await up('h')
+      await expect({phase:'inbound',holder:0,controlled:'1,'})
+      await down('k');await clock(2);await up('k')
+      await expect({phase:'inbound',holder:0,controlled:'1,'})
+    }
+    await key(back,prev,prev,prev,ok,prev)
+    await expect({screen:'options',focus:17})
+    if(manual)await shot('manual-switching')
+    await key(right)
+    assert.equal((await prefs()).manualSwitch,!manual)
+  }
+  console.log('Default catch, saved manual switching and explicit player switch passed.')
 }
 async function gameplay(){
   await home()
@@ -217,6 +258,16 @@ async function gameplay(){
   assert.equal((await prefs()).tactics[1][1],'pressure')
   await home(false)
   await key(ok,ok,'F4')
+  await expect({screen:'plans',tab:0,focus:2})
+  await key(right)
+  await expect({screen:'plans',tab:1,focus:1})
+  await key(prev,ok)
+  assert.equal((await prefs()).tactics[1][1],'balanced')
+  await expect({screen:'game',tick:0})
+  await key('F4',right)
+  await expect({screen:'plans',tab:1,focus:0})
+  await shot('cpu-coach')
+  await key(left)
   await expect({screen:'plans',tab:0,focus:2})
   await pads([13]);await pads([]);await pads([0]);await pads([])
   assert.equal((await prefs()).tactics[0][0],'attack')
@@ -236,7 +287,7 @@ async function gameplay(){
   await up('l');await clock(4)
   await shot('release')
   await home()
-  await key(prev,ok,prev)
+  await key(prev,ok,prev,prev)
   await expect({screen:'options',focus:16})
   await key(left)
   assert.equal((await prefs()).ndlNews,false)
@@ -434,7 +485,7 @@ async function mouseControls(){
   await home()
   await key(prev,ok,...Array(10).fill(next),ok)
   await expect({screen:'remap',tab:0})
-  await page.mouse.click(345,329)
+  await page.mouse.click(345,315)
   await page.mouse.click(200,151,{button:'right'})
   await clock()
   const b=(await prefs()).bindings
@@ -821,7 +872,7 @@ async function signature(){
   for(const run of ['skip','bar','auto','blur','pad','off']){
     const bar=run==='bar'
     await home()
-    if(run==='off')await key(prev,ok,prev,prev,prev,prev,prev,left,back,next)
+    if(run==='off')await key(prev,ok,...Array(6).fill(prev),left,back,next)
     await key(ok,ok,'l')
     await clock(186)
     await expect({phase:'stoppage',possession:0,players:1})
@@ -1150,7 +1201,8 @@ async function quarterSubs(duo){
       await key(back)
       await expect({...frozen,screen:'interval',focus:0,lineup:after.lineup})
       await key(ok)
-      await expect({lineup:after.lineup})
+      // The CPU takes its own Q2 substitution after the user leaves the bench.
+      await expect({lineup:duo?after.lineup:'4,1,2,7'})
     }else if(q===2){
       await key('t')
       await expect({...frozen,screen:'sub'})
@@ -1228,13 +1280,19 @@ async function fullMatch(classic){
   await key(ok,prev,left)
   if(classic)await key(prev,prev,right,next,next)
   await key(next,ok)
-  await expect({players:0,screen:'game',phase:'opening',mode:classic?'classic':'league'})
+  const opening=await expect({players:0,screen:'game',phase:'opening',mode:classic?'classic':'league'})
   let state
   if(!classic){
+    let rotated=false
     for(const period of [1,2,3]){
       for(let n=0;n<450;n++){
         state=await clock(96)
         if(state.broadcast==='interval')break
+        if(!rotated && state.screen==='game' && state.lineup!==opening.lineup &&
+          ['inbound','play','freeThrow'].includes(state.phase)){
+          await shot('cpu-subs')
+          rotated=true
+        }
       }
       const stopped=await expect({broadcast:'interval',phase:'period',period,clock:0})
       await clock(112)
@@ -1247,6 +1305,7 @@ async function fullMatch(classic){
       else {await page.mouse.click(565,27);await clock()}
       await expect({period:period+1,broadcast:'',score:stopped.score})
     }
+    assert.ok(rotated,'CPU exhibition should bring a reserve onto the court')
   }
   for(let part=0;part<14;part++){
     state=await clock(120*90)
@@ -1284,6 +1343,7 @@ try{
   await broadcast()
   await settings()
   await assistChoices()
+  await manualSwitching()
   await gameplay()
   await rosters()
   await throwbacks()

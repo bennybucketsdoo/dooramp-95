@@ -329,7 +329,7 @@ export function handleFact(g:Game,c:Contact) {
     a.want=null
     if(g.ball.scoop && c.action==='clamp')g.ball.scoop.duration=scoopTicks(p)
     pose(p,c.action==='clamp'?'clamp':'catch',13)
-    if(g.controlled[p.team]!==p.id && g.setup.humans>p.team) {
+    if(!g.setup.manualSwitch && g.controlled[p.team]!==p.id && g.setup.humans>p.team) {
       select(g,p)
       a.current={...g.inputs[p.team]}
     }

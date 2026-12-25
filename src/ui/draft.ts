@@ -22,7 +22,7 @@ let portrait:ReturnType<typeof portraitStage>|undefined
 
 function rows(v:View,tab:number){
   const s=v.seasons.current!,f=s.franchise!
-  if(tab===1)return f.picks.map((name,i)=>name===null?captainBio(pickTeam(f,i)):playerBio(name,f))
+  if(tab===1)return f.picks.map((name,i)=>name===null?captainBio(pickTeam(f,i),f):playerBio(name,f))
   if(tab===2)return clubRoster(f,s.team)
   return f.phase==='cuts'?clubRoster(f,s.team).slice(1):availablePlayers(f)
 }
@@ -39,6 +39,10 @@ export function draftNav(app:App,key:Nav){
     return
   }
   if(key==='view'&&!l.tab&&canPass(f)){app.go('seasonConfirm',0,0,'pass');return}
+  if(key==='view'&&l.tab===1&&f.picks[l.row]){
+    app.go('seasonStage',0,0,String(l.row))
+    return
+  }
   if(key==='extra'){
     if(!l.tab)l.newsPage=l.row
     l.tab=(l.tab+1)%3
@@ -110,7 +114,7 @@ function playerCard(v:View,bio:Bio,id?:number){
   }
   const s=v.seasons.current!,f=s.franchise!,cut=f.phase==='cuts'
   print(c,'Captain',350,318,1.41,P.yellow)
-  print(c,captainBio(s.team)[0],610,318,1.52,P.white,'right',187,true)
+  print(c,captainBio(s.team,f)[0],610,318,1.52,P.white,'right',187,true)
   print(c,'Roster',350,340,1.41,P.ice)
   print(c,(f.members[s.team].length+1)+' / '+rosterLimit,610,339,1.62,P.white,'right')
   const chosen=f.picks.filter((name,i)=>name&&pickTeam(f,i)===s.team)
@@ -210,7 +214,9 @@ export function drawDraft(v:View,l=v.layer){
   box(c,20,86,58,43,P.navy)
   badge(c,team,49,107,.94)
   print(c,teamLabel(team),88,93,1.88,team.ink,'left',238,true,true)
-  print(c,cut?'Choose your cuts':'On the clock',88,113,1.36,team.ink,'left',227,true)
+  const retired=f.retirements?.filter(r=>r.team===s.team&&r.year===f.year-1)
+  const message=retired?.length===1?retired[0].name+' retired':retired?.length?retired.length+' players retired':'On the clock'
+  print(c,cut?'Choose your cuts':message,88,113,1.36,team.ink,'left',227,true)
   const status=cut?'Cut '+(f.members[s.team].length+1-rosterLimit)+' to reach '+rosterLimit:
     'Round '+round+' / '+draftRounds(f.year)+'   •   Pick '+(f.picks.length+1)
   print(c,status,478,92,1.85,P.yellow,'center',270,true,true)
@@ -233,14 +239,14 @@ export function drawDraft(v:View,l=v.layer){
     print(c,teamLabel(club),480,285,2,P.white,'center',265,true)
     print(c,'Passed on pick '+(l.row+1),480,321,1.8,P.yellow,'center')
   }else playerCard(v,list[l.row],l.tab===1?pickTeam(f,l.row):s.team)
-  const pass=!l.tab&&canPass(f)
-  const w=pass?188:287
+  const action=!l.tab&&canPass(f)?'Pass':l.tab===1&&f.picks[l.row]?'Stage':''
+  const w=action?188:287
   bevel(c,337,391,w,47,true)
   print(c,l.tab?'Back to list':cut?'Release player':'Draft player',337+w/2,406,2.15,P.night,'center',w-18,true,true)
   area(v,-1,337,391,w,47)
-  if(pass){
+  if(action){
     bevel(c,529,391,95,47)
-    const label=v.input.device==='touch'?'Pass':v.input.device==='pad'?'Y Pass':'R Pass'
+    const label=(v.input.device==='touch'?'':v.input.device==='pad'?'Y ':'R ')+action
     print(c,label,576,407,1.79,P.white,'center',79,true)
     area(v,-1,529,391,95,47,'view')
   }

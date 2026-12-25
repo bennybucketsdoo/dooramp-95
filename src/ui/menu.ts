@@ -4,10 +4,12 @@ import { featured, nearest } from '../game/replay.ts'
 import { closeCall } from '../game/closecall.ts'
 import { matchup, bios, benIndex, teamLabel } from '../game/roster.ts'
 import { HZ, MYSTERY_PLAYER, overall } from '../preset.ts'
+import { healthReport } from '../health.ts'
 import { rallyIndex } from '../practice/rally.ts'
 import { touchLessonButton } from './touchActions.ts'
 import { lessonText } from '../practice/index.ts'
 import { assistKeys, enabled, preset } from '../game/assists.ts'
+import { planName } from '../game/coach.ts'
 import { bioSpecialty, specialties } from '../game/specialties.ts'
 import { bennyTeam, lineupMembers, plans, starters } from './settings.ts'
 import type { Team, TeamId } from '../shared.ts'
@@ -18,7 +20,7 @@ import { gallery } from './showcase.ts'
 import { badge, rosterName } from './badges.ts'
 import { footer, mast, titleScreen } from './brand.ts'
 import { ratingLabel } from './ratings.ts'
-import { buttonName, keyName, mouseName } from './input.ts'
+import { actions, buttonName, keyName, mouseName } from './input.ts'
 import { P, bevel, box, chevron, clockText, dim, panel, print, stripe } from './pixel.ts'
 import type { Ctx } from './pixel.ts'
 import { area } from './view.ts'
@@ -27,7 +29,7 @@ import type { View } from './view.ts'
 const difficulties={rookie:'EASY',pro:'NORMAL',allstar:'HARD'}
 export const sides=['SOLO','LOCAL VS','CPU VS CPU']
 export const modes=['LEAGUE','CLASSIC']
-export const actionNames=['MOVE UP','MOVE DOWN','MOVE LEFT','MOVE RIGHT','PUMP / CONTEST','BOBBLE / CATCH','PASS / SWITCH','SHOOT / BLOCK','REDIRECT','MODIFIER']
+export const actionNames=['MOVE UP','MOVE DOWN','MOVE LEFT','MOVE RIGHT','PUMP / CONTEST','BOBBLE / CATCH','PASS / SWITCH','SHOOT / BLOCK','REDIRECT','MODIFIER','SWITCH ONLY']
 
 /** Large primary button shared by matchup and the shorter screens. */
 export function button(v:View,id:number,text:string,x:number,y:number,w:number,h=34) {
@@ -106,7 +108,8 @@ function teamPanel(v:View,team:Team,idx:TeamId) {
 }
 function lineupScreen(v:View) {
   const {ctx:c,layer:l}=v, side=l.tab as TeamId,p=teamPrefs(v)
-  const team=matchup(p.home,p.away,p.labels,p.rosters)[side], members=lineupMembers(p,side), pair=starters(p,side)
+  const team=matchup(p.home,p.away,p.labels,p.rosters,p.captains)[side], members=lineupMembers(p,side), pair=starters(p,side)
+  const report=v.seasons.active?healthReport(v.seasons.active.season,selectedTeam(v,side)):[]
   const picked=l.note===''?null:Number(l.note)
   mast(c,'SET STARTERS')
   panel(c,22,84,596,289,P.night)
@@ -115,7 +118,8 @@ function lineupScreen(v:View) {
   print(c,teamLabel(team),100,104,2.65,team.ink,'left',333,true,true)
   print(c,(side===Number(!!v.seasons.active?.away)?'HOME':'AWAY')+'  /  '+team.style,594,108,1.54,team.ink,'right',154,true)
   print(c,'#',53,149,1.52,P.ice,'center')
-  print(c,'PLAYER',84,149,1.52,P.ice)
+  const missing=report.filter(i=>i.games).length
+  print(c,missing?'PLAYER  /  '+missing+' OUT':'PLAYER',84,149,1.52,missing?P.orange:P.ice)
   print(c,'OVR',283,149,1.52,P.mint,'center')
   for(const [i,title] of ['SPD','JMP','SHT','POP','DEF','CTL','STA'].entries()){
     print(c,title,329+i*43,149,1.5,P.ice,'center')
@@ -126,7 +130,8 @@ function lineupScreen(v:View) {
     const y=167+j*spacing, mid=y+Math.floor(spacing/2)-1, sel=l.row===j, active=pair.indexOf(j)
     if(sel)bevel(c,28,y,585,spacing-2,true)
     else box(c,28,y,583,spacing-3,picked===j?P.steel:j%2?'#102956':P.navy)
-    const ink=sel?P.night:P.white, shade=sel?P.navy:P.ice
+    const limited=report.some(i=>i.name===name)
+    const ink=sel?P.night:limited?P.orange:P.white, shade=sel?P.navy:P.ice
     if(active!==-1)box(c,31,y+3,4,spacing-9,sel?P.night:P.yellow)
     print(c,String(no).padStart(2,'0'),54,mid-7,1.9,sel?P.night:active===-1?P.ice:P.yellow,'center')
     rosterName(c,team,no,name,84,mid-(compact?6:13),compact?1.65:1.95,compact?133:173,ink,true)
@@ -140,7 +145,8 @@ function lineupScreen(v:View) {
     for(let i=0;i<7;i++){
       const xx=329+i*43, n=bio[2+i] as number
       const stamina=i===6
-      print(c,ratingLabel(name,stamina?n+'/3':n),xx,mid-(compact?7:11),compact?1.65:2,ink,'center',34,true)
+      print(c,ratingLabel(name,stamina?n+'/3':n),xx,mid-(compact?7:11),compact?1.65:2,
+        limited&&!sel&&i>=2?P.white:ink,'center',34,true)
       if(compact||name===MYSTERY_PLAYER)continue
       const steps=stamina?3:10, step=stamina?13:4
       const filled=sel?P.night:n>=steps*.9?P.mint:shade
@@ -149,7 +155,9 @@ function lineupScreen(v:View) {
     area(v,j,28,y,585,spacing-2)
   })
   const focus=members[l.row]
-  const summary=focus?.[0]===MYSTERY_PLAYER?'MICKEY GETS NEW HIDDEN RATINGS EACH GAME.':
+  const injury=report.find(i=>i.name===focus?.[0])
+  const summary=injury?injury.kind+'  /  LIMITED THIS GAME  /  -1 SPD AND JMP':
+    focus?.[0]===MYSTERY_PLAYER?'MICKEY GETS NEW HIDDEN RATINGS EACH GAME.':
     focus?specialties[bioSpecialty(focus)].slice(compact?0:1).join('  /  '):'SPEED   JUMP   SHOT   POP UPS   DEFENSE   CONTROL   STAMINA 1-3'
   const benchSlot=p.benBench[side][selectedTeam(v,side)]
   const benHint=benchSlot==null?'BEN RULE ON   •   CONFIRM TO BENCH MARTINSEN':
@@ -164,11 +172,11 @@ function lineupScreen(v:View) {
 }
 
 const orders={
-  balanced:['Balanced','Adjust to the score, open space and tired teammates.'],
-  pressure:['Pressure','Close down the ball and cut off passing lanes.'],
-  passing:['Pass first','Spread wide and look for an open header or tip.'],
-  attack:['Shoot first','Drive to goal and chase the rebound.'],
-  alley:['Alley Oop','Pop up, pass wide, then cut up front for the return.'],
+  balanced:'Adjust to the score, open space and tired teammates.',
+  pressure:'Close down the ball and cut off passing lanes.',
+  passing:'Spread wide and look for an open header or tip.',
+  attack:'Drive to goal and chase the rebound.',
+  alley:'Pop up, pass wide, then cut up front for the return.',
 } as const
 
 /** Each play diagram has two teammates, two defenders and the shared goal. */
@@ -210,16 +218,24 @@ function diagram(c:Ctx,x:number,y:number,id:number){
 function plansScreen(v:View){
   const {layer:l,ctx:c}=v, side=l.tab as TeamId,p=teamPrefs(v)
   mast(c,'GAME PLAN')
-  const pair=matchup(p.home,p.away,p.labels)
-  if(v.seasons.active)tabs(v,['YOUR TEAM    '+teamLabel(pair[0])])
+  const live=v.stack.some(item=>item.page==='game')
+  const pair=live?v.game.teams:matchup(p.home,p.away,p.labels)
+  const humans=live?v.game.setup.humans:v.seasons.active?1:v.humans
+  const cpu=side>=humans
+  if(v.seasons.active)tabs(v,['YOUR TEAM    '+teamLabel(pair[0])+
+    (live?'    /    CPU  '+pair[1].short+'   '+planName(v.game.tactics[1]):'')])
   else tabs(v,pair.map((team,i)=>(i?'AWAY  ':'HOME  ')+teamLabel(team)))
   const current=p.tactics[side][selectedTeam(v,side)]
   for(const [i,id] of plans.entries()){
-    const y=122+60*i,sel=l.row===i,[title,copy]=orders[id]
+    const y=122+60*i,sel=l.row===i,auto=cpu&&id==='balanced'
+    const running=auto&&live&&id===current?v.game.tactics[side]:null
+    const title=auto?'CPU Coach':planName(id)
+    const copy=auto?'Picks a plan and switches as the game changes.':orders[id]
     if(sel)bevel(c,25,y,590,58,true)
     else panel(c,25,y,590,58)
-    diagram(c,34,y+1,i)
+    diagram(c,34,y+1,running?plans.indexOf(running):i)
     print(c,title,146,y+8,2.4,sel?P.night:P.white,'left',310,true,true)
+    if(running)print(c,'NOW  '+planName(running),501,y+13,1.7,sel?P.navy:P.mint,'right',202,true)
     if(id===current){
       stripe(c,514,y+9,78,20,sel?P.night:P.mint)
       print(c,'ACTIVE',557,y+14,1.45,sel?P.mint:P.night,'center',73,true)
@@ -229,7 +245,9 @@ function plansScreen(v:View){
   }
   const seat=side<v.humans?side:0,pass=v.input.label('K',seat)
   const header=v.input.device==='touch'&&!seat?'HEADER':v.input.label('I',seat)
-  print(c,plans[l.row]==='alley'?pass+'  PASS WIDE     '+pass+' + '+header+'  RETURN FOR A HEADER':
+  const shot=v.input.device==='touch'&&!seat?'SHOOT':v.input.label('L',seat)
+  print(c,cpu?'CPU COACH CAN SWITCH PLANS    •    OTHER PLANS STAY FIXED':
+    plans[l.row]==='alley'?pass+' PASS WIDE   '+pass+' RETURN   '+shot+' SHOT 1   '+header+' SELF HEADER 2':
     'APPLIES TO THE COMPUTER PLAYERS ON THE SELECTED TEAM',320,428,1.43,P.silver,'center',595)
   footer(v,(v.seasons.active?'':'← →  TEAM    ')+'↑ ↓  PLAN    ENTER  APPLY')
 }
@@ -293,6 +311,9 @@ export function options(v:View){
     ['Shot timing',toggle(p.meter),v.input.hasTouchPanel?'Show the meter and light up Kick or Release on green.':'Show the arc meter and timing for kicks and Spens.'],
     ['Player names',toggle(p.nameplates),'Show names and remaining energy below controlled players.'],
     ['NDL News',toggle(p.ndlNews),'Read the paper after each game, including season simulations.'],
+    ['Manual switching',toggle(p.manualSwitch),v.input.device==='touch'?
+      'Stay on one player. Tap Switch to control your teammate.':
+      'Stay on one player. '+v.input.label('U')+' switches players. '+v.input.label('K')+' passes.'],
     ...(v.input.hasTouchPanel?[['Touch size',p.touchSize.toUpperCase(),'Resize the pad and buttons. The court stays in view.']]:[]),
   ]
 }
@@ -300,8 +321,8 @@ function optionsScreen(v:View){
   const rows=options(v)
   mast(v.ctx,'OPTIONS')
   panel(v.ctx,48,82,544,342)
-  const step=Math.floor(340/rows.length)
-  rows.forEach(([k,val],i)=>row(v,i,k,val,55,85+i*step,530,step,i!==10))
+  const top=(i:number)=>85+Math.round(336*i/rows.length)
+  rows.forEach(([k,val],i)=>row(v,i,k,val,55,top(i),530,top(i+1)-top(i),i!==10))
   print(v.ctx,rows[v.layer.row][2],320,429,1.45,P.white,'center',600)
   footer(v,v.input.device==='touch'?'TAP A SETTING OR USE THE D-PAD':'↑ ↓  CHOOSE     ← →  CHANGE     ENTER  SELECT')
 }
@@ -332,21 +353,23 @@ function remap(v:View){
   mast(c,'CONTROLS')
   tabs(v,['P1 KEYS + MOUSE','P2 KEYS + MOUSE','GAMEPAD'])
   panel(c,58,131,524,301)
-  for(let i=0;i<10;i++){
+  for(let i=0;i<actions.length;i++){
     const capturing=v.binding && v.layer.row===i
-    const y=138+i*26
+    const name=actions[i]==='pass' && v.prefs.manualSwitch?'PASS':actionNames[i]
+    const y=135+i*24
     if(capturing || tab===2){
-      row(v,i,actionNames[i],capturing?'PRESS NOW':buttonName(b.pad[i]),65,y,510,26,false)
+      row(v,i,name,capturing?'PRESS NOW':buttonName(b.pad[i]),65,y,510,24,false)
     }else{
-      row(v,i,actionNames[i],'',65,y,510,26,false)
+      row(v,i,name,'',65,y,510,24,false)
       const selected=v.layer.row===i
-      print(c,keyName(b.keys[tab][i]),366,y+7,1.65,selected?P.night:P.white,'center',108,true)
+      print(c,keyName(b.keys[tab][i]),366,y+6,1.65,selected?P.night:P.white,'center',108,true)
       const button=b.mouse[tab][i]
-      print(c,button<0?'-':'MOUSE '+mouseName(button),497,y+7,1.55,selected?P.navy:button<0?P.muted:P.mint,'center',137,true)
+      print(c,button<0?'-':'MOUSE '+mouseName(button),497,y+6,1.55,selected?P.navy:button<0?P.muted:P.mint,'center',137,true)
     }
   }
-  button(v,10,'RESTORE DEFAULTS',65,399,510,26)
+  button(v,actions.length,'RESTORE DEFAULTS',65,400,510,26)
   footer(v,v.binding?(tab===2?'PRESS A GAMEPAD BUTTON':'KEY OR MOUSE BUTTON    DEL  CLEAR MOUSE    ESC  CANCEL'):
+    actions[v.layer.row]==='switch' && !v.prefs.manualSwitch?'ENTER  REBIND    TURN ON MANUAL SWITCHING IN OPTIONS':
     'TAB  DEVICE     CLICK OR ENTER  REBIND')
 }
 export function tabs(v:View,labels:string[]) {

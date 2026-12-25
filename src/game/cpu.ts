@@ -215,7 +215,9 @@ function plan(g: Game, p: Player, m: Mind, tune: Tune) {
   const room = laneSpace(g,p,friend.p,tune.look)
   const lane = insidePlane(friend.p) && distance(friend.p,p.p) > 2.9 &&
     room > 1.38 - p.control*.06 + effortCost(friend)*.38
-  const clean = lane && !r.hands[friend.id] && legal(friend) && !overLine(g,friend)
+  // The next pass can set up a three even if the cutter handled the ball
+  // earlier in the possession. Judge the lane and the current jump.
+  const clean = lane && legal(friend) && !overLine(g,friend)
   const marked = clean && g.players.some(o=>o.active && o.team!==p.team && distance(o.p,friend.p)<2.7)
   const forcedPass = r.mustBobble === p.id && (pressure || timeToLand(p) < .28)
   const advantage = (p.control-7)*.032 + (friend.shooting-p.shooting)*.025 +
@@ -226,16 +228,15 @@ function plan(g: Game, p: Player, m: Mind, tune: Tune) {
   const two = clamp(style.two + (attack ? .24 : 0) + (p.control-7)*.035 - tired*.22 +
     (role==='aerial'||role==='spens'?.12:role==='shooter'?-.09:0) - (pressure?.08:0), .08, .88)
   const clock = r.config.mode === 'classic' ? Infinity : r.clock/HZ
-  if(m.tactic==='alley'&&r.status==='live'&&r.clamp==null&&r.mustBobble==null&&
-      clock>.8&&insidePlane(friend.p)&&!r.openingRebound){
-    if(g.alley?.returning){
-      // A caught return resets the receiver's line. Finish instead of
-      // starting another exchange.
-      m.action='one'
-    }else if(g.alley?.wing===p.id){
-      m.action=legal(friend)&&!overLine(g,friend)?'lob':'pass'
-      m.start=Math.min(m.start,g.tick+10)
-    }else m.action='pass'
+  if(m.tactic==='alley'&&r.status==='live'&&r.clamp==null&&r.mustBobble==null&&!r.openingRebound){
+    // The cutter catches the return first. A two comes from their own
+    // exposed toss, never from redirecting the wing's pass.
+    if(g.alley?.returning||clock<=.8||!insidePlane(friend.p)){
+      m.action=clock>.8&&!protect&&legal(p)&&(needThree||roll<two)?'two':'one'
+    }else{
+      m.action='pass'
+      if(g.alley?.wing===p.id)m.start=Math.min(m.start,g.tick+10)
+    }
     return
   }
   // Only force a three-point header for a late tie or lead. A handled
@@ -335,11 +336,12 @@ function carrier(g: Game, p: Player, m: Mind, tune: Tune): Input {
       if (left > .105 && (a.charge < 0 || t - a.charge < 14)) return input
     }
     input.pass = true
-    input.redirect = m.action === 'lob' && !(g.alley?.wing===p.id&&overLine(g,mate(g,p)))
+    input.redirect = m.action === 'lob' && m.tactic!=='alley'
     // Carry the passer's sampled aim through a CPU feed instead of always
     // feeding the center. The pass and header share the usual control axes.
     if(input.redirect && p.team>=g.setup.humans){
-      const spread=specialty(mate(g,p))==='aerial'?.6:.9
+      const aerial=specialty(mate(g,p))==='aerial'
+      const spread=g.setup.recordedFeed?(aerial?.6:.9):(aerial?1.85:2.2)
       Object.assign(input,toScreen({x:m.aim.x*spread,y:m.aim.y*spread}))
     }
     return input

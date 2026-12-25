@@ -87,6 +87,49 @@ function column(c:Ctx,issue:Issue){
   type(c,lineB,18,390,font,324)
 }
 
+// The front page carries the first two headlines. The inside spread keeps
+// every report legible and includes every score from the same round.
+function leaguePages(c:Ctx,league:NonNullable<Issue['league']>){
+  const {briefs,scores,label}=league
+  const pages:HTMLCanvasElement[]=[]
+  for(let start=0;start<briefs.length;start+=3){
+    const page=canvas(1200,820)
+    page.scale(2,2)
+    page.drawImage(c.canvas,0,0,600,410)
+    box(page,10,82,580,316,paper)
+    type(page,'AROUND THE NDL',18,116,'900 33px Impact, Arial Black, sans-serif',354)
+    type(page,label.toUpperCase(),581,115,'bold italic 22px Georgia, serif',213,'right',red)
+    box(page,18,125,564,2,ink)
+    box(page,354,135,1,258,'#9e9786')
+    for(const [j,item] of briefs.slice(start,start+3).entries()){
+      const y=135+87*j
+      if(j)box(page,18,y-5,322,1,'#bdb39c')
+      type(page,item.tag.toUpperCase(),18,y+13,'bold 13px Arial, sans-serif',316,'left',red)
+      type(page,item.title,18,y+37,'bold 21px Georgia, serif',322)
+      page.font='16px Georgia, serif'
+      let line='',rest=item.text.split(' ')
+      while(rest.length&&page.measureText((line+' '+rest[0]).trim()).width<320)
+        line=(line+' '+rest.shift()).trim()
+      type(page,line,18,y+57,page.font,322)
+      if(rest.length)type(page,rest.join(' '),18,y+75,page.font,322)
+    }
+    box(page,367,135,215,22,ink)
+    print(page,'Away         Home',474,141,1.54,paper,'center',198,true)
+    scores.forEach(({home,away,score,homeWon,forfeit},i)=>{
+      const y=159+29*i
+      if(i%2===0)box(page,367,y,215,29,'#e3dac5')
+      for(const side of [0,1]){
+        const x=side?375:485,winner=side?!homeWon:homeWon
+        const font=(winner?'bold ':'')+'16px Georgia, serif',color=winner?ink:muted
+        type(page,(side?away:home)+(forfeit&&!winner?' (F)':''),x,y+20,font,65,'left',color)
+        type(page,String(score[side]),x+86,y+20,font,38,'right',color)
+      }
+    })
+    pages.push(page.canvas)
+  }
+  return pages
+}
+
 // Typeset once at double resolution. A rotated sheet needs subpixel precision
 // for the small scores and captions, even after the newspaper comes to rest.
 function press(issue:Issue,frames:Snapshot[]){
@@ -105,7 +148,7 @@ function press(issue:Issue,frames:Snapshot[]){
   print(c,'SPORTS',530,44,1.26,ink,'center',98,false,false,2)
   box(c,18,59,564,2,ink)
   print(c,'National Dooramp League',18,66,1.48,ink,'left',260,true)
-  print(c,issue.issue+(issue.simulated?'  /  SIM':'  /  LIVE'),582,66,1.48,ink,'right',284,true)
+  print(c,issue.issue+(issue.forfeit?'  /  FORFEIT':issue.simulated?'  /  SIM':'  /  LIVE'),582,66,1.48,ink,'right',284,true)
   box(c,18,80,564,1,ink)
   type(c,issue.title.toUpperCase(),300,118,'900 41px Impact, Arial Black, sans-serif',564,'center')
   type(c,issue.lead,18,138,'bold 17px Georgia, serif',564)
@@ -116,7 +159,7 @@ function press(issue:Issue,frames:Snapshot[]){
   column(c,issue)
   box(c,354,164,1,230,'#9e9786')
   box(c,367,164,215,20,red)
-  print(c,issue.instant?'Instant win':'Final score',475,169,1.5,paper,'center',202,true,false,.8)
+  print(c,issue.forfeit?'Forfeit':issue.instant?'Instant win':'Final score',475,169,1.5,paper,'center',202,true,false,.8)
   for(const [i,club] of [issue.winning,issue.losing].entries()){
     const y=204+i*37
     badge(c,club,386,y,.73)
@@ -125,15 +168,27 @@ function press(issue:Issue,frames:Snapshot[]){
     if(!i)box(c,368,y+17,213,1,'#bdb39c')
   }
   box(c,367,261,215,20,ink)
-  print(c,issue.sidebar,475,266,1.5,paper,'center',202,true,false,.8)
-  const step=Math.min(23,Math.floor(114/issue.rows.length))
-  for(const [i,[a,b]] of issue.rows.entries()){
-    const y=281+i*step
-    if(i%2===0)box(c,367,y,215,step,'#e3dac5')
-    print(c,a,375,y+Math.floor((step-11)/2),1.55,ink,'left',110)
-    print(c,b,574,y+Math.floor((step-11)/2),1.55,ink,'right',92)
+  if(issue.league){
+    print(c,issue.league.regular?'This week • NDL':'Playoff report',475,266,1.5,paper,'center',204,true,false,.8)
+    for(const [i,story] of issue.league.briefs.slice(0,2).entries()){
+      const y=283+i*56
+      if(!i)box(c,367,y,215,54,'#e3dac5')
+      type(c,story.tag.toUpperCase(),372,y+14,'bold 12px Arial, sans-serif',205,'left',red)
+      type(c,story.title,372,y+32,'bold 16px Georgia, serif',205)
+      type(c,story.teaser??story.text,372,y+48,'14px Georgia, serif',205)
+    }
+  }else{
+    print(c,issue.sidebar,475,266,1.5,paper,'center',202,true,false,.8)
+    const step=Math.min(23,Math.floor(114/issue.rows.length))
+    for(const [i,[a,b]] of issue.rows.entries()){
+      const y=281+i*step
+      if(i%2===0)box(c,367,y,215,step,'#e3dac5')
+      print(c,a,375,y+Math.floor((step-11)/2),1.55,ink,'left',110)
+      print(c,b,574,y+Math.floor((step-11)/2),1.55,ink,'right',92)
+    }
   }
   box(c,18,399,564,2,ink)
+  const pages=[c.canvas,...(issue.league?leaguePages(c,issue.league):[])]
   // A faint vertical fold in the newsprint.
   const fold=c.createLinearGradient(279,0,315,0)
   fold.addColorStop(0,'#75490b00')
@@ -142,7 +197,7 @@ function press(issue:Issue,frames:Snapshot[]){
   fold.addColorStop(1,'#ffffff00')
   c.fillStyle=fold;c.fillRect(279,0,36,410)
   const direction=(issue.won*3+issue.lost+issue.winning.short.charCodeAt(0))%2?1:-1
-  return {page:c.canvas,background,direction}
+  return {pages,background,direction}
 }
 
 // Drop straight toward the court, land with a slap and settle off square.
@@ -167,7 +222,9 @@ export function drawPaper(v:View){
     copy=press(issue,sim?[]:v.tape.frames)
     editions.set(layer,copy)
   }
-  const {page,background,direction}=copy
+  const {pages,background,direction}=copy
+  layer.paperPages=pages.length
+  const index=layer.newsPage??0,page=pages[index]
   const time=window.matchMedia('(prefers-reduced-motion: reduce)').matches?310:v.now-(layer.entered??0)
   const pose=paperPose(time,direction)
   c.drawImage(background,0,0)
@@ -186,6 +243,13 @@ export function drawPaper(v:View){
   const key=v.input.device==='touch'?'TAP':v.input.device==='pad'?'A':'ENTER'
   const dest=sim||layer.note==='season'?'Season':layer.note==='home'?'Main menu':layer.note==='rematch'?'Rematch':'Results'
   box(c,0,451,640,29,'#061429df')
-  print(c,key+'   •   '+dest,320,459,1.9,'#ffeab1','center',550,true)
   area(v,-2,0,0,640,480)
+  if(pages.length>1){
+    const label=index===0?'League news + scores':index===pages.length-1?'Front page':'More news'
+    box(c,0,451,366,29,'#214577')
+    print(c,'←  '+label+'  →     '+(index+1)+'/'+pages.length,183,460,1.55,'#ffffff','center',348,true)
+    print(c,key+'   •   '+dest,502,459,1.8,'#ffeab1','center',247,true)
+    area(v,-2,0,451,48,29,'prev')
+    area(v,-2,48,451,318,29,'next')
+  }else print(c,key+'   •   '+dest,320,459,1.9,'#ffeab1','center',550,true)
 }

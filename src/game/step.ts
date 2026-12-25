@@ -7,6 +7,7 @@ import { buildReaches, decideHit, handleFact } from './contacts.ts'
 import { animate, motion, releaseIntent, route } from './controls.ts'
 import { cpuInput } from './cpu.ts'
 import { exertion } from './conditioning.ts'
+import { checkInjuries } from './injuries.ts'
 import { trackAlley } from './alley.ts'
 import { command, restartTeam, stationaryTick, stopped } from './flow.ts'
 import type { Game } from './model.ts'
@@ -58,6 +59,7 @@ export function stepGame(g:Game, inputs:Pair<Input>=[neutral(),neutral()]) {
     else stationaryTick(g)
     return
   }
+  const live=r.phase==='play'
   route(g,inputs,p=>cpuInput(g,p))
   exertion(g)
   const moves=g.players.map(p=>p.active?motion(g,p):{x:0,y:0,hold:true})
@@ -98,6 +100,7 @@ export function stepGame(g:Game, inputs:Pair<Input>=[neutral(),neutral()]) {
     animate(g,p)
     a.previous=a.current
   }
+  if(live && g.setup.injuries && g.contacts.length)checkInjuries(g)
   if(stopped(g)) {
     g.stopped=0
     if(g.contacts.some(c=>c.kind==='goal'))g.ball.goalTick=t

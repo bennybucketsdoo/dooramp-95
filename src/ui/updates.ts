@@ -1,12 +1,27 @@
-export const version='V1.9.0-beta.1'
-export const releaseLabel='V1.9 BETA 1'
+export const version='V1.9.0-beta.2'
+export const releaseLabel='V1.9 BETA 2'
 
 // At native resolution each story has space for three 34-character lines.
 type Story=readonly [title:string,...lines:string[]]
 type Page=readonly [heading:string,first:Story,second:Story,third:Story]
 const current:readonly Page[]=[
+  ['Franchise injuries',
+    ['Check the Teams tab','See who is hurt and how long','they will miss. Injuries can','happen in games and sims.'],
+    ['Limited or out','Minor injuries cost 1 Speed and','Jump through the next game.','Moderate ones cost 1 to 3 games.'],
+    ['Long-term injuries','Rare injuries can end a season','or a career. Teams with fewer','than two players forfeit 1-0.'],
+  ],
+  ['Around the league',
+    ['Trade offers','Rival clubs send you offers and','trade with each other. Read the','weekly reports in NDL News.'],
+    ['Draft night','Watch your picks take the stage.','Replay their walk from the','Draft Results screen.'],
+    ['22 games','Play conference opponents twice','and everyone else once. Set','quarter length with QTR.'],
+  ],
+  ['On the court',
+    ['CPU Coach','Computer teams use the bench','and adjust their game plans','as the score changes.'],
+    ['Manual switching','Turn it on in Options to stay','with your player. Press U to','switch without passing.'],
+    ['Header scoring','Head a pass directly for three.','Catch it and head your own toss','for two, even on Alley Oop.'],
+  ],
   ['Alley Oop',
-    ['Run the zigzag','Pick Alley Oop in Game Plan.','Pop up, pass wide and cut to','the front for a return header.'],
+    ['Run the zigzag','Pop up, pass wide and cut to','the front. Catch the return for','a shot or a self header.'],
     ['Two-point finishes','Tap I for a self header or use','Shift + I for Spens. Practice','drill 10 teaches self headers.'],
     ['Dome shots','Shorter triangles at the base','lower the goal. Shots follow','a smoother arc into the net.'],
   ],
@@ -78,7 +93,7 @@ const current:readonly Page[]=[
   ['Sleepy Hills Bobcats',
     ['Starting pair','Tony Patchouli (87 OVR) and','Justin Barrington (82 OVR) lead','the seven-player roster.'],
     ['Pine Hollow','Play between two rolling hills','as morning mist drifts through','the pines.'],
-    ['Franchise schedule','Play each team at home and away','for 30 games. Older saves keep','their original schedules.'],
+    ['Franchise schedule','22 games. Face your conference','twice and the rest once. Older','saves finish the current draw.'],
   ],
 ]
 export const updatesLabel=(page:number)=>page<current.length?'V1.9':'V1.8'

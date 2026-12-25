@@ -3,6 +3,7 @@ import { badge } from './badges.ts'
 import type { Ctx } from './pixel.ts'
 import type { Snapshot, TeamId } from '../shared.ts'
 import type { Game } from '../game/model.ts'
+import type { MatchInjury } from '../injury.ts'
 import { ballPrompt } from '../rules/index.ts'
 import { touchHint } from './touchActions.ts'
 import type { TouchActions } from './touchActions.ts'
@@ -94,6 +95,23 @@ export function lower(c:Ctx,lead:string,text:string,ink=P.yellow) {
   print(c,lead,x+first/2+4,443,2,P.night,'center',first-15,true,true)
   print(c,text,x+first+13,443,2,P.white,'left',w-first-21)
 }
+export function injuryStatus(games:MatchInjury['games']){
+  if(typeof games==='string')return games==='career'?'CAREER ENDED':'OUT FOR SEASON'
+  return games===0?'LIMITED':games===1?'OUT NEXT GAME':'OUT NEXT '+games+' GAMES'
+}
+function injuryAlert(c:Ctx,g:Game){
+  const notice=g.injuryNotice,injury=g.injuries?.at(-1)
+  if(!notice || !injury || g.tick>=notice.until)return
+  const team=g.teams[notice.team],games=injury.games
+  const color=games?P.orange:P.yellow
+  const duration=injuryStatus(games)
+  const detail=games?'IN   '+notice.replacement:'-1 SPD / JMP THROUGH NEXT GAME'
+  panel(c,11,49,234,54,P.night)
+  box(c,15,53,4,44,color)
+  print(c,team.short+'   /   '+injury.name,25,55,1.65,P.white,'left',211,true)
+  print(c,injury.kind+'   •   '+duration,25,71,1.42,color,'left',211,true)
+  print(c,detail,25,86,1.33,P.ice,'left',211)
+}
 function seatHint(g:Game,t:TeamId,button:(k:string,t:TeamId)=>string,touch?:TouchActions):[string,string]{
   const player=g.players[g.controlled[t]!],r=g.ref,a=g.agents[player.id]
   if(attempt(g) && r.shooter!==player.id) return [g.teams[t].short,'WAIT FOR SHOT']
@@ -102,7 +120,7 @@ function seatHint(g:Game,t:TeamId,button:(k:string,t:TeamId)=>string,touch?:Touc
   if(touch && !t)return touchHint(g,touch)
   if(g.ball.holder==null && a.want && a.want!=='hands' && a.want!=='steal')return ['QUEUED',a.want.toUpperCase()]
   const [key,note]=nextHint(g,player)
-  const label=(text:string)=>text.replace(/\b(K|I|L|J|SPACE|SHIFT)\b/g,m=>button(m,t))
+  const label=(text:string)=>text.replace(/\b(K|I|L|J|U|SPACE|SHIFT)\b/g,m=>button(m,t))
   return [label(key),label(note)]
 }
 export function playHud(c:Ctx,s:Snapshot,g:Game,training:boolean,button:(k:string,t:TeamId)=>string=(k)=>k,broadcast=false,touch?:TouchActions) {
@@ -125,13 +143,14 @@ export function playHud(c:Ctx,s:Snapshot,g:Game,training:boolean,button:(k:strin
   }
   const id=g.controlled[0]
   if(g.practice!=null)return
+  if(g.injuryNotice)injuryAlert(c,g)
   if(g.stopped || r.phase==='final' || r.phase==='period' || r.phase==='stoppage') {
     const event=r.events.slice().reverse().find(e=>!['status','stat','timeout','sub'].includes(e.kind))
     const scored=event?.kind==='score'
     const side=event?.team??r.possession
     const shot=r.review?.shot
     const method=shot?.action==='shot'?'HAND SHOT':shot?.action==='tip'?'HAND TIP':
-      shot?.action==='header'&&shot.value===2&&shot.assist==null?'SELF HEADER':shot?.action==='spens'?'SPENS 2':shot?.action
+      shot?.action==='header'&&shot.value===2?'SELF HEADER':shot?.action==='spens'?'SPENS 2':shot?.action
     const title=scored && shot && method && r.review?.rule!=='9.1' && r.review?.rule!=='8.6'?
       g.players[shot.player].name+'   /   '+method:event?.text??'WHISTLE'
     const prefix=r.phase==='period'?periodText(r.period):scored?'+'+event.value:g.teams[side].short

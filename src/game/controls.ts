@@ -32,9 +32,19 @@ export const selfHeader=(g:Game,p:Player)=> (g.agents[p.id].headerUntil??-1)>=g.
 export function route(g:Game, inputs:[Input,Input], cpu:(p:Player)=>Input) {
   for(const t of [0,1] as const) {
     const id=g.controlled[t], current=inputs[t]
-    if(id!=null && fired(current,g.inputs[t],'pass') && g.ball.holder!==id &&
-        !attempt(g) && !(g.pass && g.players[g.pass.to].team===t)){
+    const change=g.setup.manualSwitch ? fired(current,g.inputs[t],'switch') :
+      fired(current,g.inputs[t],'pass') && g.ball.holder!==id && (!g.pass || g.players[g.pass.to].team!==t)
+    if(id!=null && change && !attempt(g)){
       const target=mate(g,g.players[id])
+      // A handoff in either direction must not release a buffered pass or
+      // shot. Let the new driver choose what to do with the same live ball.
+      const holder=g.ball.holder
+      if(holder===id || holder===target.id){
+        const a=g.agents[holder]
+        a.charge=a.fire=a.passUntil=a.tossUntil=a.redirectUntil=-1
+        delete a.meterVz
+        a.mind=undefined
+      }
       select(g,target)
       g.agents[target.id].previous={...current}
     }
@@ -49,7 +59,8 @@ export function route(g:Game, inputs:[Input,Input], cpu:(p:Player)=>Input) {
         const physical=inputs[p.team]
         input.redirect=physical.redirect || g.pass.redirect
         input.mod=physical.mod
-        input.toss=physical.toss && !input.redirect
+        const cpuCatch=g.setup.manualSwitch && !who && input.toss && !g.pass.tip
+        input.toss=(physical.toss || !!cpuCatch) && !input.redirect
         if(g.pass.low){
           // The player's new tap drives the receiving foot, even with a CPU teammate.
           input.redirect=physical.redirect
@@ -131,8 +142,7 @@ export function motion(g:Game,p:Player):Move {
   } else if(input.mod && input.redirect && !(receiving && g.pass?.low)) face=v.x||v.y?v:receiving?p.face:toward(p.p,g.ball.p)
   else if(receiving || g.ball.holder==null || input.shoot || input.toss || !(v.x||v.y)) face=toward(p.p,g.ball.p)
   const move:Move={...v,pump:fired(input,a.previous,'pump'),face,edge:input.pump && input.mod}
-  // Control switches on the catch. Start the cut while the pass is in
-  // flight if the user leaves movement neutral. Steering takes priority.
+  // Start the cut while the pass is in flight. Steering takes priority.
   if(g.alley?.lead===p.id&&!g.alley.returning&&g.tactics[p.team]==='alley'&&
       (!human(g,p)||(!v.x&&!v.y&&!input.pump&&!input.mod))){
     if(human(g,p))Object.assign(move,alleyCut(p,g.alley.side))
@@ -412,6 +422,7 @@ export function nextHint(g:Game,p:Player):[string,string] {
     if(g.pass.redirect)return ['QUEUED',a.current.mod?'REAR REDIRECT':'HEADER']
     if(g.pass.tip)return ['QUEUED','HAND TIP']
     if(g.alley?.lead===p.id&&!g.alley.returning)return ['CUT','LET GO TO CUT OR STEER UP FRONT']
+    if(g.alley?.returning)return ['ALLEY OOP','CATCH THE RETURN']
     return ['I','HEADER   L HAND TIP']
   }
   if(g.ball.holder===p.id) {
@@ -419,10 +430,11 @@ export function nextHint(g:Game,p:Player):[string,string] {
     if(a.charge>=0) return ['L','GREEN FOR HIGH ARC']
     if(r.mustBobble===p.id) return ['J','BOBBLE OR K PASS']
     if(r.status!=='live') return ['I','SEND TO MAT  SHIFT+I SPENS']
-    return alleyHint(g,'K','I')??['L','SHOOT  I SELF HEADER  K PASS  SHIFT+I SPENS']
+    return alleyHint(g,'K','L','I')??['L','SHOOT  I SELF HEADER  K PASS  SHIFT+I SPENS']
   }
   if(a.drop==='ground')return ['SHIFT+I','HOLD TO CATCH WITH LEGS']
-  if(g.ref.possession!==p.team) return ['L','BLOCK   J STEAL   K SWITCH']
+  if(g.ref.possession!==p.team) return ['L','BLOCK   J STEAL   '+(g.setup.manualSwitch?'U':'K')+' SWITCH']
+  if(g.setup.manualSwitch && g.ball.holder!=null)return ['U','SWITCH OR GET OPEN FOR A PASS']
   if(r.status!=='live' && (r.mat || g.tick-a.matAt<150)) return ['I','HOLD TO POP']
   if(a.want==='header') return ['I','HEADER QUEUED']
   return ['J','CATCH   I REDIRECT']

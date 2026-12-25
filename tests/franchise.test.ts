@@ -6,8 +6,8 @@ import { ROSTER, overall } from '../src/preset.ts'
 import { annualDraft, availablePlayers, canPass, captainBio, clubRoster, draftClass, draftPlayer,
   draftRounds, draftUntilTurn, franchiseClubs, openingDraft, openingOrder, pickTeam, totalPicks } from '../src/franchise.ts'
 import { createGame } from '../src/game/flow.ts'
-import { clubs, conferenceIndex, conferenceStandings, createFranchise, createSeason, nextGame, nextYear,
-  seasonClubs, seriesPairings, simulateNext, standings, validSeason } from '../src/season.ts'
+import { clubs, conferenceIndex, conferenceStandings, createFranchise, createSeason, franchiseGames, nextGame, nextYear,
+  regularGames, seasonClubs, seriesPairings, simulateNext, standings, validSeason } from '../src/season.ts'
 import type { Season } from '../src/season.ts'
 import { SeasonBook } from '../src/seasonSaves.ts'
 import { defaults } from '../src/ui/settings.ts'
@@ -28,13 +28,13 @@ function finishYear(s:Season){
   let games=0
   while(nextGame(s)){
     s=simulateNext(s,[0,1])
-    assert.ok(++games<=41)
+    assert.ok(++games<=regularGames(s)+11)
   }
   assert.ok(s.champion!=null)
   return s
 }
 
-test('new leagues draw two stable conferences, skip the 2025 Mice and play 30 rounds without byes',()=>{
+test('new leagues draw two stable conferences, skip the 2025 Mice and play 22 rounds without byes',()=>{
   const mice=teams.findIndex(t=>t.logo==='mice25')
   assert.ok(ROSTER.mice25.length>1)
   assert.throws(()=>createFranchise(mice,1995,120,'pro'),RangeError)
@@ -47,15 +47,27 @@ test('new leagues draw two stable conferences, skip the 2025 Mice and play 30 ro
   assert.deepEqual(groups,openingDraft(1995).conferences)
   assert.notDeepEqual(groups,openingDraft(1996).conferences)
   assert.deepEqual(new Set(groups.flat()),new Set(ids))
-  assert.equal(s.games.length,240)
-  for(let round=1;round<=30;round++){
+  assert.equal(franchiseGames,22)
+  assert.equal(regularGames(s),22)
+  assert.equal(s.games.length,176)
+  for(let round=1;round<=22;round++){
     const games=s.games.filter(g=>g.round===round)
     assert.equal(games.length,8)
     assert.deepEqual(new Set(games.flatMap(g=>[g.home,g.away])),new Set(ids))
   }
   for(const team of ids){
     const opponents=ids.filter(id=>id!==team)
-    assert.deepEqual(new Set(s.games.filter(g=>g.home===team).map(g=>g.away)),new Set(opponents))
+    const games=s.games.filter(g=>g.home===team||g.away===team)
+    const rivals=opponents.filter(id=>conferenceIndex(s,id)===conferenceIndex(s,team))
+    const foes=games.map(g=>g.home===team?g.away:g.home)
+    assert.equal(games.filter(g=>g.home===team).length,11)
+    assert.equal(games.filter(g=>g.away===team).length,11)
+    assert.deepEqual(new Set(foes.slice(0,15)),new Set(opponents))
+    assert.deepEqual(new Set(foes.slice(15)),new Set(rivals))
+    for(const id of rivals){
+      assert.ok(games.some(g=>g.home===team&&g.away===id))
+      assert.ok(games.some(g=>g.away===team&&g.home===id))
+    }
     assert.equal(conferenceStandings(s,team).length,8)
   }
   roundTrip(s)
@@ -63,6 +75,38 @@ test('new leagues draw two stable conferences, skip the 2025 Mice and play 30 ro
   assert.equal(validSeason(s),false)
   groups[0][0]=mice
   assert.equal(validSeason(s),false)
+})
+
+test('saved 30-game schedules finish intact and adopt the 22-game schedule next year',()=>{
+  const f=openingDraft(325)
+  draftUntilTurn(f,-1,325)
+  let legacy=createSeason(0,325,15,'pro',f.order.length,f,'double')
+  assert.equal(legacy.format,undefined)
+  assert.equal(legacy.games.length,240)
+  assert.equal(regularGames(legacy),30)
+  for(let n=0;n<24;n++)legacy=simulateNext(legacy,[0,1])
+  const resumed=roundTrip(legacy)
+  assert.deepEqual(resumed,legacy)
+  assert.equal(nextGame(resumed)?.round,25)
+  assert.equal(validSeason({...resumed,format:'conference'}),false)
+  const completed=roundTrip(finishYear(resumed))
+  assert.ok(standings(completed).every(row=>row.wins+row.losses===30))
+  const next=roundTrip(nextYear(completed))
+  assert.equal(regularGames(next),22)
+  const first=next.franchise!.history[0]
+  assert.equal(first.wins+first.losses,30)
+  assert.equal(validSeason({...next,format:undefined}),false)
+  assert.equal(validSeason({...next,format:'bad'}),false)
+})
+
+test('consecutive conference years reverse the venues of all eight interconference fixtures',()=>{
+  const first=createFranchise(16,248,60,'pro')
+  draftUntilTurn(first.franchise!,-1,first.seed)
+  const next:Season=roundTrip(nextYear(finishYear(first)))
+  for(const game of first.games){
+    if(conferenceIndex(first,game.home)===conferenceIndex(first,game.away))continue
+    assert.ok(next.games.some(g=>g.home===game.away&&g.away===game.home))
+  }
 })
 
 test('top four per conference qualify even with uneven records, and only the final crosses conferences',()=>{
@@ -75,7 +119,12 @@ test('top four per conference qualify even with uneven records, and only the fin
     g.winner=ids.indexOf(g.home)<ids.indexOf(g.away)?g.home:g.away
     g.score=g.winner===g.home?[4,3]:[3,4]
   }
-  assert.deepEqual(standings(s).map(r=>r.team),ids)
+  // A has eight crossover wins per team. Its fifth-place club has a
+  // stronger record than B's fourth-place qualifier.
+  for(const [group,bonus] of [[a,8],[b,0]] as const){
+    assert.deepEqual(conferenceStandings(s,group[0]).map(r=>[r.team,r.wins]),group.map((id,i)=>[id,bonus+2*(7-i)]))
+  }
+  assert.ok(standings(s).findIndex(r=>r.team===a[4])<standings(s).findIndex(r=>r.team===b[3]))
   assert.deepEqual(seriesPairings(s,'quarter'),[[a[0],a[3]],[a[1],a[2]],[b[0],b[3]],[b[1],b[2]]])
   for(const team of seasonClubs(s)){
     let season=createFranchise(team,66,30,'pro')
@@ -115,7 +164,7 @@ test('a 17-team franchise including Murray 25 can resume its draft and continue 
 
 test('all 16 clubs retain their captain and the named draft class has only the best edition of each noncaptain',()=>{
   const f=openingDraftWith('Jack Baker')
-  const captains=franchiseClubs().map(captainBio)
+  const captains=franchiseClubs().map(i=>captainBio(i))
   assert.equal(new Set(captains.map(b=>b[0])).size,13)
   const candidates=Object.values(ROSTER).flat()
   for(const {bio} of extraProfiles.values())candidates.push(bio)
@@ -229,7 +278,11 @@ test('worst record drafts first, the second round reverses and only undrafted pl
   assert.equal(f.picks.length,totalPicks(f))
   assert.equal(f.phase,'season')
   assert.equal(f.members.flat().length,48+f.picks.length)
-  f.members.forEach((m,i)=>assert.deepEqual(m.slice(0,3),initial.members[i]))
+  assert.deepEqual(s.franchise!.members[jolly],initial.members[jolly])
+  f.members.forEach((m,i)=>{
+    const before=s.franchise!.members[i]
+    assert.deepEqual(m.slice(0,before.length),before)
+  })
   s=y2
   for(let year=3;year<=8;year++){
     const previous=s.franchise!,remaining=availablePlayers(previous)
@@ -255,10 +308,9 @@ test('worst record drafts first, the second round reverses and only undrafted pl
 test('over-limit teams draft both rounds, then cut down to eight, protecting captains and excluding releases',()=>{
   // Small earlier classes leave enough available veterans to exercise both
   // rounds at the roster limit without generating any new names.
-  const s=createFranchise(jolly,471,30,'pro'),f=legacyDraft()
-  s.franchise=f
-
+  const f=legacyDraft()
   f.year=4
+  const s=createSeason(jolly,471,30,'pro',f.order.length,f)
   f.history=[1,2,3].map(year=>({year,champion:0,rank:1,wins:20,losses:10}))
   const last=f.order.at(-1)!
   const names=draftClass.map(b=>b[0])

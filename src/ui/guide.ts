@@ -28,7 +28,7 @@ const plays=[
     ['MOVE','Move toward the flight path or cover a pass.'],
     ['SPACE','Block with both feet on black at launch and landing.'],
     ['SPACE','Hold on landing to charge. Release to jump.'],
-    ['K','Switch to your teammate without control.'],
+    ['SWITCH','Switch to your teammate off the ball.'],
     ['J','Reach to catch a live ball or steal a bobble.'],
     ['L','Reach up to block. Stay out of the goal area.'],
     ['I','Redirect without hands or save over the edge.'],
@@ -136,6 +136,10 @@ export function guide(v:View) {
   const lines=n===3?rules:n===4?(touch?touchSystem:system):touch?touchPlays[n]:plays[n]
   const height=Math.floor(243/lines.length)
   lines.forEach(([key,help],i)=>{
+    if(!touch && key==='SWITCH'){
+      key=v.prefs.manualSwitch?'U':'K'
+      if(v.prefs.manualSwitch)help='Switch players with or without the ball.'
+    }
     const y=136+i*height
     if(i%2) box(c,26,y,587,height,'#102b55')
     const bindingText=n<3 && !touch?binding(v,key):key

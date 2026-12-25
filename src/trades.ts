@@ -1,11 +1,14 @@
 import { teams } from './fixture.ts'
 import { clubRoster, pickKey, pickTeam, rosterLimit, totalPicks } from './franchise.ts'
+import type { Franchise } from './franchise.ts'
+import { random } from './game/model.ts'
 import { MYSTERY_PLAYER, overall } from './preset.ts'
 import type { Bio } from './preset.ts'
 import { rookieRange } from './rookies.ts'
 import type { Season } from './season.ts'
 
 export interface TradeAsset {key:string;label:string;bio?:Bio;value:number}
+export interface TradeOffer {other:number;give:string[];receive:string[];week:number}
 interface Review {accepted:boolean;message:string;counter?:{give:string[];receive:string[]}}
 
 export function tradeOpen(s:Season){
@@ -15,7 +18,8 @@ export function tradeOpen(s:Season){
 export function tradeAssets(s:Season,club:number):TradeAsset[]{
   const f=s.franchise
   if(!f?.order.includes(club))return []
-  const list:TradeAsset[]=clubRoster(f,club).slice(1).map(bio=>({
+  const retired=new Set(s.injuries?.filter(i=>i.games==='career').map(i=>i.name))
+  const list:TradeAsset[]=clubRoster(f,club).slice(1).filter(b=>!retired.has(b[0])).map(bio=>({
     key:bio[0],label:bio[0],bio,value:bio[0]===MYSTERY_PLAYER?50:overall(bio),
   }))
   for(let year=f.year+1;year<=f.year+2;year++){
@@ -46,6 +50,19 @@ function worth(asset:TradeAsset,rest:Bio[]){
   return Math.pow(2,(rating-65)/16)
 }
 
+function room(f:Franchise,id:number,change:number){
+  const n=f.members[id].length
+  if(!change)return true
+  if(n+change<1||n+change>=rosterLimit||f.phase==='cuts')return false
+  if(f.year===1&&f.phase==='draft'){
+    let remaining=0
+    for(let i=f.picks.length;i<totalPicks(f);i++)if(pickTeam(f,i)===id)remaining++
+    return n+change+remaining<rosterLimit
+  }
+  return true
+}
+const minimum=.94
+
 export function tradeReview(s:Season,other:number,give:string[],receive:string[]):Review{
   const f=s.franchise
   const no=(message:string):Review=>({accepted:false,message})
@@ -57,25 +74,14 @@ export function tradeReview(s:Season,other:number,give:string[],receive:string[]
   if(!valid(give,ours)||!valid(receive,theirs))return no('Choose up to two available assets per team.')
   const own=ours.filter(a=>give.includes(a.key)),rival=theirs.filter(a=>receive.includes(a.key))
   const lineup=clubRoster(f,other).filter(([name])=>!receive.includes(name))
-  const room=(id:number,change:number)=>{
-    const n=f.members[id].length
-    if(!change)return true
-    if(n+change<1||n+change>=rosterLimit||f.phase==='cuts')return false
-    if(f.year===1&&f.phase==='draft'){
-      let remaining=0
-      for(let i=f.picks.length;i<totalPicks(f);i++)if(pickTeam(f,i)===id)remaining++
-      return n+change+remaining<rosterLimit
-    }
-    return true
-  }
   const balanced=(a:TradeAsset[],b:TradeAsset[])=>{
     const change=b.filter(x=>x.bio).length-a.filter(x=>x.bio).length
-    return room(s.team,change)&&room(other,-change)
+    return room(f,s.team,change)&&room(f,other,-change)
   }
   if(!balanced(own,rival))return no(f.phase==='cuts'?'Swap equal numbers of players during cuts.':'Both teams need room for 2 to 8 players.')
   const sum=(items:TradeAsset[])=>items.reduce((total,a)=>total+worth(a,lineup),0)
   const need=sum(rival),offer=sum(own)
-  if(offer>=need*.94)return {accepted:true,message:'Trade accepted.'}
+  if(offer>=need*minimum)return {accepted:true,message:'Trade accepted.'}
   if(offer<need*.36)return no('They want much more for that return.')
   // Keep the requested return intact. Ask for the smallest suitable change
   // to the offer, including one more asset if there is a spare slot.
@@ -87,7 +93,7 @@ export function tradeReview(s:Season,other:number,give:string[],receive:string[]
       proposal[i]=a
       if(!balanced(proposal,rival))continue
       const value=sum(proposal)
-      if(value>=need*.94&&value<best){counter=proposal;best=value}
+      if(value>=need*minimum&&value<best){counter=proposal;best=value}
     }
   }
   if(counter)return {accepted:false,message:'They have a counteroffer.',counter:{give:counter.map(a=>a.key),receive:[...receive]}}
@@ -98,7 +104,13 @@ export function exchange(s:Season,other:number,give:string[],receive:string[]){
   const review=tradeReview(s,other,give,receive)
   if(!review.accepted)throw Error(review.message)
   const f=s.franchise!
-  for(const [club,outgoing,incoming] of [[s.team,give,receive],[other,receive,give]] as const){
+  transfer(f,s.team,{other,give,receive,week:gamesPlayed(s)})
+  delete f.offer
+}
+
+function transfer(f:Franchise,team:number,deal:TradeOffer,from?:number){
+  const {other,give,receive}=deal,sender=from??team
+  for(const [club,outgoing,incoming] of [[sender,give,receive],[other,receive,give]] as const){
     const arrived=incoming.filter(k=>!k.startsWith('@'))
     const updated:string[]=[]
     for(const name of f.members[club]){
@@ -113,5 +125,83 @@ export function exchange(s:Season,other:number,give:string[],receive:string[]){
     }
   }
   f.trades??=[]
-  f.trades.push({other,give:[...give],receive:[...receive]})
+  f.trades.push({...deal,...(from===undefined?{}:{from}),give:[...give],receive:[...receive]})
+}
+
+const gamesPlayed=(s:Season)=>s.games.filter(g=>g.stage==='regular'&&g.score&&(g.home===s.team||g.away===s.team)).length
+
+/** Called after the franchise ledger and fixture list have been validated. */
+export function validTradeOffer(s:Season){
+  const f=s.franchise
+  if(!f?.offer&&!f?.trades?.length)return true
+  const week=gamesPlayed(s)
+  let last=0
+  for(const trade of f.trades??[]){
+    if(trade.week===undefined)continue // Legacy deals predate weekly news.
+    if(trade.week<last||trade.week>week)return false
+    last=trade.week
+  }
+  const bid=f.offer
+  return !bid || (bid.week===week&&s.champion===undefined&&tradeReview(s,bid.other,bid.give,bid.receive).accepted)
+}
+
+// Look for a player who fills a gap, or a prospect in exchange for a
+// future selection. Compare each side with its own remaining teammates,
+// so a deal the second manager would reject never goes through.
+function propose(s:Season,week:number,clubs:number[],incoming:boolean,rng:{rng:number}){
+  const f=s.franchise!
+  const moved=new Set((f.trades??[]).filter(t=>!incoming||week-(t.week??0)<5)
+    .flatMap(t=>[...t.give,...t.receive]))
+  const lists=new Map(clubs.map(id=>{
+    const roster=clubRoster(f,id)
+    return [id,tradeAssets(s,id).filter(a=>!moved.has(a.key)).map(asset=>{
+      const rest=roster.filter(b=>b[0]!==asset.key)
+      return {asset,rest,value:worth(asset,rest)}
+    })]
+  }))
+  let best:{from:number;deal:TradeOffer;score:number}|undefined
+  for(let i=0;i<clubs.length-1;i++){
+    const from=clubs[i]
+    for(let j=i+1;j<clubs.length;j++){
+      const other=clubs[j]
+      for(const a of lists.get(from)!)for(const b of lists.get(other)!){
+        if(!a.asset.bio&&!b.asset.bio)continue
+        if(Math.abs(a.asset.value-b.asset.value)>9)continue
+        const change=Number(!!b.asset.bio)-Number(!!a.asset.bio)
+        if(!room(f,from,change)||!room(f,other,-change))continue
+        const ours=worth(b.asset,a.rest)/a.value,theirs=worth(a.asset,b.rest)/b.value
+        if(theirs<minimum||ours<(incoming?.88:minimum)||ours*theirs<.99)continue
+        const score=ours*theirs+random(rng)*.16
+        if(!best||score>best.score){
+          best={score,from,deal:{other,give:[a.asset.key],receive:[b.asset.key],week}}
+        }
+      }
+      if(incoming&&best)return best
+    }
+    if(incoming||best)break
+  }
+  return best
+}
+
+/** One independent, seeded market per four-week stretch. Quotes expire
+ * at the next game, including the regular-season finale. */
+export function weeklyTrades(s:Season,week:number){
+  const f=s.franchise
+  if(!f)return
+  delete f.offer
+  if(!f.conferences||f.phase!=='season'||week<1||s.champion!=null||!tradeOpen(s))return
+  const block=Math.floor((week-1)/4),slot=(week-1)%4
+  const rng={rng:Math.imul(s.seed,0x9e3779b1)^Math.imul(block+1,0x85ebca6b)}
+  const incoming=slot<2
+  if(slot!==(incoming?0:2)+Math.floor(random(rng)*2))return
+  const clubs=f.order.filter(id=>id!==s.team)
+  for(let i=clubs.length-1;i>0;i--){
+    const j=Math.floor(random(rng)*(i+1)),tmp=clubs[i]
+    clubs[i]=clubs[j];clubs[j]=tmp
+  }
+  if(incoming)clubs.unshift(s.team)
+  const proposal=propose(s,week,clubs,incoming,rng)
+  if(!proposal)return
+  if(incoming)f.offer=proposal.deal
+  else transfer(f,s.team,proposal.deal,proposal.from)
 }

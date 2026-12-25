@@ -1,5 +1,6 @@
 import type { App } from '../app.ts'
 import { command, preparePeriodSubs, queueBenRule, requiresBenWarning } from '../game/flow.ts'
+import { setGamePlan } from '../game/coach.ts'
 import { assistKeys, preset, setAll, toggleAssist } from '../game/assists.ts'
 import { benIndex } from '../game/roster.ts'
 import type { TeamId } from '../shared.ts'
@@ -85,7 +86,12 @@ function adjust(app:App,d:number) {
       case 14: p.meter=!p.meter;break
       case 15: p.nameplates=!p.nameplates;break
       case 16: p.ndlNews=!p.ndlNews;break
-      case 17: p.touchSize=cycle([...touchSizes],p.touchSize,d);break
+      case 17:
+        p.manualSwitch=!p.manualSwitch
+        if(v.game.practice==null)v.game.setup.manualSwitch=p.manualSwitch
+        if(v.seasons.active)v.seasons.active.prefs.manualSwitch=p.manualSwitch
+        break
+      case 18: p.touchSize=cycle([...touchSizes],p.touchSize,d);break
     }
     app.sound.set(p.music,p.effects,p.mute)
   }
@@ -207,13 +213,17 @@ export function navigate(app:App,key:Nav){
     return
   }
   if(page==='paper'){
+    if((side||tab||key==='extra')&&l.paperPages){
+      l.newsPage=((l.newsPage??0)+l.paperPages+(key==='prev'||key==='left'?-1:1))%l.paperPages
+      return
+    }
     if(ok||key==='back'){
       app.back()
       if(l.note!=='simulation' && l.note!=='result')dialogAction(app,l.note)
     }
     return
   }
-  if(page==='seasonSlots'||page==='seasonExtras'||page==='seasonSetup'||page==='seasonHub'||page==='seasonDraft'||page==='seasonTrade'||page==='seasonConfirm'){
+  if(page==='seasonSlots'||page==='seasonExtras'||page==='seasonSetup'||page==='seasonHub'||page==='seasonDraft'||page==='seasonStage'||page==='seasonTrade'||page==='seasonConfirm'){
     seasonNav(app,key);return
   }
   if(page==='interval'){
@@ -291,7 +301,7 @@ export function navigate(app:App,key:Nav){
     if(ok){
       const t=l.tab as TeamId, choice=plans[l.row]
       teamPrefs(v).tactics[t][selectedTeam(v,t)]=choice
-      if(v.stack.some(item=>item.page==='game'))g.tactics[t]=choice
+      if(v.stack.some(item=>item.page==='game'))setGamePlan(g,t,choice)
       app.back();app.saveTeam()
     }else if((side||tab)&&!v.seasons?.active){
       l.tab=1-l.tab
@@ -384,7 +394,7 @@ export function navigate(app:App,key:Nav){
     else app.showFeature(l.row)
   }
   else if(page==='remap') {
-    if(l.row===10){
+    if(l.row===actions.length){
       v.prefs.bindings=structuredClone(defaultKeys);v.input.bindings=v.prefs.bindings
       app.persist();app.notify('DEFAULTS RESTORED')
     }else v.binding=true
