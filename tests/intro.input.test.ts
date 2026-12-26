@@ -32,7 +32,7 @@ function stillWaiting(app:App,ben:boolean){
 }
 
 function firstPress(app:App,ben:boolean){
-  const code=app.v.input.bindings.keys[0][actions.indexOf(ben?'pass':'shoot')]
+  const code=app.v.input.bindings.keys[actions.indexOf(ben?'pass':'shoot')]
   down(app,code)
   app.tick()
   app.v.input.release(code)
@@ -45,7 +45,7 @@ test('Enter skips the broadcast without carrying a held or buffered shot through
     const app=matchup(ben),input=app.v.input
     // A saved shoot binding can share a confirmation key. Starting from
     // Team Select must discard both the held key and its one-tick tap.
-    input.bindings.keys[0][actions.indexOf('shoot')]=skip
+    input.bindings.keys[actions.indexOf('shoot')]=skip
     down(app,skip)
     down(app,skip)
     assert.equal(app.segment(),'pregame')
@@ -59,20 +59,20 @@ test('Enter skips the broadcast without carrying a held or buffered shot through
 })
 
 test('skip takes priority over a shot in either order, with no delay on the next press',()=>{
-  for(const ben of [true,false])for(const first of ['Enter','KeyL']){
+  for(const ben of [true,false])for(const key of ['KeyL','KeyQ'])for(const first of ['Enter',key]){
     const app=matchup(ben),input=app.v.input
     app.nav('ok')
     down(app,first)
-    down(app,first==='Enter'?'KeyL':'Enter')
+    down(app,first==='Enter'?key:'Enter')
     input.release('Enter')
     stillWaiting(app,ben)
-    input.release('KeyL')
+    input.release(key)
     firstPress(app,ben)
   }
 })
 
 test('Ben retains his inbound when a mouse or touch action dismisses the pregame',()=>{
-  for(const code of [mouseCode(0),touchCode('shoot'),touchCode('pump')]){
+  for(const code of [mouseCode(0),mouseCode(2),touchCode('shoot'),touchCode('two'),touchCode('redirect')]){
     const app=matchup(true),input=app.v.input
     app.nav('ok')
     input.press(code)

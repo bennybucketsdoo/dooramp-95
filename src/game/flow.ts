@@ -9,7 +9,7 @@ import {
 } from '../rules/book.ts'
 import { neutral, other, vec } from '../shared.ts'
 import type { Player, TeamId } from '../shared.ts'
-import { flash, newAgent, pose, select } from './model.ts'
+import { fixedTeam, flash, newAgent, pose, readInputs, seatOf, select, syncControlled, teamHuman } from './model.ts'
 import type { Command, Game, Setup } from './model.ts'
 import { benPlayer, bios, matchup, roster } from './roster.ts'
 import { limitMobility, rest, rotateBench } from './conditioning.ts'
@@ -20,6 +20,8 @@ export const defaultSetup: Setup = {
 }
 export function createGame(options:Partial<Setup>={}):Game {
   const setup=structuredClone({...defaultSetup,...options})
+  if(setup.simpleControls)delete setup.config.buffer
+  if(setup.multiplayer)setup.humans=setup.multiplayer==='coop'?1:2
   const teams=matchup(setup.home,setup.away,setup.labels,setup.rosters,setup.captains)
   // Drills and older setups can omit the venue or name a retired one.
   if(!setup.court||!courtIds.includes(setup.court))setup.court=teamCourt(teams[setup.road?1:0])
@@ -41,6 +43,14 @@ export function createGame(options:Partial<Setup>={}):Game {
     start:0,stopped:0,attempting:false,pass:null,rng:setup.seed>>>0,releaseAt:-1,
     contacts:[],recent:[],lastAction:0,lastMotion:0,practice:null,freeze:[],note:'',noteUntil:0,
   }
+  if(setup.multiplayer){
+    const slots=setup.multiplayer==='versus'?[0,2]:setup.multiplayer==='coop'?[0,1]:[0,1,2,3]
+    g.seats=slots.map(i=>{
+      const player=g.ref.active[i]
+      return {team:g.players[player].team,player,connected:true}
+    })
+    g.inputs=readInputs(g,g.inputs)
+  }
   for(const team of [0,1] as const)setGamePlan(g,team,g.tactics[team])
   lineUp(g)
   return g
@@ -53,7 +63,7 @@ export function place(p:Player,x:number,y:number) {
   pose(p,'idle')
 }
 /** Physical layout follows the referee's possession and active lineup. */
-export function lineUp(g:Game) {
+export function lineUp(g:Game,beforeRotation?:number[]) {
   const r=g.ref, id=r.holder
   if(id==null) throw Error('No inbounder or shooter assigned')
   const a=g.players[id], same=r.active.find(i=>g.players[i].team===a.team && i!==id)!
@@ -75,12 +85,20 @@ export function lineUp(g:Game) {
   }
   for(const p of g.players) if(p.active) p.landTick=g.tick
   g.agents=g.players.map(newAgent)
+  // Rotation and mandatory Ben returns change the player in a position.
+  // Keep even disconnected seats on that position through the rotation.
+  g.seats?.forEach((s,i)=>{
+    if(fixedTeam(g,s.team))s.player=r.active[i]
+    else if(beforeRotation)s.player=r.active[beforeRotation.indexOf(s.player)]
+  })
+  if(beforeRotation)syncControlled(g)
   const previous=g.controlled
   g.controlled=[null,null]
   for(const player of [a,g.players[d1]]){
     const id=previous[player.team]
-    select(g,g.setup.manualSwitch && id!=null && r.active.includes(id)?g.players[id]:player)
+    select(g,g.recordedSelection?.[player.team] && id!=null && r.active.includes(id)?g.players[id]:player)
   }
+  syncControlled(g)
   pose(a,'hold')
   g.ball={...ballAt(0,0,0,id),p:bodyPoint(a,'hands')}
   g.agents[id].got=g.tick
@@ -89,9 +107,9 @@ export function lineUp(g:Game) {
   g.recent=[]; g.note=''; g.noteUntil=0
   g.start=g.lastAction=g.lastMotion=g.tick
   g.releaseAt=-1
-  for(const t of [0,1] as const){
-    const owner=g.controlled[t]
-    if(owner!=null) g.agents[owner].previous={...g.inputs[t]}
+  for(const id of r.active){
+    const index=seatOf(g,g.players[id])
+    if(index>=0)g.agents[id].previous={...g.inputs[index]!}
   }
 }
 export const stopped = (g:Game) => ['stoppage','period','final'].includes(g.ref.phase)
@@ -120,6 +138,8 @@ export function preparePeriodSubs(g:Game) {
 }
 export function command(g:Game, cmd:Command):boolean {
   const r=g.ref
+  const beforeRotation=g.setup.multiplayer==='versus' && (cmd.kind==='next'||cmd.kind==='shooter')
+    ? r.active.slice() : undefined
   switch(cmd.kind) {
     case 'next':
       if(r.timeout!==null || !stopped(g) || r.phase==='final') return false
@@ -129,7 +149,7 @@ export function command(g:Game, cmd:Command):boolean {
         // Accepting a whistle at the horn must not skip the team report
         // and its chance to make changes before the next period.
         if(r.phase==='period'){g.stopped=0;return true}
-        if(r.freeThrow && r.freeThrow.team<g.setup.humans){g.stopped=0;return true}
+        if(r.freeThrow && teamHuman(g,r.freeThrow.team)){g.stopped=0;return true}
       }
       const interval=r.phase==='period'
       if(interval){
@@ -147,7 +167,7 @@ export function command(g:Game, cmd:Command):boolean {
         rotateBench(g)
       }
       reviewPlans(g,interval)
-      lineUp(g)
+      lineUp(g,beforeRotation)
       return true
     case 'decline':
       if(!resolvePenalty(r,false)) return false
@@ -170,7 +190,7 @@ export function command(g:Game, cmd:Command):boolean {
       if(!r.freeThrow || !beginFreeThrow(r,cmd.player,g.tick)) return false
       rotateBench(g)
       reviewPlans(g)
-      lineUp(g);return true
+      lineUp(g,beforeRotation);return true
     case 'sub': {
       if(!substitute(r,cmd.out,cmd.into,cmd.confirmBen)) return false
       const a=g.players[cmd.out], b=g.players[cmd.into]
@@ -195,7 +215,11 @@ export function command(g:Game, cmd:Command):boolean {
       if(g.pass?.to===a.id) g.pass.to=b.id
       if(g.alley?.lead===a.id)g.alley.lead=b.id
       if(g.alley?.wing===a.id)g.alley.wing=b.id
-      if(g.controlled[a.team]===a.id) select(g,b)
+      const seat=g.seats?.find(s=>s.player===a.id)
+      if(seat){
+        seat.player=b.id
+        syncControlled(g)
+      }else if(g.controlled[a.team]===a.id)select(g,b)
       return true
     }
   }
@@ -204,10 +228,10 @@ export function stationaryTick(g:Game) {
   g.stopped++
   const r=g.ref
   if(g.practice!=null || r.phase==='final') return
-  const wait=r.freeThrow && r.freeThrow.team<g.setup.humans ? 8 :
-    r.phase==='period'?TIMING.periodSeconds:r.penalty && restartTeam(g)<g.setup.humans?TIMING.penaltySeconds:
-      g.setup.humans?TIMING.whistleSeconds:TIMING.exhibitionSeconds
-  if(r.penalty && restartTeam(g)>=g.setup.humans && g.stopped===24){
+  const wait=r.freeThrow && teamHuman(g,r.freeThrow.team) ? 8 :
+    r.phase==='period'?TIMING.periodSeconds:r.penalty && teamHuman(g,restartTeam(g))?TIMING.penaltySeconds:
+      teamHuman(g,0)||teamHuman(g,1)?TIMING.whistleSeconds:TIMING.exhibitionSeconds
+  if(r.penalty && !teamHuman(g,restartTeam(g)) && g.stopped===24){
     const canContinue=r.penaltyPhase==='play' && g.ball.holder!=null &&
       g.players[g.ball.holder].team===restartTeam(g) && r.status==='live'
     if(canContinue) { command(g,{kind:'decline'});return }

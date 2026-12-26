@@ -1,7 +1,7 @@
 import { P, box, chevron, print, shadow, stripe } from './pixel.ts'
 import type { Ctx } from './pixel.ts'
 import { area } from './view.ts'
-import { releaseLabel } from './updates.ts'
+import { releaseLabel, releaseStage } from './updates.ts'
 import type { View } from './view.ts'
 
 // Cut lettering and a two-tone enamel finish for the front of the box.
@@ -110,7 +110,7 @@ export function footer(v:View,text:string,back=true){
     area(v,-1,515,448,125,32,'back')
   }
 }
-export const homes=['QUICK GAME','LOCAL VERSUS','PRACTICE','REPLAY BOOTH','FRANCHISE MODE','CONTROLS','OPTIONS']
+export const homes=['QUICK GAME','ONLINE','PRACTICE','REPLAY BOOTH','FRANCHISE MODE','CONTROLS','OPTIONS']
 // Scale the illustration once per cover instead of every menu frame.
 const covers=new WeakMap<HTMLImageElement,HTMLCanvasElement>()
 function titleArt(image:HTMLImageElement){
@@ -151,9 +151,9 @@ export function titleScreen(v:View) {
       shadow(c,homes[i],xx+27,y+8,2.3,P.white,'left',franchise?166:178,true,true)
       stripe(c,xx+10,y+11,4,10,P.bright)
     }
-    if(franchise){
-      stripe(c,xx+w-39,y+6,36,17,P.red)
-      print(c,'NEW',xx+w-20,y+10,1.3,P.white,'center',29,true,true)
+    if(homes[i]==='ONLINE'){
+      stripe(c,xx+w-69,y+6,63,17,P.red)
+      print(c,releaseStage,xx+w-36,y+10,1.3,P.white,'center',52,true,true)
     }
     area(v,i,xx-5,y-3,w+17,35)
   }

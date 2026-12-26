@@ -4,6 +4,10 @@ export type Stamina = 1 | 2 | 3
 export type Tactic = 'balanced' | 'pressure' | 'passing' | 'attack' | 'alley'
 export type Signature = 'windmill' | 'scissor' | 'arch' | 'snap' | 'glide'
 export type PlayerId = number // Index in this game's roster. Stable through substitutions.
+export type Multiplayer = 'versus' | 'coop' | 'duos'
+export type Seat = { team: TeamId; player: PlayerId; connected: boolean }
+// Versus uses one seat per side. Co-op uses two home seats, duos adds two away.
+export type MatchInputs = [Input, Input, Input?, Input?]
 export type Pair<T> = [T, T]
 export type V2 = { x: number; y: number }
 export type Vec = V2 & { z: number }
@@ -40,6 +44,9 @@ export interface Player {
   pose: Pose; poseAge: number; poseTicks: number; // soles center anchor; timings in 120 Hz ticks
 }
 export interface Ball {
+  rackArm?:number // 0..1 gather, 1..2 overarm swing
+  groundSpot?:V2
+  groundSet?:number // amount lowered toward the mat for a ground kick
   shotFrom?: Vec & {screened?:boolean} // camera anchor retained until the next contact
   goalTick?: number // full crossing at the whistle, for the drop inside the dome
   scoop?:{tick:number; offset:Vec; duration?:number}
@@ -58,6 +65,9 @@ export interface Contact {
   tick: number; sub?: number; kind: 'land' | 'launch' | 'bounce' | 'catch' | 'touch'
     | 'release' | 'goal' | 'outside' | 'return' | 'collision'
   player?: PlayerId; other?: PlayerId; part?: Body; surface?: SurfaceTag
+  rack?:'solo'|'alley'
+  groundKick?:boolean
+  groundPop?:boolean // Non-live setup or immediate return from the planted knee.
   meterVz?: number // release input before any wait for shooting assistance
   action?: Action; intentional?: boolean; p: Vec; before: Vec; after: Vec
   huntsman?: V2 // fixed direction of the outside foot through the follow-through
@@ -80,7 +90,8 @@ export type Assist = 'shooting'|'bobbling'|'catching'|'pop'|'kicking'|'spens'
 export interface MatchConfig {
   assists?: Partial<Record<Assist,boolean>>
   mode: 'league' | 'classic'; quarter: number; overtime: number; ben: PlayerId | null
-  difficulty: 'rookie' | 'pro' | 'allstar'; assisted: boolean; buffer: number
+  difficulty: 'rookie' | 'pro' | 'allstar'; assisted: boolean
+  buffer?: number // Timing stored with legacy replays only.
 }
 /** Visual preparation for the next touch. It never installs a reach. */
 export type Windup = {kind:'header'|'tip'|'knee'|'rear';amount:number}
@@ -103,6 +114,7 @@ export interface Snapshot {
   hustle?: readonly (Hustle|undefined)[]
   tick: number; players: Player[]; teams: Pair<Team>; ball: Ball
   controlled: Pair<PlayerId | null>; target: PlayerId | null; ready?: boolean
+  seats?: Seat[]
   phase: Phase; status: Eligibility; possession: TeamId; score: Pair<number>
   clock: number; period: number; // clock in ticks, period 5+ is overtime
   // The last handler still owns the guide while the ball is loose.

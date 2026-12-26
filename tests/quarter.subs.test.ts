@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, test } from 'node:test'
 import { App } from '../src/app.ts'
-import { command } from '../src/game/flow.ts'
+import { command, createGame } from '../src/game/flow.ts'
 import { HZ } from '../src/preset.ts'
 import { callPenalty } from '../src/rules/book.ts'
 import { options } from '../src/ui/menu.ts'
@@ -18,9 +18,11 @@ function match(humans:1|2,broadcast=true,ben=false){
   const canvas={dataset:{},getContext:()=>({canvas})} as unknown as HTMLCanvasElement
   const app=new App(canvas,{} as HTMLImageElement)
   app.draw=()=>{}
-  app.v.humans=humans
   Object.assign(app.v.prefs,{broadcast,benny:ben,highlights:false})
   app.newGame()
+  // Exercise referee and substitution logic for both teams without
+  // adding a second input device or a local two-player menu option.
+  if(humans===2)app.v.game=createGame({...app.v.game.setup,humans})
   if(broadcast)app.nav('ok')
   return app
 }
@@ -78,7 +80,7 @@ test('each quarter waits for the coach, even without broadcast or a timeout',()=
   }
 })
 
-test('local coaches can change both lineups and Ben stays available for the inbound',()=>{
+test('both coaches can change lineups and Ben stays available for the inbound',()=>{
   const app=match(2,true,true),v=app.v,g=v.game,r=g.ref
   const ben=r.config.ben!
   assert.equal(r.holder,ben)
@@ -167,8 +169,8 @@ test('Options defers both Ben Rule switches until the next regulation quarter',(
   const toggle=()=>{
     app.nav('back')
     v.layer.row=choices(v).findIndex(([action])=>action==='options')
-    app.nav('ok');v.layer.row=5
-    assert.match(options(v)[5][2],/next quarter/i)
+    app.nav('ok');v.layer.row=options(v).findIndex(([label])=>label==='Ben Rule')
+    assert.match(options(v)[v.layer.row][2],/next quarter/i)
     app.nav('right');app.nav('back');app.nav('back')
   }
   toggle()
@@ -249,7 +251,7 @@ test('accepting or declining a call at zero opens the report before the next tic
     Object.assign(r,{phase:'play',clock:0,attempt:null,shooter:null})
     callPenalty(r,{kind:'technical',player:2})
     if(decision==='accept')app.key('Enter','ok','Enter')
-    else {v.input.press('KeyJ');app.tick()}
+    else {v.input.press('KeyE');app.tick()}
     assert.equal(v.layer.page,'interval')
     assert.equal(v.game.tick,0)
     assert.equal(r.period,1)

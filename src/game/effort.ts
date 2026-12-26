@@ -1,6 +1,6 @@
 import type { Hustle, Player, Windup } from '../shared.ts'
 import type { Game } from './model.ts'
-import { toward } from './model.ts'
+import { human, toward } from './model.ts'
 
 const unit=(n:number)=>Math.max(0,Math.min(1,n))
 
@@ -73,7 +73,7 @@ export function effort(g:Game,p:Player,wind?:Windup,last?:Hustle):Hustle|undefin
   // Open the arms as the loose ball approaches, using only the current
   // trajectory. A ball that passes by never triggers a strike or a tuck.
   if(!wind&&!a.want&&!a.drop&&a.mind&&!g.pass&&!ref.out&&ref.status==='live'&&
-      !g.controlled.includes(p.id)&&ref.shot?.player!==p.id&&
+      !human(g,p)&&ref.shot?.player!==p.id&&
       (a.mind.role==='rebound'||a.mind.role==='chase'||foe&&ref.shot)){
     const guard=foe&&ref.shot&&z>4.86
     const kind=guard?'block':'catch'

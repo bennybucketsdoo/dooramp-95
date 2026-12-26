@@ -315,9 +315,9 @@ async function legacySettings(){
   console.log('Legacy wall setting removed on save while retaining venue and quarter length.')
 }
 
-async function local(){
+async function controllerSelection(){
   await home()
-  await key(down,ok)
+  await key(ok,up,right,down)
   await page.mouse.click(300,399)
   await expect({screen:'courts',focus:0})
   await page.mouse.click(115,162+3.5*Math.floor(270/courts.length))
@@ -329,15 +329,15 @@ async function local(){
   await pad(0)
   await expect({screen:'matchup',focus:5,court:'cutters'})
   await pad(0)
-  await expect({screen:'game',players:2,phase:'opening',court:'cutters'})
-  console.log('Mouse, simulated controller and Local Versus passed.')
+  await expect({screen:'game',players:0,phase:'opening',court:'cutters'})
+  console.log('Mouse and controller court selection for CPU vs CPU passed.')
 }
 
 async function exhibition(){
   await home()
   // Classic exhibition with a random venue. It should stay put through a
   // highlight, the final score and a rematch.
-  await key(ok,up,left,up,up,right,down,down,down,'c',right,right)
+  await key(ok,up,right,up,up,right,down,down,down,'c',right,right)
   await expect({screen:'courts',focus:2,court:'random'})
   await key(ok,ok)
   const {court}=await expect({screen:'game',mode:'classic',players:0,tick:0})
@@ -368,7 +368,7 @@ try{
   await crowdAudio()
   await teamDefaults()
   await legacySettings()
-  await local()
+  await controllerSelection()
   await exhibition()
   assert.deepEqual(errors,[])
   console.log('Offline '+values.browser+' '+browser.version()+' passed. Captures in '+out+'.')

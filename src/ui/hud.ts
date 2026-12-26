@@ -1,7 +1,8 @@
 import { P, box, clockText, panel, periodText, print, shadow, stripe } from './pixel.ts'
 import { badge } from './badges.ts'
 import type { Ctx } from './pixel.ts'
-import type { Snapshot, TeamId } from '../shared.ts'
+import type { Snapshot } from '../shared.ts'
+import { seatColors } from '../art/seats.ts'
 import type { Game } from '../game/model.ts'
 import type { MatchInjury } from '../injury.ts'
 import { ballPrompt } from '../rules/index.ts'
@@ -112,18 +113,18 @@ function injuryAlert(c:Ctx,g:Game){
   print(c,injury.kind+'   •   '+duration,25,71,1.42,color,'left',211,true)
   print(c,detail,25,86,1.33,P.ice,'left',211)
 }
-function seatHint(g:Game,t:TeamId,button:(k:string,t:TeamId)=>string,touch?:TouchActions):[string,string]{
-  const player=g.players[g.controlled[t]!],r=g.ref,a=g.agents[player.id]
-  if(attempt(g) && r.shooter!==player.id) return [g.teams[t].short,'WAIT FOR SHOT']
+function seatHint(g:Game,t:number,button:(k:string,t:number)=>string,touch?:TouchActions):[string,string]{
+  const player=g.players[g.seats?.[t].player??g.controlled[t]!],r=g.ref,a=g.agents[player.id]
+  if(attempt(g) && r.shooter!==player.id) return [g.teams[player.team].short,'WAIT FOR SHOT']
   if(r.attempt?.released && attempt(g))return ['NDL',r.phase==='opening'?'SHOT FOR POSSESSION':'FREE THROW']
   if(r.openingRebound && player.id!==r.shooter)return ['NDL','PROTECTED REBOUND']
-  if(touch && !t)return touchHint(g,touch)
-  if(g.ball.holder==null && a.want && a.want!=='hands' && a.want!=='steal')return ['QUEUED',a.want.toUpperCase()]
+  if(touch)return touchHint(g,touch,t)
+  if(g.ball.holder==null && a.want && a.want!=='hands' && a.want!=='steal' && a.plantUntil==null)return ['ACTION',a.want.toUpperCase()]
   const [key,note]=nextHint(g,player)
-  const label=(text:string)=>text.replace(/\b(K|I|L|J|U|SPACE|SHIFT)\b/g,m=>button(m,t))
+  const label=(text:string)=>text.replace(/\b(K|I|E|L|Q|SPACE|POPUP|TWO)\b/g,m=>button(m,t))
   return [label(key),label(note)]
 }
-export function playHud(c:Ctx,s:Snapshot,g:Game,training:boolean,button:(k:string,t:TeamId)=>string=(k)=>k,broadcast=false,touch?:TouchActions) {
+export function playHud(c:Ctx,s:Snapshot,g:Game,training:boolean,button:(k:string,t:number)=>string=(k)=>k,broadcast=false,touch?:TouchActions,remoteSeat?:number) {
   const r=g.ref
   const status=r.phase==='final'?'FINAL':r.phase==='period'?'BREAK':
     r.phase==='stoppage'?r.penalty?'CALL':r.freeThrow?'FREE THROW':'WHISTLE':ballPrompt(r)
@@ -161,26 +162,18 @@ export function playHud(c:Ctx,s:Snapshot,g:Game,training:boolean,button:(k:strin
     if(g.noteUntil>g.tick) shadow(c,g.note,320,444,2,P.yellow,'center',460,true,true)
     return
   }
-  if(id==null) {lower(c,'CPU','EXHIBITION    ESC PAUSE');return}
-  const duo=g.setup.humans===2
-  for(const t of [0,1] as const) {
-    const playerId=g.controlled[t]
-    if(playerId==null)continue
-    const x=11+t*312
-    const [key,note]=seatHint(g,t,button,touch)
-    if(duo){
-      panel(c,x,433,306,36,P.night)
-      stripe(c,x+5,438,40,24,t?P.cyan:P.yellow)
-      print(c,'P'+(t+1),x+29,443,1.8,P.night,'center',32,true,true)
-      print(c,key+' '+note,x+58,444,1.55,P.white,'left',238)
-    }else{
-      // Keep the next action in view while a brief alert is active.
-      // The left edge of the meter row is clear in single-player games.
-      if(g.noteUntil>g.tick && g.note!=='LIVE'){
-        panel(c,11,407,178,22,P.night)
-        print(c,g.note,100,412,1.55,P.yellow,'center',160,true,true)
-      }
-      lower(c,key,note,key==='QUEUED'?P.mint:P.yellow)
-    }
+  if(g.seats && remoteSeat!=null){
+    const seat=g.seats[remoteSeat]
+    if(!seat?.connected){lower(c,'CPU','WAIT FOR CONTROL');return}
+    const [key,note]=seatHint(g,remoteSeat,k=>button(k,0),touch)
+    lower(c,'P'+(remoteSeat+1)+'  YOU',key+'  '+note,seatColors[remoteSeat])
+    return
   }
+  if(id==null) {lower(c,'CPU','EXHIBITION    ESC PAUSE');return}
+  const [key,note]=seatHint(g,0,button,touch)
+  if(g.noteUntil>g.tick && g.note!=='LIVE'){
+    panel(c,11,407,178,22,P.night)
+    print(c,g.note,100,412,1.55,P.yellow,'center',160,true,true)
+  }
+  lower(c,key,note,key==='ACTION'?P.mint:P.yellow)
 }

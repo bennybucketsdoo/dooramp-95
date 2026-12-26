@@ -128,7 +128,8 @@ export function edition(game?:Game,season?:Season){
   if(instant)story=column(won<lost?'How did '+lost+' lose to '+won+'?':'Rule 4.5 strikes again',
     won<lost?'I checked twice. '+lost+' points lost to '+won+'. Keep the rear redirect forever.':
       'One rear redirect and everybody goes home. Best rule in the book.')
-  let issue=classic?'Classic':game?.setup.humans===2?'Local versus':'League'
+  const format=game?.setup.multiplayer
+  let issue=classic?'Classic':format==='duos'?'2 vs 2':format==='coop'?'Co-op':format==='versus'?'Versus':'League'
   const result=won+'–'+lost+(ot?' in OT':'')
   const scoreline=teamLabel(a)+' beat '+teamLabel(b)+' '+result+'.'
   let lead=scoreline

@@ -1,77 +1,66 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createGame } from '../src/game/flow.ts'
-import { kickTiming } from '../src/game/kicking.ts'
-import type { Game } from '../src/game/model.ts'
-import { timingWindow } from '../src/game/shooting.ts'
-import { stepGame } from '../src/game/step.ts'
-import { createLesson } from '../src/practice/index.ts'
-import { neutral } from '../src/shared.ts'
-import type { Input } from '../src/shared.ts'
-import { touchActions, touchTiming } from '../src/ui/touchActions.ts'
+import {createGame,lineUp} from '../src/game/flow.ts'
+import {beginInbound} from '../src/rules/index.ts'
+import {finishWindow,type Finish} from '../src/game/shooting.ts'
+import {createSimpleLesson} from '../src/practice/simple.ts'
+import {kickPeak} from '../src/game/meter.ts'
+import {touchActions,touchTiming} from '../src/ui/touchActions.ts'
 
-const step=(g:Game,buttons:Partial<Input>={})=>stepGame(g,[{...neutral(),...buttons},neutral()])
-const glow=(g:Game)=>touchTiming(g,touchActions(g))
-
-test('hand, foot and Spens releases light only the held action at the airborne peak',()=>{
-  for(const [g,slot] of [
-    [createGame(),'shoot'],[createLesson(3),'shoot'],[createLesson(6),'shoot'],
-    [createLesson(6),'redirect'],[createLesson(8),'redirect'],
-  ] as const){
-    let green=0
-    for(let n=0;n<80;n++){
-      const p=g.players[0]
-      const perfect=!p.grounded && g.ball.holder===p.id && Math.abs(p.v.z)<=timingWindow
-      assert.equal(glow(g),perfect?slot:undefined)
-      if(perfect)green++
-      step(g,slot==='shoot'?{shoot:true}:{mod:true,redirect:true})
+test('all held shots light their own button using their own green window',()=>{
+  for(const finish of ['shot','header','spens','rack'] as Finish[]){
+    const g=createGame({simpleControls:true})
+    beginInbound(g.ref,0,0)
+    lineUp(g)
+    g.ref.phase='play'
+    g.ref.status=finish==='spens'?'half':'live'
+    const p=g.players[0],a=g.agents[0]
+    p.grounded=false
+    a.charge=g.tick
+    const two=finish==='header'||finish==='spens'
+    if(two)a.current.mod=true
+    else a.current.shoot=true
+    a.finish=finish
+    a.setupReady=true
+    const glow=()=>touchTiming(g,touchActions(g))
+    for(const distance of [4,10,16]){
+      p.p.y=11-distance
+      const size=finishWindow(finish,p.p)
+      for(const ratio of [-1.1,-1,0,1,1.1]){
+        p.v.z=ratio*size
+        assert.equal(glow(),Math.abs(ratio)>1?undefined:two?'two':'shoot')
+      }
     }
-    assert.ok(green>0)
-    assert.equal(glow(g),undefined)
+    p.v.z=0
+    a.setupReady=false
+    assert.equal(glow(),undefined)
+    a.setupReady=true
+    g.ref.mustBobble=p.id
+    assert.equal(glow(),undefined)
+    g.ref.mustBobble=null
+    a.fire=g.tick
+    assert.equal(glow(),undefined)
+    a.fire=a.charge=-1
+    assert.equal(glow(),undefined)
   }
 })
 
-test('no green hand release for a non-live ball, required bobble, or buffered early shot',()=>{
-  for(const kind of ['not live','bobble','early']){
-    const g=createLesson(3)
-    if(kind==='not live')g.ref.status='half'
-    if(kind==='bobble')g.ref.mustBobble=0
-    for(let n=0;n<50;n++){
-      step(g,{shoot:kind!=='early' || n===0})
-      assert.equal(glow(g),undefined)
-    }
-  }
-})
-
-test('the Kick glow tracks the real assisted and manual windows on low passes',()=>{
-  for(const kicking of [true,false]){
-    const g=createLesson(7)
-    g.ref.config.assists={kicking}
-    step(g,{mod:true,pass:true})
-    const target=g.pass!
-    const {window,late}=kickTiming(g,target)
-    let green=0
-    while(g.tick<=target.arrive){
-      const perfect=kickTiming(g,target).grade==='ON TIME'
-      assert.equal(glow(g),perfect?'redirect':undefined)
-      if(perfect)green++
-      step(g)
-    }
-    assert.equal(green,window+late+1)
-    assert.equal(glow(g),undefined)
-  }
-})
-
-test('early low-pass taps can be retried and accepted taps end the glow',()=>{
-  const g=createLesson(7)
-  step(g,{mod:true,pass:true})
-  const target=g.pass!
-  step(g)
-  step(g,{redirect:true})
-  assert.equal(kickTiming(g,target,target.kickAt).grade,'EARLY')
-  while(kickTiming(g,target).grade==='EARLY')step(g)
-  assert.equal(glow(g),'redirect')
-  step(g,{redirect:true})
-  assert.equal(kickTiming(g,target,target.kickAt).grade,'ON TIME')
-  assert.equal(glow(g),undefined)
+test('a nearby loose ball offers a ground kick timed from the start of the hold',()=>{
+  const g=createSimpleLesson(5)
+  assert.equal(touchActions(g).shoot,'KICK 3')
+  g.ball.p.z+=2
+  assert.equal(touchActions(g).shoot,'-')
+  g.ball.p.z-=2
+  const p=g.players[0],a=g.agents[0]
+  a.finish='kick'
+  a.charge=g.tick
+  a.current.shoot=true
+  p.grounded=true
+  p.v.z=0
+  const glow=()=>touchTiming(g,touchActions(g))
+  assert.equal(glow(),undefined)
+  g.tick+=kickPeak
+  assert.equal(glow(),'shoot')
+  g.tick+=kickPeak
+  assert.equal(glow(),undefined)
 })

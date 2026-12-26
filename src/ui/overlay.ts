@@ -1,5 +1,6 @@
 import { nextBen, requiresBenWarning, restartTeam, stopped } from '../game/flow.ts'
 import { isLimited } from '../game/injuries.ts'
+import { teamHuman } from '../game/model.ts'
 import { teamLabel } from '../game/roster.ts'
 import { specialties, specialty } from '../game/specialties.ts'
 import { other } from '../shared.ts'
@@ -52,10 +53,10 @@ export function choices(v:View):Item[]{
   }
   if(replay) rows.push(['replay','INSTANT REPLAY'])
   rows.push(['stats','BOX SCORE'],['plans','GAME PLAN'])
-  if(r.penalty && restartTeam(g)<g.setup.humans) rows.push(['accept','ACCEPT CALL'],['decline','PLAY ON'])
-  else if(r.freeThrow && r.freeThrow.team<g.setup.humans)rows.push(['throws','FREE THROW'])
+  if(r.penalty && teamHuman(g,restartTeam(g))) rows.push(['accept','ACCEPT CALL'],['decline','PLAY ON'])
+  else if(r.freeThrow && teamHuman(g,r.freeThrow.team))rows.push(['throws','FREE THROW'])
   else if(quarterBreak(g) || r.phase==='freeThrow' && !g.attempting) rows.push(['subs','SUBSTITUTIONS'])
-  else if(!r.penalty && r.possession<g.setup.humans && r.timeouts[r.possession] && ['inbound','stoppage'].includes(r.phase)) rows.push(['timeout','TEAM TIMEOUT'])
+  else if(!r.penalty && teamHuman(g,r.possession) && r.timeouts[r.possession] && ['inbound','stoppage'].includes(r.phase)) rows.push(['timeout','TEAM TIMEOUT'])
   if(!stopped(g) && r.phase==='play') rows.push(['injury','INJURY TIMEOUT'])
   rows.push(['guide','CONTROLS'],['options','OPTIONS'])
   if(!season)rows.push(['rematch','REMATCH'])
@@ -146,7 +147,8 @@ export function pauseMenu(v:View) {
   if(ft){
     print(c,teamLabel(g.teams[r.possession]),320,y+51,2,P.white,'center',300,true)
     print(c,r.freeThrow?.player==null?'TEAM CHOICE':'PERSONAL FOUL',320,y+74,1.5,P.ice,'center',300)
-  } else if(quit) print(c,v.seasons.active?'RESTART THIS MATCH LATER':'UNFINISHED MATCH WILL END',320,y+51,1.5,P.white,'center',290)
+  }
+  else if(quit) print(c,v.seasons.active?'RESTART THIS MATCH LATER':'UNFINISHED MATCH WILL END',320,y+51,1.5,P.white,'center',290)
   else {
     const mid=r.config.mode==='classic'?'CLASSIC':periodText(r.period)+'  '+clockText(r.clock)
     print(c,g.teams[0].short+' '+r.score[0]+'    '+mid+'    '+g.teams[1].short+' '+r.score[1],320,y+52,1.6,P.ice,'center',308,true)

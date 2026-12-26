@@ -4,13 +4,13 @@ import { App } from '../src/app.ts'
 import { availablePlayers } from '../src/franchise.ts'
 import { GamePlayback, GameRecorder } from '../src/game/archive.ts'
 import { createGame } from '../src/game/flow.ts'
-import { snapshot } from '../src/game/model.ts'
+import { setSeatConnected, snapshot } from '../src/game/model.ts'
 import { Replay } from '../src/game/replay.ts'
 import { stepGame } from '../src/game/step.ts'
 import { injuryForfeit } from '../src/rules/book.ts'
 import { createFranchise } from '../src/season.ts'
 import { SeasonBook } from '../src/seasonSaves.ts'
-import { neutral, type Pair, type Input, type Snapshot } from '../src/shared.ts'
+import { neutral, type MatchInputs, type Pair, type Input, type Snapshot } from '../src/shared.ts'
 import { defaults } from '../src/ui/settings.ts'
 
 Object.defineProperty(globalThis,'document',{configurable:true,value:{getElementById:()=>({})}})
@@ -33,7 +33,6 @@ test('Franchise playback recreates ball, players, motion and calls after seeking
   const expected:Snapshot[]=[]
   for(let t=0;t<2850;t++){
     if(t===435){
-      g.setup.manualSwitch=true
       g.ref.config.assisted=false
       recorder.changed=true
     }
@@ -59,6 +58,92 @@ test('Franchise playback recreates ball, players, motion and calls after seeking
   assert.deepEqual(player.at(1e8),recording.final)
   assert.equal(player.at(0).players[0].name,g.players[0].name)
   assert.equal(recording.segments[0].game.tick,0)
+})
+
+test('an archived manual command only changes players in old replay segments',()=>{
+  const g=createGame({simpleControls:true,benny:true}),tape=new Replay(),recorder=new GameRecorder()
+  tape.record(g)
+  assert.equal(g.ball.holder,1)
+  for(let t=0;t<3;t++){
+    const inputs:Pair<Input>=[{...neutral(),switch:t===0},neutral()]
+    recorder.before(g,inputs,tape)
+    stepGame(g,inputs)
+    tape.record(g)
+  }
+  injuryForfeit(g.ref,0)
+  const recording=recorder.finish(g,tape)!
+  assert.equal(new GamePlayback(recording).at(1).controlled[0],1)
+  Object.assign(recording.segments[0].game.setup,{manualSwitch:true})
+  assert.equal(new GamePlayback(recording).at(1).controlled[0],0)
+  assert.equal(g.controlled[0],1)
+})
+
+test('four-player replays restore late inputs and both sides of CPU handoffs, including reverse seeks',()=>{
+  const g=createGame({multiplayer:'duos'}),tape=new Replay(),recorder=new GameRecorder()
+  const expected:Snapshot[]=[]
+  tape.record(g)
+  for(let t=0;t<1540;t++){
+    if(t===203||t===512)setSeatConnected(g,3,t===512)
+    if(t===700||t===910)setSeatConnected(g,0,t===910)
+    // Like a substitution, a handoff applies at the current tick, before the next step.
+    if(t%113===0||[202,203,204,511,512,513,700,910].includes(t))expected.push(tape.present(snapshot(g)))
+    const inputs:MatchInputs=[
+      {...neutral(),shoot:t<66,pass:t===190},
+      {...neutral(),x:t%50<25?1:-.4,pump:t%70<32},
+      {...neutral(),y:t%60<16?.6:-.2,toss:t%35<17},
+      {...neutral(),x:t%47<17?-.4:.7,redirect:t%30===5,pass:t%97===0},
+    ]
+    recorder.before(g,inputs,tape)
+    stepGame(g,inputs)
+    tape.record(g)
+  }
+  injuryForfeit(g.ref,0)
+  const recording=structuredClone(recorder.finish(g,tape)!)
+  assert.deepEqual(recording.segments.map(s=>s.game.tick),[0,203,512,700,910])
+  assert.ok(recording.segments.every(s=>s.changes.some(c=>c.length===13)))
+  const playback=new GamePlayback(recording)
+  for(const frame of [...expected,...expected.slice().reverse()])assert.deepEqual(playback.at(frame.tick),frame,'tick '+frame.tick)
+})
+
+test('Quick Game has exactly two mutually exclusive modes and defaults to Solo',()=>{
+  const app=boot(),v=app.v
+  app.nav('ok')
+  assert.equal(v.layer.page,'matchup')
+  assert.equal(v.humans,1)
+  app.nav('up')
+  assert.equal(v.layer.row,4)
+  for(const [button,expected] of [['right',0],['right',0],['left',1],['left',1],['ok',0],['ok',1],['ok',0]] as const){
+    app.nav(button)
+    assert.equal(v.humans,expected)
+    assert.equal(v.layer.page,'matchup')
+  }
+  app.nav('down');app.nav('ok')
+  assert.equal(v.game.setup.humans,0)
+  assert.deepEqual(v.game.controlled,[null,null])
+  assert.equal(v.game.seats,undefined)
+  app.newGame(v.game.setup.court)
+  assert.equal(v.game.setup.humans,0)
+  app.root('home');app.nav('ok');app.nav('ok')
+  assert.equal(v.game.seats,undefined)
+  assert.equal(v.game.setup.humans,1)
+})
+
+test('CPU replacements finish every online format without a human coach',()=>{
+  for(const mode of ['versus','coop','duos'] as const){
+    const g=createGame({multiplayer:mode,simpleControls:true,config:{...defaults().config,quarter:15}})
+    const tape=new Replay(),recording=new GameRecorder()
+    g.seats!.forEach((_,i)=>setSeatConnected(g,i,false))
+    assert.ok(g.seats!.every(s=>!s.connected))
+    tape.record(g)
+    const inputs:MatchInputs=[neutral(),neutral(),neutral(),neutral()]
+    while(g.ref.phase!=='final' && g.tick<80000){
+      recording.before(g,inputs,tape)
+      stepGame(g,inputs)
+      tape.record(g)
+    }
+    assert.equal(g.ref.phase,'final',mode)
+    assert.equal(recording.finish(g,tape)?.final.seats?.length,mode==='duos'?4:2)
+  }
 })
 
 test('a full game replays through period skips, live CPU substitutions and the final whistle',()=>{

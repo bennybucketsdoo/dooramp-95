@@ -9,9 +9,6 @@ import {jumpPower,matHeight,stepPlayers,timeToLaunch} from '../src/physics/index
 import {COURT,HZ} from '../src/preset.ts'
 import {beginInbound} from '../src/rules/index.ts'
 import {neutral} from '../src/shared.ts'
-import {Controls,defaultKeys,touchCode} from '../src/ui/input.ts'
-import {touchActions,touchTiming} from '../src/ui/touchActions.ts'
-
 test('holding at touchdown loads one real bounce, caps power and releases a stronger jump',()=>{
   function jump(hold:number){
     const p=playerAt(0,0,0)
@@ -56,59 +53,47 @@ test('holding at touchdown loads one real bounce, caps power and releases a stro
 })
 
 function defense(){
-  const g=createGame({humans:2})
+  const g=createGame({humans:2,simpleControls:false})
   beginInbound(g.ref,1,2)
   lineUp(g)
   return g
 }
 
-test('keyboard, touch and controller hold only the selected player and launch once on release',()=>{
-  for(const key of ['Space',touchCode('pump'),'pad']){
-    const g=defense(),p=g.players[0],input=new Controls(defaultKeys)
-    if(key==='pad')input.pads=[{id:'P1',axes:[],buttons:[true]},{id:'P2',axes:[],buttons:[]}]
-    else input.press(key)
-    for(let t=0;t<2*HZ;t++)stepGame(g,input.sample(2))
-    assert.equal(jumpPower(p),1)
-    assert.ok(g.players[1].launchTick>0 && g.players[3].launchTick>0)
-    assert.equal(touchActions(g).pump,'RELEASE')
-    assert.equal(touchTiming(g,touchActions(g)),'pump')
-    const replay=snapshot(g)
-    const coiled=jumpPose(p,g.tick)!,regular=jumpPose({...p,jumpCharge:0},g.tick)!
-    assert.ok(coiled.hip.z<regular.hip.z && coiled.arms[0].y<regular.arms[0].y)
-    assert.deepEqual(coiled.legs,regular.legs)
-    if(key==='pad')input.pads[0].buttons[0]=false
-    else input.release(key)
-    input.press('KeyD')
-    let launches=0
-    for(let t=0;t<COURT.compressionTicks;t++){
-      stepGame(g,input.sample(2))
-      launches+=g.contacts.filter(c=>c.kind==='launch' && c.player===0).length
-    }
-    assert.equal(launches,1)
-    assert.ok(!p.grounded && p.v.x>0)
-    assert.equal(jumpPower(replay.players[0]),1)
-    assert.deepEqual(jumpPose(replay.players[0],replay.tick),coiled)
-    assert.equal(touchActions(g).pump,'JUMP')
-    assert.equal(g.ref.penalty,null)
+test('legacy replay inputs preserve jump strength, stance and takeoff on release',()=>{
+  const g=defense(),p=g.players[0]
+  for(let t=0;t<2*HZ;t++)stepGame(g,[{...neutral(),pump:true},neutral()])
+  assert.equal(jumpPower(p),1)
+  assert.ok(g.players[1].launchTick>0 && g.players[3].launchTick>0)
+  const replay=snapshot(g)
+  const coiled=jumpPose(p,g.tick)!,regular=jumpPose({...p,jumpCharge:0},g.tick)!
+  assert.ok(coiled.hip.z<regular.hip.z && coiled.arms[0].y<regular.arms[0].y)
+  assert.deepEqual(coiled.legs,regular.legs)
+  let launches=0
+  for(let t=0;t<COURT.compressionTicks;t++){
+    stepGame(g,[{...neutral(),x:1},neutral()])
+    launches+=g.contacts.filter(c=>c.kind==='launch' && c.player===0).length
   }
+  assert.equal(launches,1)
+  assert.ok(!p.grounded && p.v.x>0)
+  assert.equal(jumpPower(replay.players[0]),1)
+  assert.deepEqual(jumpPose(replay.players[0],replay.tick),coiled)
+  assert.equal(g.ref.penalty,null)
 })
 
-test('P2 can hold Jump from the yard onto the mat and release or switch without getting stuck',()=>{
+test('legacy P2 recordings can hold Jump from the yard onto the mat and release or switch without getting stuck',()=>{
   for(const change of [false,true]){
-    const g=createGame({humans:2}),input=new Controls(defaultKeys)
+    const g=createGame({humans:2,simpleControls:false})
     beginInbound(g.ref,0,0)
     lineUp(g)
     const p=g.players[2]
     place(p,COURT.springs+.4,0)
-    input.press('ArrowLeft')
-    input.press('Numpad0')
-    for(let i=0;i<1.5*HZ;i++)stepGame(g,input.sample(2))
+    const keys={...neutral(),x:-1,pump:true}
+    for(let i=0;i<1.5*HZ;i++)stepGame(g,[neutral(),keys])
     assert.equal(p.launchTick,1)
     assert.ok(Math.hypot(p.p.x,p.p.y)<COURT.black)
     assert.equal(jumpPower(p),1)
-    if(change)input.press('Numpad2')
-    else input.release('Numpad0')
-    for(let i=0;i<COURT.compressionTicks;i++)stepGame(g,input.sample(2))
+    keys.switch=keys.pump=change
+    for(let i=0;i<COURT.compressionTicks;i++)stepGame(g,[neutral(),keys])
     assert.equal(g.controlled[1],change?3:2)
     assert.ok(!p.grounded && p.v.z>0)
     assert.equal(p.jumpCharge,undefined)

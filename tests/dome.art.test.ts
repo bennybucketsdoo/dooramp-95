@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {paintDome,drawTowels} from '../src/art/equipment.ts'
+import {paintDome,paintEquipment,drawTowels} from '../src/art/equipment.ts'
 import {dome} from '../src/art/dome.ts'
 import {Pixels,c,lerp} from '../src/art/pixels.ts'
 import {drawBall} from '../src/art/play.ts'
@@ -72,7 +72,17 @@ test('the lower tier runs all the way around the dome with two triangular faces 
   }
 })
 
-test('separate towel tails and lower braces leave the center open and the stands clear',()=>{
+test('the goal-facing rim has continuous padding and springs without a red tab',()=>{
+  const g=new Pixels()
+  paintEquipment(g,'mice')
+  // Inspect just the goal-facing patch, clear of the dome's red struts.
+  const patch=new Set<number>()
+  for(let y=215;y<=229;y++)for(let x=360;x<=385;x++)patch.add(g.a[y*g.w+x])
+  assert.ok(!patch.has(c('fb453a')))
+  assert.ok(patch.has(c('489df5')) && patch.has(c('d0dfd5')))
+})
+
+test('towels hang straight down inside the dome and leave the lawn visible below the hems',()=>{
   // A change of ground color should show through gaps and cast shadows
   // but never through the fabric or the frame.
   const [dark,light]=['000000','ffffff'].map(color=>{
@@ -82,10 +92,14 @@ test('separate towel tails and lower braces leave the center open and the stands
     drawTowels(g,0,0,'bdt')
     return g.a
   })
-  for(const [x,y] of [[-10,-16],[29,-5],[-16,0],[40,12]]){
+  for(const [x,y] of [[-3,-16],[29,-5],[-3,20],[40,12],[3,35],[30,37],[54,43]]){
     assert.equal(dark[index(x,y)],light[index(x,y)],'fabric at '+[x,y])
   }
-  assert.notEqual(dark[index(-3,20)],light[index(-3,20)],'space between the feet')
+  // The upper left tail used to project sideways. The two lower ends
+  // should now finish above the floor, behind the front row of braces.
+  for(const [x,y] of [[-16,0],[-15,-16],[4,55],[26,60],[51,60]]){
+    assert.notEqual(dark[index(x,y)],light[index(x,y)],'open space at '+[x,y])
+  }
   for(const node of [...dome.feet,...dome.belt,...dome.crown,dome.top]){
     const i=Math.round(node.y)*640+Math.round(node.x)
     assert.equal(dark[i],light[i],'missing hub at '+[node.x,node.y])
@@ -118,6 +132,13 @@ test('the angled support and bolted caps stay in front of the towels, even on im
         const i=pixel(lerp(r,foot,j/rows))
         assert.equal(g.a[i],g.a[adjacent],label+' support center at row '+j)
         assert.equal(g.a[i+1],g.a[adjacent+1],label+' support edge at row '+j)
+      }
+      for(const start of [low,foot]){
+        const end=dome.feet[1],height=Math.ceil(end.y-start.y)
+        for(let j=12;j<=20;j++){
+          const i=pixel(lerp(start,end,j/height))
+          assert.equal(g.a[i],g.a[adjacent],label+' lower brace over towel at row '+j)
+        }
       }
       for(const corner of [l,r,low]){
         const i=pixel(corner)

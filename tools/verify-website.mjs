@@ -68,6 +68,22 @@ try{
     const touch=key=>frame.locator('#touch [data-action="'+key+'"]').tap({timeout:5000})
     const confirm=()=>mobile?touch('ok'):page.keyboard.press('Enter')
     if(!mobile)await frame.locator('canvas').click()
+    const move=(action,key)=>mobile?touch(action):page.keyboard.press(key)
+    await move('down','ArrowDown')
+    await confirm()
+    await screen('online')
+    await move('left','ArrowLeft')
+    await frame.locator('#game[data-multiplayer="duos"]').waitFor({timeout:3000})
+    await move('up','ArrowUp')
+    await confirm()
+    // Check the private-room settings without connecting a public host.
+    await screen('server')
+    await page.keyboard.press('Escape')
+    await screen('online')
+    await frame.locator('#game[data-multiplayer="duos"]').waitFor({timeout:3000})
+    await page.reload()
+    await screen('home')
+    if(!mobile)await frame.locator('canvas').click()
     await confirm()
     await screen('matchup')
     await confirm()
@@ -92,7 +108,7 @@ try{
     const [direct]=await Promise.all([ctx.waitForEvent('page'),page.locator('a').click()])
     await direct.locator('canvas[data-screen="home"]').waitFor({timeout:6000})
     assert.deepEqual(errors,[])
-    console.log(label,size.width+'x'+size.height,restricted?'gamepad blocked':'gamepad allowed',
+    console.log(label,size.width+'x'+size.height,restricted?'gamepad blocked':'gamepad allowed','2 vs 2 selection and room settings,',
       mobile?'Touch Quick Game, pause and direct link passed':'Quick Game, focus return, pause and direct link passed')
     await ctx.close()
   }

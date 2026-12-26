@@ -1,0 +1,74 @@
+DOORAMP '95    v2.0 Beta 1    PRIVATE ROOMS
+
+The website and download default to Internet mode. PeerJS Cloud helps
+players connect for free without an account. Direct WebRTC connections
+may expose your IP address to other players. Invite trusted friends only.
+
+This ZIP is an optional relay for local Wi-Fi or networks where direct
+connections fail. The host's browser still runs the game. One computer
+with Node.js 22.18 or later handles room codes, lobbies and the exchange
+of controls and game updates.
+
+PLAY ON THE SAME WI-FI
+
+1. Extract the whole room server ZIP on the computer that will run the
+   relay. Keep the files together. Use a trusted private network.
+
+2. On Windows, double-click Start Rooms.cmd. On Linux or macOS, open a
+   terminal in the extracted folder and run
+
+   node server.cjs --lan --file dooramp-95.html
+
+   Keep this window open. The server listens on all IPv4 interfaces.
+
+3. Open the Wi-Fi address printed by the server in your browser, even
+   on the host computer. Choose the address for the network you share.
+   For example, it might look like http://192.168.1.25:9595/
+   The game opened at this address selects the relay automatically.
+   Using 127.0.0.1 or localhost creates links that only work on the host.
+
+4. Select Online > Host Game and share the invite link with friends.
+   They can also open the same Wi-Fi address and join by entering your
+   six-character room code. Everyone uses a separate device.
+
+5. If a friend is playing from a downloaded copy of Beta 1, have them
+   paste the full invite link when joining. A code alone only works
+   when their game uses the same address under Online > Room Service.
+
+6. Choose sides, teams and settings. Versus and Co-op require two
+   players. 2 vs 2 requires four. Everyone marks themselves ready.
+   After a lineup or settings change, ready up again. The host starts
+   the match once all players are ready.
+
+Press Ctrl+C in the server window to stop hosting. Rooms are temporary.
+Closing the room service ends the matches using it.
+
+Keep the host's game tab open and active. Refreshing, leaving the match
+or disconnecting the host ends the match. Connected guests return to
+the lobby with a new host. If a guest drops, the CPU covers their spot
+while the game reconnects. Guests can refresh and choose Online >
+Rejoin Game in the same tab if session storage is available.
+
+TEST ON ONE COMPUTER
+
+Open a terminal in the extracted folder and run
+
+   node server.cjs --file dooramp-95.html
+
+Open http://127.0.0.1:9595/ in two browser windows to try a two-player
+room. This command keeps the server on this computer. If the port is
+busy, add --port 9596 to the command and use the new address it prints.
+
+CONNECTION NOTES
+
+If the address does not load, confirm the server is running, both devices
+are on the same network and the network allows devices to reach each other.
+Use the game supplied with this server if a version mismatch appears.
+
+The Wi-Fi address works on your local network. For a relay reachable
+across networks, see Hosting.md in the separate host ZIP. The service
+serves the game at / and WebSocket connections at /rooms.
+
+To use direct Internet rooms again, enter auto in Online > Room Service.
+In that mode a downloaded file shares a six-character code and a website
+host can also share a link. Closing the host tab closes the entire room.

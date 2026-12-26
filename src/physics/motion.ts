@@ -167,7 +167,8 @@ function advance(player: Player, move: Move, tick: number, out?: Contact[], othe
     player.feet = feetAt(player)
     return
   }
-  if (!onTramp(p)) {
+  if (move.walkOn || !onTramp(p)) {
+    const wasOn=onTramp(p)
     delete player.jumpCharge
     player.compress = 0
     player.impactSpeed = 0
@@ -177,7 +178,7 @@ function advance(player: Player, move: Move, tick: number, out?: Contact[], othe
     p.y += v.y * DT
     limitYard(player)
     player.feet = feetAt(player)
-    if (onTramp(p)) land(player, tick, 1, out)
+    if (!wasOn && onTramp(p)) land(player, tick, 1, out)
     else if (player.pump) launch(player, move, tick, T.yardLeap * rating(player.jump, T.jumpRating), out)
     return
   }

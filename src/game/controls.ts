@@ -2,16 +2,18 @@ import { COURT, HZ, PHYSICS, TIMING } from '../preset.ts'
 import { aimShot, bodyPoint, jumpPower, predictPlayer, solveArc, timeToLand } from '../physics/index.ts'
 import type { Move } from '../physics/index.ts'
 import { neutral, vec } from '../shared.ts'
-import type { Action, Body, Contact, Input, Player, V2, Vec } from '../shared.ts'
+import type { Action, Body, Contact, Input, MatchInputs, Player, V2, Vec } from '../shared.ts'
 import type { Fact } from '../rules/state.ts'
 import type { Game } from './model.ts'
 import { fatigue } from './conditioning.ts'
 import { alleyCut, alleyHint, lobWindow } from './alley.ts'
 import { assisted, enabled } from './assists.ts'
-import { arcStrength } from './shooting.ts'
+import { onBed, plantedPop, popDrop, popFace, walkingOn } from './groundPop.ts'
+import { actions, actionHint } from './actions.ts'
+import { arcStrength, shotWindow, timedRelease, finishWindow, finishPoints } from './shooting.ts'
 import { kickTiming } from './kicking.ts'
 import { pressure, scoopTicks, specialty } from './specialties.ts'
-import { attempt, distance, flash, human, mate, pose, select, toWorld, toward } from './model.ts'
+import { attempt, cancelShotSetup, distance, fixedTeam, flash, human, legacyBuffer, mate, pose, readInputs, seatOf, select, teamHuman, toWorld, toward } from './model.ts'
 
 const open = (g:Game,p:Player) => g.ref.phase==='inbound' && g.ball.holder===p.id
 const goal={x:0,y:COURT.goalY}
@@ -27,13 +29,27 @@ export function ownToss(g:Game,p:Player) {
 }
 export const selfHeader=(g:Game,p:Player)=> (g.agents[p.id].headerUntil??-1)>=g.tick && ownToss(g,p)
 
-/** Switch only on an explicit press or a secured change of control. A redirect
- * requested during a pass belongs to the intended receiver until ball contact. */
-export function route(g:Game, inputs:[Input,Input], cpu:(p:Player)=>Input) {
+// Read the shooter before routing either team so a simultaneous defense press
+// gives the same result for the first and second seats.
+function shootingNow(g:Game,inputs:MatchInputs){
+  if(g.ref.shot)return true
+  const id=g.ball.holder
+  if(id==null)return false
+  const seat=seatOf(g,g.players[id])
+  return g.agents[id].charge>=0 || g.agents[id].fire>=0 || (seat>=0 && !!(inputs[seat]?.shoot || inputs[seat]?.mod))
+}
+
+// Only historical matches have an explicit switch command. A live player
+// follows the receiver once the catch is secured, never during ball flight.
+function recordedSwitch(g:Game, inputs:MatchInputs) {
   for(const t of [0,1] as const) {
+    if(fixedTeam(g,t) || !teamHuman(g,t))continue
     const id=g.controlled[t], current=inputs[t]
-    const change=g.setup.manualSwitch ? fired(current,g.inputs[t],'switch') :
-      fired(current,g.inputs[t],'pass') && g.ball.holder!==id && (!g.pass || g.players[g.pass.to].team!==t)
+    const manual=g.recordedSelection?.[t],defense=g.ref.possession!==t
+    const loose=!defense && g.ball.holder!==id && (!g.pass || g.players[g.pass.to].team!==t)
+    const change=g.setup.simpleControls?(defense || manual) && fired(current,g.inputs[t],'switch'):
+      (manual || defense || loose) && fired(current,g.inputs[t],'switch') ||
+      !manual && loose && fired(current,g.inputs[t],'pass')
     if(id!=null && change && !attempt(g)){
       const target=mate(g,g.players[id])
       // A handoff in either direction must not release a buffered pass or
@@ -43,23 +59,50 @@ export function route(g:Game, inputs:[Input,Input], cpu:(p:Player)=>Input) {
         const a=g.agents[holder]
         a.charge=a.fire=a.passUntil=a.tossUntil=a.redirectUntil=-1
         delete a.meterVz
+        delete a.meterWindow
+        delete a.finish
+        delete a.rack
+        delete a.popping
+        delete a.setupReady
+        delete a.gathered
+        cancelShotSetup(g)
         a.mind=undefined
       }
       select(g,target)
       g.agents[target.id].previous={...current}
     }
-    g.inputs[t]={...current}
   }
+}
+
+export function route(g:Game, inputs:MatchInputs, cpu:(p:Player)=>Input) {
+  if(!g.setup.simpleControls || g.recordedSelection)recordedSwitch(g,inputs)
+  const previous=g.inputs,shooting=shootingNow(g,inputs)
+  g.inputs=readInputs(g,inputs)
   for(const p of g.players) if(p.active) {
     const a=g.agents[p.id]
-    const who=human(g,p)
-    const input=who ? {...inputs[p.team]} : g.freeze.includes(p.id)? neutral() : {...cpu(p)}
-    if(g.pass && p.team<g.setup.humans && g.players[g.pass.to].team===p.team){
-      if(g.pass.to===p.id){
-        const physical=inputs[p.team]
+    const seat=seatOf(g,p),who=seat>=0
+    const source=who ? g.inputs[seat]! : g.freeze.includes(p.id)? neutral() : cpu(p)
+    if(g.setup.simpleControls){
+      actions(g,p,source,previous,shooting)
+      continue
+    }
+    const input={...source}
+    if(who && input.pass && g.ref.possession!==p.team){
+      input.pass=false
+      if(!previous[seat]?.pass){
+        if(shooting)input.shoot=true
+        else input.toss=true
+      }
+    }
+    if(g.pass && g.players[g.pass.to].team===p.team){
+      // A lone driver can direct a teammate's finish. With fixed positions
+      // only the receiver (including a CPU substitute) can make that choice.
+      const shared=!fixedTeam(g,p.team) && teamHuman(g,p.team)
+      if(g.pass.to===p.id && (shared || who || g.pass.low)){
+        const physical=shared?g.inputs[p.team]:source
         input.redirect=physical.redirect || g.pass.redirect
         input.mod=physical.mod
-        const cpuCatch=g.setup.manualSwitch && !who && input.toss && !g.pass.tip
+        const cpuCatch=g.recordedSelection?.[p.team] && !who && input.toss && !g.pass.tip
         input.toss=(physical.toss || !!cpuCatch) && !input.redirect
         if(g.pass.low){
           // The player's new tap drives the receiving foot, even with a CPU teammate.
@@ -74,36 +117,51 @@ export function route(g:Game, inputs:[Input,Input], cpu:(p:Player)=>Input) {
           g.pass.tip=false
           g.pass.redirect=true
           g.pass.aim=toWorld(physical)
-          a.redirectUntil=Math.max(a.redirectUntil,g.pass.arrive+g.ref.config.buffer)
+          a.redirectUntil=Math.max(a.redirectUntil,g.pass.arrive+legacyBuffer(g))
         } else if(g.ref.status==='live' && (physical.shoot || g.pass.tip)){
           // The pass stays loose, even if the receiver misses the hand tip.
           g.pass.tip=true
           g.pass.aim=toWorld(physical)
           input.toss=false
         }
-      } else if(g.pass.from===p.id) input.redirect=false
+      } else if(shared && g.pass.from===p.id) input.redirect=false
     }
     a.current=input
-    const old=a.previous, buffer=g.ref.config.buffer, held=g.ball.holder===p.id
+    const old=a.previous, buffer=legacyBuffer(g), held=g.ball.holder===p.id
     if(fired(input,old,'toss')) a.tossUntil=g.tick+buffer
-    if(fired(input,old,'pass') && held) a.passUntil=g.tick+buffer
+    // Holding Defend through a steal mustn't pass the ball straight back.
+    if(fired(input,old,'pass') && held && (!who || !previous[seat]?.pass))a.passUntil=g.tick+buffer
     if(fired(input,old,'redirect')) {
       a.redirectUntil=g.tick+buffer
       // A later press can meet an existing toss without changing its trajectory.
       if(who && !input.mod && ownToss(g,p) && g.tick<=g.ball.ignoreUntil)
         a.headerUntil=g.ball.ignoreUntil+Math.round(.22*HZ)
-      if(attempt(g) && held) a.redirectUntil=g.tick+HZ
+      // The run in from the yard lasts longer than an ordinary button buffer.
+      if(held && (attempt(g) || who && !input.mod && g.ref.status!=='live' && p.grounded))a.redirectUntil=g.tick+HZ
     }
     if(held){
       if(attempt(g) && p.grounded && !g.attempting){
         g.ball.setupFoot=input.mod && !input.shoot
         if(g.ball.setupFoot) g.ball.p=bodyPoint(p,'foot')
       }
-      if(fired(input,old,'shoot') || (input.shoot && a.charge<0 && a.fire<0)) a.charge=g.tick
+      if(fired(input,old,'shoot') || (input.shoot && a.charge<0 && a.fire<0)){
+        a.charge=g.tick
+        if(who && !attempt(g) && g.ref.status!=='live' && g.ref.clamp!==p.id){
+          // Lower the held ball to the shoe while the player lines up a kick.
+          g.ball.setupFoot=true
+          const foot=bodyPoint(p,'foot')
+          g.ball.scoop={tick:g.tick,duration:14,offset:vec(g.ball.p.x-foot.x,g.ball.p.y-foot.y,g.ball.p.z-foot.z)}
+        }
+      }
       if(!input.shoot && old.shoot && a.charge>=0 && a.fire<0){
         // Lock in the player's choice even when assistance delays release.
         a.fire=g.tick
         a.meterVz=p.grounded?COURT.launch:p.v.z
+        a.meterWindow=shotWindow(g.ball.setupFoot?3:1,p.p)
+      }
+      if(!input.redirect && old.redirect && (g.ref.clamp===p.id || attempt(g) && g.ball.setupFoot)){
+        a.meterVz=p.grounded?COURT.launch:p.v.z
+        a.meterWindow=shotWindow(g.ball.setupFoot?3:2,p.p)
       }
       if(attempt(g) && (input.shoot || input.pump || input.redirect || a.fire>=0)) g.attempting=true
       if(open(g,p) && (input.pump || input.toss || input.redirect || input.shoot)) g.attempting=true
@@ -130,6 +188,12 @@ export function motion(g:Game,p:Player):Move {
       face:{x:0,y:1},edge:true}
   }
   if(r.openingRebound && p.team!==r.possession) return {x:0,y:0,hold:true,face:toward(p.p,g.ball.p)}
+  if(g.setup.simpleControls && (a.popping || plantedPop(g,p.id))){
+    if(plantedPop(g,p.id))return {x:0,y:0,hold:true,face:p.face}
+    if(walkingOn(g,p))return {...toward(p.p,center),face:toward(p.p,center),walkOn:true}
+    if(p.grounded && !onBed(p))return {...toward(p.p,center),face:toward(p.p,center)}
+    return {x:0,y:0,hold:p.grounded,face:popFace(p)}
+  }
   if(held && r.inbound && g.attempting && p.grounded && p.id===r.restartPlayer) return {...toward(p.p,center),face:toward(p.p,goal)}
   if(held && r.firstJump && p.grounded && Math.hypot(p.p.x,p.p.y)<=COURT.springs && g.attempting){
     return {x:0,y:.65,face:toward(p.p,goal)}
@@ -138,15 +202,20 @@ export function motion(g:Game,p:Player):Move {
   const receiving=g.pass?.to===p.id
   if(held){
     face=input.pass?toward(p.p,mate(g,p).p):toward(p.p,goal)
-    if(input.mod && !input.redirect && (v.x||v.y)) face=v
+    if(!g.setup.simpleControls && input.mod && !input.redirect && (v.x||v.y)) face=v
   } else if(input.mod && input.redirect && !(receiving && g.pass?.low)) face=v.x||v.y?v:receiving?p.face:toward(p.p,g.ball.p)
   else if(receiving || g.ball.holder==null || input.shoot || input.toss || !(v.x||v.y)) face=toward(p.p,g.ball.p)
+  if(held && g.ball.groundSpot){
+    const dx=g.ball.groundSpot.x-p.p.x,dy=g.ball.groundSpot.y-p.p.y
+    const adjust=Math.hypot(dx,dy)>1.2
+    return {x:adjust?dx*.6:0,y:adjust?dy*.6:0,face:toward(p.p,goal)}
+  }
   const move:Move={...v,pump:fired(input,a.previous,'pump'),face,edge:input.pump && input.mod}
   // Start the cut while the pass is in flight. Steering takes priority.
   if(g.alley?.lead===p.id&&!g.alley.returning&&g.tactics[p.team]==='alley'&&
       (!human(g,p)||(!v.x&&!v.y&&!input.pump&&!input.mod))){
     if(human(g,p))Object.assign(move,alleyCut(p,g.alley.side))
-    if(p.compress>0)move.pump=true
+    if(!g.setup.simpleControls && p.compress>0)move.pump=true
   }
   // A tap still pumps the bounce. A sustained press loads the bed only
   // off the ball, so a carrier cannot stall the referee's grounding clock.
@@ -166,9 +235,14 @@ function release(g:Game,p:Player,action:Action,part:Body,v:Vec,lock:number,origi
     p:{...point},before:{...p.v},after:{...v},feet:p.feet,launch:p.launch,descending:p.v.z<0}
   Object.assign(ball,{p:{...point},v,holder:null,ignore:p.id,ignoreUntil:g.tick+lock,crossing:false,locks:[],setupFoot:false})
   delete ball.scoop
+  delete ball.rackArm
+  delete ball.groundSet
+  delete ball.groundSpot
   g.releaseAt=g.lastAction=g.tick
   a.charge=a.fire=a.passUntil=-1
+  delete a.popping
   delete a.meterVz
+  delete a.meterWindow
   // One timed tap must request both halves of an explosion. Keep the
   // remaining catch window while the loose ball can still be stolen.
   if(action!=='explosion') a.tossUntil=-1
@@ -176,37 +250,58 @@ function release(g:Game,p:Player,action:Action,part:Body,v:Vec,lock:number,origi
 }
 export function shotVelocity(g:Game,p:Player,from:Vec,style:Action):Vec {
   const a=g.agents[p.id], forced=g.pass?.to===p.id && (g.pass.redirect||g.pass.tip||g.pass.low)
-  const aim=forced ? g.pass!.aim : toWorld(a.current)
+  const aim=g.setup.simpleControls && human(g,p)?{x:0,y:0}:forced ? g.pass!.aim : toWorld(a.current)
   const skill=style==='spens'?'spens':style==='kick'?'kicking':'shooting'
-  const adjusted=forced && g.pass?.low?enabled(g.ref.config,skill):assisted(g,p,skill)
+  const adjusted=forced && g.pass?.low && !fixedTeam(g,p.team)?enabled(g.ref.config,skill):assisted(g,p,skill)
   const low=forced && g.pass?.low && g.pass.kickAt!=null
-  const timing=low?kickTiming(g,g.pass!,g.pass!.kickAt).delta/12:p.grounded?0:-p.v.z/11
-  // Preserve opening and free-throw trajectories for every roster and drill.
+  const points=style==='kick'?3:style==='spens'||style==='header'?2:1
+  const held=g.ball.holder===p.id
+  const header=g.setup.simpleControls && style==='header' && a.finish==='header'
+  const rack=g.setup.simpleControls && style==='shot' && a.finish==='rack'
+  const vz=held || header?a.meterVz??p.v.z:p.v.z
+  const window=(held || header) && a.meterWindow!=null?a.meterWindow:shotWindow(points,p.p)
+  const timed=timedRelease(vz,window)
+  // The opening toss decides possession and awards no points. Its existing
+  // jump assistance still controls the actual launch when Shoot is tapped.
+  const opening=g.ref.phase==='opening' && !g.ref.openingRebound
+  const manual=(human(g,p) || g.setup.simpleControls) && !opening && !low && (style==='shot' || header || style==='spens' || style==='kick' && held)
+  const timing=low?kickTiming(g,g.pass!,g.pass!.kickAt).delta/12:p.grounded?0:-(manual?timed.velocity:p.v.z)/11
+  // Set plays have no nearby defender and keep the standard set-shot arc.
   const setPlay=attempt(g)
   const role=specialty(p), contest=setPlay?0:pressure(g,p)
   const hand=style==='shot', shooter=role==='shooter'
   const specialist=role==='kicker' && skill==='kicking'
   const aimFactor=hand ? 1 : .85
-  const accuracy=.7+.045*(10-p.shooting)+.22*fatigue(p)
+  const accuracy=(.7+.045*(10-p.shooting)+.22*fatigue(p))*(rack?.62:1)
   const touch=setPlay?1:hand?(shooter?.66:.88):style==='spens'&&role==='spens'?.65:
     style==='header'&&role==='aerial'?.64:specialist?.8:1
   const crowd=contest*(hand&&shooter?.4:1)
-  const carry=setPlay?1:hand?(shooter?.58:.84):1
-  const cone=adjusted ? TIMING.assistedCone : TIMING.baseCone
-  return aimShot(from,{
-    arc:setPlay?undefined:hand?arcStrength(a.meterVz??p.v.z):style==='tip'?.55:undefined,
-    speed:style==='shot'?TIMING.shootSpeed:style==='header'?TIMING.headerSpeed:TIMING.redirectSpeed,
+  const carry=g.setup.simpleControls && style==='kick'?0:rack?.25:setPlay?1:hand?(shooter?.58:.84):1
+  const miss=manual?Math.max(0,Math.abs(timed.error)-1):0
+  const cone=(adjusted ? TIMING.assistedCone : TIMING.baseCone)/(1+miss*.8)
+  const launch=aimShot(from,{
+    arc:setPlay || rack?undefined:hand?arcStrength(manual?timed.velocity:vz):style==='tip'?.55:undefined,
+    speed:rack?38:style==='shot'?TIMING.shootSpeed:style==='header'?TIMING.headerSpeed:TIMING.redirectSpeed,
     velocity:vec(p.v.x*carry,p.v.y*carry,p.v.z*carry),
     timing:timing*accuracy*touch*(1+crowd*.45),
     aim:{x:aim.x*aimFactor,y:aim.y*aimFactor},
     assist:cone*(1-crowd*.72),
   })
+  // A badly mistimed release pulls to one side. Apply the error to the
+  // initial velocity only, so the frame and defenders still decide the play.
+  if(miss>0){
+    const spread=Math.min(.48,miss*.135*accuracy*(1+crowd*.35))
+    launch.x+=Math.sign(timed.error)*spread*launch.y
+  }
+  return launch
 }
 function handShot(g:Game,p:Player):Fact {
   const from=bodyPoint(p,'hands')
   const v=shotVelocity(g,p,from,'shot')
   pose(p,'shoot',34)
   const meterVz=g.agents[p.id].meterVz??p.v.z
+  const window=g.agents[p.id].meterWindow??shotWindow(1,p.p)
+  g.agents[p.id].lastMeter={tick:g.tick,points:1,vz:meterVz,window}
   const fact=release(g,p,'shot','hands',v,26,from)
   if(!attempt(g))fact.meterVz=meterVz
   return fact
@@ -214,11 +309,15 @@ function handShot(g:Game,p:Player):Fact {
 function passBall(g:Game,p:Player):Fact {
   const target=mate(g,p), a=g.agents[p.id], input=a.current
   const from=bodyPoint(p,'hands'), inbound=open(g,p)
+  // The sender aims the pass. A teammate may request a finish on the
+  // very same tick, before the first in-flight input arrives.
+  const separate=fixedTeam(g,p.team) && teamHuman(g,p.team)
+  const finish=separate?g.agents[target.id].current:input
   // Choose a reachable passing arc: catch above the mat, never during compression.
-  const low=human(g,p) && input.mod && g.ref.status==='live'
+  const low=!g.setup.simpleControls && human(g,p) && input.mod && g.ref.status==='live'
   // On the return, lead the cutter before the landing that would put
   // their next jump over the line. Keep late feeds on the normal arc.
-  const lob=g.alley?.wing===p.id&&!g.alley.returning&&input.redirect&&!low
+  const lob=g.alley?.wing===p.id&&!g.alley.returning&&(g.setup.simpleControls||finish.redirect)&&!low
   const left=lob?timeToLand(target):0
   const deadline=left>lobWindow?left:Infinity
   const ideal=Math.max(low?.54:.36,Math.min(.68,.27+distance(p.p,target.p)/23,deadline-.03))
@@ -229,20 +328,21 @@ function passBall(g:Game,p:Player):Fact {
     if(cost<best){ t=f; best=cost }
   }
   const land=predictPlayer(target,t)
-  const dir=toward(land,from), aim=toWorld(input)
+  const dir=toward(land,from), aim=g.setup.simpleControls?{x:0,y:0}:toWorld(input)
   const live=g.ref.status==='live'
-  const redirect=live && input.redirect && !low
+  const redirect=!g.setup.simpleControls && live && finish.redirect && !low
   const height=low?1.04:lob?5.36:live?5.12:3.82, reach=low?.76:.35
   const location=vec(land.x+dir.x*reach+aim.x*.8,land.y+dir.y*reach+aim.y*.8,land.z+height)
   const v=solveArc(from,location,t)
   // A good passer compensates for more of their own sideways momentum.
   const drift=(.08+.024*(9-p.control)+.065*fatigue(p))*(specialty(p)==='playmaker'?.45:1)
   v.x+=p.v.x*drift;v.y+=p.v.y*drift
-  const tip=live && input.shoot && !redirect && !low && human(g,p)
-  g.pass={from:p.id,to:target.id,tick:g.tick,arrive:g.tick+Math.round(HZ*t),redirect,tip,aim}
+  const tip=!g.setup.simpleControls && live && finish.shoot && !redirect && !low && human(g,separate?target:p)
+  g.pass={from:p.id,to:target.id,tick:g.tick,arrive:g.tick+Math.round(HZ*t),redirect,tip,aim:separate?toWorld(finish):aim}
   if(low){
     g.pass.low=true
-    g.agents[target.id].previous.redirect=g.inputs[p.team].redirect
+    g.pass.kickRadius=shotWindow(3,land)
+    if(!separate)g.agents[target.id].previous.redirect=g.inputs[p.team].redirect
   }
   a.redirectUntil=-1
   pose(p,'pass',29)
@@ -312,9 +412,67 @@ function setDown(g:Game,p:Player,move:Move):Fact{
   const at=predictPlayer(p,seconds,move)
   const to=vec(at.x+.38*p.face.x,at.y+.38*p.face.y,COURT.ball)
   a.drop='ground'
-  a.redirectUntil=g.tick+Math.round(seconds*HZ)+30
+  if(!g.setup.simpleControls)a.redirectUntil=g.tick+Math.round(seconds*HZ)+30
   pose(p,'bobble',20)
   return release(g,p,'clamp','hands',solveArc(from,to,seconds),8,from)
+}
+
+// Normal play always uses a physical release and the referee's contacts.
+// A held shot never stalls the bounce or causes a forced shot at landing.
+function simpleRelease(g:Game,p:Player,move:Move):Fact|null{
+  const a=g.agents[p.id],r=g.ref,t=g.tick,age=t-a.got
+  const set=attempt(g),inbound=open(g,p),near=timeToLand(p)
+  if(!set && a.current.pass && (inbound || !p.grounded) && a.fire<0)return passBall(g,p)
+  if(a.finish==='kick' && a.fire<0)return null
+  if(!set && a.finish==='spens' && r.clamp!==p.id){
+    if(!inbound && (p.grounded || near<=.32))return setDown(g,p,move)
+    return null
+  }
+  if(!set && r.status!=='live' && a.popping && a.charge<0){
+    if(!p.grounded || !onBed(p) || p.compress || move.walkOn || t-Math.max(p.landTick,a.got)<8 || g.ball.scoop)return null
+    const {from,v,lock}=popDrop(g,p)
+    const fact=release(g,p,'mat','hands',v,lock,from)
+    fact.groundPop=true
+    return fact
+  }
+  if(a.fire>=0 && a.finish!=null && !inbound){
+    const finish=a.finish
+    if(finish==='kick'){
+      if(g.ball.groundSet!==1 || !p.grounded || r.inbound || !p.feet.some(f=>f.surface==='mat'||f.surface==='springs'))return null
+    }else if(p.grounded)return null
+    if(finish==='rack' && t-a.fire<12 && near>.06)return null
+    if(set && p.v.z>1.2 && assisted(g,p,'shooting'))return null
+    const points=finishPoints(finish)
+    const vz=a.meterVz??p.v.z,window=a.meterWindow??finishWindow(finish,p.p)
+    a.lastMeter={tick:t,points,vz,window}
+    if(finish==='header'){
+      const fact=tossHeader(g,p)
+      a.meterVz=vz
+      a.meterWindow=window
+      return fact
+    }
+    const part=finish==='spens'?'legs':finish==='kick'?'foot':'hands'
+    const action=finish==='rack'?'shot':finish
+    const from={...g.ball.p}
+    const v=shotVelocity(g,p,from,action)
+    pose(p,action==='shot'?'shoot':action,finish==='rack'?46:38)
+    const fact=release(g,p,action,part,v,26,from)
+    fact.meterVz=vz
+    if(finish==='kick')fact.groundKick=true
+    if(finish==='rack'){
+      fact.rack=a.rack
+      flash(g,a.rack==='alley'?'ALLEY-OOP RACK':'RACK',70)
+    }
+    delete a.finish
+    delete a.rack
+    return fact
+  }
+  if(set || inbound || p.grounded || age<2 || r.clamp===p.id)return null
+  if(near<TIMING.approachSeconds && a.fire<0){
+    delete a.finish
+    return tossBall(g,p,move,false)
+  }
+  return null
 }
 
 /** Buffered intent never awards a score. Each return is a real, exposed launch. */
@@ -324,10 +482,12 @@ export function releaseIntent(g:Game,p:Player,move:Move):Fact|null {
   const auto=assisted(g,p,'bobbling'), shooting=assisted(g,p,'shooting')
   const ft=attempt(g), inbound=open(g,p), held=g.ball.holder===p.id
   if(!held) return null
+  if(g.setup.simpleControls)return simpleRelease(g,p,move)
   if(r.clamp===p.id) {
     if(!input.redirect && !p.grounded && age>=scoopTicks(p)) {
       if(r.status!=='live' && assisted(g,p,'spens') && p.v.z>1.5)return null
       const from=bodyPoint(p,'legs'), v=shotVelocity(g,p,from,'spens')
+      a.lastMeter={tick:t,points:2,vz:a.meterVz??p.v.z,window:a.meterWindow??shotWindow(2,p.p)}
       pose(p,'spens',41)
       return release(g,p,'spens','legs',v,26,from)
     }
@@ -340,10 +500,11 @@ export function releaseIntent(g:Game,p:Player,move:Move):Fact|null {
     return null
   }
   if(p.grounded) return null
-  if(ft && g.ball.setupFoot){
-    if(input.redirect) return null
+  if(g.ball.setupFoot){
+    if(ft ? input.redirect : a.fire<0 || r.phase!=='play' || r.inbound)return null
     a.redirectUntil=-1
     const from=bodyPoint(p,'foot')
+    a.lastMeter={tick:t,points:3,vz:a.meterVz??p.v.z,window:a.meterWindow??shotWindow(3,p.p)}
     pose(p,'kick',38)
     return release(g,p,'kick','foot',shotVelocity(g,p,from,'kick'),24,from)
   }
@@ -403,6 +564,7 @@ export function contactPose(g:Game,c:Contact) {
   }
 }
 export function nextHint(g:Game,p:Player):[string,string] {
+  if(g.setup.simpleControls)return actionHint(g,p)
   const a=g.agents[p.id],r=g.ref
   if(selfHeader(g,p))return ['QUEUED','SELF HEADER']
   if(attempt(g)){
@@ -410,10 +572,13 @@ export function nextHint(g:Game,p:Player):[string,string] {
     if(a.redirectUntil>=g.tick)return ['QUEUED','SELF HEADER']
     return g.attempting?['L','RELEASE AT APEX']:['L','HOLD TO LEAP   I SELF HEADER']
   }
-  if(open(g,p)) return ['K','PASS  SPACE ENTER  SHIFT+I SPENS']
+  if(open(g,p)) return ['K','PASS  POPUP POP UP  L KICK 3']
   if(jumpPower(p))return ['SPACE','RELEASE TO JUMP']
   if(ownToss(g,p) && g.tick<g.ball.ignoreUntil)return ['I','SELF HEADER FOR TWO']
-  if(g.pass && g.pass.to===mate(g,p).id && r.status==='live') {
+  const fixed=fixedTeam(g,p.team)
+  const cutting=g.alley?.lead===p.id && !g.alley.returning
+  if(fixed && cutting)return ['CUT','LET GO TO CUT OR STEER UP FRONT']
+  if(g.pass && g.pass.to===(fixed?p.id:mate(g,p).id) && r.status==='live') {
     if(g.pass.low){
       const grade=kickTiming(g,g.pass,g.pass.kickAt).grade
       if(g.pass.kickAt!=null)return ['KICK',grade==='EARLY'?'EARLY   TAP I AGAIN':grade]
@@ -421,21 +586,25 @@ export function nextHint(g:Game,p:Player):[string,string] {
     }
     if(g.pass.redirect)return ['QUEUED',a.current.mod?'REAR REDIRECT':'HEADER']
     if(g.pass.tip)return ['QUEUED','HAND TIP']
-    if(g.alley?.lead===p.id&&!g.alley.returning)return ['CUT','LET GO TO CUT OR STEER UP FRONT']
+    if(cutting)return ['CUT','LET GO TO CUT OR STEER UP FRONT']
     if(g.alley?.returning)return ['ALLEY OOP','CATCH THE RETURN']
+    if(fixed)return ['J','CATCH   I HEADER   L HAND TIP']
     return ['I','HEADER   L HAND TIP']
   }
   if(g.ball.holder===p.id) {
     if(r.clamp===p.id) return ['I','RELEASE AT PEAK   SPENS 2']
-    if(a.charge>=0) return ['L','GREEN FOR HIGH ARC']
+    if(a.charge>=0) return ['L',g.ball.setupFoot?'KICK 3   RELEASE IN GREEN':'RELEASE IN GREEN']
     if(r.mustBobble===p.id) return ['J','BOBBLE OR K PASS']
-    if(r.status!=='live') return ['I','SEND TO MAT  SHIFT+I SPENS']
+    if(r.status!=='live') return ['POPUP','POP UP  L KICK 3  SHIFT+I SPENS']
     return alleyHint(g,'K','L','I')??['L','SHOOT  I SELF HEADER  K PASS  SHIFT+I SPENS']
   }
   if(a.drop==='ground')return ['SHIFT+I','HOLD TO CATCH WITH LEGS']
-  if(g.ref.possession!==p.team) return ['L','BLOCK   J STEAL   '+(g.setup.manualSwitch?'U':'K')+' SWITCH']
-  if(g.setup.manualSwitch && g.ball.holder!=null)return ['U','SWITCH OR GET OPEN FOR A PASS']
-  if(r.status!=='live' && (r.mat || g.tick-a.matAt<150)) return ['I','HOLD TO POP']
+  if(g.ref.possession!==p.team) {
+    const action=shootingNow(g,g.inputs)?'BLOCK':'STEAL'
+    return ['K',action]
+  }
+  if(fixed && (g.ball.holder!=null || g.pass?.from===p.id))return ['MOVE','GET OPEN FOR A PASS']
+  if(r.status!=='live' && (r.mat || g.tick-a.matAt<150)) return ['POPUP','HOLD TO POP']
   if(a.want==='header') return ['I','HEADER QUEUED']
   return ['J','CATCH   I REDIRECT']
 }

@@ -1,22 +1,153 @@
 DOORAMP '95
-Two on two in the backyard    v1.9.0
+Two on two in the backyard    v2.0.0-beta.1
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.
 For Dooramp95-play.zip, double-click Dooramp 95.html.
 For Dooramp95-website.zip, double-click dooramp-95.html.
 For a GitHub download, double-click index.html or open Play > Dooramp 95.html.
-Use Chrome or Edge. No installation, server or account is needed.
+Use Chrome or Edge. Offline modes need no installation or account.
 On a desktop website, click the game first. Use Shift + Tab to move
 keyboard focus back to the website.
 
-CHARGED JUMPS
-Tap Jump to pump a bounce as usual. Without the ball, hold Jump as
-you land on the mat or springs. Your player stays down until you let
-go. Release early for a smaller boost or wait 0.6 seconds for JUMP MAX.
-At full charge you take off 20% faster than a normal pumped jump.
-Use Space for P1, Num 0 for P2 or A on a controller. On a phone, hold
-Jump and lift your thumb when it says Release. Grounding rules still apply.
+YOUR FIRST GAME
+Press Enter twice for Quick Game. The opening shot decides possession
+and earns no points. Hold the left mouse button and release when the
+marker reaches green. With Ben Rule on, Ben's team starts with the ball.
+
+Move with WASD. Your player bounces, catches reachable passes and
+bobbles when needed. Right-click to pass from an inbound.
+
+To bring the ball in yourself or make it live after a catch, tap E
+once. You can even tap in midair. Your player finishes the bounce,
+plants both feet briefly and bounces the ball off the mat onto one
+knee. That knee touch makes the ball LIVE. Your player catches it
+automatically and starts bouncing again.
+
+For a one-pointer, hold left click as you rise and release in green.
+
+Control follows the catch automatically. On defense, watch the marker
+under your player. Right-click when the ball is exposed to try a steal.
+Once the shooter winds up, right-click to attempt a block.
+
+DEFAULT CONTROLS
+
+Action                    Keyboard and mouse     Gamepad
+Move and aim              W A S D                Left stick or D-pad
+Pass, steal or block      Right click or Space   B
+Shoot 1 or kick 3         Left click or L        Y
+Shoot 2                   Q                      A
+Pop up                    E                      RB
+Pause                     Esc                    Start
+Replay                    R                      View
+
+In Quick Game, select Solo to play or CPU vs CPU to watch. On the
+Players row, Left selects Solo and Right selects CPU vs CPU. Enter
+toggles between them. To play with friends, open Online. Each person
+uses a separate device.
+
+SHOOTING
+Hold the shot button to see a meter beside your player. Release when
+the marker is in the green zone. It gets narrower farther from the
+dome. Twos need more precise timing than ones. Threes have the smallest
+window. A defender can still block a well-timed shot.
+
+    1   With a live ball, hold left click and release at the top of
+        your bounce. Get open near the front for an overhand rack.
+        To try an alley-oop rack, hold left click as a high pass comes
+        in and release in green. Both racks score one.
+
+    2   Hold Q with a live ball for a self header. Release in
+        green to toss the ball and head it. Try it near the front first.
+        Before a pop-up, hold Q for a Spens. Wait for the leg
+        catch and release in green to shoot with your legs.
+
+    3   Move next to a loose ball on the mat and hold left click to line
+        up a ground kick. If you have the ball before a pop-up, holding
+        left click sets it down by your shoe. Stay close to the ball and
+        release in green. A defender can knock it away during the setup.
+
+For opening shots and free throws, hold left click and release in green.
+
+PRACTICE
+Pick any drill. The action waits for your first input. Follow the cue
+beside the drill name. Press G to retry or Enter after a success to
+continue. On a gamepad, use X to retry and A to continue.
+
+    01  Pop Up             Tap E once. Watch the knee pop and catch.
+    02  Pass and Catch     Right-click to pass to the open player.
+    03  One Pointer        Hold left click. Release in green.
+    04  Self Header        Hold Q with a live ball.
+    05  Spens              Hold Q through the leg catch.
+    06  Ground Kick        Hold left click beside the ball on the mat.
+    07  Auto Defense       Move and watch the marker follow the catch.
+    08  Steal              Right-click while the ball is exposed.
+    09  Block              Right-click as the shot comes toward you.
+    10  Free Throw         Hold left click and time the release.
+    11  Alley Oop          Hold left click as the pass arrives.
+    12  Rack the Net       Hold left click near the front.
+
+
+ONLINE    PRIVATE ROOMS
+Internet is the default on the website and in the download. PeerJS
+Cloud helps browsers find each other for free without an account.
+Players connect directly over WebRTC and may see each other's IP
+addresses. Only share invites with trusted friends.
+
+Choose Online, then Versus, Co-op or 2 vs 2. Select Host Game and
+Invite. A host playing from the downloaded file shares a six-character
+code. A website host can also share a link to the game page. Friends
+choose Online > Join Room and enter the code or paste the link.
+Opening the link fills in the code. Confirm Join Room to connect.
+Each person uses a separate device with keyboard, gamepad or touch.
+
+Choose Change Position or click an open spot. The first player on each
+side is captain. Select your team banner to change teams and use Match
+Settings to change starters. The host sets rules and picks the CPU
+opponent in Co-op. Changes clear everyone's ready status. Fill every
+spot, select Ready Up, then have the host select Start Game.
+
+The host's browser runs the match. Keep the host tab open and active.
+If the host leaves or refreshes, the Internet room closes. The CPU
+covers disconnected guests. After a refresh, a guest can choose
+Online > Rejoin Game in the same tab or confirm the original invite.
+This needs browser session storage. Choosing Leave Room gives up the
+spot.
+
+If direct connections fail, try the optional Node relay. On the same
+Wi-Fi, one computer can run Start Rooms.cmd from the rooms ZIP with
+Node.js 22.18 or later. Open its printed address on each device to
+select that relay automatically. For a hosted relay, set Online >
+Room Service to its address or paste its invite link in Join Room.
+Everyone must use the same service for a code to work. On a relay,
+the host leaving ends the match and sends guests back to the lobby
+with a new host. Enter auto under Room Service to return to Internet.
+
+ONLINE    COACHING
+Esc, Start or Menu opens your match menu. Play continues while you
+browse. B opens the box score. Opening shots and free throws allow
+12 seconds to start an attempt.
+
+Team captains can open Game Plan with F4. Press T, tap Time or pick
+Call Timeout while your team has possession at a stoppage or before
+your inbound. Each team has one 30-second timeout. Only the calling
+team can end it early. Both captains can make substitutions during
+a timeout or the 15-second quarter break. Choose Substitutions, then
+pick the player coming out and the reserve coming in. You keep your
+position and control the replacement. If a guest captain disconnects,
+their teammate can coach until they return.
+
+In Versus, control follows the catch. In Co-op and 2 vs 2, each
+person stays with their position. After the final,
+choose Rematch to vote or Undo Vote to withdraw. A full room with
+unanimous votes starts a new match. The host can also choose Back to
+Room to change settings or fill open spots.
+
+ONLINE    FORMATS
+Versus gives each player a CPU teammate. In Co-op, two friends play
+against the CPU. In 2 vs 2, four friends play in teams of two.
+With a human teammate, get open for the automatic catch. If your
+player is subbed out, you take over the new player in that position.
 
 NDL NEWS
 Read one paper after each Quick Game, Versus game and Season game you
@@ -25,13 +156,6 @@ Sid at Courtside gives his take below the photo. Season editions cover
 the playoff race and other games from the same round.
 The paper is on by default. Switch it off under Options > NDL News.
 Changing Broadcast leaves the paper setting alone.
-
-SELF HEADERS
-With a live ball, tap Redirect to toss it up and head it for 2.
-Use I for P1, Num 5 for P2, RB on a controller or Header on touch.
-You can also press Toss and Redirect together. Give yourself room
-first. Defenders can reach the toss. Leave the stick neutral to aim
-at center. A clean header off a teammate's pass is worth 3.
 
 FRANCHISE MODE
 Choose a save slot, a team, quarter length and difficulty. Start Draft
@@ -87,7 +211,7 @@ Conferences stay together across years. Play all 15 opponents, then face
 your seven conference rivals again at the opposite venue. That makes 22
 games, 11 home and 11 away. A 30-game save keeps its current schedule
 and switches to 22 games the next year.
-Your team always uses Player 1 controls, even on the road.
+Your team keeps your controls, even on the road.
 
 Use Left and Right for the tabs. History shows past champions and your
 records. Teams lets you check all 16 rosters, starting with your own.
@@ -201,33 +325,18 @@ Open the game in your phone or tablet browser. Turn sideways for the
 largest view with the controls on either side of the court. In portrait
 the controls fit below the court. Tap Quick Game and Start Game to play.
 Move and aim with the left pad. The buttons stay in place and change
-names as you play. Tap Enter to step in from the yard. Jump pumps the
-bounce. Shoot becomes Release as you hold it. Let go on green.
+names as you play. Tap Pop Up once for a knee pop. Pass becomes
+Steal or Block on defense. Your defender changes automatically.
+
+Hold Shoot or Kick 3 for a one-pointer or a ground kick. Hold Header 2
+or Spens 2 for a two-pointer. For Spens, keep holding while your player
+traps the ball. Lift your thumb when Release turns green. Try Practice >
+One Pointer to get the timing down.
 
 Use Options > Touch size to choose Small, Medium or Large. The size
-saves on this device. Turn Shot timing off to hide the meter and the
-green glow. For a practice run, open Practice > The Full Rally.
-When Release turns green, lift your thumb. When Kick turns green,
-tap it. The timing window is the same as the on-court meter.
+saves on this device. Use Online to play with people on other devices.
 
-Before the ball is live, hold Drop as it changes to Pop Up. Reach for
-the ball with Catch. Tap Bobble before landing to toss it up again.
-With a live ball, tap Header to head your own toss for 2.
-Tap Pass and hold Header for 3, or tap Pass and Header together. To tip
-the pass for 1, tap Tip while the ball is in the air.
-Hold Shift and tap Low Pass, then tap Kick on green for 3. For Spens,
-hold Shift and Spens through the leg catch. Release at the peak.
-
-On defense, Block reaches up to stop a shot. Use Steal to grab a
-bobble or Switch to take over your teammate. Tap Save at the edge.
-Touch controls operate player one. A second player needs another input
-device in Local Versus. The touch buttons stay hidden on desktop.
-
-KEYBOARD
-Press Enter twice for Quick Game. Normally the first shot decides possession
-and earns no points. Hold L to jump. Let go when the meter says RELEASE.
-With Ben Rule on, Ben or his replacement inbounds for the Mice right away.
-The meter shows EARLY, ON TIME or LATE when the ball leaves your hand.
+TRAINING CUES
 In Options, switch Shot timing and Player names on or off separately.
 Choose Options > Training cues to show or hide hints and the forwarding
 line. H is free to bind to a control. Practice always shows the prompts.
@@ -237,7 +346,7 @@ or switching players keeps the line visible. A new possession resets it.
 
 WHAT'S NEW AND DOME CAM
 On the title screen, press R, press Y on a gamepad or click WHAT'S NEW.
-Use Up and Down for the v1.9 changes. Left and Right switch courts.
+Use Up and Down for the latest changes. Left and Right switch courts.
 Press Enter or A, or tap FULL COURT to enlarge the Dome Cam preview.
 Press Enter or A again, or tap the center to return to the same page.
 Browsing leaves your next match settings alone.
@@ -256,11 +365,10 @@ touches the mat or springs. It keeps running if the ball flies past the
 edge or hits a wall. Hitting the ground outside pauses time until the
 ball touches the trampoline again in play. Whistles, timeouts, opening
 shots and free throws also stop the clock. Classic is untimed.
-After an inbound, use Drop (I on the keyboard) to send the ball to
-the mat. You can bobble in place without starting the clock.
+On an inbound, tap E once. The clock starts when the ball hits the mat.
 
 At Team Select, set CPU to Easy for slower defenders and less accurate
-shots. Computer teams now try three-point headers less often.
+shots.
 
 TRY CROWD CAM
 Choose Replay Booth, then press Up three times and Enter for Crowd Cam.
@@ -276,11 +384,11 @@ Court audio adjusts the crowd. Music adjusts the home scoring melodies
 and the victory theme. M mutes all audio.
 
 NDL '95 BROADCAST
-Quick Game and Local Versus open with your court and starting lineups.
+Quick Game opens with your court and starting lineups.
 The intro lasts five seconds. Press Enter, press A on a controller or
 click SKIP. Hold Shoot to start a normal opening attempt right away.
 With Ben Rule on, skip the intro and the Mice still have the inbound.
-Press K to pass or Space to step onto the mat.
+Right-click to pass or tap E to step in and pop the ball up.
 The underline beneath a team abbreviation shows who has possession.
 
 Look for short callouts after big plays. In League, quarter reports show
@@ -306,9 +414,9 @@ When a live loose ball drops just outside the rim, he plants both hands
 and splits his legs sideways. His shoe has to touch the ball. The move
 doesn't intercept a pass or a shot.
 
-Try Practice 05 Block and Bobble. Press J to intercept and J again to
-bobble. In 06 Edge Save, hold I to return the ball. The new reactions
-are automatic. Scoring, timing and match controls are unchanged.
+Try Practice 07 Auto Defense. Move to start and watch the marker
+follow the catch. In 08 Steal and 09 Block, right-click to defend.
+Watch the opponent's hands to see when a steal turns into a block.
 
 TRY THE CELEBRATIONS
 From the title, choose Replay Booth. Press Up once and Enter to open
@@ -336,18 +444,11 @@ Ben Martinsen does the Double Pump on both Mice rosters, even with the
 Ben Rule option off. Other players sometimes borrow it. Watch for
 Mouse Ears and for all the Bowling Bobblers rolling an imaginary boulder
 on the victory screen. In a match, press R after a score to see the
-celebration again. K still moves directly to the next play.
-
-SHOT ANIMATIONS
-In Practice, press Up once for 11 The Full Rally and press Enter.
-Follow the Space, J and I prompts. Once the ball is LIVE, try K then I
-for a header. Press G to retry and use K then L for a one-handed tip.
-For a three-point kick, pass low with Shift + K and tap I at the cue.
-Try drill 09 to see the legs trap the ball for Spens.
+celebration again. Space moves directly to the next play.
 
 MOVEMENT AND REPLAY
 Replay Booth saves your three most recent completed games on this device,
-newest first. It includes Quick Game, Local Versus, CPU exhibitions and
+newest first. It includes Quick Game, CPU exhibitions and
 played Franchise games. Practice, Sim Game and unfinished games are skipped.
 The fourth game replaces the oldest. If browser storage is blocked, the
 three games stay available until you close or reload the page.
@@ -358,10 +459,10 @@ to watch again. Esc or B returns to Replay Booth.
 
 Hair sways on cuts and landings. Watch players blink, grin and grimace.
 In Replay Booth, open Crowd Cam to see fans react across all 16 courts.
-After the opening shot, move with WASD and change direction. Tap Space
-as you land on the mat for a higher bounce. Watch the knees tuck, the
-feet plant and the mat spring back. Press R for replay, Space to pause
-and Z to zoom. Step through the landing with Left and Right.
+After the opening shot, move with WASD and change direction. Watch the
+knees tuck, the feet plant and the mat spring back. Press R for replay,
+Space to pause and Z to zoom. Step through the landing with Left and
+Right.
 
 WALL REBOUNDS
 The ball bounces off the walls and fences you see on each court. A ball
@@ -401,24 +502,21 @@ Picking a named court keeps it selected when changing teams. Random picks
 once per new game. Rematches and replays keep the same court.
 
 MOUSE
-P1 can hold and release left click to shoot, or hold it to block.
-Right click redirects or kicks. Middle click bobbles, catches or steals.
-Side 1 passes or switches. Side 2 pumps. Move and aim with WASD.
-Options > Control mapping lets you bind a mouse button to any action.
-Choose P1 or P2, select an action, then click the desired mouse button.
+Left-click for ones and threes. Right-click to pass, steal or block.
+Use Q for twos. Move and aim with WASD.
+Open Options > Control mapping. On the keyboard and mouse tab, select
+an action and click the mouse button you want. Use Tab to switch to
+the gamepad controls.
 The keyboard stays active. Each mouse button can have one action at a time.
 While waiting for input, Delete clears a mouse binding and Esc cancels.
 
 READ THE PLAY
-For a live one-pointer, hold L or left click. Release in green for the
-highest arc. Earlier or later gives you a flatter shot. Shooting assistance
-keeps the arc you chose. Even a green shot can be blocked with good timing.
 The goal area is the center strip between the trampoline and the dome.
 Incidental deflections outside it stay in play. Block with both feet on
 black. If you jump, take off and land with both feet on black. Falling
 out afterward is legal. You can follow a shooter
 off the tramp parallel to their jump or toward them. Passes, wide misses,
-threes and butt ins are exempt from goaltending.
+and threes are exempt from goaltending.
 Training cues show the ball handler's forwarding line. Launch with both
 feet on or behind it. Drifting forward in the air is legal.
 The amber mark is under the ball. The mint ring predicts its first bounce.
@@ -432,23 +530,9 @@ Press R during a game for the regular replay controls.
 
 ASSISTANCE
 Choose Options > Assistance and press Enter. Each move has its own switch.
-Change Shooting, Bobbling, Catching, Pop-ups, Kicking and Spens separately.
-Your choices apply to both people playing and save automatically. The All
+Adjust shooting, catch reach, kicking and Spens separately.
+Your choices save automatically on this device. The All
 assists row resets every switch together. Shot timing controls the meter.
-
-FINISHING DRILLS
-08  Timed Kick   With a live ball, press Shift + K to pass low. Tap I
-                 when KICK appears. Kick the incoming ball directly for 3,
-                 even if you handled an earlier pass in the same play.
-09  Spens 2      Hold Shift + I to catch a ball off the ground with your
-                 legs. Keep I down until the jump peaks, then release I.
-                 A direct leg shot can score 2 even before the ball is live.
-                 From an inbound, hold Shift + I to step in and set it down.
-10  Self Header  Tap I with a live ball to head your own toss for 2.
-                 Keep your aim neutral to shoot at the center.
-
-On a gamepad, use LT for Shift, B for K and RB for I. Try neutral aim first.
-Press G to retry a drill.
 
 CHOOSE YOUR TEAM
 The nine original rosters have years beside their names. Both Murray Mice
@@ -457,7 +541,7 @@ OVR combines six skills rated from 0 to 10 into a score out of 100.
 Speed, Jump and Pop Ups count once each. Shooting and Defense count
 twice each. Ball Control counts 1.5 times.
 
-Pop Ups (POP) helps a player reach the ball with a knee or head.
+Pop Ups (POP) helps a player reach the rebound with a knee.
 Ball Control (CTL) helps secure catches and steady passes on the run.
 Stamina (STA) uses a separate 1 to 3 scale and has no effect on OVR.
 
@@ -477,9 +561,9 @@ player you want to swap in, then choose Done. The order is saved separately
 for home and away. Gold dots mark starters. Each player has a signature
 style. Highlight a player to see their specialty.
 Shooters handle moving shots and Playmakers keep passes on target. Anchors
-block longer and recover sooner after a steal attempt. Kickers get extra
-time on low passes. Header and Spens specialists are more accurate on their
-signature finishes. Spens specialists also lift a ground catch faster.
+block longer and recover sooner after a steal attempt. Kickers, Header
+and Spens specialists are more accurate on their signature finishes.
+Spens specialists also lift a ground catch faster.
 E edits the club name. The Players setting also lets you watch the CPU play.
 
 GAME PLAN
@@ -496,25 +580,23 @@ In a played Franchise game, F4 also shows the opponent's current plan.
 
     Balanced       Adapt to the score, space and energy
     Pressure       Crowd the ball and cut off passes
-    Pass First     Spread out for headers and tips
+    Pass First     Spread out to find the open teammate
     Shoot First    Attack the goal and chase rebounds
     Alley Oop      Pass wide and cut to the front for the return
 
-For Alley Oop, pop the ball up and pass across the trampoline with K.
-Leave movement neutral to start the cut, or steer the first passer
-yourself. By default, control follows the catch. Press K again to pass
-back to the cutter. Catch the return and shoot with L for one point or
-tap I to head your own toss for two. The CPU uses both finishes.
+For Alley Oop, pop the ball up with E and right-click to pass wide.
+Leave movement neutral to start the cut, or steer the first passer.
+Control follows the catch. Right-click again to pass back to the
+cutter. Hold left click as the return comes in near the front and
+release in green for a rack.
 
-MANUAL SWITCHING
-Options > Manual switching starts off. Turn it on to stay with the same
-player through catches and restarts. Your teammate can play on the ball.
-Press U to switch players with or without the ball. Use Num 4 for P2
-or LB on a controller. The ball stays with whoever has it. K passes or
-inbounds. Use Options > Control Mapping > Switch Only to change the
-switch key, mouse button or gamepad button. On touch, tap the button
-when it reads Switch. If you sub out your player, you take over the reserve.
-Both local players use the setting. Drills keep their usual controls.
+AUTOMATIC SWITCHING
+In Solo, Franchise and Versus, the marker shows who you control.
+On offense you take over the player who catches the ball. On defense
+you take over the defender closest to the catch. If both defenders are
+about the same distance away, you stay with your current player.
+In Co-op and 2 vs 2, each person controls one position. If your player
+is subbed out, you take over the reserve.
 
 ENERGY AND SUBS
 Watch the bar under your player's name. Below 45% energy, movement slows
@@ -526,8 +608,7 @@ the finish. Look for IN and OUT under the score. You manage your bench.
 
 In League, the game waits for you before Q2, Q3, Q4 and each overtime,
 even with Broadcast off. Choose Substitutions or press T (X on a gamepad).
-Pick the player coming out, then a reserve. In Local Versus, press Left
-or Right or click the team name to switch sides. Choose Done, then Start
+Pick the player coming out, then a reserve. Choose Done, then Start
 to begin the next period. Changes at the break use no timeout and leave
 your saved starting lineup alone.
 
@@ -538,8 +619,8 @@ Gold jersey numbers in the box score mark the two players on court.
 Options > Ben Rule is off by default. Turn it on to skip the opening shot
 and give Ben Martinsen the inbound for his team. In Franchise Mode
 the rule follows him to whichever team drafts him.
-If both teams are the Mice, the home team gets the ball. Press K to pass
-or Space to step onto the mat.
+If both teams are the Mice, the home team gets the ball. Right-click
+to pass or tap E to step in and pop the ball up.
 
 To replace Ben for an opening inbound, choose Bench Ben at the warning.
 His replacement takes that inbound. Keep Ben or Esc cancels the change.
@@ -550,54 +631,6 @@ Changing Ben Rule during play takes effect next quarter. Switch it back
 before the break to cancel. In Q4, overtime or Classic, a change applies
 to the next game. Overtime always uses the normal opening shot.
 
-LEARN ONE RALLY
-Choose Practice, press Up once to select 11 The Full Rally, then press Enter.
-The clock waits for each decision. Tap each button when its cue appears.
-
-    Space      Step in
-    J          Toss before landing
-    I          Send the ball into the mat and pop it up with a knee
-
-When the ball is LIVE, choose a finish.
-
-    L          Tap for a hand shot worth 1
-    I          Tap to head your own toss for 2
-    Shift+K    Pass low, then tap I when prompted for a clean kick worth 3
-    K then I   Pass to your teammate for a clean header worth 3
-    J + I      Toss to yourself and head the ball for 2
-    K then L   Pass for a hand tip worth 1
-
-Keep movement neutral to aim at center. For the bar rebound, hold A while
-heading the pass. Press G to try again. Press R to see the last play.
-
-DEFAULT CONTROLS
-
-Action                    Keyboard 1       Keyboard 2        Gamepad
-Move and aim              W A S D          Arrows            Left stick
-Enter or pump             Space            Num 0             A
-Toss, catch or steal      J                Num 1             X
-Pass or inbound           K                Num 2             B
-Switch (automatic mode)   K                Num 2             B
-Switch Only (manual)      U                Num 4             LB
-Shoot or block            L                Num 3             Y
-Body contact              I                Num 5             RB
-Modifier                  Left Shift       Right Shift       LT
-Pause                     Esc                                Start
-Replay                    R                                  View
-
-With one gamepad in Local Versus, the keyboard is P1 and the pad is P2.
-With two pads, the first is P1. Use Options to change the controls.
-If your keyboard drops simultaneous presses, try different keys or a pad.
-
-MOVES
-With Bobbling on, hold J to keep bobbling. Tap J again on the way down
-after a catch for an explosion, a short release and regrab.
-Hold I before LIVE for mat and knee. With Catching off, press J to catch.
-For Spens, hold Shift + I to trap with the legs and release I at the peak.
-Face away from a loose ball with Shift + I for a rear redirect.
-Free throws use L for one. Tap I for a self header worth two.
-For three, hold Shift + I from the start and release I at the top.
-
 MATCH KEYS
 F1       Controls and rules        F3       Physics and court view
 B        Box score                 R        Instant replay
@@ -605,11 +638,10 @@ T        Timeout or break subs     Esc      Pause or go back
 M        Mute                      F        Fullscreen
 F4       Game Plan                 G        Retry a practice drill
 
-After a whistle, the offended side can accept a penalty with its pass
-button or play on with its toss button.
+After a whistle, the offended side can accept a penalty with Pass
+(right click or Space) or play on with Pop Up (E).
 In manual replay, Space pauses, Left and Right step through recorded frames,
 Up and Down change speed, Z zooms in, and Escape returns to play.
 
 League uses four two-minute quarters and one-minute overtimes by default.
-Classic is first to seven, win by two. A clean three-point rear redirect
-wins immediately, even if the scoring team is still behind.
+Classic is first to seven, win by two.

@@ -1,17 +1,24 @@
-DOORAMP ’95 v1.9.0
+DOORAMP ’95 v2.0.0-beta.1
 
-FRANCHISE MODE
-• Build a team over multiple seasons. Start with your captain and draft three rounds in Year 1, then two each year. Keep up to eight players.
-• The league has 16 teams in two random conferences. Play 22 games, then take one of four playoff spots in your conference. Change quarter length from the hub.
-• The 100 named draft prospects arrive over six years. Generated rookies fill the board. Watch draft picks walk onto the stage.
-• Trade players and future picks outside the playoffs. CPU teams make offers, counter and trade with each other. NDL News covers the week’s moves, scores and injuries.
-• Injuries can happen in live games, sims and playoffs. Check Teams for recovery times. A team with fewer than two available players forfeits.
-• Players stay in their prime for 3–5 years, then lose Speed and Jump for two years. All stats decline for another 2–4 years before retirement.
-• Last place gets Freddie Johnson for one season. He’s a tradable 100 OVR player with 3/3 Stamina who never ages or gets injured.
+NEW CONTROLS
+• Move with WASD. Players bounce and catch automatically. Tap E to plant, knee the rebound and resume bouncing.
+• Hold left-click for one or a ground kick for three. Hold Q for a self-header or Spens for two. Release in green. Long shots have smaller windows.
+• Try all 12 Practice drills. Look for the new hanging goal towels and the clear trampoline rim.
 
-ON THE COURT
-• Meet the Midville Stallions and Sleepy Hills Bobcats, play their new courts and check out six revamped rosters.
-• CPU teams substitute and change game plans. Manual switching and a separate Switch key are available in Options.
-• Run the Alley Oop give-and-go. A self-header scores two. A direct header off a teammate’s pass scores three. Shots enter the dome more smoothly.
-• Replay Booth saves your last three completed games. Skip 10 seconds with Q/E or the controller bumpers.
-• David lifts the Winterdome trophy on the new cover. What’s New now shows only v1.9 changes.
+HOST FROM YOUR BROWSER
+• Choose Online → Host Game. Share the six-character code from the download or website. Website hosts can also send an invite link.
+• Internet mode uses PeerJS Cloud to connect players for free without an account. Direct WebRTC connections may reveal IP addresses. Invite only trusted friends.
+• Your browser runs the match. Keep the host tab open and active. Closing it ends the Internet room.
+• If a network blocks direct play, use the optional Node relay. Enter auto under Online → Room Service to return to Internet mode.
+• Versus, Co-op and 2 vs 2 use one device per person. Guests can disconnect and rejoin while the CPU covers their spot.
+
+COACH YOUR TEAM
+• Team captains can switch between Balanced, Pressure, Pass First, Shoot First and Alley Oop.
+• Call a 30-second timeout before your inbound. Both teams can substitute. Only the calling captain can end it early.
+• Each quarter break gives both teams 15 seconds to make changes. When your player gets subbed out, you control the replacement.
+• Right-click to pass on offense or steal and block on defense. Space also works.
+• In Solo and Versus, control follows the catch automatically. In Co-op and 2 vs 2 each teammate keeps their position.
+
+RUN IT BACK
+• Vote for a rematch or take your vote back. When everyone in a full room agrees, the score resets and a new countdown starts.
+• The host can return everyone to the lobby to change teams, settings or players.

@@ -124,14 +124,20 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?
     local(hit&&split.age>=0?strikePoint(hit,hitAge):ball.p)):
     contest?dive(p,tick,ball,hit,local,hustle,stance):undefined
   const guard=contest&&!rescue?defense(p,tick,ball,hit,local,hustle,stance):undefined
-  const catchCue=cue?.kind==='catch'?{kind:'catch' as const,amount:cue.amount,age:0}:hustle
+  // The knee follows through while the hands open around the returning ball.
+  // Track only a ball still close to the chest, never a redirected flight.
+  const recovering=p.grounded && pose==='knee' && hit?.action==='pop' && hit.part==='knee'
+  const gather=recovering && hitAge>10 && ball.p.z-p.p.z>3 &&
+    Math.hypot(ball.p.x-p.p.x,ball.p.y-p.p.y)<1.6?clamp((hitAge-10)/21):0
+  const catchCue=cue?.kind==='catch' || gather?
+    {kind:'catch' as const,amount:cue?.kind==='catch'?cue.amount:gather,age:0}:hustle
   const receive=guard||rescue||dance||setup?undefined:reception(p,tick,ball,hit,local,catchCue)
   const play=rescue??guard??receive
   const shoe=hit?.part==='foot'&&hitAge<5?{...hit,p:strikePoint(hit,hitAge)}:hit
   const foot=play?undefined:footwork(p,tick,ball,shoe,local,cue?.kind==='kick'?cue.amount:undefined)
   const aim=cue?.kind==='header'||cue?.kind==='rear'||cue?.kind==='knee'||cue?.kind==='tip'?
     {kind:cue.kind,amount:cue.amount}:undefined
-  const body=play||foot?undefined:redirect(p,tick,ball,hit,local,aim)
+  const body=foot || play && !(receive && recovering)?undefined:redirect(p,tick,ball,hit,local,aim)
   const hand=play||foot||body?undefined:hands(p,tick,ball,hit,local,cue)
   const finish=foot??body??hand
   const brace=!dance&&!reaction?.stopped&&(!play||play.handWeight<1)&&(!finish||finish.handWeight<1)?
@@ -180,7 +186,8 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?
   const stretch=Math.max(body?.headWeight??0,gesture?.headWeight??0,hit?.part==='head'?impact:0)
   const length=mix(size.length,1,stretch)
   if(length!==1)hipZ=.22+(hipZ-.22)*length
-  const hip=vec(root.x*(1-(dance?.weight??0)),hipY,hipZ)
+  const plant=body?.plant??0
+  const hip=vec(root.x*(1-(dance?.weight??0))-.17*plant,hipY,hipZ)
   const shoulders=vec(hip.x+.35*tilt,hipY+lean*length,hipZ+length*Math.sqrt(Math.max(.15,1.63**2-lean**2)))
   const neck=plus(shoulders,vec(.1*tilt,.04,.19))
   let head=plus(neck,vec(.5*tilt,.05+headReach,.60))
@@ -280,7 +287,7 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?
   const soles=leaving?p.launch:p.feet
   // The two marks stay fixed through a reversal. Once the hips have
   // turned past them, put each leg on the nearer mark to avoid crossing.
-  const mark=pin?local(plus(p.p,times(minus(soles[1],soles[0]),.5))):undefined
+  const mark=pin||plant?local(plus(p.p,times(minus(soles[1],soles[0]),.5))):undefined
   const legs=sides(s=>{
     const upper=plus(hip,vec(.241*s*size.hips,-twist*s*.7,0))
     const index=s===1?1:0
@@ -289,11 +296,12 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?
     if(mood&&ankle.z>.22)ankle.z=.22+(ankle.z-.22)*mood.stride
     if(mark){
       const side=mark.x<0?-s:s
-      ankle=between(ankle,vec(side*mark.x,side*mark.y,.22),pin*pin*(3-2*pin))
-      toePitch*=1-pin
+      const planted=Math.max(pin,plant)
+      ankle=between(ankle,vec(side*mark.x,side*mark.y,.22),planted*planted*(3-2*planted))
+      toePitch*=1-planted
     }
     const strike=foot??body
-    if(strike){
+    if(strike && !plant){
       const t=strike.legWeight[index]
       ankle=between(ankle,strike.legs[index],t)
       toePitch=mix(toePitch,strike.pitch[index],t)
@@ -311,16 +319,33 @@ export function rig(p:Player,tick:number,ball:Ball,hit?:Contact,ready=false,cue?
       ankle=between(ankle,dance.legs[index],dance.weight)
       toePitch=mix(toePitch,dance.pitch[index],dance.weight)
     }
+    // A split trailing leg counterbalances the overarm throw. The landing
+    // blend returns each foot to its physical mark before first contact.
+    const rack=holding?Math.min(1,ball.rackArm??0):hit?.rack && pose==='shoot'?clamp(1-hitAge/30):0
+    if(rack && air){
+      const extension=rack*air*(1-pin)
+      ankle=between(ankle,s===1?vec(.52,-.53,.38):vec(-.5,-1.73,1.17),extension)
+      toePitch=mix(toePitch,.27,extension)
+    }
     // Ben opens his knees to the sides while his shins hang below them.
     const flare=act?.kind==='doublePump'&&dance?clamp(dance.lift/.76):0
     const pole=vec((.19+.62*flare)*s,1,0)
     const bend=gesture?.kneePoles?between(pole,gesture.kneePoles[index],effort):pole
     let knee=joint(upper,ankle,bend,1.24*length)
     if(gesture?.knee&&s===1)knee=between(knee,gesture.knee,gesture.kneeWeight??0)
-    if(body?.knee&&s===1)knee=between(knee,body.knee,body.kneeWeight??0)
+    const lift=s===1 && plant?body?.kneeWeight??0:0
+    if(lift && body?.knee){
+      // Rotate the two bones independently. Blending ankle positions
+      // directly would shorten the shin halfway up or drag the pointed toe.
+      const shin=minus(ankle,knee),trailing=minus(body.legs[1],body.knee)
+      const thigh=norm(minus(between(knee,body.knee,lift),upper))
+      knee=plus(upper,times(thigh,1.24*length))
+      ankle=plus(knee,times(norm(between(shin,trailing,lift)),1.24*length))
+      toePitch=Math.min(Math.max(0,ankle.z-.22),body.pitch[1]*lift)
+    }else if(body?.knee&&s===1)knee=between(knee,body.knee,body.kneeWeight??0)
     if(seat)knee=between(knee,vec(.48*s,.34,1.53),seat)
     const turnOut=split?.weight??0
-    const toe=plus(ankle,vec(s*(.077+.26*turnOut),.46-.15*turnOut,-.083-toePitch))
+    const toe=plus(ankle,vec(s*(.077+.26*turnOut),.46-.15*turnOut-.24*lift,-.083-toePitch))
     return {upper,knee,ankle,toe,side:s}
   })
   return {hip,shoulders,neck,head,arms,legs,twist,tilt,octant,project,cos,sin}

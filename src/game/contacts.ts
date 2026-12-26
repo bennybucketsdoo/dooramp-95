@@ -3,13 +3,15 @@ import { bodyPoint, insidePlane, predictPlayer, solveArc, timeToLand } from '../
 import type { Hit, Move, Reach, Response } from '../physics/index.ts'
 import { vec } from '../shared.ts'
 import type { Action, Body, Contact, Player } from '../shared.ts'
+import { kneeReach, onBed, plantedPop, popRebounded } from './groundPop.ts'
 import { contactPose, selfHeader, shotVelocity } from './controls.ts'
 import { assisted, enabled } from './assists.ts'
-import { swinging } from './kicking.ts'
+import { shotWindow } from './shooting.ts'
+import { kickTiming, swinging } from './kicking.ts'
 import { scoopTicks } from './specialties.ts'
 import { fatigue } from './conditioning.ts'
 import type { Game } from './model.ts'
-import { attempt, distance, flash, human, overLine, pose, select, toward, toWorld } from './model.ts'
+import { attempt, distance, fixedTeam, flash, human, legacyBuffer, mate, overLine, pose, select, teamHuman, toward, toWorld } from './model.ts'
 import { inGoalArea } from '../rules/shots.ts'
 import { officiate, towardDome } from '../rules/index.ts'
 import type { Fact } from '../rules/index.ts'
@@ -47,6 +49,17 @@ export function buildReaches(g:Game):Reach[] {
     if(r.openingRebound && p.id!==r.shooter) continue
     const add=(part:Body,action:Action,radius?:number) => out.push({player:id,part,action,radius})
     const pass=g.pass?.to===id, ownToss=r.lastRelease?.player===p.id
+    if(g.setup.simpleControls && plantedPop(g,id) && p.grounded && onBed(p)){
+      if(r.status!=='live'){
+        a.want='knee'
+        if(ball.v.z<0 && popRebounded(g,p))out.push(kneeReach(p))
+      }else if(r.lastTouch===id && t-a.popAt<=HZ*.5){
+        a.want='hands'
+        if(ball.v.z<=0)add('hands','catch',.8)
+      }
+      continue
+    }
+    const directedPass=pass && !fixedTeam(g,p.team) && teamHuman(g,p.team)
     if(selfHeader(g,p)){
       a.want='header'
       if(!p.grounded && p.launchTick<g.tick)add('head','header',.63)
@@ -54,15 +67,16 @@ export function buildReaches(g:Game):Reach[] {
     }
     // Check again after movement. A queued lob or kick can span a landing.
     // Human-directed redirects (including a controlled pass) still face review.
-    const queuedShot=input.redirect || a.redirectUntil>=t || (pass && g.pass?.redirect)
+    const queuedShot=!g.setup.simpleControls && (input.redirect || a.redirectUntil>=t || (pass && g.pass?.redirect))
     if(queuedShot && a.drop!=='clamp' && !human(g,p) && !attempt(g) &&
-        r.status==='live' && overLine(g,p) && !(pass && p.team<g.setup.humans)){
+        r.status==='live' && overLine(g,p) && !directedPass){
       if(g.pass?.to===id)g.pass.redirect=false
       a.redirectUntil=-1
       input.redirect=false
       input.toss=true
     }
-    const direct=human(g,p) && input.redirect && input.mod
+    const legPickup=input.mod && !g.pass && !r.inbound && r.mat && r.possession===p.team && ball.p.z<=1.2
+    const direct=g.setup.simpleControls?(a.drop==='ground'||legPickup):human(g,p) && input.redirect && input.mod
     if(a.drop==='ground' && !direct){a.drop=null;a.redirectUntil=-1}
     if(direct && r.status!=='live' && !r.shot && (r.entitled==null || r.entitled===p.team)){
       a.want='spens'
@@ -82,7 +96,7 @@ export function buildReaches(g:Game):Reach[] {
       add('legs','clamp')
       continue
     }
-    const auto=assisted(g,p,'pop'), foe=r.possession!==p.team
+    const auto=g.setup.simpleControls || assisted(g,p,'pop'), foe=r.possession!==p.team
     if(pass && g.pass?.low) {
       const feed=g.pass
       a.want='kick'
@@ -92,14 +106,14 @@ export function buildReaches(g:Game):Reach[] {
     if(g.pass?.low && g.pass.from===p.id)continue
     const recentMat=t-a.matAt<2.25*HZ
     const recentPop=t-a.popAt<.76*HZ
-    const wantsI=(input.redirect || a.redirectUntil>=t || (pass && g.pass?.redirect)) && !recentPop
+    const wantsI=(input.redirect || !g.setup.simpleControls && (a.redirectUntil>=t || pass && g.pass?.redirect)) && !recentPop
     const recover=ownToss && (r.lastRelease?.action==='bobble' || r.lastRelease?.action==='explosion')
     const airborne=!p.grounded
-    if(r.status!=='live' && (wantsI || (auto && recentMat)) && !foe &&
+    if(!g.setup.simpleControls && r.status!=='live' && (wantsI || (auto && recentMat)) && !foe &&
         (r.mat || recentMat || !auto || input.mod)){
       if(!r.mat && recentMat) {a.want='knee';continue}
       const high=ball.p.z-p.p.z>3.85 && !recentMat
-      if(!r.mat && input.mod){a.want='kick';add('foot','kick');continue}
+      if(!g.setup.simpleControls && !r.mat && input.mod){a.want='kick';add('foot','kick');continue}
       a.want=high?'header':'knee'
       if((auto || !human(g,p) || input.redirect) && ball.v.z>=-.08) continue
       // Only a pop-up gets the extra reach. Live headers and kicks use their own contacts.
@@ -119,7 +133,7 @@ export function buildReaches(g:Game):Reach[] {
         continue
       }
     }
-    if(wantsI && (r.status==='live' || !auto || input.mod)){
+    if(!g.setup.simpleControls && wantsI && (r.status==='live' || !auto || input.mod)){
       if(!insidePlane(ball.p) && r.out && !attempt(g)){
         a.want='save';add('foot','save',.92);add('knee','save',.81);add('head','save',.74)
       } else if(input.mod) {
@@ -143,7 +157,7 @@ export function buildReaches(g:Game):Reach[] {
       }
       continue
     }
-    if(r.status==='live' && !foe && (pass && g.pass?.tip || input.mod && input.shoot && human(g,p))){
+    if(!g.setup.simpleControls && r.status==='live' && !foe && (pass && g.pass?.tip || input.mod && input.shoot && human(g,p))){
       a.want='tip'
       if(!p.grounded){
         out.push({player:id,part:'hands',action:'tip',offset:vec(p.face.x*.64,p.face.y*.64,5.12),radius:.84})
@@ -162,10 +176,12 @@ export function buildReaches(g:Game):Reach[] {
     if(g.pass?.from===p.id && t-g.pass.tick<55) continue
     const eligible=r.status==='live' || (!foe && r.status==='half') || r.inbound || r.entitled===p.team
     const ready=airborne && (p.v.z>0 || timeToLand(p)>.082)
-    const active=input.toss || a.tossUntil>=t
-    const catchHelp=assisted(g,p,'catching')
-    const assist=(catchHelp && eligible && (pass || recover || recentPop || r.status==='live') && !foe) ||
-      (pass && !g.pass?.redirect && eligible && p.team<g.setup.humans && enabled(r.config,'catching'))
+    const active=input.toss || !g.setup.simpleControls && a.tossUntil>=t
+    const catchHelp=g.setup.simpleControls || assisted(g,p,'catching')
+    const directCatch=(human(g,p) || directedPass) && !foe && eligible && !recover &&
+      (pass || recentPop || r.status==='live' && !r.shot) && (ready || r.inbound)
+    const assist=directCatch || (catchHelp && eligible && (pass || recover || recentPop || r.status==='live') && !foe) ||
+      (directedPass && !g.pass?.redirect && eligible && enabled(r.config,'catching'))
     if(!active && !assist) continue
     if(foe && !r.inbound && r.status==='half' && !human(g,p)) continue
     if((catchHelp || !human(g,p)) && !ready && !recover && !r.inbound && r.entitled==null && !r.openingRebound) continue
@@ -175,7 +191,8 @@ export function buildReaches(g:Game):Reach[] {
     // A clean self-toss has a predictable path. In traffic the defender's
     // anticipation and receiver's control affect how far they track the ball.
     const tracking=(foe?p.defense-7:p.control-8)*.023-fatigue(p)*.08
-    const radius=pass?1.16+tracking:(recover||recentPop ? .99 : .99+tracking)
+    const radius=directCatch && !enabled(r.config,'catching') && !active ? .8 :
+      pass?1.16+tracking:(recover||recentPop ? .99 : .99+tracking)
     add('hands',what,radius)
     if(pass || active || recentPop) out.push({
       action:what,player:id,part:'hands',offset:vec(p.face.x*.5,p.face.y*.5,5.05),radius:.85,
@@ -208,6 +225,14 @@ export function decideHit(g:Game,hit:Hit,move:Move):Response|null {
       return {action,v,lock:19}
     }
     case 'pop': {
+      if(g.setup.simpleControls){
+        if(!p.grounded || !onBed(p) || !plantedPop(g,p.id) || part!=='knee' || !popRebounded(g,p) || before.z>=0)return null
+        // A compact knee lift returns the ball to chest height. Wait until
+        // it has risen and turned over before the automatic catch.
+        const hand=bodyPoint({...p,pose:'hold'},'hands')
+        const v=solveArc(hit.p,hand,.42)
+        return {action,v,lock:Math.round(.26*HZ)}
+      }
       if((a.current.redirect || assisted(g,p,'pop') || !human(g,p)) && before.z>=0) return null
       const t=part==='head'?.58:Math.max(.32,Math.min(.53,timeToLand(p)+.21))
       const dest=predictPlayer(p,t,move), hand=bodyPoint({...p,p:dest,pose:'hold'},'hands')
@@ -236,7 +261,7 @@ export function decideHit(g:Game,hit:Hit,move:Move):Response|null {
 
 function evidence(g:Game,c:Fact):Fact {
   if(c.player==null) return c
-  const p=g.players[c.player], a=g.agents[p.id]
+  const id=c.player,p=g.players[id],a=g.agents[id],r=g.ref
   if(c.kind==='launch'){
     a.outsideAtJump=g.players.filter(o=>o.active && o.team!==p.team && !insidePlane(o.p)).map(o=>o.id)
   }
@@ -260,6 +285,9 @@ function evidence(g:Game,c:Fact):Fact {
     return {...c,rising:c.kind==='catch' && p.v.z>0,stolen:p.stolen,
       // Only a real release edge on the contact frame can carry a shot
       // through compression. Holding the button grants no protection.
+      groundPop:!!g.setup.simpleControls && (c.kind==='land'?a.popping && r.status!=='live':
+        plantedPop(g,id) && g.tick-a.popAt<=HZ*.5 && r.lastTouch===id && c.action==='catch'),
+      groundKick:!!g.setup.simpleControls && a.finish==='kick',
       jumpAttempt:a.current.pump || p.compress>0,shooting:c.kind==='land' && a.charge>=0 && a.fire===g.tick}
   }
   if(c.kind==='collision' && c.other!=null && c.part==='torso' && g.players[c.other].team!==p.team){
@@ -303,6 +331,7 @@ export function handleFact(g:Game,c:Contact) {
   g.contacts.push(f)
   g.recent.push(f)
   const r=g.ref
+  const previousTeam=r.possession
   officiate(r,f)
   if(c.kind==='release'||c.kind==='touch'||c.kind==='catch'||c.kind==='bounce'){
     if((c.kind==='release'||c.kind==='touch') && r.shot?.tick===c.tick && r.shot.player===c.player)
@@ -322,22 +351,66 @@ export function handleFact(g:Game,c:Contact) {
     for(const agent of g.agents)if(agent.drop){agent.drop=null;agent.redirectUntil=-1}
     g.lastAction=g.tick
     a.got=g.tick
+    delete a.plantUntil
+    if(r.status==='live' || c.action!=='catch')delete a.popping
     a.drop=null; a.tossUntil=-1
-    a.redirectUntil=(c.action!=='clamp' && r.status!=='live' && a.current.redirect && assisted(g,p,'pop')) ? g.tick+g.ref.config.buffer : -1
+    a.redirectUntil=(!g.setup.simpleControls && c.action!=='clamp' && r.status!=='live' && a.current.redirect &&
+      assisted(g,p,'pop')) ? g.tick+legacyBuffer(g) : -1
     a.charge=a.fire=-1
     delete a.meterVz
+    delete a.meterWindow
+    delete a.lastMeter
+    if(g.setup.simpleControls){
+      const leg=c.action==='clamp'
+      if(leg){
+        a.finish='spens'
+        a.setupReady=true
+        if(a.current.mod)a.charge=g.tick
+      }else {delete a.finish;delete a.setupReady}
+      delete a.rack
+      delete a.gathered
+      // A rack starts on the catch only if Shoot is still held. On a shared
+      // team, the passer controls the receiver until automatic selection.
+      const shared=!fixedTeam(g,p.team) && !g.recordedSelection?.[p.team] && teamHuman(g,p.team)
+      if(g.pass?.to===p.id && r.status==='live' && (shared?g.inputs[p.team].shoot:a.current.shoot)){
+        a.charge=g.tick
+        a.finish='shot'
+        a.setupReady=true
+        a.rack='alley'
+      }
+    }
     a.want=null
     if(g.ball.scoop && c.action==='clamp')g.ball.scoop.duration=scoopTicks(p)
     pose(p,c.action==='clamp'?'clamp':'catch',13)
-    if(!g.setup.manualSwitch && g.controlled[p.team]!==p.id && g.setup.humans>p.team) {
+    if(!g.recordedSelection?.[p.team] && !fixedTeam(g,p.team) && !human(g,p) && teamHuman(g,p.team)) {
       select(g,p)
       a.current={...g.inputs[p.team]}
+    }
+    // Change defenders only on an opponent's completed pass or a turnover.
+    // A small distance margin keeps a close matchup with the current defender.
+    if(g.setup.simpleControls && !g.recordedSelection && (previousTeam!==p.team || g.pass?.to===p.id)){
+      const defense=p.team===0?1:0,id=g.controlled[defense]
+      if(id!=null && !fixedTeam(g,defense)){
+        const current=g.players[id],other=mate(g,current)
+        if(!g.freeze.includes(other.id) && distance(other.p,p.p)+.75<distance(current.p,p.p)){
+          select(g,other)
+          g.agents[other.id].current={...g.inputs[defense]}
+        }
+      }
     }
     g.pass=null
   } else if(c.kind==='touch') {
     g.lastAction=g.tick
+    if(r.shot?.tick===g.tick && r.shot.player===p.id){
+      const low=g.pass?.low && g.pass.to===p.id?kickTiming(g,g.pass,g.pass.kickAt):null
+      a.lastMeter={tick:g.tick,points:r.shot.value,vz:low?.vz??a.meterVz??p.v.z,window:low?.radius??a.meterWindow??shotWindow(r.shot.value,p.p)}
+      delete a.meterVz
+      delete a.meterWindow
+      delete a.finish
+    }
     if(c.action==='pop'){
       a.popAt=g.tick
+      if(g.setup.simpleControls)a.plantUntil=g.tick+Math.round(.48*HZ)
       pose(p,c.part==='head'?'header':'knee',33)
       if(r.status==='live') flash(g,'LIVE',54)
     } else if(c.action==='header') pose(p,'header',37)

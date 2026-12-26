@@ -7,6 +7,7 @@ export interface Move extends V2 {
   chargeJump?: boolean // keep the mat loaded until Jump is released
   face?: V2            // independent look direction, e.g. backing up for a free throw
   hold?: boolean       // stand at the current location once grounded
+  walkOn?: boolean     // finish a grounded inbound stride before bouncing
   edge?: boolean       // permit leaving the trampoline without a high pump
 }
 

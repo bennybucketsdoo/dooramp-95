@@ -1,12 +1,48 @@
 import { mouseCode } from './ui/input.ts'
 import { mobileDevice, touchPanel } from './ui/touch.ts'
 import { App } from './app.ts'
+import HostWorker from './online/host.worker.ts?worker&inline'
+import { openInternet } from './online/internet.ts'
+import { openEditor } from './ui/rooms.ts'
 import type { HitArea } from './ui/view.ts'
 const canvas=document.querySelector<HTMLCanvasElement>('#game')!
 const cover=document.querySelector<HTMLImageElement>('#cover')!
 const app=new App(canvas,cover)
 const v=app.v
+v.online.createWorker=()=>new HostWorker({name:'Dooramp match'})
+v.online.openInternet=openInternet
 const touch=mobileDevice()?touchPanel(app,canvas):undefined
+// Only the text entry itself leaves the pixel canvas. Native editing provides
+// mobile keyboards, paste, selection and an accessible copy-link fallback.
+const entry=document.createElement('input')
+entry.id='room-entry';entry.hidden=true
+entry.type='text';entry.autocomplete='off';entry.spellcheck=false;entry.maxLength=350
+entry.style.cssText='position:fixed;z-index:5;background:#07132d;color:#fff8df;border:2px solid #6791ce;text-align:center;font-family:monospace;user-select:text'
+document.body.append(entry)
+function placeEntry(){
+  if(entry.hidden)return
+  const box=canvas.getBoundingClientRect(),scale=box.width/640
+  Object.assign(entry.style,{left:box.left+50*scale+'px',top:box.top+208*scale+'px',
+    width:540*scale+'px',height:48*scale+'px',fontSize:Math.max(16,(entry.value.length<=6?24:17)*scale)+'px'})
+}
+entry.addEventListener('input',()=>{v.editing=entry.value;v.online.error='';placeEntry()})
+entry.addEventListener('keydown',e=>{
+  e.stopPropagation()
+  if(e.key==='Enter'||e.key==='Escape'){
+    e.preventDefault()
+    if(!e.repeat && !e.isComposing){app.unlock();app.nav(e.key==='Enter'?'ok':'back')}
+  }
+})
+app.onPageChange=()=>{
+  const page=v.layer.page
+  entry.hidden=page!=='server' && page!=='join' && page!=='invite'
+  if(entry.hidden){entry.blur();return}
+  entry.readOnly=page==='invite'
+  entry.inputMode=page==='server'?'url':'text'
+  entry.setAttribute('aria-label',page==='server'?'Room service address or AUTO':page==='join'?'Room code or invite link':v.editing.length===6?'Room code':'Invite link')
+  entry.value=v.editing
+  placeEntry();entry.focus();entry.select()
+}
 function layout(){
   if(touch)return touch.layout()
   const fit=Math.min(window.innerWidth/640,window.innerHeight/480)
@@ -16,7 +52,14 @@ function layout(){
   canvas.style.height=Math.round(480*scale)+'px'
 }
 layout()
-window.addEventListener('resize',layout)
+window.addEventListener('resize',()=>{layout();placeEntry()})
+const invitation=new URLSearchParams(location.hash.slice(1))
+const roomCode=invitation.get('room')
+if(roomCode && /^[A-Z2-9]{6}$/i.test(roomCode)){
+  if(invitation.get('service')==='auto')v.online.address='auto'
+  v.layer.row=1;app.go('online',1)
+  openEditor(app,'join',roomCode.toUpperCase())
+}
 window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey||['F5','F11','F12'].includes(e.code)) return
   // Keep keyboard navigation back to the host page available when embedded.
@@ -41,7 +84,7 @@ canvas.addEventListener('pointermove',e=>{
   canvas.style.cursor=target?'pointer':'default'
   if(!v.binding && target && target.row>=0) v.layer.row=target.row
 })
-// Mouse events report each button separately, including pass + redirect chords.
+// Keep mouse button presses independent of keyboard and gamepad input.
 canvas.addEventListener('contextmenu',e=>e.preventDefault())
 canvas.addEventListener('auxclick',e=>e.preventDefault())
 window.addEventListener('mouseup',e=>{
@@ -63,7 +106,7 @@ canvas.addEventListener('mousedown',e=>{
     const {x,y}=point(e)
     v.input.press(mouseCode(e.button))
     if(e.button===0&&(app.segment()==='interval'||x>=508&&y<=57)&&app.skipShow())return
-    if(v.layer.opening!=null&&v.input.bindings.mouse.some(row=>row.includes(e.button)))app.openingInput()
+    if(v.layer.opening!=null&&v.input.bindings.mouse.includes(e.button))app.openingInput()
     return
   }
   if(e.button===0)activate(e)
@@ -99,7 +142,8 @@ function activate(e:MouseEvent){
 function loop(t:number){
   app.update(t)
   touch?.update()
+  if(!entry.hidden)placeEntry()
   requestAnimationFrame(loop)
 }
-window.addEventListener('pagehide',()=>app.sound.destroy(),{once:true})
+window.addEventListener('pagehide',()=>{v.online.close(false);app.sound.destroy()},{once:true})
 requestAnimationFrame(loop)

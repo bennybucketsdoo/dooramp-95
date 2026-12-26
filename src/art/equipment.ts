@@ -132,12 +132,12 @@ function trampoline(g:Pixels,pad:Color[],fabric:Color[]) {
     g.put(a.x,a.y,steel[4])
   }
   mat(g,fabric)
-  // Woven reference tabs aligned with the crossbar and the foul line.
-  for(let i=0;i<4;i++){
+  // Leave the goal-facing rim bare between the regular pad seams.
+  for(let i=0;i<3;i++){
     const angle=Math.atan2(COURT.sin,COURT.cos)+i*Math.PI/2
     const stripe=(a:number,b:number,col:Color)=>g.poly([radial(springs-.12,a),radial(ring,a),radial(ring,b),radial(springs-.12,b)],col)
     stripe(angle-.055,angle+.055,ink)
-    stripe(angle-.041,angle+.041,i===3?red[3]:steel[5])
+    stripe(angle-.041,angle+.041,steel[5])
     stripe(angle-.005,angle+.005,pad[3])
   }
 }
@@ -168,40 +168,53 @@ function cap(g:Pixels,p:Pt,r:number) {
   g.put(x,y,steel[6])
 }
 
-// The two towel corners hang below the knot, one either side of the
-// little triangular gap. Sew the folds toward the hub and leave a dark
-// underside along the free edge so they read even on a matching court.
-function flap(g:Pixels,top:Pt,hub:Pt,end:Pt,palette:Color[],side:number){
-  const seam=lerp(top,end,.68)
-  const edge=point(seam.x+2*side,seam.y)
-  const hem=lerp(end,hub,.55)
-  const fold=point(hem.x,hem.y-3)
-  const at=(t:number)=>t<.68?lerp(top,edge,t/.68):lerp(edge,end,(t-.68)/.32)
-  const ridge=lerp(top,hub,.68)
-  g.poly([top,edge,end,fold,hub],palette[2])
-  g.line(top,edge,ink,3)
-  g.line(edge,end,ink,3)
-  g.line(end,fold,ink,3)
-  g.line(fold,hub,ink,3)
-  // Broad planes of color with tighter creases at each tie.
-  g.poly([top,at(.86),end,ridge],palette[3])
-  g.poly([top,at(.74),lerp(end,hub,.26)],palette[2])
-  g.poly([top,at(.47),at(.8)],palette[1])
-  g.line(lerp(top,edge,.17),at(.68),palette[3])
-  g.poly([top,lerp(top,hub,.32),lerp(end,ridge,.45)],palette[4])
-  g.line(lerp(top,ridge,.23),lerp(end,ridge,.62),palette[5])
-  g.line(lerp(top,at(.84),.32),lerp(end,ridge,.23),palette[1])
-  g.line(lerp(top,at(.91),.45),lerp(end,ridge,.18),palette[3])
-  for(const t of [.54,.7,.86]){
-    const start=lerp(hub,at(t),t-.14)
-    g.line(start,hub,palette[1])
-    g.line(point(start.x,start.y-2),hub,palette[4])
+// The left towel is almost edge-on. The wider one folds over the diagonal
+// tube, then falls vertically behind the lower row of poles.
+function hangingTowels(g:Pixels,left:Color[],right:Color[]){
+  const {l,r,low}=dome.opening
+  const corner=point(low.x-7,low.y+38),join=point(low.x+3,low.y+43)
+  const side=point(l.x-7,l.y+6)
+  g.poly([l,side,corner,join,low],left[1])
+  g.line(side,corner,ink,2)
+  g.line(corner,join,ink,2)
+  g.line(point(side.x+1,side.y),point(corner.x+1,corner.y-2),left[4])
+  g.line(lerp(side,l,.43),lerp(corner,join,.45),left[3],2)
+  g.line(lerp(side,corner,.96),lerp(low,join,.93),left[4])
+
+  // The uneven, stitched hem follows the folds of the fabric.
+  const hem=(u:number)=>point(mix(low.x-1,r.x-6,u),
+    low.y+43+u*9+1.1*Math.sin(15*u)+.55*Math.sin(37*u))
+  const at=(u:number,v:number)=>lerp(lerp(low,r,u),hem(u),v)
+  const width=Math.ceil(r.x-low.x)
+  for(let j=0;j<width;j++){
+    const u=j/width,next=(j+1)/width
+    const fold=.72*Math.cos(u*25)+.38*Math.cos(u*52+.6)
+    const tone=clamp(Math.round(3.1+fold+.5*Math.sin(u*5)),2,4)
+    const base=tint(right[tone],right[3],.54)
+    const a=at(u,0),b=hem(u),end=hem(next)
+    g.poly([a,at(next,0),end,b],base)
+    // A faint staggered weave picks up light across the hanging folds.
+    const thread=tint(base,right[5],.16)
+    for(let y=Math.ceil(a.y)+3+j%2;y<b.y-5;y+=3)
+      g.put(mix(a.x,b.x,(y-a.y)/(b.y-a.y)),y,thread)
+    g.line(b,end,ink,2)
+    g.line(point(b.x,b.y-2),point(end.x,end.y-2),right[2])
+    if(j%3)g.put(b.x,b.y-3,right[4])
   }
-  g.line(lerp(end,fold,.2),fold,palette[1])
-  g.line(lerp(edge,end,.38),end,palette[4])
+  g.line(low,hem(0),right[1],2)
+  g.line(r,hem(1),ink,2)
+  g.line(at(.97,.17),at(.97,.98),right[4])
+  // A turned-back corner and a few tension lines gather at the high tie.
+  g.poly([low,r,at(.68,.35),at(.26,.34)],right[2])
+  g.poly([low,r,at(.68,.29),at(.26,.31)],right[4])
+  g.poly([low,at(.87,.08),at(.33,.23)],right[3])
+  g.line(at(.12,.15),at(.81,.12),right[5])
+  g.line(at(.26,.32),at(.68,.30),right[3])
+  g.line(at(.68,.3),r,right[5])
+  g.poly([r,at(.82,.57),at(.71,.59)],right[2])
+  g.line(lerp(r,at(.7,.59),.26),at(.7,.59),right[4])
 }
 
-// The two hanging corners tuck behind the legs of the front bay.
 const front=dome.rails.filter(({a,b})=>{
   const {l,r,low}=dome.opening,{belt}=dome
   return a===l && b===belt[9] || a===r && b===belt[1] ||
@@ -268,12 +281,11 @@ export function paintDome(g:Pixels,court:Court) {
 // A ball dropping inside the cage passes behind the hanging fabric and
 // front supports. Leave the opening itself clear until the wraps go on.
 export function drawDomeFront(g:Pixels,court:Court){
-  const {l,r,low}=dome.opening,{belt}=dome
+  const {belt}=dome
   const {rails,wraps}=frames[court]
+  hangingTowels(g,wraps[0],wraps[1])
   for(const {a,b,hoop} of nearRails)pole(g,a,b,true,rails[hoop?0:rails.length-1])
   for(const node of nearHubs)cap(g,node,4)
-  flap(g,l,low,point(low.x-26,low.y+8),wraps[0],-1)
-  flap(g,r,low,point(r.x-12,low.y+27),wraps[1],1)
   for(const {a,b,hoop} of front)pole(g,a,b,true,rails[hoop?0:rails.length-1])
   for(const node of [belt[9],belt[1]])cap(g,node,4)
 }

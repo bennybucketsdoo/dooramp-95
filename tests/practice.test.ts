@@ -16,13 +16,13 @@ function controls(g: Game, lesson: number, elapsed: number): Partial<Input> {
   switch (lesson) {
     case 0: return g.ref.status === 'live' ? {toss:true} : {redirect:true}
     case 1: return {toss:true}
-    case 2: return elapsed < 54 ? {x:1,y:1,shoot:true} : {}
+    case 2: return g.players[0].grounded || g.players[0].v.z>0 ? {x:1,y:1,shoot:true} : {}
     case 3: return {pass:elapsed === 0, redirect:true}
     case 4: return {toss:g.ball.holder !== 0 || g.tick - g.agents[0].got >= 4}
     case 5: return {redirect:true}
-    case 6: return {shoot:elapsed < 66}
+    case 6: return {shoot:g.players[0].grounded || g.players[0].v.z>0}
     case 7: return {pass:!elapsed,mod:!elapsed,redirect:g.pass?.arrive===g.tick+8}
-    case 8: return {mod:true,redirect:g.ref.clamp!==0 || g.players[0].grounded || g.players[0].v.z>1}
+    case 8: return {mod:true,redirect:g.ref.clamp!==0 || g.players[0].grounded || g.players[0].v.z>0}
     case 9: return {redirect:!elapsed}
     default: throw Error('Unexpected lesson')
   }

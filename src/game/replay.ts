@@ -89,11 +89,11 @@ export function highlight(g:Game,tape:Replay){
   const late=league && r.period>=4 && r.clock<=5*HZ && lead>0 && lead<=shot.value
   const winner=r.winner===shot.team || (late && r.clock===0)
   const buzzer=league && r.clock===0
-  if(shot.value<3 && !winner && !late && !buzzer)return
+  if(!shot.rack && shot.value<3 && !winner && !late && !buzzer)return
   const first=Math.max(shot.tick-68,g.tick-164,g.start)
   const frames=tape.last.filter(s=>s.tick>=first)
   if(frames.length<3 || frames.at(-1)?.tick!==g.tick || frames[0].tick>shot.tick)return
-  const finish=shot.action==='shot'?'HAND SHOT':shot.action.toUpperCase()
+  const finish=shot.rack==='alley'?'ALLEY-OOP RACK':shot.rack?'RACK':shot.action==='shot'?'HAND SHOT':shot.action.toUpperCase()
   const title=shot.instant?'INSTANT WIN':winner?'GAME WINNER':buzzer?'AT THE HORN':late?'TAKES THE LEAD':finish
   return {frames,title,player:shot.player,value:shot.value,assist:shot.assist}
 }

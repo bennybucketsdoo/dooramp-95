@@ -7,9 +7,11 @@ import type { Preferences } from './settings.ts'
 import type { Ctx } from './pixel.ts'
 import type { SeasonBook } from '../seasonSaves.ts'
 import type { TradeScreen } from './trades.ts'
+import type { OnlineClient } from '../online/client.ts'
 
 export type Page='home'|'seasonSlots'|'seasonExtras'|'seasonSetup'|'seasonHub'|'seasonDraft'|'seasonStage'|'seasonTrade'|'seasonConfirm'|'news'|'matchup'|'courts'|'tour'|'options'|'controls'|'lessons'|'game'|'interval'|'replay'|'pause'|'result'|
-  'stats'|'remap'|'rename'|'lineup'|'plans'|'sub'|'benWarning'|'quit'|'chooser'|'crowd'|'hustle'|'celebrations'|'throws'|'assists'|'paper'
+  'stats'|'remap'|'rename'|'lineup'|'plans'|'sub'|'benWarning'|'quit'|'chooser'|'crowd'|'hustle'|'celebrations'|'throws'|'assists'|'paper'|'online'|
+  'join'|'server'|'room'|'roomSettings'|'remotePause'|'remoteResult'|'remoteSubs'|'remotePlans'|'invite'
 export interface Layer {
   page:Page; row:number; tab:number; note:string
   trade?:TradeScreen
@@ -35,7 +37,9 @@ export interface View {
   seasons:SeasonBook
   archive:ReplayArchive
   ctx:Ctx; cover:HTMLImageElement; prefs:Preferences; input:Controls; now:number; intro:number
-  humans:0|1|2; stack:Layer[]; layer:Layer; targets:HitArea[]
+  humans:0|1; stack:Layer[]; layer:Layer; targets:HitArea[]
+  online:OnlineClient
+  remoteSeat?:number
   game:Game; tape:Replay; clip:Clip|null; debug:boolean; lesson:LessonState|null
   tip:string;tipUntil:number; names:string[]; editing:string; binding:boolean
   lessonNames:string[]; lessonGoals:string[]

@@ -1,0 +1,3 @@
+{$ROOM_HOST} {
+    reverse_proxy relay:9595
+}

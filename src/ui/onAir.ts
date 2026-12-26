@@ -1,4 +1,5 @@
 import { afterPlay } from '../art/afterPlay.ts'
+import { markerIndex, seatPlayers } from '../art/seats.ts'
 import { landingSpot } from '../art/play.ts'
 import { projectWorld } from '../art/projection.ts'
 import { clamp } from '../art/pixels.ts'
@@ -32,7 +33,7 @@ export function callVisibility(s:Snapshot,names:boolean,landing:boolean){
     const diving=p.pose==='dive'||s.hustle?.[p.id]?.kind==='retrieve'
     avoid(a.x+59,diving?a.y+16:a.y-24)
     avoid(a.x+34,a.y+11)
-    avoid(feet.x+24,feet.y+(s.controlled[p.team]===p.id?22:9))
+    avoid(feet.x+24,feet.y+(markerIndex(s,p.id)>=0?22:9))
   }
   const ball=projectWorld(s.ball.p),base=projectWorld({...s.ball.p,z:0})
   avoid(ball.x+20,ball.y+19,ball.y-19)
@@ -44,7 +45,7 @@ export function callVisibility(s:Snapshot,names:boolean,landing:boolean){
       avoid(Math.max(base.x,target.x)+23,Math.max(base.y,target.y)+14,Math.min(base.y,target.y)-14)
     }
   }
-  if(names)for(const name of namePositions(s,s.phase==='stoppage'?369:405))
+  if(names)for(const name of namePositions(s,s.seats?.length===4?(s.phase==='stoppage'?345:375):s.phase==='stoppage'?369:405))
     avoid(name.x+name.w+2,name.y+name.h+2,name.y-2)
   return ease(space/10)
 }
@@ -61,7 +62,7 @@ function band(c:Ctx,left:number,right:number,top:number,height:number,slant:numb
 // The shot meter moves up into the sideline row during a stoppage.
 // Keep it clear until the timing result expires for both local seats.
 function timingActive(g:Game){
-  return g.ref.phase==='stoppage'&&g.controlled.some(id=>id!=null&&(
+  return (g.ref.phase==='stoppage'||g.seats?.length===4)&&seatPlayers(g).some(id=>id!=null&&(
     g.pass?.low&&g.pass.from===id||
     g.ball.holder===id&&!g.players[id].grounded||
     g.recent.some(c=>c.player===id&&c.kind==='release'&&g.tick-c.tick<.62*HZ&&

@@ -57,7 +57,8 @@
       #touch svg{display:block;pointer-events:none;fill:currentColor;width:85%;max-width:var(--label);height:auto;max-height:77%}
       #touch .rotate-hint{display:none;color:#b9daff;justify-self:center;align-self:center;max-width:152px}
       #touch.stacked .rotate-hint{display:block}
-      #touch .middle{display:grid;gap:var(--gap);grid-row:2;grid-template-columns:1fr 1fr}
+      #touch .middle{display:grid;gap:var(--gap);grid-row:2;grid-template-columns:1fr}
+      #touch .middle:not(.menu){grid-template-rows:1fr 1fr}
       #touch .menu{grid-template-columns:1fr;align-content:center;grid-auto-rows:var(--key)}
       #touch .bottom{grid-row:3;display:grid;gap:var(--gap);align-items:stretch}
       #touch .left .bottom:empty::before{

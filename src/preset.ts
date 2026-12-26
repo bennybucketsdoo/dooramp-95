@@ -12,7 +12,7 @@ export const COURT = {
 }
 export const PRESET = {
   edition: '2026-10-03', quarter: 120, overtime: 60, classicTarget: 7, margin: 2,
-  inputBuffer: 20, reviewTolerance: 0.03, redirectDelta: 3.5, delaySeconds: 8,
+  reviewTolerance: 0.03, redirectDelta: 3.5, delaySeconds: 8,
   replaySeconds: 9,
   saveSeconds:1.25, openingSeconds:3, lineStaggerTicks:8, recoveryTicks:24,
   ftRearRatio:0.6, explosionTicks:42, hornSeconds:4,
@@ -44,7 +44,7 @@ export const TIMING = {
   shootSpeed:26, headerSpeed:24.5, redirectSpeed:28, baseCone:1.15, assistedCone:4.5,
   explosionFlight:.148, explosionLock:10, explosionCatch:18,
   approachSeconds:.105, assistedBobble:.21, practiceRate:.7,
-  kickLead:7, kickWindow:7, assistedKickWindow:15, scoopTicks:10,
+  kickLead:7, scoopTicks:10,
   whistleSeconds:2.15, periodSeconds:3.5, penaltySeconds:3, exhibitionSeconds:1,
 }
 

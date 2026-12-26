@@ -1,0 +1,263 @@
+// The same ordered room protocol runs on a Node relay or in a browser host.
+import { Lobby } from './lobby.ts'
+import { teamFor, protocol, type ClientMessage, type HostCommand, type Room, type ServerMessage } from './protocol.ts'
+
+export interface HubPort {
+  readonly readyState:number
+  readonly bufferedAmount:number
+  send(text:string):void
+  close(code?:number,reason?:string):void
+  terminate():void
+}
+
+interface Session {
+  id:string;socket?:HubPort;ticket:string;awaitingFrame?:boolean
+}
+interface Running {
+  start?:number;count:number;last:number;tick?:number;ended?:number
+}
+type Options={countdownMs?:number;clock?:()=>number;roomCode?:string}
+const codeError='Rejoin unavailable. Ask the host for a new room.'
+const encoder=new TextEncoder()
+const open=1,maxFrame=1024*1024
+
+// getRandomValues also works when the game is served over plain LAN HTTP.
+// Both token lengths are multiples of three, so Base64 needs no padding.
+function token(length:18|24){
+  const bytes=crypto.getRandomValues(new Uint8Array(length))
+  return btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_')
+}
+
+export function createHub({countdownMs=3000,clock=()=>performance.now(),roomCode}:Options={}){
+  const lobby=new Lobby(roomCode),sessions=new Map<string,Session>(),games=new Map<Room,Running>()
+  const ports=new Map<HubPort,ReturnType<typeof setTimeout>>()
+  let closed=false
+  function send(ws:HubPort|undefined,data:ServerMessage|string){
+    if(!ws || ws.readyState!==open)return
+    // A client must receive every delta. Rejoin on a full frame if it falls behind.
+    if(ws.bufferedAmount>maxFrame){ws.terminate();return}
+    ws.send(typeof data==='string'?data:JSON.stringify(data))
+  }
+  function broadcast(room:Room,data:ServerMessage){
+    const encoded=JSON.stringify(data)
+    for(const {id} of room.members)send(sessions.get(id)?.socket,encoded)
+  }
+  function announce(room:Room,notice?:string){
+    for(const {id} of room.members)send(sessions.get(id)?.socket,{type:'room',room,id,notice})
+  }
+  function host(room:Room,cmd:HostCommand){
+    send(sessions.get(room.host)?.socket,cmd)
+  }
+  function finish(room:Room,notice?:string){
+    room.phase='final'
+    for(const m of room.members.slice()){
+      const s=sessions.get(m.id)!
+      if(!s.socket){
+        lobby.act(s.id,{type:'leave'},Date.now())
+        sessions.delete(s.id)
+      }else s.awaitingFrame=false
+    }
+    if(!room.members.length){games.delete(room);return}
+    if(notice){
+      games.delete(room)
+      lobby.reopen(room,Date.now())
+    }else games.get(room)!.ended=clock()
+    announce(room,notice)
+  }
+  function leave(s:Session){
+    const room=lobby.roomOf(s.id)
+    sessions.delete(s.id)
+    if(!room)return
+    const seat=room.members.find(m=>m.id===s.id)!.seat,wasHost=room.host===s.id
+    lobby.act(s.id,{type:'leave'},Date.now())
+    if(!room.members.length){games.delete(room);return}
+    // A fixed code belongs to the hosting browser. Guests cannot inherit its transport.
+    if(wasHost && roomCode){expire(room,'The host closed the room.');return}
+    if(games.has(room) && room.phase!=='final'){
+      if(wasHost){finish(room,'Host left. Start a new game in this room.');return}
+      host(room,{type:'hostSeat',seat,connected:false})
+    }
+    announce(room)
+  }
+  function expire(room:Room,why:string){
+    games.delete(room)
+    for(const {id} of room.members.slice()){
+      const s=sessions.get(id)
+      if(!s)continue
+      sessions.delete(id)
+      if(lobby.roomOf(id))lobby.act(id,{type:'leave'},Date.now())
+      send(s.socket,{type:'error',message:why,fatal:true})
+      s.socket?.close()
+    }
+  }
+  function receive(s:Session,msg:ClientMessage,isGuest:boolean){
+    if(!msg || typeof msg!=='object' || typeof msg.type!=='string')throw Error('Invalid message')
+    const room=lobby.roomOf(s.id)
+    if(isGuest && !room && msg.type!=='join' && msg.type!=='resume')
+      throw Error('Guests can only join or rejoin a room')
+    const ws=s.socket!
+    if(msg.type==='resume'){
+      if(room || msg.version!==protocol || typeof msg.code!=='string' || typeof msg.ticket!=='string')
+        throw Error(codeError)
+      const old=lobby.rooms.get(msg.code),run=old && games.get(old)
+      const member=old?.members.find(m=>sessions.get(m.id)?.ticket===msg.ticket)
+      if(!old || !run || !member || old.host===member.id || old.phase==='final')throw Error(codeError)
+      const saved=sessions.get(member.id)!
+      // A reconnect may arrive before the old socket's close event.
+      const prior=saved.socket
+      saved.socket=undefined
+      prior?.terminate()
+      s.id=saved.id
+      sessions.set(s.id,s)
+      s.awaitingFrame=true
+      send(ws,{type:'ticket',ticket:s.ticket})
+      send(ws,{type:'room',room:old,id:s.id})
+      send(ws,{type:'count',seconds:run.count})
+      host(old,{type:'hostSeat',seat:member.seat,connected:true})
+      return
+    }
+    if(msg.type==='leave'){leave(s);ws.close();return}
+    if(msg.type==='hostFrame'||msg.type==='hostError'||msg.type==='hostFailed'){
+      if(!room || room.host!==s.id)throw Error('Only the host can send match updates')
+      const run=games.get(room)
+      if(!run || room.phase==='final')return
+      if(msg.type==='hostFailed'){finish(room,'Host could not run the game. Try again.');return}
+      if(msg.type==='hostError'){
+        const m=room.members.find(m=>m.seat===msg.seat)
+        if(m && typeof msg.message==='string')send(sessions.get(m.id)?.socket,{type:'error',message:msg.message.slice(0,100)})
+        return
+      }
+      const data=msg.data
+      if(!data || typeof data!=='object'||!Number.isSafeInteger(data.tick)||data.tick<0 ||
+         room.phase==='countdown' && (data.tick!==0||msg.final) ||
+         ('game' in data ? data.game?.tick!==data.tick : run.tick==null||data.from!==run.tick))
+        throw Error('Invalid host frame')
+      run.last=clock()
+      run.start??=run.last+countdownMs
+      run.tick=data.tick
+      const encoded=JSON.stringify({type:'frame',data})
+      for(const {id} of room.members){
+        const dest=sessions.get(id)!
+        if(dest.awaitingFrame && !('game' in data))continue
+        dest.awaitingFrame=false
+        send(dest.socket,encoded)
+      }
+      if(msg.final===true)finish(room)
+      return
+    }
+    if(msg.type==='input'){
+      if(room?.phase!=='playing')return
+      const seat=room.members.find(m=>m.id===s.id)!.seat
+      host(room,{type:'hostInput',seat,packet:msg})
+      return
+    }
+    if(msg.type==='coach'){
+      if(!room || room.phase!=='playing')throw Error('Match not in play')
+      const member=room.members.find(m=>m.id===s.id)!
+      const side=teamFor(room.settings.mode,member.seat)
+      if(room.members.some(m=>m.seat<member.seat && teamFor(room.settings.mode,m.seat)===side && sessions.get(m.id)?.socket))
+        throw Error('Only the team captain can coach')
+      host(room,{type:'hostCoach',seat:member.seat,action:msg.action})
+      return
+    }
+    if(msg.type==='reopen'){
+      if(!room || room.host!==s.id || room.phase!=='final')throw Error('Only the host can reopen the room')
+      lobby.reopen(room,Date.now())
+      games.delete(room)
+      announce(room)
+      return
+    }
+    const current=lobby.act(s.id,msg,Date.now())
+    if(!room){
+      sessions.set(s.id,s)
+      send(ws,{type:'ticket',ticket:s.ticket})
+    }
+    if(msg.type!=='start' && !(msg.type==='rematch' && current.phase==='countdown')){
+      announce(current);return
+    }
+    const run={count:Math.ceil(countdownMs/1000),last:clock()}
+    games.set(current,run)
+    announce(current)
+    broadcast(current,{type:'count',seconds:run.count})
+    host(current,{type:'hostStart',settings:current.settings})
+  }
+  function attach(ws:HubPort,isGuest=false){
+    if(closed || ports.size>=128){
+      ws.close(1013,'Server busy')
+      return {receive(){},disconnect(){}}
+    }
+    const s:Session={id:crypto.randomUUID?.()??token(18),socket:ws,ticket:token(24)}
+    let period=Date.now(),count=0
+    const hello=setTimeout(()=>{if(!lobby.roomOf(s.id))ws.close(1008,'Room required')},10_000)
+    ports.set(ws,hello)
+
+    function onMessage(text:string){
+      if(closed || s.socket!==ws || ws.readyState!==open)return
+      if(Date.now()-period>=1000){period=Date.now();count=0}
+      const limit=lobby.roomOf(s.id)?.host===s.id?maxFrame:2048
+      if(++count>300 || typeof text!=='string' || text.length>limit ||
+        (text.length*3>limit && encoder.encode(text).length>limit)){
+        ws.close(1008,'Invalid traffic');return
+      }
+      try{
+        receive(s,JSON.parse(text),isGuest)
+      }catch(e){
+        const fatal=!lobby.roomOf(s.id)
+        const message=e instanceof SyntaxError?'Invalid message':e instanceof Error?e.message:'Room error'
+        send(ws,{type:'error',message,fatal})
+        if(fatal)ws.close()
+      }
+    }
+    function disconnect(){
+      clearTimeout(hello)
+      ports.delete(ws)
+      if(closed || s.socket!==ws)return
+      s.socket=undefined
+      const room=lobby.roomOf(s.id)
+      if(!room || room.host===s.id || room.phase==='lobby'||room.phase==='final'){leave(s);return}
+      host(room,{type:'hostSeat',seat:room.members.find(m=>m.id===s.id)!.seat,connected:false})
+    }
+    return {receive:onMessage,disconnect}
+  }
+  function advance(room:Room,run:Running,now:number){
+    if(run.ended!=null){
+      if(now-run.ended>15*60_000)expire(room,'Finished room closed')
+      return
+    }
+    if(now-run.last>20_000){finish(room,'Host stopped responding. Back to the room.');return}
+    if(room.phase==='countdown' && run.start!=null){
+      const seconds=Math.max(0,Math.ceil((run.start-now)/1000))
+      if(seconds!==run.count){run.count=seconds;broadcast(room,{type:'count',seconds})}
+      if(seconds)return
+      room.phase='playing'
+      announce(room)
+      host(room,{type:'hostPlay'})
+    }
+  }
+  const timer=setInterval(()=>{
+    const now=clock()
+    for(const [room,run] of games){
+      try{advance(room,run,now)}
+      catch(error){console.error('Match stopped',error);expire(room,'Match stopped. Please create a new room.')}
+    }
+  },40)
+  const heartbeat=setInterval(()=>{
+    for(const room of lobby.expire(Date.now()))expire(room,'Room expired')
+  },10_000)
+  return {
+    attach,
+    close(){
+      if(closed)return
+      closed=true
+      clearInterval(timer);clearInterval(heartbeat)
+      for(const [port,hello] of ports){
+        clearTimeout(hello)
+        port.terminate()
+      }
+      ports.clear()
+      sessions.clear()
+      games.clear()
+      lobby.clear()
+    },
+  }
+}

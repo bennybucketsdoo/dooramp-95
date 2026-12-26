@@ -1,11 +1,28 @@
-export const version='V1.9.0'
-export const releaseLabel=version
+import { protocol } from '../online/protocol.ts'
+export const version='V'+protocol
+export const releaseStage='BETA 1'
+export const releaseLabel='V2.0 '+releaseStage
 
 // At native resolution each story has space for three 34-character lines.
 type Story=readonly [title:string,...lines:string[]]
 type Page=readonly [heading:string,first:Story,second:Story,third:Story]
-export const updatesLabel='V1.9'
+export const updatesLabel=(page:number)=>page<3?'V2.0':'V1.9'
 export const updates:readonly Page[]=[
+  ['Quick Game',
+    ['Pick a side • Beta 1','Choose Solo to play at home','or CPU vs CPU to watch both','teams play on their own.'],
+    ['Shoot for two','Hold Q for a self header or','a Spens. Release in green','for your best chance.'],
+    ['Pass or defend','Right-click to pass on offense.','On defense, right-click to steal','or block a shot.'],
+  ],
+  ['Online coaching',
+    ['Team captains • Alpha 3','Press Esc to change game plans.','Call a timeout with T before','your team puts the ball in.'],
+    ['Make a swap','Use the bench during a timeout','or quarter break. Each person','keeps their position.'],
+    ['Run it back','Vote for a rematch at the final.','When everyone agrees, a new','countdown starts.'],
+  ],
+  ['Private rooms',
+    ['Online • Alpha 2','Choose Host Game. Share your','room code with friends or send','an invite link from the website.'],
+    ['Pick your team','Captains pick teams and starters.','The host sets the rules. Ready','up to start the countdown.'],
+    ['One device per player','The host runs the game in a tab.','Keep it open. The CPU covers','guests who lose connection.'],
+  ],
   ['Cover and replays',
     ['Winterdome trophy','David holds the Winterdome','trophy on the new cover. Look','for the Christmas tree behind him.'],
     ['Replay Booth','Rewatch your last three games','from start to finish. Sim Game','leaves your replays alone.'],
@@ -28,12 +45,12 @@ export const updates:readonly Page[]=[
   ],
   ['On the court',
     ['CPU Coach','Computer teams use the bench','and adjust their game plans','as the score changes.'],
-    ['Manual switching','Turn it on in Options to stay','with your player. Press U to','switch without passing.'],
-    ['Header scoring','Head a pass directly for three.','Catch it and head your own toss','for two, even on Alley Oop.'],
+    ['Automatic switching','In Solo, control follows the','catch. On defense, watch the','marker under your player.'],
+    ['Header scoring','Passes are caught automatically.','Hold Q with a live ball to','head your own toss for two.'],
   ],
   ['Alley Oop',
     ['Run the zigzag','Pop up, pass wide and cut to','the front. Catch the return for','a shot or a self header.'],
-    ['Two-point finishes','Tap I for a self header or use','Shift + I for Spens. Practice','drill 10 teaches self headers.'],
+    ['Two-point finishes','Practice drills 4 and 5 teach','self headers and Spens. Both','are worth two points.'],
     ['Dome shots','Shorter triangles at the base','lower the goal. Shots follow','a smoother arc into the net.'],
   ],
   ['Crowd Cam',

@@ -6,13 +6,11 @@ import { courts } from '../courts.ts'
 import { matchup, bios, benIndex, teamLabel } from '../game/roster.ts'
 import { HZ, MYSTERY_PLAYER, overall } from '../preset.ts'
 import { healthReport } from '../health.ts'
-import { rallyIndex } from '../practice/rally.ts'
-import { touchLessonButton } from './touchActions.ts'
-import { lessonText } from '../practice/index.ts'
-import { assistKeys, enabled, preset } from '../game/assists.ts'
+import { practiceText } from '../practice/simple.ts'
+import { enabled } from '../game/assists.ts'
 import { planName } from '../game/coach.ts'
 import { bioSpecialty, specialties } from '../game/specialties.ts'
-import { bennyTeam, lineupMembers, plans, starters } from './settings.ts'
+import { assistSummary, bennyTeam, lineupMembers, plans, playAssists, starters } from './settings.ts'
 import type { Team, TeamId } from '../shared.ts'
 import { courtButton, courtPicker, courtTour, news } from './courtPicker.ts'
 import { crowdCam } from './crowdCam.ts'
@@ -28,9 +26,8 @@ import { area } from './view.ts'
 import type { View } from './view.ts'
 
 const difficulties={rookie:'EASY',pro:'NORMAL',allstar:'HARD'}
-export const sides=['SOLO','LOCAL VS','CPU VS CPU']
 export const modes=['LEAGUE','CLASSIC']
-export const actionNames=['MOVE UP','MOVE DOWN','MOVE LEFT','MOVE RIGHT','PUMP / CONTEST','BOBBLE / CATCH','PASS / SWITCH','SHOOT / BLOCK','REDIRECT','MODIFIER','SWITCH ONLY']
+export const actionNames=['MOVE UP','MOVE DOWN','MOVE LEFT','MOVE RIGHT','PASS / DEFEND','SHOOT 1 / KICK 3','POP UP','SHOOT 2']
 
 /** Large primary button shared by matchup and the shorter screens. */
 export function button(v:View,id:number,text:string,x:number,y:number,w:number,h=34) {
@@ -61,7 +58,7 @@ function teamPanel(v:View,team:Team,idx:TeamId) {
   const focus=selected?P.yellow:P.ice, mx=x+146, pair=starters(v.prefs,idx)
   panel(c,x,y,w,244,P.navy,selected?P.yellow:P.edge)
   box(c,x+4,y+4,w-9,24,selected?P.yellow:P.steel)
-  const human=v.humans>idx, title=(idx===0?'HOME':'AWAY')+'  /  '+(human?'PLAYER '+(idx+1):'CPU')
+  const title=(idx===0?'HOME':'AWAY')+'  /  '+(idx===0 && v.humans===1?'YOU':'CPU')
   print(c,title,x+15,y+10,1.6,selected?P.night:P.white,'left',176,true,true)
   print(c,team.style,x+w-16,y+11,1.4,selected?P.night:P.ice,'right',87,true,true)
   box(c,x+5,y+29,w-11,60,P.night)
@@ -172,16 +169,16 @@ function lineupScreen(v:View) {
   footer(v,picked===null?'ENTER  PICK TWO TO SWAP     LINEUPS AUTO-SAVE':'↑ ↓  CHOOSE    ENTER  SWAP    ESC  CANCEL',picked===null)
 }
 
-const orders={
+export const orders={
   balanced:'Adjust to the score, open space and tired teammates.',
   pressure:'Close down the ball and cut off passing lanes.',
-  passing:'Spread wide and look for an open header or tip.',
+  passing:'Spread wide and pass to the open teammate.',
   attack:'Drive to goal and chase the rebound.',
   alley:'Pop up, pass wide, then cut up front for the return.',
 } as const
 
 /** Each play diagram has two teammates, two defenders and the shared goal. */
-function diagram(c:Ctx,x:number,y:number,id:number){
+export function diagram(c:Ctx,x:number,y:number,id:number){
   box(c,x,y,95,55,P.night)
   for(let a=0;a<100;a++)box(c,x+47+Math.cos(a*.063)*35,y+29+Math.sin(a*.063)*22,2,1,P.steel)
   box(c,x+35,y+3,25,2,P.white)
@@ -244,11 +241,10 @@ function plansScreen(v:View){
     print(c,copy,146,y+34,1.54,sel?P.navy:P.ice,'left',451)
     area(v,i,25,y,590,58)
   }
-  const seat=side<v.humans?side:0,pass=v.input.label('K',seat)
-  const header=v.input.device==='touch'&&!seat?'HEADER':v.input.label('I',seat)
-  const shot=v.input.device==='touch'&&!seat?'SHOOT':v.input.label('L',seat)
+  const pass=v.input.label('K')
+  const shot=v.input.device==='touch'?'SHOOT':v.input.label('L')
   print(c,cpu?'CPU COACH CAN SWITCH PLANS    •    OTHER PLANS STAY FIXED':
-    plans[l.row]==='alley'?pass+' PASS WIDE   '+pass+' RETURN   '+shot+' SHOT 1   '+header+' SELF HEADER 2':
+    plans[l.row]==='alley'?pass+' PASS WIDE   '+pass+' RETURN   HOLD '+shot+' TO RACK':
     'APPLIES TO THE COMPUTER PLAYERS ON THE SELECTED TEAM',320,428,1.43,P.silver,'center',595)
   footer(v,(v.seasons.active?'':'← →  TEAM    ')+'↑ ↓  PLAN    ENTER  APPLY')
 }
@@ -261,14 +257,23 @@ function matchupScreen(v:View) {
   print(c,'VS',322,138,2,P.white,'center',33,true,true)
   row(v,2,'RULES',p.config.mode,19,342,292,32)
   row(v,3,'CPU',difficulties[p.config.difficulty],329,342,292,32)
-  row(v,4,'PLAYERS',sides[v.humans===0?2:v.humans-1],19,381,198,39)
+  // These are two destinations on a single focus row. Selecting the
+  // active mode again leaves it selected, even on a repeated touch.
+  const playModes=[['SOLO',19,70,1,'left'],['CPU VS CPU',93,124,0,'right']] as const
+  for(const [label,x,w,players,action] of playModes){
+    const active=v.humans===players
+    if(active && v.layer.row===4)box(c,x-2,379,w+3,42,P.ice)
+    bevel(c,x,381,w,39,active)
+    if(active)chevron(c,x+11,399,1,P.night,4)
+    print(c,label,x+Math.round(w/2)+(active?4:0),393,1.68,active?P.night:P.white,'center',w-(active?29:16),true,true)
+    area(v,4,x,381,w,39,action)
+  }
   courtButton(v)
   button(v,5,'START GAME',437,381,184,39)
   const touch=v.input.device==='touch'
   const note=v.layer.row<=1?(touch?'TAP TEAM TO SET STARTERS   •   RENAME FOR A NEW NAME':
     (v.input.device==='pad'?'A  SET STARTERS   •   X':'ENTER  SET STARTERS   •   E')+'  RENAME TEAM'):
-    v.humans===2?(touch?'P1 TOUCH    •    P2 GAMEPAD OR KEYBOARD':
-      v.input.pads.length===0?'P1 WASD   •   P2 ARROWS + NUMPAD':v.input.pads.length===1?'P1 KEYBOARD    P2 GAMEPAD':'P1 GAMEPAD 1    P2 GAMEPAD 2'):
+    v.layer.row===4?(v.humans?'SOLO    •    YOU CONTROL THE HOME TEAM':'CPU VS CPU    •    WATCH BOTH TEAMS PLAY'):
     (p.config.mode==='classic'?'FIRST TO 7   •   WIN BY 2':'4 X '+clockText(p.config.quarter*HZ)+'   •   '+clockText(p.config.overtime*HZ)+' OT')+'     /     SELECT A TEAM TO SET STARTERS'
   print(c,note,320,429,1.35,P.silver,'center',560)
   footer(v,'↑ ↓ FOCUS   ← → CHANGE   ENTER SELECT   '+(v.input.device==='pad'?'Y':'F4')+' PLAN')
@@ -297,8 +302,7 @@ export function options(v:View){
   return [
     ['Quarter length',clockText(c.quarter*HZ),timing],
     ['Overtime',clockText(c.overtime*HZ),timing],
-    ['Assistance',preset(c),v.input.device==='touch'?'Tap to edit each assist. Left or right changes them all.':'Enter to edit each assist. Left or right changes them all.'],
-    ['Input buffer',Math.round(c.buffer*1000/HZ)+' MS','How long a button press waits for a legal contact.'],
+    ['Assistance',assistSummary(c),v.input.device==='touch'?'Tap to edit each assist. Left or right changes them all.':'Enter to edit each assist. Left or right changes them all.'],
     ['Training cues',toggle(p.training),'Show the forwarding line and hints for your next move.'],
     ['Ben Rule',toggle(p.benny),benHelp],
     ['Court audio',Math.round(p.ambience*100)+'%','Cheering, chants and background sounds on court.'],
@@ -309,12 +313,9 @@ export function options(v:View){
     ['Broadcast',toggle(p.broadcast),'Game intro, live callouts, break reports and Player of the Game.'],
     ['Auto highlights',toggle(p.highlights),'Show slow-motion threes and clutch plays. Skip at any time.'],
     ['Landing marker',toggle(p.landing),'Estimate the first bounce of a loose ball.'],
-    ['Shot timing',toggle(p.meter),v.input.hasTouchPanel?'Show the meter and light up Kick or Release on green.':'Show the arc meter and timing for kicks and Spens.'],
+    ['Shot timing',toggle(p.meter),'Show the meter beside the shooter. Release in green for best accuracy.'],
     ['Player names',toggle(p.nameplates),'Show names and remaining energy below controlled players.'],
     ['NDL News',toggle(p.ndlNews),'Read the paper after each game, including season simulations.'],
-    ['Manual switching',toggle(p.manualSwitch),v.input.device==='touch'?
-      'Stay on one player. Tap Switch to control your teammate.':
-      'Stay on one player. '+v.input.label('U')+' switches players. '+v.input.label('K')+' passes.'],
     ...(v.input.hasTouchPanel?[['Touch size',p.touchSize.toUpperCase(),'Resize the pad and buttons. The court stays in view.']]:[]),
   ]
 }
@@ -323,54 +324,52 @@ function optionsScreen(v:View){
   mast(v.ctx,'OPTIONS')
   panel(v.ctx,48,82,544,342)
   const top=(i:number)=>85+Math.round(336*i/rows.length)
-  rows.forEach(([k,val],i)=>row(v,i,k,val,55,top(i),530,top(i+1)-top(i),i!==10))
+  rows.forEach(([k,val],i)=>row(v,i,k,val,55,top(i),530,top(i+1)-top(i),i!==9))
   print(v.ctx,rows[v.layer.row][2],320,429,1.45,P.white,'center',600)
   footer(v,v.input.device==='touch'?'TAP A SETTING OR USE THE D-PAD':'↑ ↓  CHOOSE     ← →  CHANGE     ENTER  SELECT')
 }
 const assistHelp={
-  shooting:['Shooting','Hold early shots until near the peak and help aim.'],
-  bobbling:['Bobbling','Toss before landing and repeat while you hold the button.'],
-  catching:['Catching','Reach for a friendly pass, a live ball or a regrab.'],
-  pop:['Pop-ups','Time the mat drop and knee pop on a falling ball.'],
-  kicking:['Kicking','Give kicks a longer timing window and help aim.'],
+  shooting:['Shooting','Help aim toward the center of the dome.'],
+  catching:['Catch reach','Extend reach on automatic catches and passes.'],
+  kicking:['Kicking','Help aim ground kicks toward the dome.'],
   spens:['Spens','Help catch with both legs and aim the leg shot.'],
 }
 function assistance(v:View){
   const c=v.ctx,config=v.prefs.config,focus=v.layer.row
   mast(c,'ASSISTANCE')
   panel(c,42,89,556,53)
-  row(v,0,'All assists',preset(config),49,96,542,39)
+  row(v,0,'All assists',assistSummary(config),49,96,542,39)
   panel(c,42,150,556,226)
-  assistKeys.forEach((key,i)=>{
-    row(v,i+1,assistHelp[key][0],enabled(config,key)?'ON':'OFF',49,157+i*35,542,35)
+  const height=Math.floor(210/playAssists.length)
+  playAssists.forEach((key,i)=>{
+    row(v,i+1,assistHelp[key][0],enabled(config,key)?'ON':'OFF',49,157+i*height,542,height)
   })
-  const tip=focus?assistHelp[assistKeys[focus-1]][1]:'Switch every assist on or off. Adjust individual moves below.'
+  const tip=focus?assistHelp[playAssists[focus-1]][1]:'Switch every assist on or off. Adjust individual moves below.'
   print(c,tip,320,393,1.65,P.white,'center',582)
-  print(c,'BOTH PLAYERS    •    CHANGES SAVE AUTOMATICALLY',320,420,1.35,P.ice,'center',585)
+  print(c,'CHANGES SAVE AUTOMATICALLY',320,420,1.35,P.ice,'center',585)
   footer(v,'↑ ↓  CHOOSE     ← →  CHANGE     ENTER  TOGGLE')
 }
 function remap(v:View){
   const tab=v.layer.tab,c=v.ctx,b=v.prefs.bindings
   mast(c,'CONTROLS')
-  tabs(v,['P1 KEYS + MOUSE','P2 KEYS + MOUSE','GAMEPAD'])
+  tabs(v,['KEYBOARD + MOUSE','GAMEPAD'])
   panel(c,58,131,524,301)
   for(let i=0;i<actions.length;i++){
     const capturing=v.binding && v.layer.row===i
-    const name=actions[i]==='pass' && v.prefs.manualSwitch?'PASS':actionNames[i]
-    const y=135+i*24
-    if(capturing || tab===2){
-      row(v,i,name,capturing?'PRESS NOW':buttonName(b.pad[i]),65,y,510,24,false)
+    const name=actionNames[i]
+    const y=136+i*32
+    if(capturing || tab===1){
+      row(v,i,name,capturing?'PRESS NOW':buttonName(b.pad[i]),65,y,510,32,false)
     }else{
-      row(v,i,name,'',65,y,510,24,false)
+      row(v,i,name,'',65,y,510,32,false)
       const selected=v.layer.row===i
-      print(c,keyName(b.keys[tab][i]),366,y+6,1.65,selected?P.night:P.white,'center',108,true)
-      const button=b.mouse[tab][i]
-      print(c,button<0?'-':'MOUSE '+mouseName(button),497,y+6,1.55,selected?P.navy:button<0?P.muted:P.mint,'center',137,true)
+      print(c,keyName(b.keys[i]),366,y+11,1.65,selected?P.night:P.white,'center',108,true)
+      const button=b.mouse[i]
+      print(c,button<0?'-':'MOUSE '+mouseName(button),497,y+11,1.55,selected?P.navy:button<0?P.muted:P.mint,'center',137,true)
     }
   }
   button(v,actions.length,'RESTORE DEFAULTS',65,400,510,26)
-  footer(v,v.binding?(tab===2?'PRESS A GAMEPAD BUTTON':'KEY OR MOUSE BUTTON    DEL  CLEAR MOUSE    ESC  CANCEL'):
-    actions[v.layer.row]==='switch' && !v.prefs.manualSwitch?'ENTER  REBIND    TURN ON MANUAL SWITCHING IN OPTIONS':
+  footer(v,v.binding?(tab===1?'PRESS A GAMEPAD BUTTON':'KEY OR MOUSE BUTTON    DEL  CLEAR MOUSE    ESC  CANCEL'):
     'TAB  DEVICE     CLICK OR ENTER  REBIND')
 }
 export function tabs(v:View,labels:string[]) {
@@ -428,7 +427,7 @@ function booth(v:View) {
       for(let j=0;j<10;j++)box(c,28,y+7+j*9,162,1,P.steel)
       print(c,'0'+(i+1),109,y+31,5,P.edge,'center',118,true,true)
       print(c,loading?'LOADING...':'EMPTY SLOT',211,y+20,2.35,sel?ink:P.muted,'left',350,true,true)
-      print(c,['Finish a game to save the full replay.','Quick Game, Local Versus or Franchise.',
+      print(c,['Finish a game to save the full replay.','Quick Game or Franchise.',
         'Only the last three games are kept.'][i],211,y+58,1.53,sel?P.steel:P.muted,'left',385)
     }
     area(v,i,20,y,600,102)
@@ -450,13 +449,11 @@ function listScreen(v:View) {
       const tint=sel?P.night:P.white
       print(c,String(i+1).padStart(2,'0'),86,y+6,2,sel?P.navy:P.ice,'left',40,true,true)
       print(c,text,154,y+6,2,tint,'left',354,true,true)
-      if(i===rallyIndex)print(c,'GUIDED',506,y+8,1.5,sel?P.navy:P.mint,'right')
       chevron(c,543,y+14,1,sel?P.night:P.edge,6)
       area(v,i,62,y,516,step)
     })
-    const keyLabel=(key:string)=>v.input.device==='touch'?touchLessonButton(v.layer.row,key):v.input.label(key)
-    print(c,lessonText(v.lessonGoals[v.layer.row],keyLabel),320,391,1.7,P.white,'center',570)
-    print(c,v.layer.row===rallyIndex?'ASSISTED    •    THE CLOCK WAITS FOR EACH BUTTON':'THE DRILL STARTS ON YOUR FIRST INPUT',320,419,1.4,P.ice,'center',572)
+    print(c,practiceText(v.lessonGoals[v.layer.row],key=>v.input.label(key)),320,391,1.7,P.white,'center',570)
+    print(c,'THE DRILL STARTS ON YOUR FIRST INPUT',320,419,1.4,P.ice,'center',572)
     footer(v,'↑ ↓  CHOOSE     ENTER  START')
 }
 export function drawMenu(v:View,page=v.layer.page){

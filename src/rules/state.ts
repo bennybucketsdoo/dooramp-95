@@ -22,6 +22,7 @@ export type Value = 1 | 2 | 3
 export interface Shot {
   player: PlayerId; team: TeamId; value: Value; tick: number; clock: number
   action: Action; part: Body; instant: boolean; toward: boolean; forwarded: boolean
+  rack?:'solo'|'alley'
   fromTramp: boolean; line: number | null; launch: Feet | null; launchTick: number
   shooterPosition?:V2; outsideAtJump?:number[]; deliberateBy?:PlayerId
   origin: Vec; velocity: Vec; assist: PlayerId | null; redirected: boolean

@@ -4,6 +4,8 @@ import { crc32 } from 'node:zlib'
 import { Pixels } from '../src/art/pixels.ts'
 import { renderPixels } from '../src/art/scene.ts'
 import { rig } from '../src/art/rig.ts'
+import { proportions } from '../src/art/proportions.ts'
+import { projectWorld } from '../src/art/projection.ts'
 import { ballAt, playerAt } from '../src/fixture.ts'
 import { frame } from '../src/game/model.ts'
 import { featuredGame, featuredKeys, Replay } from '../src/game/replay.ts'
@@ -39,7 +41,7 @@ test('a charge tucks the elbow, keeps the grip and sends the wrist along the act
   assert.deepEqual(shot(0,134).arms,shot(10,134).arms)
 })
 
-test('both hands rise on a toss, push down on a mat drop and follow the pass angle',()=>{
+test('one hand pushes down on a planted mat drop while both arms follow tosses and passes',()=>{
   const p=playerAt(0,0,0),ball=ballAt(0,1,3.78)
   p.poseAge=11;p.poseTicks=29
   const lift=(action:Contact['action'],vz:number)=>{
@@ -48,9 +50,56 @@ test('both hands rise on a toss, push down on a mat drop and follow the pass ang
       p:ball.p,before:vec(),after:vec(0,22,vz)}).arms.map(a=>a.palm.z)
   }
   const toss=lift('bobble',6),down=lift('mat',-7),high=lift('pass',16),low=lift('pass',-10)
+  assert.ok(down[1]<2.6 && down[0]>3.5)
+  p.grounded=false
+  const airborne=lift('mat',-7)
   for(const i of [0,1]){
-    assert.ok(toss[i]>5 && down[i]<3)
+    assert.ok(toss[i]>5 && airborne[i]<3)
     assert.ok(high[i]>low[i]+1)
+  }
+})
+
+test('the grounded pop raises the right thigh through contact with a fixed standing shoe',()=>{
+  for(const size of Object.values(proportions))for(const angle of [0,.91,1.82,3.14,4.71]){
+    const p=playerAt(0,0,0)
+    const x=Math.sin(angle),y=Math.cos(angle)
+    p.face={x,y}
+    const ball=ballAt(.94*x+.26*y,.94*y-.26*x,3.12)
+    const hit:Contact={tick:100,player:0,kind:'touch',part:'knee',action:'pop',
+      p:{...ball.p},before:vec(0,0,-4),after:vec(0,0,8)}
+    const sample=(age:number)=>{
+      p.pose=age<0?'idle':'knee'
+      p.poseAge=Math.max(0,age)
+      p.poseTicks=33
+      return rig(p,100+age,ball,age<0?undefined:hit,false,
+        age<0?{kind:'knee',amount:1+age/25}:undefined,undefined,size)
+    }
+    const point=projectWorld(ball.p),root=projectWorld(p.p),at=sample(0)
+    const strike=at.legs[1],k=at.project(strike.knee)
+    assert.ok(Math.hypot(point.x-root.x-k.x,point.y-root.y-k.y)<13)
+    assert.ok(strike.knee.z>strike.upper.z+.09)
+    assert.ok(strike.ankle.y<strike.knee.y-.25)
+    assert.ok(strike.ankle.z>strike.toe.z+.35)
+    assert.ok(at.arms[1].palm.x-at.arms[0].palm.x>2.5)
+    assert.ok(sample(-9).legs[1].knee.z<strike.knee.z-.24)
+    assert.ok(sample(5).legs[1].knee.z>strike.knee.z+.06)
+    const distance=(a:typeof p.p,b:typeof p.p)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
+    let last=sample(-25).legs[1]
+    for(let age=-24;age<=20;age++){
+      const [left,right]=sample(age).legs
+      assert.equal(left.ankle.z,.22)
+      assert.ok(right.toe.z>.1)
+      assert.ok(distance(right.knee,last.knee)<.26)
+      assert.ok(Math.abs(distance(right.upper,right.knee)-1.24*size.length)<.03)
+      assert.ok(Math.abs(distance(right.ankle,right.knee)-1.24*size.length)<.03)
+      last=right
+    }
+    assert.equal(last.ankle.z,.22)
+    ball.p=vec(.85*x,.85*y,4.18)
+    const gathered=sample(30)
+    assert.ok(gathered.arms.every(a=>a.palm.z>3.93))
+    assert.ok(gathered.arms[1].palm.x-gathered.arms[0].palm.x<.82)
+    assert.deepEqual(sample(0).legs,at.legs,'rewinding retains the original impact')
   }
 })
 

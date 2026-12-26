@@ -2,45 +2,62 @@ import { projectWorld, renderScene } from '../art/scene.ts'
 import { goalDrop, shotPoint } from '../art/projection.ts'
 import { projectBall } from '../physics/flight.ts'
 import { afterPlay, scored, showLength } from '../art/afterPlay.ts'
-import { frame } from '../game/model.ts'
+import { frame, teamHuman } from '../game/model.ts'
 import { nearest } from '../game/replay.ts'
 import { restartTeam } from '../game/flow.ts'
 import { COURT, HZ } from '../preset.ts'
-import { touchCode } from './input.ts'
-import { touchActions, touchLessonButton, touchLessonKeys } from './touchActions.ts'
+import { attemptSeconds } from '../online/match.ts'
+import { touchActions } from './touchActions.ts'
 import type { TouchActions } from './touchActions.ts'
-import { lessonText } from '../practice/index.ts'
-import { rallyCue, rallyIndex } from '../practice/rally.ts'
+import { practiceText } from '../practice/simple.ts'
 import type { Game } from '../game/model.ts'
-import type { Snapshot, Vec } from '../shared.ts'
+import type { Ball, Snapshot, Vec } from '../shared.ts'
 import { playHud, scoreboard } from './hud.ts'
 import { playerCues } from './onCourt.ts'
-import { P, box, clockText, panel, print, shadow, stripe } from './pixel.ts'
+import { P, box, clockText, panel, print, stripe } from './pixel.ts'
 import type { Ctx } from './pixel.ts'
 import type { View } from './view.ts'
 import { showcase } from './showcase.ts'
 import { badge } from './badges.ts'
 import { area } from './view.ts'
 
-export interface Positions {players:Vec[];ball:Vec;tick:number}
+export interface Positions {players:Vec[];ball:Vec;tick:number;shotFrom?:Ball['shotFrom']}
 export function positions(g:Game):Positions {
-  return {players:g.players.map(p=>({...p.p})),ball:{...g.ball.p},tick:g.tick}
+  return {players:g.players.map(p=>({...p.p})),ball:{...g.ball.p},tick:g.tick,shotFrom:g.ball.shotFrom}
 }
 function mix(a:Vec,b:Vec,t:number):Vec {
   return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t}
 }
+// The shot camera predicts the crossing from both position and velocity.
+// Sample them at the same instant, using the server's contact points to
+// avoid interpolating straight through a bounce between network updates.
+function inFlight(ball:Ball,dt:number):Ball{
+  return {...ball,p:projectBall(ball,dt),v:{...ball.v,z:ball.v.z-COURT.gravity*dt}}
+}
+function networkBall(g:Game,from:Positions,t:number):Ball{
+  const tick=from.tick+(g.tick-from.tick)*t
+  if(tick>=g.tick)return g.ball
+  let start=from.tick,p=from.ball
+  for(const hit of g.recent){
+    if(hit.tick<=from.tick || !['bounce','touch','catch','release'].includes(hit.kind))continue
+    const at=hit.tick-1+(hit.sub??1)
+    if(at>tick){
+      const b={...g.ball,p:hit.p,v:hit.before,shotFrom:start===from.tick?from.shotFrom:undefined}
+      if(hit.kind==='release')return {...b,holder:hit.player??null,p:mix(p,hit.p,(tick-start)/(at-start))}
+      return inFlight({...b,holder:null},(tick-at)/HZ)
+    }
+    start=at;p=hit.p
+  }
+  if(g.ball.holder==null)return inFlight(g.ball,(tick-g.tick)/HZ)
+  return {...g.ball,p:mix(p,g.ball.p,(tick-start)/(g.tick-start))}
+}
 export function between(g:Game,from:Positions|undefined,t:number) {
   const s=frame(g)
-  if(!from || from.tick!==g.tick-1 || t>=1 || g.start===g.tick || g.stopped) return s
+  if(!from || from.tick>=g.tick || g.tick-from.tick>HZ/8 || t>=1 || g.start>from.tick || g.stopped) return s
+  t=Math.max(0,t)
   s.players=s.players.map((p,i)=>({...p,p:mix(from.players[i],p.p,t)}))
-  if(!g.contacts.length){
-    const b=s.ball
-    // The shot camera predicts the crossing from both position and
-    // velocity. Sample them at the same instant between physics ticks.
-    const dt=(t-1)/HZ
-    s.ball=b.shotFrom?{...b,p:projectBall(b,dt),v:{...b.v,z:b.v.z-COURT.gravity*dt}}:
-      {...b,p:mix(from.ball,b.p,t)}
-  }
+  if(g.tick-from.tick>1)s.ball=networkBall(g,from,t)
+  else if(!g.contacts.length)s.ball=s.ball.shotFrom?inFlight(s.ball,(t-1)/HZ):{...s.ball,p:mix(from.ball,s.ball.p,t)}
   return s
 }
 function replayCaption(s:Snapshot,now:number) {
@@ -154,45 +171,53 @@ function lessonBanner(v:View,actions?:TouchActions) {
   const win=lesson.result==='success',done=lesson.result!=='playing'
   const lead=done?(win?'COMPLETE':'TRY AGAIN'):lesson.name
   const accent=done?(win?P.mint:P.yellow):P.yellow
-  const drill=v.game.practice!
-  const label=(text:string)=>{
-    if(!actions)return lessonText(text,key=>v.input.label(key))
-    if(text===lesson.keys && touchLessonKeys[drill])return touchLessonKeys[drill]
-    return lessonText(text,key=>touchLessonButton(drill,key,done?undefined:actions))
-  }
+  const label=(text:string)=>practiceText(text,key=>{
+    if(actions && lesson.waiting){
+      const action=key==='K'?actions.pass:key==='E'?actions.redirect:key==='Q'?actions.two:actions.shoot
+      if(action!=='-')return action
+    }
+    return v.input.label(key)
+  })
   const pad=v.input.device==='pad',top=done?388:405
-  const cue=v.game.practice===rallyIndex && lesson.waiting?rallyCue(v.game,!!actions):null
   panel(c,11,top,618,471-top,P.night)
   print(c,lead,24,top+9,2,accent,'left',246,true,true)
   const next=pad?'A':'ENTER',retry=pad?'X':'G'
   const touch=v.input.device==='touch'
   const extra=done?(touch?(win?'NEXT   •   RETRY':'TAP TO RETRY'):win?next+' NEXT  •  '+retry+' RETRY':next+' RETRY'):
-    lesson.waiting?label(cue?.keys??lesson.keys):touch?'RESET   •   PAUSE':pad?'START MENU':'G RESET   ESC MENU'
+    lesson.waiting?label(lesson.keys):touch?'RESET   •   PAUSE':pad?'START MENU':'G RESET   ESC MENU'
   print(c,extra,614,top+10,1.6,P.ice,'right',321)
   box(c,23,top+29,590,1,P.steel)
-  print(c,done?lesson.message:lesson.waiting?label(cue?.text??lesson.goal):label(lesson.hint||lesson.goal),24,top+38,1.9,P.white,'left',590)
+  print(c,done?lesson.message:lesson.waiting?label(lesson.goal):label(lesson.hint||lesson.goal),24,top+38,1.9,P.white,'left',590)
   if(done){
     print(c,label(lesson.hint),24,top+59,1.6,P.ice,'left',590)
     area(v,0,11,top,618,471-top)
   }
 }
+function stoppageHint(v:View){
+  const g=v.game,r=g.ref,team=restartTeam(g)
+  if(v.remoteSeat!=null){
+    const own=g.seats?.[v.remoteSeat]?.team
+    const touch=v.input.device==='touch'
+    if(r.penalty){
+      if(own!==team)return teamHuman(g,team)?'AWAITING DECISION':'CPU DECISION'
+      return touch?'ACCEPT OR PLAY ON':v.input.label('K')+' ACCEPT   '+v.input.label('E')+' PLAY ON'
+    }
+    if(r.freeThrow && r.freeThrow.team!==own)return 'WAIT FOR SHOOTER'
+    return touch?'TAP NEXT':v.input.label('K')+' NEXT'
+  }
+  const pad=v.input.device==='pad',touch=v.input.device==='touch'
+  const button=(k:string)=>v.input.label(k)
+  const choices=touch?'ACCEPT OR PLAY ON':button('K')+' ACCEPT   '+button('E')+' PLAY ON'
+  return r.penalty?(teamHuman(g,team)?choices:'CPU DECISION'):
+    r.freeThrow?(teamHuman(g,team)?'CHOOSE SHOOTER':'CPU SHOOTER'):g.setup.humans?
+      touch?'TAP NEXT':(pad?'VIEW REPLAY   ':'R REPLAY   ')+button('K')+' NEXT':'CPU EXHIBITION'
+}
 function stoppageLine(v:View) {
   const g=v.game,r=g.ref,c=v.ctx
-  if(r.phase==='final') return
-  const team=restartTeam(g), word=r.freeThrow?'FREE THROW':r.phase==='period'?'BREAK':'INBOUND'
-  const pad=usesPad(v,team)
-  const button=(k:string)=>v.input.label(k,team,pad)
-  const touch=v.input.device==='touch'
-  const choices=touch && team===0?'ACCEPT OR PLAY ON':button('K')+' ACCEPT   '+button('J')+' PLAY ON'
-  const hints=r.penalty?(team<g.setup.humans?choices:'CPU DECISION'):
-    r.freeThrow?(team<g.setup.humans?'CHOOSE SHOOTER':'CPU SHOOTER'):g.setup.humans?
-      touch?'TAP NEXT':(pad?'VIEW REPLAY   ':'R REPLAY   ')+v.input.label('K',0,usesPad(v,0))+' NEXT':'CPU EXHIBITION'
-  const text=g.teams[team].short+(r.penalty?' CHOICE':' '+word)+'     '+hints
+  const team=restartTeam(g),word=r.freeThrow?'FREE THROW':r.phase==='period'?'BREAK':'INBOUND'
+  const text=g.teams[team].short+(r.penalty?' CHOICE':' '+word)+'     '+stoppageHint(v)
   panel(c,67,398,506,28,P.night)
   print(c,text,320,406,1.55,P.white,'center',486)
-}
-function usesPad(v:View,side:0|1) {
-  return v.game.setup.humans===2?(v.input.pads.length===2 || side===1 && v.input.pads.length===1):v.input.device==='pad'
 }
 export function gameView(v:View,from?:Positions,fraction=1){
   const g=v.game,s=v.tape.present(between(g,from,fraction))
@@ -202,19 +227,25 @@ export function gameView(v:View,from?:Positions,fraction=1){
   }
   const training=v.prefs.training || g.practice!=null
   renderScene(v.ctx,s,{training,replay:false,debug:v.debug,showMarkers:true,landing:v.prefs.landing})
-  if(!v.lesson || v.lesson.result==='playing')playerCues(v.ctx,s,g,v.prefs.nameplates,v.prefs.meter)
-  const actions=v.input.device==='touch'?touchActions(g,v.input.held.has(touchCode('mod'))):undefined
-  playHud(v.ctx,s,g,training,(k,t=0)=>v.input.label(k,t,usesPad(v,t)),!v.lesson&&v.prefs.broadcast,actions)
+  if(!v.lesson || v.lesson.result==='playing')playerCues(v.ctx,s,g,v.prefs.nameplates,v.prefs.meter,v.remoteSeat)
+  const actions=v.input.device==='touch'?touchActions(g,v.remoteSeat):undefined
+  playHud(v.ctx,s,g,training,k=>v.input.label(k),!v.lesson&&v.prefs.broadcast,actions,v.remoteSeat)
   if(v.lesson) lessonBanner(v,actions)
-  else if(g.ref.phase==='stoppage'||g.ref.phase==='period' && !g.setup.humans) stoppageLine(v)
-  if(!v.lesson && g.ref.phase==='opening' && !g.attempting){
+  else if(g.ref.phase==='stoppage'||g.ref.phase==='period' && (v.remoteSeat!=null || !teamHuman(g,0) && !teamHuman(g,1))) stoppageLine(v)
+  if(v.remoteSeat!=null && g.ref.attempt && !g.ref.attempt.released && !g.attempting){
+    const shooter=g.seats?.findIndex(seat=>seat.connected && seat.player===g.ref.shooter)??-1
+    const who=shooter===v.remoteSeat?'YOUR SHOT':shooter<0?'CPU SHOT':'P'+(shooter+1)+' SHOOTS'
+    const seconds=Math.max(0,Math.ceil(attemptSeconds-(g.tick-g.start)/HZ))
+    panel(v.ctx,53,405,534,25,P.night)
+    print(v.ctx,who,67,411,1.7,P.yellow,'left',116,true)
+    print(v.ctx,g.ref.phase==='opening'?'FOR POSSESSION  •  LAND OFF THE BACK':'FREE THROW',345,412,1.45,P.ice,'center',304)
+    print(v.ctx,seconds+'S',566,411,1.7,seconds<=3?P.orange:P.white,'right',47,true)
+  }else if(v.remoteSeat==null && !v.lesson && g.ref.phase==='opening' && !g.attempting){
     const c=v.ctx
-    panel(c,40,407,560,23,P.night)
-    print(c,'SHOOT FOR POSSESSION',56,412,1.8,P.yellow,'left',216,true,true)
-    print(c,'LAND OFF THE BACK   •   NO POINTS',583,413,1.45,P.ice,'right',295)
-  }
-  if(!v.lesson && g.setup.humans===2 && g.ref.phase==='inbound' && g.tick-g.start<HZ*2) {
-    shadow(v.ctx,'P2  '+(v.input.pads.length?'GAMEPAD':'ARROWS + NUMPAD'),16,53,1.5,P.cyan,'left',184,true)
+    const y=g.seats?.length===4?399:407
+    panel(c,40,y,560,23,P.night)
+    print(c,'SHOOT FOR POSSESSION',56,y+5,1.8,P.yellow,'left',216,true,true)
+    print(c,'LAND OFF THE BACK   •   NO POINTS',583,y+5,1.45,P.ice,'right',295)
   }
 }
 export function tip(c:Ctx,text:string) {

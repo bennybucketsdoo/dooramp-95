@@ -8,7 +8,7 @@ Give Claude **Dooramp95-website.zip** and the message below. The ZIP includes th
 
 ## Files
 
-- **dooramp-95.html** is the whole playable game. Only this file needs hosting. You can double-click it after extracting the ZIP to play it locally.
+- **dooramp-95.html** contains the whole game, including the browser host for private matches. Double-click it after extracting the ZIP to play locally.
 - **embed.txt** contains the HTML to paste into an existing page. For a component framework, translate the iframe attributes and styles to its syntax.
 - **dooramp-95.png** is an optional preview image for a games page.
 - **controls.txt** lists touch, keyboard and gamepad controls and scoring rules.
@@ -21,6 +21,16 @@ Give Claude **Dooramp95-website.zip** and the message below. The ZIP includes th
 3. In preview, open the direct link and try the embedded game. Click inside it, then press Enter twice for Quick Game. Press Esc to pause, F for fullscreen and Shift + Tab to leave the frame.
 4. On a phone, turn sideways. Check that the movement pad and action buttons sit to either side of the court. In portrait the controls fit below the court. Try the new-tab link if your site puts the game in a narrow column.
 
-The game needs JavaScript. Touch controls appear automatically on mobile. Player one can use left click to shoot, right click to redirect and middle click to bobble. Both players can assign mouse buttons in Options → Control mapping. The display scales to phone widths. If the site blocks controller access, keyboard play still works. Settings save locally when browser storage is available.
+The game needs JavaScript. Touch controls appear automatically on mobile. Move with WASD. Right-click to pass, steal or block. Space works for the same actions. With a CPU teammate, control follows the catch automatically. Tap E once, even in midair, for a knee pop. Your player lands, plants briefly, pops the rebound off the knee, catches it and resumes bouncing. Hold left-click for a one or a ground kick for three, or hold Q for a two. Release in green. Configure the keyboard, mouse or gamepad in Options → Control mapping. Quick Game lets you play solo or watch CPU vs CPU. Friends join private rooms in Online, one person per device. The display scales to phone widths. If the site blocks controller access, keyboard play still works. Settings save locally when browser storage is available.
 
-The game requires no server code, external libraries, original DOS files or GitHub login. If the site blocks inline scripts, use a separate static game page allowed by the site's policy. Keep the game in its own document so its styles and keyboard shortcuts stay inside the player.
+The standalone HTML includes its scripts inline. If the site blocks inline scripts, use a separate static game page allowed by the site's policy. Keep the game in its own document so its styles and keyboard shortcuts stay inside the player. Offline modes work without a connection.
+
+## Private rooms in v2.0 Beta 1
+
+**Internet** is the default for the static website and download. PeerJS Cloud helps browsers find each other for free without an account. The host runs the match in an embedded worker. Players connect directly over WebRTC and may see one another's IP addresses. Share invites only with trusted friends and keep the host tab open and active. Closing it ends the Internet room.
+
+Choose **Online → Host Game → Invite**. A website host can share the six-character code or a link to the game page. For example, a game under `/league/` can share `https://play.example.com/league/dooramp-95.html#room=ABCDEF&service=auto`. Serve that HTML path directly so guests can open the link outside the iframe. A host who opened the downloaded file shares just the code. Friends can enter it in **Online → Join Room** on either build.
+
+If the site sets a Content Security Policy, allow `blob:` under `worker-src` and `wss://0.peerjs.com` under `connect-src` for Internet rooms.
+
+If a network blocks direct connections, use the optional Node relay described in the separate host ZIP's `Hosting.md`. The game served by that relay selects it automatically. Other copies can enter the relay address in **Online → Room Service** or paste its full invite link into **Join Room**. Allow the relay's secure WebSocket origin under `connect-src` and the game page's origin in the relay settings. Enter `auto` under **Room Service** to return to Internet mode.

@@ -4,7 +4,7 @@ import { clamp } from '../art/pixels.ts'
 import { renderScene } from '../art/scene.ts'
 import { courts } from '../courts.ts'
 import { periodScores, teamLeader } from '../game/broadcastStats.ts'
-import { frame } from '../game/model.ts'
+import { frame, teamHuman } from '../game/model.ts'
 import type { Game } from '../game/model.ts'
 import { teamLabel } from '../game/roster.ts'
 import type { Player, TeamId } from '../shared.ts'
@@ -21,7 +21,7 @@ const ease=(x:number)=>clamp(x)**2*(3-2*clamp(x))
 // Exhibitions keep their normal timed intermission in the simulation.
 export function quarterBreak(g:Game){
   const r=g.ref
-  return g.setup.humans>0 && g.practice==null && r.config.mode==='league' &&
+  return (teamHuman(g,0)||teamHuman(g,1)) && g.practice==null && r.config.mode==='league' &&
     r.phase==='period' && !r.penalty && !r.freeThrow
 }
 function breakTitle(period:number){

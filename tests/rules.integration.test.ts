@@ -69,11 +69,11 @@ test('Control transfers at a secured reception and stays with the passer for a q
 test('A defensive switch occurs once per press, with no oscillation while held', () => {
   const g = createLesson(4)
   for (let t=0;t<7;t++) {
-    frame(g,{pass:true})
+    frame(g,{switch:true})
     assert.equal(g.controlled[0],1)
   }
   frame(g)
-  frame(g,{pass:true})
+  frame(g,{switch:true})
   assert.equal(g.controlled[0],0)
   audit(g)
 })
@@ -81,7 +81,7 @@ test('A real leg clamp can span a landing. Only then is the Spens 2 available', 
   const g = createLesson(3)
   let clamped = false, landed = false
   for (let t=0;t<240 && !stopped(g);t++) {
-    frame(g,{mod:true,redirect:t<117})
+    frame(g,{mod:true,redirect:!landed || g.players[0].grounded || g.players[0].v.z>0})
     if (g.ref.clamp === 0) {
       clamped = true
       if (g.players[0].grounded) landed = true
@@ -105,7 +105,7 @@ test('Free throws from the real controls can score 1, 2 and 3 and wait for both 
       assert.ok(p.feet.every(f=>Math.abs(f.x)>7))
     for (let t=0;t<400 && !stopped(g);t++) {
       const input = value===1 ? {shoot:t<66} : value===2 ? {redirect:t===0 || t===67}
-        : {redirect:t<66,mod:true}
+        : {redirect:t<69,mod:true}
       frame(g,input)
       if (!g.players[0].grounded) assert.equal(r.score[0],0)
     }

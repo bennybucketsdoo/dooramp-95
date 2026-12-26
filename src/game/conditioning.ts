@@ -2,7 +2,7 @@ import { HZ, PHYSICS, PRESET, overall } from '../preset.ts'
 import { benReturn, closeTimeout, nextQuarterBen, requestTimeout, substitute } from '../rules/book.ts'
 import { other } from '../shared.ts'
 import type { Player, TeamId } from '../shared.ts'
-import type { Game } from './model.ts'
+import { teamHuman, type Game } from './model.ts'
 
 export const fatigue=(player:Player)=>Math.max(0,1-player.energy/PHYSICS.fatigueThreshold)
 
@@ -90,14 +90,14 @@ function rotation(g:Game,team:TeamId,ownTimeout:boolean){
  * swap callback also transfers live positions, button state and ball locks. */
 export function rotateBench(g:Game,swap=(out:number,into:number)=>substitute(g.ref,out,into)){
   const r=g.ref
-  if(g.setup.humans===2 || g.practice!=null || r.penalty)return
+  if((teamHuman(g,0) && teamHuman(g,1)) || g.practice!=null || r.penalty)return
   const needTimeout=r.phase==='inbound' && r.timeout===null
   const interval=r.phase==='period' && !r.freeThrow
   const foulShot=r.phase==='freeThrow' && !r.attempt?.released
   if(!needTimeout && !interval && !foulShot && typeof r.timeout!=='number')return
-  if(needTimeout && (r.possession<g.setup.humans || !r.timeouts[r.possession]))return
+  if(needTimeout && (teamHuman(g,r.possession) || !r.timeouts[r.possession]))return
   for(const team of [r.possession,other(r.possession)]){
-    if(team<g.setup.humans)continue
+    if(teamHuman(g,team))continue
     const ownTimeout=needTimeout && team===r.possession
     const changes=rotation(g,team,ownTimeout)
     if(ownTimeout && (!changes.length || !requestTimeout(r,team)))return

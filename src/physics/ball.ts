@@ -290,6 +290,21 @@ export function stepBall(ball: Ball, players: Player[], tick: number, options: B
     const player = players.find(p => p.active && p.id === ball.holder)
     if (player) {
       let anchor = bodyPoint(player, ball.setupFoot ? 'foot' : player.pose === 'clamp' ? 'legs' : 'hands')
+      if(ball.rackArm!=null){
+        // He gathers behind the throwing shoulder, then whips the ball
+        // over his head. The free flight starts at this same world point.
+        const load=Math.min(1,ball.rackArm),swing=Math.max(0,ball.rackArm-1)
+        const forward=.85-2.31*load+2.77*swing,lateral=load*(.22+.04*swing)
+        const {p,face}=player
+        anchor=vec(p.x+forward*face.x+face.y*lateral,p.y+forward*face.y-face.x*lateral,
+          p.z+3.78+2.14*load+.55*Math.sin(swing*Math.PI)-.35*swing)
+      }
+      if(ball.groundSet!=null){
+        const foot=bodyPoint(player,'foot')
+        if(ball.groundSpot)Object.assign(foot,ball.groundSpot)
+        foot.z=C.ball+matHeight(players,foot.x,foot.y)
+        anchor=add(anchor,mul(sub(foot,anchor),ball.groundSet))
+      }
       if(ball.scoop){
         const t=Math.min(1,(tick-ball.scoop.tick)/(ball.scoop.duration??TIMING.scoopTicks))
         anchor=add(anchor,mul(ball.scoop.offset,1-t*t*(3-2*t)))
@@ -297,7 +312,7 @@ export function stepBall(ball: Ball, players: Player[], tick: number, options: B
       }
       crossings(ball, anchor, player.v, tick, 0, 1, 0, out)
       ball.p = anchor
-      ball.v = { ...player.v }
+      ball.v = ball.groundSet===1?vec():{ ...player.v }
       ball.omega = undefined
       return out
     }

@@ -1,4 +1,6 @@
 import type { Player, Windup } from '../shared.ts'
+import { COURT, HZ } from '../preset.ts'
+import { kneeReach, plantedPop, popRebounded } from './groundPop.ts'
 import { kickTiming } from './kicking.ts'
 import type { Game } from './model.ts'
 
@@ -13,6 +15,18 @@ export function windup(g:Game,p:Player):Windup|undefined {
   if(ball.holder!=null){
     if(ball.holder===p.id && a.charge>=0 && !ball.setupFoot && g.ref.clamp!==p.id)
       return {kind:'charge',amount:unit((tick-a.charge+1)/15)}
+    return
+  }
+  if(g.setup.simpleControls && p.grounded && plantedPop(g,p.id) && g.ref.status!=='live'){
+    if(!popRebounded(g,p))return
+    // Estimate when the descending rebound will meet the raised knee.
+    const reach=kneeReach(p),gravity=COURT.gravity
+    const height=ball.p.z-p.p.z-reach.offset.z-reach.radius-COURT.ball
+    const discriminant=ball.v.z**2+2*gravity*height
+    if(discriminant<0)return
+    const remaining=(ball.v.z+Math.sqrt(discriminant))/gravity
+    const amount=unit(1-remaining*HZ/25)
+    if(amount>0)return {kind:'knee',amount}
     return
   }
   const pass=g.pass?.to===p.id?g.pass:null

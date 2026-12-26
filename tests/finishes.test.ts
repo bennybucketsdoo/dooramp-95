@@ -33,7 +33,7 @@ test('Every combination of assists respects the legacy preset, then resets clean
   }
 })
 
-test('Shooting, bobbling, catching and pop assistance change independent actions',()=>{
+test('Shooting, bobbling and pop assists work independently and direct passes are caught automatically',()=>{
   for(const on of [true,false]){
     const shot=practice(6,{assisted:!on,assists:{shooting:on}})
     step(shot,{shoot:true})
@@ -45,7 +45,7 @@ test('Shooting, bobbling, catching and pop assistance change independent actions
     const feed=practice(3,{assisted:!on,assists:{catching:on}})
     step(feed,{pass:true})
     for(let i=0;i<90 && feed.ref.holder==null;i++)step(feed)
-    assert.equal(feed.ref.holder===1,on,'friendly pass catch')
+    assert.equal(feed.ref.holder,1,'friendly pass catch')
     const pop=practice(0,{assisted:!on,assists:{pop:on,catching:true}})
     step(pop,{redirect:true})
     for(let i=0;i<205 && !stopped(pop);i++)step(pop)
@@ -120,12 +120,12 @@ test('A resting dead ball can be trapped between the legs with no previous hand 
 })
 
 test('Timed low kick uses foot contact, hand history, timing help and actual launch aim',()=>{
-  for(const help of [true,false])for(const delay of [-32,-12,0,20]){
+  for(const help of [true,false])for(const delay of [-32,-12,-3,0,20]){
     const g=practice(7,{assisted:!help,assists:{kicking:help}})
     step(g,{mod:true,pass:true})
     const target=g.pass!.arrive-7+delay
     for(let i=0;i<150 && !stopped(g);i++)step(g,{redirect:g.tick+1===target})
-    const clean=delay===0 || (help && delay===-12)
+    const clean=delay===0 || (help && delay===-3)
     assert.equal(g.ref.score[0],clean?3:0)
     if(clean){
       assert.equal(g.ref.review?.shot?.part,'foot')

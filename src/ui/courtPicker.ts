@@ -109,7 +109,7 @@ export function news(v:View){
   const y=102
   panel(c,15,y-19,610,39,P.night)
   stripe(c,19,y-15,94,30,P.red)
-  print(c,updatesLabel,71,y-8,2.25,P.white,'center',80,true,true)
+  print(c,updatesLabel(newsPage),71,y-8,2.25,P.white,'center',80,true,true)
   print(c,heading,138,y-9,2.45,P.white,'left',319,true,true)
   print(c,count(newsPage,newsPages),545,y-7,2,P.yellow,'center',62,true)
   for(const side of [-1,1]){

@@ -1,5 +1,6 @@
 import { COURT, PRESET } from '../preset.ts'
 import { appearance, tallHead } from './appearance.ts'
+import { markerIndex, seatColors } from './seats.ts'
 import { courtWalls, sweepWalls } from '../physics/walls.ts'
 import { feetAt, goalBars, matHeight, predictPlayer, projectBall, timeToLand } from '../physics/index.ts'
 import type { Feet, Player, SceneOptions, Snapshot } from '../shared.ts'
@@ -12,6 +13,7 @@ type Drop=ReturnType<typeof goalDrop>
 
 const dark=c('080e21'),shadow=c('030919'),white=c('fff8d8')
 const amber=c('ffcd39'),blue=c('60edff'),mint=c('80facc'),cream=c('fff9dd')
+const seatInks=seatColors.map(hex=>c(hex.slice(1)))
 const silver=colors('606781 8c99b0 c0cad6 e4e4dc fbf9e8 fffffd')
 const navy=colors('0c1529 0d1a33 182746 24375a 344e6a 617488')
 
@@ -188,13 +190,13 @@ export function drawSurfaceCues(g:Pixels,s:Snapshot,options:SceneOptions,players
   if(options.training&&(s.phase==='opening'||s.phase==='freeThrow'))freeThrow(g)
   if(options.training)forwardLine(g,s)
   for(const p of players){
-    const control=s.controlled[p.team]===p.id,color=p.team===0?amber:blue
+    const seat=markerIndex(s,p.id),color=s.seats?seatInks[seat]:p.team===0?amber:blue
     const ground=world(p.p.x,p.p.y,Math.min(0,p.p.z)),z=Math.max(0,p.p.z)
     const r=clamp(1-z*.08,.6,1)
     shadowAt(g,point(ground.x+9+z*2,ground.y+4+z),22,7,.33*r)
     shadowAt(g,ground,16*r,6*r,.76*r)
     if(options.showMarkers){
-      if(control)marker(g,ground,color,true)
+      if(seat>=0)marker(g,ground,color,true)
       else if(s.target===p.id&&s.phase!=='opening'&&s.phase!=='freeThrow'){
         const ink=s.ready?tint(mint,cream,.22+.21*Math.sin(s.tick*.11)):cream
         marker(g,ground,ink,false,s.ready)
@@ -307,13 +309,14 @@ export function locate(g:Pixels,s:Snapshot,players:Player[]) {
 }
 
 export function chevron(g:Pixels,s:Snapshot,p:Player,head:Pt) {
-  if(s.controlled[p.team]!==p.id||p.grounded||p.p.z<.68)return
+  const seat=markerIndex(s,p.id)
+  if(seat<0||p.grounded||p.p.z<.68)return
   const tall=tallHead(appearance(p,s.teams[p.team]))
   const ball=shotPoint(s.ball),x=head.x,y=Math.max(54,head.y-(tall?24:18))
   if(tall&&y>head.y-23)return
   if(Math.hypot(ball.x-x,ball.y-y)<18)return
   for(let i=0;i<5;i++)g.span(x-6+i,x+6-i,y+i,dark)
-  for(let i=0;i<4;i++)g.span(x-4+i,x+4-i,y+i,p.team===0?amber:blue)
+  for(let i=0;i<4;i++)g.span(x-4+i,x+4-i,y+i,s.seats?seatInks[seat]:p.team===0?amber:blue)
   g.span(x-3,x+3,y,cream)
 }
 

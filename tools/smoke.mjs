@@ -1,6 +1,6 @@
 /** Offline integration tests for the actual standalone file. Uses stock browser
  * events and the displayed state. No direct access to the engine or referee.
- * node tools/smoke.mjs [--browser=msedge] [--evidence] [--full] */
+ * node tools/smoke.mjs [--browser=msedge] [--evidence] [--full] [--multiplayer] */
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright-core'
 import {resolve} from 'node:path'
@@ -12,6 +12,7 @@ import {teams} from '../src/fixture.ts'
 
 const {values}=parseArgs({options:{
   browser:{type:'string',default:'chrome'},evidence:{type:'boolean'},full:{type:'boolean'},
+  multiplayer:{type:'boolean'},practice:{type:'boolean'},
   file:{type:'string',default:'Release/Dooramp 95.html'},
 }})
 const url=pathToFileURL(resolve(values.file)).href
@@ -49,6 +50,7 @@ await page.addInitScript(()=>{
 })
 const clock=(ticks=0,practice=false)=>page.evaluate(n=>window.advance(n),ticks*1000/120/(practice?.7:1))
 const key=async(...keys)=>{for(const k of keys)await page.keyboard.press(k);return clock()}
+const passDefend=async()=>{await page.mouse.click(310,240,{button:'right'});return clock()}
 const down=async(...keys)=>{for(const k of keys)await page.keyboard.down(k)}
 const up=async(...keys)=>{for(const k of keys)await page.keyboard.up(k)}
 const pads=async(...sets)=>page.evaluate(sets=>{
@@ -87,6 +89,50 @@ const quit=async()=>{
 }
 const left='ArrowLeft',right='ArrowRight',next='ArrowDown',prev='ArrowUp',ok='Enter',back='Escape'
 
+async function multiplayer(){
+  await home()
+  await shot('title')
+  await key('r')
+  await shot('v20-news')
+  await key(back,next,ok)
+  await expect({screen:'online',multiplayer:'versus',focus:0})
+  await shot('online-home')
+  // Browse all room formats without opening a network connection.
+  for(const format of ['coop','duos','versus']){
+    await key(right)
+    await expect({screen:'online',multiplayer:format})
+    await shot('online-'+format)
+  }
+  await key(prev)
+  await expect({screen:'online',focus:2})
+  await key(next)
+  await expect({screen:'online',focus:0})
+  await key(next)
+  await expect({screen:'online',focus:1})
+  await key(back)
+  await expect({screen:'home'})
+  await key(prev,ok)
+  await expect({screen:'matchup',players:1,focus:5})
+  // Repeated taps on one side should select it, never toggle both off.
+  for(const [x,players] of [[160,0],[160,0],[57,1],[57,1]]){
+    await page.mouse.click(x,400)
+    await expect({screen:'matchup',players,focus:4})
+  }
+  for(const [command,players] of [[right,0],[right,0],[left,1],[left,1],[ok,0],[ok,1]]){
+    await key(command)
+    await expect({screen:'matchup',players,focus:4})
+  }
+  await shot('quick-solo')
+  await key(next,ok,ok)
+  await expect({screen:'game',players:1,seats:'',broadcast:''})
+  await quit()
+  await key(ok,prev,right)
+  await shot('quick-cpu')
+  await key(next,ok,ok)
+  await expect({screen:'game',players:0,seats:'',broadcast:''})
+  console.log('Private room formats and exclusive Solo / CPU vs CPU selections passed.')
+}
+
 async function broadcast(){
   await home()
   await key(ok,ok)
@@ -105,9 +151,9 @@ async function broadcast(){
   await clock(5)
   await expect({tick:5,clock:start.clock})
   await home()
-  await key(next,ok,ok)
+  await key(ok,ok)
   await pads([]);await pads([0]);await pads([])
-  await expect({players:2,screen:'game',tick:0,broadcast:''})
+  await expect({players:1,screen:'game',tick:0,broadcast:''})
   await clock(32)
   await expect({phase:'opening',tick:32,score:'0-0'})
   await home()
@@ -119,8 +165,8 @@ async function broadcast(){
   await clock(180)
   await expect({phase:'opening',tick:225})
   await home()
-  await key(prev,ok,...Array(7).fill(prev))
-  await expect({screen:'options',focus:11})
+  await key(prev,ok,...Array(6).fill(prev))
+  await expect({screen:'options',focus:10})
   await shot('broadcast-setting')
   await key(left)
   assert.equal((await prefs()).broadcast,false)
@@ -144,22 +190,22 @@ async function settings(){
   await expect({screen:'rename'})
   await key(...'yard',ok,back,prev,ok)
   await expect({screen:'options',focus:0})
-  await key(left,next,left,next,right,next,left,next,right,next,right,next,right,next,left,next,left,next,right)
+  await key(left,next,left,next,right,next,right,next,right,next,right,next,left,next,left,next,right)
   await key(next,ok)
   await expect({screen:'remap',focus:0})
   await key(ok,'h')
-  await key('Tab','Tab')
-  await expect({tab:2})
+  await key('Tab')
+  await expect({tab:1})
   await key(ok)
   await pads([4]);await pads([])
   await key(back,back)
   const data=await prefs()
   assert.equal(data.labels[0],'yard')
-  assert.deepEqual([data.config.quarter,data.config.overtime,data.config.buffer,data.benny],[90,45,12,true])
+  assert.deepEqual([data.config.quarter,data.config.overtime,data.benny],[90,45,true])
   assert.ok(!data.config.assisted && !data.training && !('bricks' in data.config) && data.mute)
   assert.deepEqual([data.ambience,data.music,data.effects],[.7,.3,.7])
-  assert.equal(data.bindings.keys[0][0],'KeyH')
-  assert.equal(data.bindings.pad[0],4)
+  assert.equal(data.autoBindings.keys[0],'KeyH')
+  assert.equal(data.autoBindings.pad[0],4)
   await home(false)
   await key(ok,ok)
   await expect({screen:'game',clock:90*120,tick:0,phase:'inbound',holder:1,possession:0})
@@ -169,8 +215,8 @@ async function settings(){
   await key('F1',right,right)
   await expect({screen:'controls',tab:2})
   await key(ok,prev,ok)
-  assert.equal((await prefs()).bindings.keys[0][0],'KeyW')
-  assert.equal((await prefs()).bindings.pad[0],12)
+  assert.equal((await prefs()).autoBindings.keys[0],'KeyW')
+  assert.equal((await prefs()).autoBindings.pad[0],12)
   await key(back,back,'m')
   assert.equal((await prefs()).mute,false)
   await clock(186)
@@ -181,9 +227,10 @@ async function assistChoices(){
   await home()
   await key(prev,ok,next,next,ok)
   await expect({screen:'assists',focus:1})
-  await key(ok,next)
+  await key(ok)
   await shot('assistance')
-  await key(next,next,next,left,back)
+  // Kicking is one row above Spens, the last item.
+  await key(prev,prev,prev,left,back)
   await expect({screen:'options',focus:2})
   const config=(await prefs()).config
   assert.deepEqual(config.assists,{shooting:false,kicking:false})
@@ -196,7 +243,7 @@ async function assistChoices(){
   await expect({screen:'assists',focus:1})
   await pads([13]);await pads([]);await pads([0]);await pads([])
   await expect({screen:'assists',focus:2})
-  assert.deepEqual((await prefs()).config.assists,{shooting:false,kicking:false,bobbling:false})
+  assert.deepEqual((await prefs()).config.assists,{shooting:false,kicking:false,catching:false})
   await key(prev,prev,ok)
   assert.equal((await prefs()).config.assists,undefined)
   assert.equal((await prefs()).config.assisted,true)
@@ -204,46 +251,25 @@ async function assistChoices(){
   await expect({screen:'game',tick:0})
   console.log('Individual assists saved across reload, pause, mouse and gamepad. All-assist reset passed.')
 }
-async function manualSwitching(){
-  // Play the same inbound twice. The default follows the catch and
-  // the saved manual setting leaves the passer under P1's control.
-  for(const manual of [false,true]){
-    await home(!manual)
-    await key(ok,ok,'l')
-    await clock(186)
-    await key(ok)
-    await expect({phase:'inbound',holder:0,controlled:'0,'})
-    await down('k');await clock(2);await up('k')
-    await clock(52)
-    await expect({phase:'play',holder:1,controlled:manual?'0,':'1,'})
-    if(manual){
-      await down('u');await clock(2);await up('u')
-      await expect({holder:1,controlled:'1,'})
-      await key('F1',ok,prev,prev)
-      await expect({screen:'remap',focus:10,tab:0})
-      await shot('switch-only')
-      await key(ok,'h',back,back)
-      assert.equal((await prefs()).bindings.keys[0][10],'KeyH')
-      // Test the saved key before the inbound, when the CPU has time to
-      // hold the ball. A live receiver can start a pop-up immediately.
-      await home(false)
-      await key(ok,ok,'l')
-      await clock(186)
-      await key(ok)
-      await down('u');await clock(1);await up('u')
-      await expect({phase:'inbound',holder:0,controlled:'0,'})
-      await down('h');await clock(2);await up('h')
-      await expect({phase:'inbound',holder:0,controlled:'1,'})
-      await down('k');await clock(2);await up('k')
-      await expect({phase:'inbound',holder:0,controlled:'1,'})
-    }
-    await key(back,prev,prev,prev,ok,prev)
-    await expect({screen:'options',focus:17})
-    if(manual)await shot('manual-switching')
-    await key(right)
-    assert.equal((await prefs()).manualSwitch,!manual)
-  }
-  console.log('Default catch, saved manual switching and explicit player switch passed.')
+async function automaticSwitching(){
+  await home()
+  await key(ok,ok,'l')
+  await clock(186)
+  await key(ok)
+  await expect({phase:'inbound',holder:0,controlled:'0,'})
+  await passDefend()
+  await clock(54)
+  await expect({phase:'play',holder:1,controlled:'1,'})
+  await down('u');await clock(1);await up('u')
+  await expect({holder:1,controlled:'1,'})
+  await key(back,prev,prev,prev,ok,prev)
+  await expect({screen:'options',focus:15})
+  await key(right)
+  const data=await prefs()
+  assert.ok(!('manualSwitch' in data))
+  assert.deepEqual(data.autoBindings.mouse,[-1,-1,-1,-1,2,0,-1,-1])
+  assert.equal(data.autoBindings.keys[7],'KeyQ')
+  console.log('Right-click passed, control followed the catch and Options saved only the current actions.')
 }
 async function gameplay(){
   await home()
@@ -287,12 +313,12 @@ async function gameplay(){
   await up('l');await clock(4)
   await shot('release')
   await home()
-  await key(prev,ok,prev,prev)
-  await expect({screen:'options',focus:16})
+  await key(prev,ok,prev)
+  await expect({screen:'options',focus:15})
   await key(left)
   assert.equal((await prefs()).ndlNews,false)
   await key(right,prev)
-  await expect({screen:'options',focus:15})
+  await expect({screen:'options',focus:14})
   await shot('options')
   await key(left,prev,right,prev,left,prev,right,back)
   await home(false)
@@ -337,7 +363,7 @@ async function rosters(){
   assert.deepEqual(await prefs(),settings)
   // The option follows Martinsen even when a saved lineup leaves him on the bench.
   await home(false)
-  await key(prev,ok,next,next,next,next,next,right,back,next,ok,next,next,ok)
+  await key(prev,ok,next,next,next,next,right,back,next,ok,next,next,ok)
   await expect({screen:'lineup',tab:1})
   await key(next,ok,next,next,next,ok)
   await expect({screen:'benWarning',focus:0})
@@ -351,10 +377,9 @@ async function rosters(){
   await key(ok)
   await expect({broadcast:'',tick:0,phase:'inbound',holder:3,possession:1,score:'0-0'})
   await shot('ben-away')
-  // Confirm another pair in Local Versus. The selected replacement owns
-  // Ben's slot and can be taken out normally, without a second warning.
+  // Confirm the away team's saved replacement in a solo game.
   await home(false)
-  await key(next,ok,next,next,ok,next,ok,next,next,ok)
+  await key(ok,next,next,ok,next,ok,next,next,ok)
   await expect({screen:'benWarning',focus:0})
   await key(next,ok)
   await expect({screen:'lineup',tab:1})
@@ -362,9 +387,7 @@ async function rosters(){
   assert.deepEqual(saved.lineups[1][0],[0,3])
   assert.equal(saved.benBench[1][0],1)
   await key(back,prev,prev,ok,ok)
-  await expect({screen:'game',players:2,phase:'inbound',holder:3,possession:1,controlled:'0,3'})
-  await key('t',next,ok)
-  await expect({screen:'sub',tab:1,focus:0,holder:3})
+  await expect({screen:'game',players:1,phase:'inbound',holder:3,possession:1,controlled:'0,'})
   await home()
   await key(ok,next,right,right,next,right,right)
   await shot('river-bdt')
@@ -483,15 +506,15 @@ async function expansion(){
 }
 async function mouseControls(){
   await home()
-  await key(prev,ok,...Array(10).fill(next),ok)
+  await key(prev,ok,...Array(9).fill(next),ok)
   await expect({screen:'remap',tab:0})
-  await page.mouse.click(345,315)
+  await key(...Array(5).fill(next),ok)
   await page.mouse.click(200,151,{button:'right'})
   await clock()
-  const b=(await prefs()).bindings
-  assert.equal(b.mouse[0][7],2)
-  assert.equal(b.mouse[0][8],-1)
-  assert.equal(b.keys[0][7],'KeyL')
+  const b=(await prefs()).autoBindings
+  assert.equal(b.mouse[5],2)
+  assert.equal(b.mouse[4],-1)
+  assert.equal(b.keys[5],'KeyL')
   await shot('mouse-controls')
   await home(false)
   await key(ok,ok)
@@ -500,13 +523,13 @@ async function mouseControls(){
   await page.mouse.up({button:'right'})
   await clock(120)
   await expect({phase:'stoppage',possession:0})
-  await key('F1',ok,right,ok)
+  await key('F1',ok,ok)
   await page.mouse.click(200,151,{button:'middle'})
-  assert.equal((await prefs()).bindings.mouse[1][0],1)
-  assert.equal((await prefs()).bindings.mouse[0][5],-1)
+  assert.equal((await prefs()).autoBindings.mouse[0],1)
+  assert.equal((await prefs()).autoBindings.mouse[5],2)
   await key(ok,'Delete')
-  assert.equal((await prefs()).bindings.mouse[1][0],-1)
-  console.log('Mouse rebinding, capture focus, reload, second seat and unbind passed.')
+  assert.equal((await prefs()).autoBindings.mouse[0],-1)
+  console.log('Mouse rebinding, capture focus, reload and unbind passed.')
 }
 async function newsTour(){
   await home()
@@ -523,13 +546,13 @@ async function newsTour(){
   })
   await key('r')
   await expect({screen:'news',court:'mice',focus:0,tab:0,newsPage:0})
-  await shot('v19-news')
+  await shot('v20-news')
   await key('e')
   await expect({tab:0,newsPage:0})
   for(let i=0;i<=last;i++){
     if(i)await key(next)
     await expect({screen:'news',court:'mice',focus:0,tab:0,newsPage:i})
-    if(i&&!values.evidence)await shot('v19-news-'+(i+1))
+    if(i&&!values.evidence)await shot('v19-news-'+i)
   }
   await page.mouse.click(120,410)
   await expect({court:'mice',tab:1,newsPage:last})
@@ -767,135 +790,94 @@ async function practice(){
   await home()
   await page.mouse.click(110,291)
   await expect({screen:'lessons'})
+  await shot('practice-menu')
   await key(ok)
   const start=await expect({screen:'game',lesson:'playing'})
   const saved=await prefs()
-  await down('h')
   assert.equal((await clock(120)).tick,start.tick,'drill must wait for input')
-  await up('h')
   assert.deepEqual(await prefs(),saved,'practice must not silently change training cues')
-  await key('k')
-  await clock(24,true)
+  await passDefend()
+  await clock(640,true)
   await expect({lesson:'miss'})
   await shot('retry')
   await key(ok)
   await expect({lesson:'playing',tick:start.tick})
-  for(let i=0;i<10;i++){
+  const drillTicks=[0,0,41,41,57,61,0,0,0,69,54,41]
+  const points=[0,0,1,2,2,3,0,0,0,1,1,1]
+  for(const [i,ticks] of drillTicks.entries()){
+    await expect({screen:'game',lesson:'playing'})
     if(i===0){
-      await down('i');await clock(210,true);await up('i')
+      // Follow the displayed clock and ball state. The first mat contact
+      // starts the clock, the knee makes it live, then the hands recover it.
+      // One press must carry the whole move through the first new bounce.
+      await key('e')
+      const moments=[
+        ['drop',s=>s.holder==='' && s.status!=='live'],
+        ['mat',s=>Number(s.clock)<Number(start.clock) && s.status!=='live'],
+        ['knee',s=>s.status==='live' && s.holder===''],
+        ['catch',s=>s.status==='live' && s.holder==='0'],
+        ['resume',s=>s.lesson==='success'],
+      ]
+      let state=await clock()
+      for(const [name,reached] of moments){
+        for(let n=0;n<320 && state.lesson==='playing' && !reached(state);n++)state=await clock(1,true)
+        assert.ok(reached(state),'pop-up never reached '+name+' at tick '+state.tick)
+        await shot('practice-pop-'+name)
+      }
+    }else if(i===6){
+      await down('d');await clock(2,true);await up('d')
+      await expect({lesson:'playing',controlled:'0,'})
+    }else if(ticks===0)await passDefend()
+    else{
+      const two=i===3||i===4
+      if(two)await down('q')
+      else await page.mouse.down()
+      const rise=Math.floor(ticks/2)
+      await clock(rise,true)
+      if(i===2)await shot('arc-rising')
+      await clock(ticks-rise,true)
+      await shot('practice-meter-'+i)
+      if(two)await up('q')
+      else await page.mouse.up()
+      if(i===10||i===11){
+        await clock(11,true)
+        await shot(i===10?'practice-alley':'practice-rack')
+      }
     }
-    if(i===1 || i===4){
-      await down('j');await clock(325,true);await up('j')
-    }
-    if(i===2){
-      await down('w','d','l');await clock(26,true)
-      await shot('arc-rising')
-      await clock(28,true)
-      await shot('arc-green')
-      await up('w','d','l')
-    }
-    if(i===3){
-      await down('k','i');await clock(150,true);await up('k','i')
-    }
-    if(i===5){
-      await down('i');await clock(146,true);await up('i')
-    }
-    if(i===6){
-      await down('l');await clock(66,true);await up('l')
-    }
-    if(i===7){
-      await down('ShiftLeft','k');await clock(2,true);await up('k','ShiftLeft')
-      await clock(56,true)
-      await shot('kick-timing')
-      await key('i');await clock(6,true)
-      await shot('kick-three')
-    }
-    if(i===8){
-      await down('ShiftLeft','i');await clock(4,true)
-      await expect({status:'half',holder:0})
-      await shot('leg-catch')
-      await clock(48,true)
-      await shot('spens')
-      await up('i','ShiftLeft')
-    }
-    if(i===9){
-      await key('k');await clock(10,true)
-      await expect({lesson:'miss',score:'0-0'})
-      await key('g')
-      await key('i');await clock(30,true)
-      await shot('self-header')
-    }
-    await clock(300,true)
-    await expect({lesson:'success'})
-    if(i>=7)await expect({score:i===7?'3-0':'2-0',finish:['kick','spens','header'][i-7]})
-    if(i===3)await shot('practice')
+    await clock(320,true)
+    await expect({lesson:'success',score:points[i]+'-0'})
+    if(i===6)await expect({controlled:'1,',holder:3})
     await key(ok)
   }
-  for(const [finish,score] of [['shot',1],['self',2],['kick',3],['tip',1],['header',3],['bar',0]]){
-    await expect({screen:'game',lesson:'playing',tick:0})
-    for(const [k,tick] of [['Space',45],['j',137],['i',272]]){
-      await key(k)
-      await clock(180,true)
-      await expect({tick,lesson:'playing'})
-    }
-    if(finish==='header')await shot('guided')
-    if(finish==='shot'){
-      await page.mouse.click(264,246)
-      await clock(62,true)
-      await shot('one-point-arc')
-    }
-    else if(finish==='self')await key('i')
-    else if(finish==='kick'){
-      await down('ShiftLeft','k');await clock(2,true);await up('k','ShiftLeft')
-      await clock(80,true)
-      await expect({tick:330,lesson:'playing'})
-      await key('i')
-    }
-    else{
-      await key('k')
-      await clock(32,true)
-      await expect({tick:282})
-      if(finish==='bar')await down('a')
-      await key(finish==='tip'?'l':'i')
-    }
-    await clock(220,true)
-    if(finish==='bar')await up('a')
-    await expect({lesson:'success',score:score+'-0'})
-    if(finish==='kick'||finish==='self')await expect({finish:finish==='kick'?'kick':'header'})
-    await key(finish==='bar'?ok:'g')
-  }
   await expect({screen:'lessons'})
-  console.log('All eleven drills including ground Spens, timed low kick, self header and guided finishes passed.')
+  console.log('All twelve drills passed with right-click Pass/Defend and automatic switching.')
 }
 // This uses Quick Game, the default CPU and the actual opening shot.
-// The same key timings produce different outcomes with only the aim changed.
+// Release timing selects a clean goal or a bar rebound.
 async function signature(){
   for(const run of ['skip','bar','auto','blur','pad','off']){
     const bar=run==='bar'
     await home()
-    if(run==='off')await key(prev,ok,...Array(6).fill(prev),left,back,next)
+    if(run==='off')await key(prev,ok,...Array(5).fill(prev),left,back,next)
     await key(ok,ok,'l')
     await clock(186)
     await expect({phase:'stoppage',possession:0,players:1})
     await key(ok)
-    await down('Space');await clock(11);await up('Space');await clock(34)
-    await down('j');await clock(50);await up('j');await clock(10)
-    // The current starters recover the knee pop on tick 461. Pass just after the catch.
-    await down('i');await clock(158);await up('i');await clock(15)
-    await expect({status:'live',holder:0,tick:464})
-    await down('k');await clock(7);await up('k');await clock(3)
-    if(bar)await down('a')
-    await down('i');await clock(47)
-    await expect({tick:521,holder:'',controlled:'0,'})
-    if(run==='skip')await shot('quick-header')
-    await clock(13);await up('i')
-    if(bar)await up('a')
-    await clock(50)
+    // Pass to Ben, then time a ground kick off the mat. Five ticks
+    // early hits the bar, while a green release scores three.
+    await passDefend()
+    await clock(54)
+    await expect({holder:1,controlled:'1,'})
+    await down('l')
+    await clock(bar?56:61)
+    if(run==='skip')await shot('quick-kick')
+    await up('l')
+    await clock(bar?140:134)
     if(bar)await expect({score:'0-0',notice:'OFF THE BAR'})
     else {
-      const goal=await expect({score:'3-0',phase:'stoppage',finish:'header',screen:run==='off'?'game':'replay'})
+      const goal=await expect({score:'3-0',phase:'stoppage',finish:'kick',screen:run==='off'?'game':'replay'})
       if(run!=='off'){
-        await expect({highlight:'HEADER'})
+        await expect({highlight:'KICK'})
         await clock(122)
         await expect({screen:'replay',tick:goal.tick,clock:goal.clock,score:'3-0'})
         if(run==='skip'){
@@ -928,7 +910,7 @@ async function signature(){
       await key(back)
     }
   }
-  console.log('Quick Game keyboard header and bar finish, half-speed replay, skip, pad, focus loss, auto-return and disabled highlights passed.')
+  console.log('Quick Game ground kick and bar finish, half-speed replay, skip, pad, focus loss, auto-return and disabled highlights passed.')
 }
 async function solo(){
   await home()
@@ -954,11 +936,8 @@ async function solo(){
   await expect({screen:'game',phase:'inbound'})
   await key('c')
   await expect({screen:'game'})
-  await key('Space')
-  await clock(40)
-  await down('j');await clock(52);await up('j')
-  await clock(12)
-  await down('i');await clock(128);await up('i')
+  await key('e')
+  await clock(165)
   const live=await expect({screen:'game',phase:'play'})
   await shot('rally')
   await key('r')
@@ -979,96 +958,10 @@ async function solo(){
   await quit()
   console.log('Solo opening, timeout, substitution, self-entry, replay, focus loss and pause passed.')
 }
-async function local(){
-  await home()
-  await key(next,ok,ok)
-  await expect({players:2,screen:'game',phase:'opening'})
-  await pads([],[])
-  await pads([3],[])
-  await clock(66)
-  await pads([],[])
-  await clock(120)
-  await expect({phase:'stoppage'})
-  await pads([1],[])
-  await clock(2)
-  await pads([],[])
-  const entered=await expect({phase:'inbound',controlled:'0,2'})
-  await pads([],[1]);await clock(2);await pads([],[])
-  await expect({controlled:'0,3'})
-  await pads([])
-  const disconnect=await expect({screen:'pause'})
-  assert.equal((await clock(120)).tick,disconnect.tick)
-  await pads([9]);await pads([])
-  await expect({screen:'game'})
-  await clock(2) // Sample the neutral pad between the last two B presses.
-  await pads([1]);await clock(2);await pads([])
-  await expect({controlled:entered.controlled})
-  await key('Space')
-  await clock(30)
-  await shot('local')
-  await pads([])
-  await pads([8])
-  await expect({screen:'replay'})
-  await pads([]);await pads([1]);await pads([])
-  await expect({screen:'game'})
-  await pads()
-  await expect({screen:'pause'})
-  await key(back)
-  await quit()
-  console.log('Local versus, two simulated pads, disconnect pause and keyboard plus one pad passed.')
-}
-// Consecutive inbound delays count toward the team award. The third call
-// against the same side must present shooter selection to the other seat.
-async function penaltySequence(){
-  await home()
-  await key(next,ok,ok)
-  await down('l');await clock(66);await up('l')
-  await clock(120);await key(ok)
-  await expect({phase:'inbound',possession:0})
-  for(let i=0;i<5;i++){
-    await clock(963)
-    await expect({phase:'stoppage',call:'technical',possession:i%2})
-    if(i===0){
-      await key('c')
-      await expect({screen:'game',phase:'stoppage',call:'technical'})
-      await key('k')
-      await clock(2)
-      await expect({phase:'stoppage',call:'technical'})
-      await key('Numpad1')
-      await clock(2)
-      await expect({phase:'inbound',possession:0,call:''})
-      await clock(963)
-      await expect({call:'technical'})
-    }
-    await key(i%2?'k':'Numpad2')
-    await clock(2)
-    if(i<4)await expect({phase:'inbound',possession:1-i%2})
-  }
-  await expect({screen:'throws',possession:1,focus:0})
-  await key(back)
-  await expect({screen:'pause'})
-  await key(back);await clock(2)
-  await expect({screen:'throws'})
-  await key(next,next,ok)
-  const before=await expect({screen:'sub',tab:1})
-  await key(next,ok,next,ok)
-  assert.notEqual((await clock()).lineup,before.lineup)
-  assert.ok((await clock()).lineup.includes('7'))
-  await key(ok)
-  await expect({screen:'throws'})
-  await key(prev,prev,ok)
-  await expect({screen:'game',phase:'freeThrow',possession:1})
-  await down('Numpad3');await clock(66);await up('Numpad3')
-  await clock(115)
-  await expect({screen:'game',phase:'stoppage',score:'0-1'})
-  await quit()
-  console.log('Decline, five accepted calls, bench, shooter selection and a P2 free throw passed.')
-}
-// The Mice have no human cursor on defense in this solo match. Count
-// their cyan dashes on the trampoline rather than relying on a state flag.
+// Track the forwarding line drawn on the mat, including the pass.
 async function forwarding(){
   await home()
-  await key(prev,ok,next,next,next,next,next,right,back,next,ok)
+  await key(prev,ok,next,next,next,next,right,back,next,ok)
   await key(next,right,next,left,prev,prev,ok,ok)
   await expect({court:'titans',phase:'inbound',holder:3,broadcast:'',tick:0})
   const countBlue=(pending=false)=>page.evaluate(pending=>{
@@ -1078,12 +971,14 @@ async function forwarding(){
     for(let i=0;i<p.length;i+=4) if(p[i]===r&&p[i+1]===g&&p[i+2]===b)n++
     return n
   },pending)
-  await clock(288)
-  await expect({tick:288,holder:3})
+  // Give the away CPU a Pass First plan for a reproducible reception.
+  await key('F4',right,next,next,ok)
+  await clock(281)
+  await expect({tick:281,holder:3})
   const pre=await countBlue()
   await shot('forward-hold')
   await clock(1)
-  await expect({tick:289,holder:''})
+  await expect({tick:282,holder:''})
   const post=await countBlue()
   await shot('forward-pass')
   console.log('Blue line core pixels before/after CPU release',pre,post)
@@ -1109,101 +1004,63 @@ async function forwarding(){
 }
 // Start from the normal title menu and play out short quarters. Never
 // inject a period, roster, clock or score into the running game.
-async function quarterSubs(duo){
+async function quarterSubs(){
   await home()
-  await key(prev,ok,left,left,left,left,next,next,next,next,next,right)
-  await expect({screen:'options',focus:5})
-  if(!duo){await clock(55);await shot('ben-option')}
-  if(duo)await key(...Array(6).fill(next),left) // broadcast off
+  await key(prev,ok,left,left,left,left,next,next,next,next,right)
+  await expect({screen:'options',focus:4})
+  await clock(55);await shot('ben-option')
   await key(back)
   await home(false)
-  if(duo)await key(next)
   await key(ok,ok)
-  await expect({tick:0,screen:'game',players:duo?2:1,phase:'inbound',possession:0,holder:1,clock:1800,
-    broadcast:duo?'':'pregame'})
-  if(!duo)await key(ok)
-  await expect({tick:0,broadcast:'',score:'0-0',controlled:duo?'1,2':'1,'})
+  await expect({tick:0,screen:'game',players:1,phase:'inbound',possession:0,holder:1,clock:1800,broadcast:'pregame'})
+  await key(ok)
+  await expect({tick:0,broadcast:'',score:'0-0',controlled:'1,'})
   const settings=await prefs()
   assert.equal(settings.benny,true)
-  if(!duo)await shot('ben-rule')
+  await shot('ben-rule')
   // The clock stays frozen through Ben's inbound until the ball hits the trampoline.
   await clock(96)
   await expect({phase:'inbound',possession:0,holder:1,clock:1800})
-  if(duo){
-    await key('t',next,ok)
-    await expect({screen:'benWarning',focus:0,holder:1,clock:1800})
-    await key(next,ok)
-    await expect({screen:'sub',holder:1,focus:0})
-    await key(ok,back)
-    await expect({screen:'game',phase:'inbound',holder:4,controlled:'4,2',lineup:'0,4,2,3',clock:1800})
-    await shot('ben-timeout-replacement')
-  }
-  await key('k')
+  await passDefend()
   await clock(4)
   await expect({phase:'play',score:'0-0',clock:1800})
   for(let q=1;q<=3;q++){
-    if(duo && q>=2){
-      // Disable during Q2, then enable during Q3. Neither change may
-      // interrupt the current inbound or switch the controlled player.
-      const {lineup,holder,controlled,score,tick,clock:time,possession}=await clock()
-      await key(back,prev,prev,prev,ok,...Array(5).fill(next),right)
-      await expect({screen:'options',focus:5})
-      assert.equal((await prefs()).benny,q===3)
-      await shot(q===2?'ben-off-next-quarter':'ben-on-next-quarter')
-      await key(back,back)
-      await expect({screen:'game',phase:'inbound',period:q,lineup,holder,controlled,score,tick,clock:time,possession})
-    }
     for(let i=0;i<150;i++){
       const state=await clock(96)
       if(state.screen==='interval')break
       if(state.screen==='replay'||state.screen==='throws'){await key(ok);continue}
       assert.equal(state.screen,'game')
-      if(state.phase==='inbound')await key(state.possession==='0'?'k':'Numpad2')
-      // Make the first trampoline contact instead of bobbling in place.
-      if(state.phase==='play' && state.status==='half'){
-        const kick=state.possession==='0'?'i':'Numpad5'
-        await down(kick);await clock(24);await up(kick)
+      if(state.phase==='inbound' && state.possession==='0')await key('e')
+      if(state.phase==='play' && state.possession==='0'){
+        if(state.status!=='live')await key('e')
+        else if(state.holder){await down('l');await clock(40);await up('l')}
       }
       if(state.phase==='stoppage')await key(ok)
-      if(state.phase==='freeThrow'){
-        const k=state.possession==='0'?'l':'Numpad3'
-        await down(k);await clock(66);await up(k)
+      if(state.phase==='freeThrow' && state.possession==='0'){
+        await down('l');await clock(66);await up('l')
       }
     }
-    const end=await expect({screen:'interval',phase:'period',period:q,clock:0,focus:0,broadcast:duo?'':'interval'})
+    const end=await expect({screen:'interval',phase:'period',period:q,clock:0,focus:0,broadcast:'interval'})
     await clock(600)
     const frozen={tick:end.tick,period:q,clock:0,score:end.score}
     await expect({...frozen,screen:'interval',lineup:end.lineup})
     if(q===1){
-      await shot(duo?'subs-local':'quarter-menu')
-      if(duo){await page.mouse.click(470,421);await clock()}
-      else await key(right,ok)
+      await shot('quarter-menu')
+      await key(right,ok)
       await expect({...frozen,screen:'sub',tab:0})
-      if(!duo)await shot('quarter-bench')
+      await shot('quarter-bench')
       await key(next,ok)
       await expect({...frozen,screen:'benWarning',focus:0,lineup:'0,1,2,3'})
       await shot('ben-interval-warning')
       await key(ok)
       await expect({screen:'sub',lineup:'0,1,2,3'})
       await key(prev,ok,ok)
-      let after=await expect({...frozen,screen:'sub',tab:0,lineup:'4,1,2,3'})
-      if(duo){
-        // Ben is now the first row. His replacement starts Q2 even if
-        // we reopen the bench to adjust the other side before starting.
-        await key(next,ok)
-        await expect({...frozen,screen:'benWarning',focus:0})
-        await key(next,ok,ok)
-        await expect({...frozen,screen:'sub',lineup:'4,0,2,3'})
-        await key(back,'t')
-        await expect({...frozen,screen:'sub',lineup:'4,0,2,3'})
-        await key(right,ok,ok)
-        after=await expect({...frozen,screen:'sub',tab:1,lineup:'4,0,5,3'})
-      }
+      const after=await expect({...frozen,screen:'sub',tab:0,lineup:'4,1,2,3'})
       await key(back)
       await expect({...frozen,screen:'interval',focus:0,lineup:after.lineup})
       await key(ok)
       // The CPU takes its own Q2 substitution after the user leaves the bench.
-      await expect({lineup:duo?after.lineup:'4,1,2,7'})
+      await expect({lineup:'4,1,2,7'})
     }else if(q===2){
       await key('t')
       await expect({...frozen,screen:'sub'})
@@ -1218,19 +1075,17 @@ async function quarterSubs(duo){
       await expect({...frozen,screen:'interval'})
       await page.mouse.click(164,420);await clock()
     }
-    const holder=duo?[0,5,1][q-1]:1
-    await expect({screen:'game',period:q+1,broadcast:'',clock:1800,phase:'inbound',holder,possession:duo&&q===2?1:0,score:end.score})
-    if(duo)await expect({lineup:q===3?'4,1,5,3':'4,0,5,3'})
-    if(!duo&&q===1)await shot('ben-q2')
+    await expect({screen:'game',period:q+1,broadcast:'',clock:1800,phase:'inbound',holder:1,possession:0,score:end.score})
+    if(q===1)await shot('ben-q2')
     assert.deepEqual((await prefs()).lineups,settings.lineups)
   }
-  console.log((duo?'Two seats with in-game Ben Rule changes':'Solo Q2 through Q4')+' passed quarter subs, clock, saved starters and Ben Rule inbounds.')
+  console.log('Solo Q2 through Q4 passed quarter subs, clock, saved starters and Ben Rule inbounds.')
 }
 async function mirrorWin(team,name){
   // Use the same club in both seats to check its victory screen either way.
   await home()
   const turns=teams.length-team
-  await key(ok,next,...Array(turns).fill(left),next,...Array(turns+1).fill(left),next,right,next,next,left,next,ok)
+  await key(ok,next,...Array(turns).fill(left),next,...Array(turns+1).fill(left),next,right,next,next,right,next,ok)
   await expect({players:0,screen:'game',mode:'classic'})
   const p=await prefs()
   assert.deepEqual([p.home,p.away],[team,team])
@@ -1251,7 +1106,7 @@ async function jackLoss(){
   // The Kings and Jackracker each have a Jack. Whichever team loses,
   // its chair sequence must finish before the victory lineup and paper.
   await home()
-  await key(ok,next,right,right,next,...Array(6).fill(right),next,right,next,next,left,next,ok)
+  await key(ok,next,right,right,next,...Array(6).fill(right),next,right,next,next,right,next,ok)
   await expect({players:0,screen:'game',mode:'classic'})
   const p=await prefs()
   assert.deepEqual([p.home,p.away],[2,7])
@@ -1278,7 +1133,7 @@ async function fullMatch(classic){
   if(!classic && !values.full){
     await key(prev,ok,left,left,left,left,back,next)
   }
-  await key(ok,prev,left)
+  await key(ok,prev,right)
   if(classic)await key(prev,prev,right,next,next)
   await key(next,ok)
   const opening=await expect({players:0,screen:'game',phase:'opening',mode:classic?'classic':'league'})
@@ -1340,12 +1195,11 @@ async function fullMatch(classic){
   console.log(label+' exhibition finished '+state.score+' in '+state.tick+' ticks. Stats and a clean rematch passed.')
   return Number(state.tick)
 }
-try{
-  console.log('Offline '+values.browser+' '+browser.version())
+async function offlineModes(){
   await broadcast()
   await settings()
   await assistChoices()
-  await manualSwitching()
+  await automaticSwitching()
   await gameplay()
   await rosters()
   await throwbacks()
@@ -1362,17 +1216,22 @@ try{
   await practice()
   await signature()
   await solo()
-  await local()
-  await penaltySequence()
   await forwarding()
-  await quarterSubs(false)
-  await quarterSubs(true)
+  await quarterSubs()
   const league=await fullMatch(false),classic=await fullMatch(true)
   await replays(classic,league)
   if(values.full)await jackLoss()
   if(values.full)await mirrorWin(13,'kruck')
   if(values.full)await mirrorWin(9,'vatos')
   if(values.full)await mirrorWin(16,'bobcats')
+}
+try{
+  console.log('Offline '+values.browser+' '+browser.version())
+  if(values.practice)await practice()
+  else {
+    await multiplayer()
+    if(!values.multiplayer)await offlineModes()
+  }
   assert.deepEqual(requests,[])
   assert.deepEqual(errors,[])
   console.log('No external requests or browser errors. Captures in '+directory+'.')

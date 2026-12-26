@@ -3,6 +3,7 @@ import type {Game} from '../game/model.ts'
 import type {Input} from '../shared.ts'
 import type {Lesson, LessonResult} from './index.ts'
 import { lessons } from './index.ts'
+import { shotWindow } from '../game/shooting.ts'
 import { TIMING } from '../preset.ts'
 
 export const rallyIndex=lessons.length
@@ -30,8 +31,12 @@ export function rallyCue(g:Game,touch=false):Cue|null{
     case 137:return {keys:'I',text:'Send it to the mat and pop the falling ball up.',ready:i=>i.redirect}
     case 272:
       if(g.ref.status==='live' && g.ball.holder===0)
-        return {keys:touch?'SHOOT / HEADER / PASS / LOW PASS':'L  /  I  /  K  /  SHIFT+K',
-          text:touch?'Header for two. Hold Shift to pass low.':'L shoots. I heads for two. K lobs. SHIFT+K passes low.',ready:i=>i.pass||i.redirect||i.shoot}
+        return {keys:touch?'BOBBLE / HEADER / PASS / LOW PASS':'J  /  I  /  K  /  SHIFT+K',
+          text:touch?'Bobble to set up a shot or pass for a finish.':'J sets up a shot. I heads. K lobs. SHIFT+K passes low.',ready:i=>i.pass||i.redirect||i.toss||i.shoot}
+      break
+    case 323:
+      if(g.ball.holder===0 && g.ref.status==='live')
+        return {keys:touch?'SHOOT':'L',text:'Hold to shoot. Release in the green zone.',ready:i=>i.shoot}
       break
     case 282:
       if(g.pass && !g.pass.low && !g.pass.redirect && !g.pass.tip)
@@ -56,6 +61,8 @@ export function inspectRally(g:Game):LessonResult{
   }
   const hint=g.tick<46?'WATCH THE FIRST LEAP.':g.tick<138?'LAND WHILE THE BALL IS LOOSE.':
     g.tick<255?'MAT FIRST. WAIT FOR THE KNEE POP.':g.tick<273?'LIVE. THE NEXT CATCH IS YOURS.':
+    g.ball.holder===0 && g.agents[0].charge>=0 ?
+      (g.players[0].v.z>shotWindow(1,g.players[0].p)?'HOLD THROUGH THE RISE.':'RELEASE IN GREEN.') :
     g.pass?'WATCH YOUR TEAMMATE BREAK WIDE.':'TRACK THE BALL THROUGH THE TRIANGLE.'
   return {result:'playing',message:'',hint}
 }

@@ -20,7 +20,7 @@ for(const [finish,points] of [['hand',1],['self',2],['kick',3],['tip',1],['heade
         if(i===45)input.toss=true
         if(i===137)input.redirect=true
         if(i===272){
-          if(finish==='hand')input.shoot=true
+          if(finish==='hand')input.toss=true
           else if(finish==='self')input.redirect=true
           else if(finish==='kick')input.mod=input.pass=true
           else input.pass=true
@@ -29,9 +29,11 @@ for(const [finish,points] of [['hand',1],['self',2],['kick',3],['tip',1],['heade
           if(finish==='tip')input.shoot=true
           else input.redirect=true
         }
+        if(i===323)input.shoot=true
         if(g.pass?.low)input.redirect=true
         assert.ok(cue.ready(input))
       }
+      if(finish==='hand' && i>323 && g.players[0].v.z>0 && g.ball.holder===0)input.shoot=true
       if(i>=282 && finish==='bar')input.x=-1
       stepGame(g,[input,neutral()])
       for(const c of g.contacts){
@@ -42,7 +44,7 @@ for(const [finish,points] of [['hand',1],['self',2],['kick',3],['tip',1],['heade
     }
     assert.equal(result.result,'success')
     const pass=!['hand','self'].includes(finish)
-    const last=!pass?[]:finish==='kick'?[330]:[282]
+    const last=finish==='hand'?[323]:!pass?[]:finish==='kick'?[330]:[282]
     assert.deepEqual(gates,[0,45,137,272,...last])
     for(const action of ['bobble','mat','mat-bounce','pop','catch'])assert.ok(seen.includes(action))
     assert.equal(seen.includes('pass'),pass)

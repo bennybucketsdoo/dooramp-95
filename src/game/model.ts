@@ -2,13 +2,16 @@ import { COURT as C, HZ, PRESET } from '../preset.ts'
 import type { Bio } from '../preset.ts'
 import type { MatchInjury } from '../injury.ts'
 import { neutral } from '../shared.ts'
-import type { Ball, Contact, Input, MatchConfig, Pair, Player, Pose, Snapshot, Tactic, Team, TeamId, V2 } from '../shared.ts'
+import type { Ball, Contact, Input, MatchConfig, MatchInputs, Multiplayer, Pair, Player, Pose, Seat, Snapshot, Tactic, Team, TeamId, V2 } from '../shared.ts'
 import { front, type RefState } from '../rules/state.ts'
 import type { Coach } from './coach.ts'
 
 export interface Setup {
+  // Versionless recordings use the input vocabulary they were recorded with.
+  simpleControls?:boolean
   config: MatchConfig; home:number; away:number; labels:string[]
   humans:0|1|2; seed:number; lineups?:Pair<Pair<number>>; benny?:boolean
+  multiplayer?:Multiplayer
   rosters?:Pair<Bio[]> // Only eligible players on the match sheet.
   captains?:Pair<string>
   injuries?:boolean
@@ -17,7 +20,6 @@ export interface Setup {
   tactics?:Pair<Tactic>; court?:Snapshot['court']; road?:boolean
   fixedPlans?:boolean // Keep recorded plays and practice setups on their original orders.
   recordedFeed?:boolean // Reproduce the original camera reel's pass aim.
-  manualSwitch?:boolean // Keep each human seat on its chosen player between possessions.
 }
 export interface Agent {
   mind?:import('./cpu.ts').Mind
@@ -27,7 +29,16 @@ export interface Agent {
   // Defender positions at this player's last takeoff and a recent outward bump.
   outsideAtJump?:number[]
   pushTick?:number
+  finish?:import('./shooting.ts').Finish
+  setupReady?:boolean
+  popping?:boolean // The carrier has started a pop, including its run-in.
+  plantUntil?:number // Hold the stance until the knee return is caught or missed.
+  lostKick?:boolean
+  gathered?:number
+  rack?:'solo'|'alley'
   meterVz?:number
+  meterWindow?:number
+  lastMeter?:{tick:number;points:1|2|3;vz:number;window:number}
   charge:number; fire:number; got:number; lastBobble:number; stealAt:number
   drop:'clamp'|'ground'|null; matAt:number; explosionAt:number; popAt:number
   headerUntil?:number
@@ -38,7 +49,7 @@ export const newAgent = (): Agent => ({
   charge:-1,fire:-1,got:-1,lastBobble:-1e4,stealAt:-1e4,drop:null,matAt:-1e4,explosionAt:-1e4,popAt:-1e4,want:null,
 })
 export interface Pass {
-  from:number; arrive:number; low?:boolean; kickAt?:number
+  from:number; arrive:number; low?:boolean; kickAt?:number; kickRadius?:number
   to:number; tick:number; redirect:boolean; tip?:boolean; aim:V2
 }
 export interface Game {
@@ -46,7 +57,10 @@ export interface Game {
   coaches:Pair<Coach>
   alley?:{lead:number;wing:number;side:number;tick:number;returning:boolean}
   setup: Setup; ref:RefState; tick:number; players:Player[]; teams:Pair<Team>; ball:Ball
-  agents:Agent[]; controlled:Pair<number|null>; inputs:Pair<Input>; rng:number
+  agents:Agent[]; controlled:Pair<number|null>; inputs:MatchInputs; rng:number
+  seats?:Seat[]
+  recordedSelection?:Pair<boolean> // Only restored during playback of older manual-control recordings.
+  onlineTimeout?:number; onlineBreak?:number // Seconds remaining while the room freezes play.
   start:number; stopped:number; releaseAt:number; pass:Pass|null
   attempting:boolean; lastAction:number; lastMotion:number
   contacts:Contact[]; recent:Contact[]; // per tick and rolling FX window
@@ -75,7 +89,88 @@ export const toWorld = ({x,y}:V2):V2 => limit(x*C.cos-y*C.sin,x*C.sin+y*C.cos)
 export const toScreen = ({x,y}:V2):V2 => limit(x*C.cos+y*C.sin,-x*C.sin+y*C.cos)
 export const toward = (a:V2,b:V2):V2 => unit(b.x-a.x,b.y-a.y)
 export const mate = (g:Game,p:Player) => g.players.find(o=>o.active && o.id!==p.id && o.team===p.team)!
-export const human = (g:Game,p:Player) => g.controlled[p.team]===p.id
+export const fixedTeam = (g:Game,team:TeamId) =>
+  g.setup.multiplayer==='duos' || (team===0 && g.setup.multiplayer==='coop')
+export const teamHuman = (g:Game,team:TeamId) => g.seats
+  ? g.seats.some(s=>s.team===team && s.connected) : team<g.setup.humans
+export const seatOf = (g:Game,p:Player) => g.seats
+  ? g.seats.findIndex(s=>s.connected && s.player===p.id)
+  : g.controlled[p.team]===p.id ? p.team : -1
+export const human = (g:Game,p:Player) => seatOf(g,p)>=0
+// Reproduce older matches whose setup omitted the then-default 20 ticks.
+export const legacyBuffer = (g:Game) => g.ref.config.buffer??20
+
+/** Sample exactly one input per position. A missing packet or a reserved
+ * position must never inherit another player's buttons. */
+export function readInputs(g:Game,inputs:MatchInputs):MatchInputs {
+  if(!g.seats)return [{...inputs[0]},{...inputs[1]}]
+  return g.seats.map((s,i)=>s.connected && inputs[i]?{...inputs[i]}:neutral()) as MatchInputs
+}
+
+/** Legacy displays and single-player selection use one marker per team. */
+export function syncControlled(g:Game) {
+  if(!g.seats)return
+  for(const team of [0,1] as const)
+    g.controlled[team]=g.seats.find(s=>s.team===team && s.connected)?.player??null
+}
+
+export function setSeatConnected(g:Game,index:number,connected:boolean):void {
+  const seat=g.seats?.[index]
+  if(!seat || seat.connected===connected)return
+  seat.connected=connected
+  // A Versus teammate may have received the ball while a CPU filled in.
+  const holder=g.ball.holder
+  if(connected && g.setup.simpleControls && g.setup.multiplayer==='versus' &&
+      holder!=null && g.players[holder].team===seat.team)seat.player=holder
+  syncControlled(g)
+  clearSeatInput(g,index)
+}
+
+// The new driver must start a fresh meter. A ball already underfoot stays
+// loose at its actual position instead of snapping up to the new driver's hands.
+export function cancelShotSetup(g:Game){
+  const b=g.ball
+  if(b.groundSet===1){
+    b.holder=g.ref.holder=null
+    b.v={x:0,y:0,z:0}
+  }
+  delete b.rackArm
+  delete b.groundSet
+  delete b.groundSpot
+}
+
+/** Discard held actions on a handoff or a shared coaching break. */
+export function clearSeatInput(g:Game,index:number){
+  const seat=g.seats?.[index]
+  if(!seat)return
+  g.inputs[index]=neutral()
+  // Reset intent without changing the flight, possession, recovery timers
+  // or physical obligations (a clamp, for example) of the current player.
+  const p=g.players[seat.player],a=g.agents[p.id]
+  a.previous=neutral();a.current=neutral()
+  a.charge=a.fire=a.tossUntil=a.passUntil=a.redirectUntil=a.blockUntil=-1
+  a.want=null
+  delete a.headerUntil
+  delete a.meterVz
+  delete a.meterWindow
+  delete a.lastMeter
+  delete a.finish
+  delete a.setupReady
+  delete a.popping
+  delete a.gathered
+  delete a.lostKick
+  delete a.rack
+  if(g.ball.holder===p.id)cancelShotSetup(g)
+  delete a.mind
+  delete p.jumpCharge
+  p.pump=0
+  if(g.pass && g.players[g.pass.to].team===p.team && (g.pass.to===p.id || !fixedTeam(g,p.team))){
+    g.pass.redirect=false
+    delete g.pass.tip
+    delete g.pass.kickAt
+    g.agents[g.pass.to].redirectUntil=-1
+  }
+}
 // Use the referee's leading foot. Airborne drift after takeoff is legal.
 export function overLine(g:Game,p:Player) {
   const line=g.ref.lines[p.id]
@@ -95,7 +190,9 @@ export function flash(g:Game,text:string,duration=90) {
   g.note=text; g.noteUntil=g.tick+duration
 }
 export function select(g:Game,p:Player) {
-  if(g.setup.humans>p.team) g.controlled[p.team]=p.id
+  if(fixedTeam(g,p.team) || !teamHuman(g,p.team))return
+  if(g.seats)g.seats[p.team].player=p.id
+  g.controlled[p.team]=p.id
 }
 export function frame(g:Game):Snapshot {
   const r=g.ref
@@ -119,6 +216,7 @@ export function frame(g:Game):Snapshot {
     (receiver.grounded?receiver.feet:receiver.launch)
       .every(f=>f.surface==='mat' || f.surface==='springs')
   return { court:g.setup.court,tick:g.tick,players:g.players,teams:g.teams,ball:g.ball,controlled:g.controlled,target,ready,
+    ...(g.seats?{seats:g.seats}:{}),
     phase:r.phase,winner:r.winner,mode:r.config.mode,exhibition:g.setup.humans===0,stopped:g.stopped,
     status:r.status,possession:r.possession,score:r.score,clock:r.clock,period:r.period,
     linePlayer,linePending:linePlayer!=null && r.lineAwait[linePlayer],
@@ -130,5 +228,6 @@ export function snapshot(g:Game):Snapshot {
   return {...s,players:s.players.map(p=>({...p,p:{...p.p},face:{...p.face},v:{...p.v},
       feet:[{...p.feet[0]},{...p.feet[1]}],launch:[{...p.launch[0]},{...p.launch[1]}]})),
     ball:{...s.ball,p:{...s.ball.p},v:{...s.ball.v},...(s.ball.omega?{omega:{...s.ball.omega}}:{}),locks:s.ball.locks?.slice()},controlled:[...s.controlled],score:[...s.score],
+    ...(s.seats?{seats:s.seats.map(seat=>({...seat}))}:{}),
     lines:s.lines.slice(),contacts:s.contacts.slice()}
 }

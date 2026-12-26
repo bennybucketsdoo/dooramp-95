@@ -1,0 +1,77 @@
+import type { CourtChoice } from '../courts.ts'
+import type { Input, Multiplayer, Pair, TeamId, Tactic } from '../shared.ts'
+import type { Game } from '../game/model.ts'
+import type { FramePacket } from './match.ts'
+
+export const protocol='2.0.0-beta.1'
+export const codeAlphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+export const quarters=[15,30,60,90,120,180,240,300]
+export const socketPath='/rooms'
+export const defaultPort=9595
+
+export interface Settings {
+  mode:Multiplayer
+  home:number;away:number
+  lineups:Pair<Pair<number>>
+  court:CourtChoice
+  rules:'league'|'classic'
+  quarter:number
+  difficulty:'rookie'|'pro'|'allstar'
+  benny:boolean
+}
+export interface Member {id:string;seat:number;ready:boolean;rematch?:boolean}
+export interface Room {
+  code:string;host:string;settings:Settings;members:Member[]
+  phase:'lobby'|'countdown'|'playing'|'final'
+}
+export type LobbyAction =
+  | {type:'create';version:string;mode:Multiplayer}
+  | {type:'join';version:string;code:string}
+  | {type:'settings';patch:Partial<Settings>}
+  | {type:'seat';seat:number}
+  | {type:'ready';ready:boolean}
+  | {type:'rematch';yes:boolean}
+  | {type:'start'} | {type:'leave'}
+export type CoachAction=
+  | {kind:'timeout'} | {kind:'resume'}
+  | {kind:'sub';out:number;into:number;confirmBen?:boolean}
+  | {kind:'plan';tactic:Tactic}
+export type InputPacket={type:'input';seq:number;input:Input}
+export type HostCommand=
+  | {type:'hostStart';settings:Settings}
+  | {type:'hostPlay'}
+  | {type:'hostInput';seat:number;packet:InputPacket}
+  | {type:'hostCoach';seat:number;action:CoachAction}
+  | {type:'hostSeat';seat:number;connected:boolean}
+export type HostReply=
+  | {type:'hostFrame';data:FramePacket;final?:boolean}
+  | {type:'hostError';seat:number;message:string}
+  | {type:'hostFailed'}
+export type ClientMessage=LobbyAction|InputPacket|HostReply|{type:'coach';action:CoachAction}|{type:'reopen'}|{type:'resume';version:string;code:string;ticket:string}
+export type ServerMessage=HostCommand
+  | {type:'room';room:Room;id:string;notice?:string}
+  | {type:'error';message:string;fatal?:boolean}
+  | {type:'count';seconds:number}
+  | {type:'ticket';ticket:string}
+  | {type:'frame';data:FramePacket}
+
+export function initialSettings(mode:Multiplayer):Settings{
+  return {mode,home:0,away:1,lineups:[[0,1],[0,1]],court:'home',rules:'league',quarter:120,
+    difficulty:'pro',benny:false}
+}
+export const capacity=(mode:Multiplayer)=>mode==='duos'?4:2
+export const teamFor=(mode:Multiplayer,seat:number):TeamId=>seat<(mode==='versus'?1:2)?0:1
+/** A disconnected captain keeps their seat. Their teammate can coach until they return. */
+export function canCoach(room:Room,id:string,g:Game){
+  const member=room.members.find(m=>m.id===id)
+  const seat=member && g.seats?.[member.seat]
+  return !!seat?.connected && g.seats!.findIndex(s=>s.team===seat.team && s.connected)===member!.seat
+}
+export function canPick(room:Room,id:string,side:TeamId){
+  if(room.settings.mode==='coop' && side===1)return id===room.host
+  const team=room.members.filter(m=>teamFor(room.settings.mode,m.seat)===side)
+  return team.sort((a,b)=>a.seat-b.seat)[0]?.id===id
+}
+export function canStart(room:Room){
+  return room.phase==='lobby' && room.members.length===capacity(room.settings.mode) && room.members.every(m=>m.ready)
+}

@@ -83,7 +83,7 @@ test('A buffered explosion exposes a loose ball, then protects only one landing'
   assert.equal(g.ball.holder,null)
   assert.equal(r.holder,null)
   assert.equal(r.explosion,null)
-  for (let t=0;t<r.config.buffer && g.ball.holder===null;t++) play(g)
+  for (let t=0;t<r.config.buffer! && g.ball.holder===null;t++) play(g)
   assert.ok(g.tick>start+1)
   assert.ok(g.contacts.some(c=>c.kind==='catch' && c.player===0))
   assert.equal(r.explosion,0)

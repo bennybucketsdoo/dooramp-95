@@ -29,6 +29,34 @@ export function hands(p:Player,tick:number,ball:Ball,hit:Contact|undefined,
     hands:[vec(),vec()] as Pair<Vec>,handWeight:1,elbow:0,
   }
   const sink=clamp(-p.p.z/.54)
+  // Overhand rack. The throwing palm tracks the actual ball over the
+  // shoulder. The free arm opens for balance and folds on the follow-through.
+  if(held && ball.rackArm!=null || shot && release?.rack){
+    const arm=held?ball.rackArm!:2
+    const load=ease(Math.min(1,arm)),whip=ease(arm-1),follow=held?0:ease(age/13)
+    const b=local(held?ball.p:release!.p)
+    const power=held?load:weight
+    out.twist=(-.58+.97*whip+.17*follow)*power
+    out.lean=(-.18+.57*whip+.52*follow)*power
+    out.shift=(.03+.23*whip)*power
+    out.tilt=(-.15+.45*whip)*power
+    out.elbow=.85*power
+    out.curl=follow*power
+    out.handWeight=held?1:weight
+    const wrist=vec(b.x+.12*(1-load),b.y-.1,b.z-.17)
+    const guide=vec(b.x-.28,b.y-.03,b.z-.05)
+    out.hands=[
+      blend(guide,vec(-1.13,1.23-1.41*whip,4.95-1.74*whip),load),
+      blend(wrist,vec(-.32,2.28,3.33),follow),
+    ]
+    return out
+  }
+  if(held && ball.groundSet!=null && ball.groundSet>.15){
+    const lower=ease((ball.groundSet-.15)/.79)
+    out.lean=.34*lower
+    out.hands=sides(s=>blend(vec(.32*s,.85,3.72),vec(1.47*s,.18,3.42+.3*s),lower))
+    return out
+  }
   if(held){
     const b=local(ball.p)
     const set=cue?.kind==='charge'?ease(cue.amount):shot?ease(p.poseAge/15):0
@@ -46,6 +74,23 @@ export function hands(p:Player,tick:number,ball:Ball,hit:Contact|undefined,
   }
 
   const b=release?local(release.p):vec(0,1.03,3.78)
+  if(toss && p.grounded && release?.action==='mat'){
+    // Bounce the ball off the bed with a single palm. The guide hand
+    // leaves first and opens out while the right wrist finishes low.
+    const guide=ease(age/7),drive=ease(age/10),push=drive*weight
+    out.lean=.47*push
+    out.tilt=-.18*push
+    out.twist=.23*push
+    out.drop=.26*push
+    out.shift=.11*push
+    out.curl=.86*push
+    out.handWeight=weight
+    out.hands=[
+      blend(vec(b.x-.33,b.y-.05,b.z-.06),vec(-1.51,.33,3.82),guide),
+      blend(vec(b.x+.15,b.y-.06,b.z+.16),vec(.35,1.26,2.38),drive),
+    ]
+    return out
+  }
   const origin=blend(b,vec(0,1.06,3.78),ease(age/6))
   const drive=ease(age/(shot?10:8))
   const recoil=ease((phase-.38)/.48)

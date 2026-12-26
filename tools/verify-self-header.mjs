@@ -1,4 +1,4 @@
-/** Test one-tap self headers in an offline Quick Game on keyboard and touch.
+/** Check the dedicated two-point control through the real self header drill.
  * Run with node tools/verify-self-header.mjs [path/to/Dooramp 95.html]. */
 import assert from 'node:assert/strict'
 import {mkdir} from 'node:fs/promises'
@@ -11,8 +11,8 @@ const out='test-results/self-header'
 await mkdir(out,{recursive:true})
 const browser=await chromium.launch({channel:process.env.DOORAMP_BROWSER??'chrome',headless:true})
 const errors=[]
-async function run(touch){
-  const mode=touch?'touch':'keyboard'
+async function run(mode){
+  const touch=mode==='touch'
   const viewport=touch?{width:844,height:390}:{width:640,height:480}
   const page=await browser.newPage({...touch?devices['Pixel 5']:{},offline:true,deviceScaleFactor:1,viewport})
   page.setDefaultTimeout(5000)
@@ -43,53 +43,52 @@ async function run(touch){
   }
   const button=id=>page.locator('#touch [data-action="'+id+'"]')
   const session=touch?await page.context().newCDPSession(page):null
-  const keys={up:'ArrowUp',left:'ArrowLeft',down:'ArrowDown',ok:'Enter',shoot:'l',pump:'Space',toss:'j',redirect:'i'}
-  const finger=async(action,id)=>{
-    const rect=await button(action).boundingBox()
-    assert.ok(rect,'missing '+action)
-    return {id:id+1,x:rect.x+rect.width/2,y:rect.y+rect.height/2}
-  }
-  async function press(ticks,...actions){
+  const keys={down:'ArrowDown',ok:'Enter',two:'q'}
+  async function down(action){
     if(touch){
-      const touchPoints=await Promise.all(actions.map(finger))
-      await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints})
-    }else for(const action of actions)await page.keyboard.down(keys[action])
-    if(ticks)await advance(ticks)
+      const box=await button(action).boundingBox()
+      assert.ok(box,'missing '+action)
+      const finger={id:1,x:box.x+box.width/2,y:box.y+box.height/2}
+      await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[finger]})
+    }else await page.keyboard.down(keys[action])
+  }
+  async function up(action){
     if(touch)await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
-    else for(const action of actions)await page.keyboard.up(keys[action])
+    else await page.keyboard.up(keys[action])
+  }
+  async function press(action){
+    await down(action)
+    await up(action)
     await advance()
   }
 
   await page.goto(url)
   await advance()
   await expect(120,{screen:'home'})
-  // Choose Rookie in Quick Game. The Pro defender blocks this exact shot.
-  for(const action of ['ok','up','up','left','down','down','ok','shoot'])await press(0,action)
-  await expect(186,{phase:'stoppage',possession:0,players:1})
-  await press(0,'ok')
-  // Enter, bobble, drop and knee-pop, as in smoke.mjs's pass-and-header play.
-  await press(11,'pump')
-  await advance(34)
-  await press(50,'toss')
-  await advance(10)
-  await press(158,'redirect')
-  await expect(15,{screen:'game',status:'live',holder:0,tick:464,score:'0-0'})
+  for(const action of ['down','down','ok'])await press(action)
+  await expect(0,{screen:'lessons'})
+  for(const action of ['down','down','down','ok'])await press(action)
+  await expect(0,{screen:'game',lesson:'playing',status:'live',holder:0,score:'0-0'})
+  if(touch)assert.equal(await button('two').getAttribute('aria-label'),'HEADER 2')
+  await down('two')
+  // Practice runs at 70% speed. The first part of the windup is early.
+  await expect(20,{holder:0,score:'0-0'})
   if(touch){
-    assert.equal(await button('toss').getAttribute('aria-label'),'BOBBLE')
-    assert.equal(await button('redirect').getAttribute('aria-label'),'HEADER')
+    assert.equal(await button('two').getAttribute('aria-label'),'RELEASE')
+    assert.equal(await button('two').getAttribute('data-perfect'),null)
   }
-  await press(3,'redirect')
-  await expect(5,{holder:'',controlled:'0,',score:'0-0'})
-  if(touch)assert.equal(await button('redirect').getAttribute('aria-label'),'HEADER')
+  await expect(39,{holder:0,score:'0-0'})
+  if(touch)assert.equal(await button('two').evaluate(el=>el.matches('[data-perfect][data-held]')),true)
+  await page.screenshot({path:out+'/'+mode+'-meter.png'})
+  await up('two')
+  await expect(9,{holder:'',controlled:'0,',score:'0-0'})
   await page.screenshot({path:out+'/'+mode+'-toss.png'})
-  await expect(74,{holder:'',controlled:'0,',score:'0-0',tick:546})
-  await page.screenshot({path:out+'/'+mode+'-contact.png'})
-  await expect(70,{score:'2-0',phase:'stoppage',finish:'header',call:''})
+  await expect(390,{score:'2-0',lesson:'success',finish:'header',call:''})
   await page.screenshot({path:out+'/'+mode+'-goal.png'})
-  console.log(mode,'Quick Game self header scored two points.')
+  console.log(mode,'timed self header scored two points.')
   await page.close()
 }
 try{
-  await run(false)
-  await run(true)
+  for(const mode of ['keyboard','touch'])await run(mode)
+  assert.deepEqual(errors,[])
 }finally{await browser.close()}

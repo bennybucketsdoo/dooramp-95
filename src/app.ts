@@ -1,5 +1,6 @@
 import { createGame, command, restartTeam } from './game/flow.ts'
-import { frame } from './game/model.ts'
+import { planName } from './game/coach.ts'
+import { frame, teamHuman } from './game/model.ts'
 import { cameras, crowdFrame } from './ui/crowdCam.ts'
 import { boothLength, saluteCrossed, scoreSalute, victoryDelay, victoryLength, withReactions } from './art/afterPlay.ts'
 import { showcase } from './ui/showcase.ts'
@@ -10,7 +11,11 @@ import { courtChoices, courtIds, previewCourt, selectCourt } from './courts.ts'
 import type { Court } from './courts.ts'
 import { teams } from './fixture.ts'
 import { HZ, TIMING } from './preset.ts'
-import type { Snapshot } from './shared.ts'
+import { neutral, type MatchInputs, type Snapshot } from './shared.ts'
+import { OnlineClient } from './online/client.ts'
+import { readFrame } from './online/match.ts'
+import { canCoach, type ServerMessage } from './online/protocol.ts'
+import { networkOverlay, roomScreen } from './ui/rooms.ts'
 import { openingShow, openingLength } from './ui/opening.ts'
 import { breakShow, breakLength, quarterBreak } from './ui/breaks.ts'
 import { onAir, replayWipe } from './ui/onAir.ts'
@@ -23,8 +28,7 @@ import { drawReplay, gameView, positions, tip } from './ui/display.ts'
 import type { Positions } from './ui/display.ts'
 import { previewId } from './ui/courtPicker.ts'
 import { Sound } from './audio/index.ts'
-import { createLesson, inspectLesson, lessons } from './practice/index.ts'
-import { createRally, inspectRally, rallyCue, rallyIndex, rallyLesson } from './practice/rally.ts'
+import { createSimpleLesson, inspectSimpleLesson, simpleLessons } from './practice/simple.ts'
 import { drawMenu, nameScreen } from './ui/menu.ts'
 import { benWarning, breakMenu, choices, pauseMenu, result, stats } from './ui/overlay.ts'
 import { guide } from './ui/guide.ts'
@@ -32,6 +36,7 @@ import { navigate, bind } from './ui/navigation.ts'
 import { SeasonBook } from './seasonSaves.ts'
 import { drawSeasonMode } from './ui/seasonMode.ts'
 import { drawPaper } from './ui/paper.ts'
+import { formats } from './ui/multiplayer.ts'
 import { draftStageMs } from './ui/draftStage.ts'
 import { chairBounce, chairLength, jackDelay } from './art/chair.ts'
 
@@ -41,10 +46,9 @@ export function layer(page:Page,row=0,tab=0,note=''):Layer {
 export function startView(canvas:HTMLCanvasElement,cover:HTMLImageElement):View {
   const prefs=loadPrefs(),input=new Controls(prefs.bindings)
   const root=layer('home')
-  const drills=[...lessons,rallyLesson]
-  return {ctx:canvas.getContext('2d',{alpha:false})!,cover,prefs,input,seasons:new SeasonBook(),now:0,intro:0,humans:1,
+  return {ctx:canvas.getContext('2d',{alpha:false})!,cover,prefs,input,online:new OnlineClient(),seasons:new SeasonBook(),now:0,intro:0,humans:1,
     stack:[root],layer:root,targets:[],game:createGame(),tape:new Replay(),archive:new ReplayArchive(),clip:null,debug:false,lesson:null,
-    tip:'',tipUntil:0,names:[],editing:'',binding:false,lessonNames:drills.map(l=>l.name),lessonGoals:drills.map(l=>l.goal)}
+    tip:'',tipUntil:0,names:[],editing:'',binding:false,lessonNames:simpleLessons.map(l=>l.name),lessonGoals:simpleLessons.map(l=>l.goal)}
 }
 
 export class App {
@@ -52,6 +56,8 @@ export class App {
   last=0
   previous?:Positions
   private recording?:GameRecorder
+  private receivedAt=0
+  onPageChange?:()=>void
   accumulator=0
   sound=new Sound()
   soundStart=-1
@@ -59,9 +65,76 @@ export class App {
   introStart=-1
   constructor(canvas:HTMLCanvasElement,cover:HTMLImageElement){
     this.v=startView(canvas,cover)
+    this.v.online.onMessage=msg=>this.receiveOnline(msg)
     const {music,effects,mute}=this.v.prefs
     this.sound.set(music,effects,mute)
     this.pageChanged()
+  }
+  leaveRoom(){
+    const v=this.v
+    v.online.close()
+    v.remoteSeat=undefined
+    this.root('home');v.layer.row=1;this.go('online')
+  }
+  private receiveOnline(msg:ServerMessage){
+    const v=this.v,o=v.online
+    if(msg.type==='error'){
+      if(msg.fatal && (v.remoteSeat!=null || v.stack[0].page==='room')){
+        this.leaveRoom()
+        o.error=msg.message
+      }else if(!msg.fatal)this.notify(msg.message)
+      return
+    }
+    if(msg.type==='room'){
+      if(msg.room.phase==='lobby'){
+        if(v.stack[0].page!=='room'){
+          v.remoteSeat=undefined
+          this.root('room')
+        }
+        if(msg.notice)this.notify(msg.notice,4000)
+      }
+      return
+    }
+    if(msg.type==='count' && !msg.seconds)v.input.clear()
+    if(msg.type!=='frame'||!o.member)return
+    const first=v.remoteSeat==null || v.game.ref.phase==='final' && o.room?.phase==='countdown'
+    const old=first?undefined:v.game
+    const g=readFrame(old,msg.data)
+    if(first){
+      this.recording=undefined
+      v.remoteSeat=o.member.seat
+      v.lesson=null;v.clip=null;v.tape.reset()
+      v.game=g
+      this.root('game')
+    }else{
+      this.previous=positions(v.game)
+      v.game=g
+    }
+    this.receivedAt=performance.now()
+    v.tape.animate(g)
+    if(old && !document.hidden){
+      this.sound.play(g.recent.filter(c=>c.tick>old.tick),g.ref.events.slice(old.ref.events.length))
+    }
+    const stopped=g.onlineTimeout!=null || g.onlineBreak!=null
+    const wasStopped=old?.onlineTimeout!=null || old?.onlineBreak!=null
+    if(g.ref.phase==='final')this.root('remoteResult')
+    else if(stopped && !wasStopped){
+      o.input(neutral())
+      if(v.layer.page==='game')this.go('remotePause')
+      else v.input.clear()
+      this.sound.cue('whistle')
+    }else if(wasStopped && !stopped){
+      this.root('game')
+    }
+    if((v.layer.page==='remotePlans'||v.layer.page==='remoteSubs') && o.room && !canCoach(o.room,o.id,g)){
+      this.back()
+      this.notify('CAPTAIN BACK IN CONTROL')
+    }
+    const mine=g.seats![o.member.seat]
+    if(old && old.tactics[mine.team]!==g.tactics[mine.team])
+      this.notify('GAME PLAN   /   '+planName(g.tactics[mine.team]))
+    if(old && old.seats![o.member.seat].player!==mine.player && (stopped||wasStopped))
+      this.notify('YOU CONTROL   /   '+g.players[mine.player].name)
   }
   unlock(){
     this.sound.unlock()
@@ -75,7 +148,9 @@ export class App {
     // Penalty decisions can change whether the horn ends a
     // quarter. Reconcile the report with the ruling before resuming play.
     if(v.stack.at(-1)?.page==='interval' && !quarterBreak(v.game))v.stack.pop()
-    if(v.stack.at(-1)?.page==='game' && quarterBreak(v.game))v.stack.push(layer('interval'))
+    const free=v.game.ref.freeThrow
+    if(v.stack.at(-1)?.page==='throws' && free && !teamHuman(v.game,free.team))v.stack.pop()
+    if(v.remoteSeat==null && v.stack.at(-1)?.page==='game' && quarterBreak(v.game))v.stack.push(layer('interval'))
     v.layer=v.stack.at(-1)!
     if(v.layer.page==='game' && this.recording)this.recording.changed=true
     if(v.layer.page==='home' || v.layer.page==='seasonHub')this.recording=undefined
@@ -88,6 +163,7 @@ export class App {
     this.previous=undefined;this.accumulator=0
     v.ctx.canvas.dataset.screen=v.layer.page
     document.getElementById('state')!.textContent='Dooramp 95 • '+v.layer.page
+    this.onPageChange?.()
   }
   go(page:Page,row=0,tab=0,note='') {this.v.stack.push(layer(page,row,tab,note));this.pageChanged()}
   root(page:Page) {this.v.stack=[layer(page)];this.pageChanged()}
@@ -130,6 +206,7 @@ export class App {
   // The opener owns a presentation clock on the game layer. Pausing
   // suspends that clock. Exhibition reports use the dead ball clock.
   segment(){
+    if(this.v.remoteSeat!=null)return
     const {prefs,lesson,game,layer,clip}=this.v
     if(!prefs.broadcast||lesson)return
     if(layer.page==='interval')return 'interval'
@@ -163,14 +240,9 @@ export class App {
   practice(index:number) {
     const v=this.v
     this.recording=undefined
-    if(index===rallyIndex){
-      v.game=createRally()
-      v.lesson={...rallyLesson,...inspectRally(v.game),waiting:true}
-    }else{
-      if(!lessons[index]){v.lesson=null;this.root('home');this.go('lessons');return}
-      v.game=createLesson(index,{...matchSettings(v.prefs),humans:1,seed:1995})
-      v.lesson={...lessons[index],...inspectLesson(v.game),waiting:true}
-    }
+    if(!simpleLessons[index]){v.lesson=null;this.root('home');this.go('lessons');return}
+    v.game=createSimpleLesson(index,{...matchSettings(v.prefs),humans:1,seed:1995})
+    v.lesson={...simpleLessons[index],...inspectSimpleLesson(v.game),waiting:true}
     v.tape.reset();v.tape.record(v.game)
     this.root('game')
   }
@@ -184,7 +256,11 @@ export class App {
   }
   timeout(){
     const g=this.v.game,r=g.ref
-    if(r.possession>=g.setup.humans || !command(g,{kind:'timeout',team:r.possession})){
+    if(this.v.remoteSeat!=null){
+      this.v.online.send({type:'coach',action:{kind:'timeout'}})
+      return
+    }
+    if(!teamHuman(g,r.possession) || !command(g,{kind:'timeout',team:r.possession})){
       this.notify('NEED POSSESSION BETWEEN PLAYS');return
     }
     this.sound.cue('whistle')
@@ -216,6 +292,15 @@ export class App {
     const v=this.v, {layer:l,clip}=v
     if(l.page==='home')v.intro=1
     if(l.page==='game'){
+      if(v.remoteSeat!=null){
+        if(key==='start'||key==='back'){
+          v.online.input(neutral())
+          this.go('remotePause')
+        }else if(key==='ok' && ['period','stoppage'].includes(v.game.ref.phase)){
+          v.online.input({...neutral(),pass:true});v.online.input(neutral())
+        }
+        return
+      }
       if(key==='ok'&&this.skipShow())return
       if(v.lesson && v.lesson.result!=='playing' && key==='ok') {
         this.practice(v.game.practice!+(v.lesson.result==='success'?1:0));return
@@ -254,6 +339,25 @@ export class App {
   }
   key(code:string,nav:Nav|undefined,raw:string){
     const v=this.v
+    if(['server','invite','join'].includes(v.layer.page)){
+      if(nav==='ok'||nav==='back')this.nav(nav)
+      return
+    }
+    if(v.remoteSeat!=null && v.layer.page==='game' && code!=='KeyM' && code!=='KeyF'){
+      if(v.input.blocked.has(code))return
+      if(code==='Escape'||code==='KeyP')this.nav('back')
+      if(code==='Enter'||code==='NumpadEnter')this.nav('ok')
+      if(v.online.room?.phase==='playing' && !v.input.bindings.keys.includes(code)){
+        if(code==='KeyT')this.timeout()
+        if(code==='KeyB'){v.online.input(neutral());this.go('stats')}
+        if(code==='F4' && canCoach(v.online.room,v.online.id,v.game)){
+          this.nav('start')
+          v.layer.row=3
+          this.nav('ok')
+        }
+      }
+      return
+    }
     if(v.binding){bind(this,code);return}
     if((v.layer.page==='interval'||v.layer.page==='game') && v.input.blocked.has(code))return
     if(v.layer.page==='rename'){
@@ -295,7 +399,7 @@ export class App {
     }
     if(v.layer.page==='game'){
       if((code==='Enter'||code==='NumpadEnter')&&this.skipShow())return
-      if(v.layer.opening!=null&&v.input.bindings.keys.some(row=>row.includes(code)))this.openingInput()
+      if(v.layer.opening!=null&&v.input.bindings.keys.includes(code))this.openingInput()
       if(code==='F3'){v.debug=!v.debug;return}
       if(code==='KeyR'){this.nav('view');return}
       if(code==='F1'){this.openGuide();return}
@@ -307,8 +411,8 @@ export class App {
         if(code==='KeyB'){this.go('stats');return}
         if(code==='Enter'){
           const g=v.game
-          if(g.ref.freeThrow && g.ref.freeThrow.team<g.setup.humans){this.go('throws');return}
-          if(!g.ref.penalty || restartTeam(g)<g.setup.humans) this.advance()
+          if(g.ref.freeThrow && teamHuman(g,g.ref.freeThrow.team)){this.go('throws');return}
+          if(!g.ref.penalty || teamHuman(g,restartTeam(g))) this.advance()
           if(quarterBreak(g))this.go('interval')
           return
         }
@@ -322,6 +426,12 @@ export class App {
     action?.catch(()=>this.notify('FULLSCREEN UNAVAILABLE'))
   }
   pauseOnLoss(text:string){
+    if(this.v.remoteSeat!=null){
+      this.v.online.input(neutral())
+      this.v.input.blur()
+      this.sound.court(undefined,this.v.prefs.ambience)
+      return
+    }
     // A timed highlight can otherwise return to live play in the background.
     if(this.v.clip?.highlight)this.back()
     if(this.v.layer.page==='game' && this.v.game.ref.phase!=='final') {this.go('pause');this.notify(text,4000)}
@@ -332,21 +442,17 @@ export class App {
   }
   tick(){
     const v=this.v,g=v.game
-    const inputs=v.input.sample(v.lesson?1:g.setup.humans)
+    const inputs:MatchInputs=[g.setup.humans?v.input.sample(g):neutral(),neutral()]
     const lesson=v.lesson
-    const rally=g.practice===rallyIndex
     if(lesson){
       if(lesson.result!=='playing')return
-      if(lesson.waiting){
-        const cue=rally?rallyCue(g):null
-        if((g.practice===7||g.practice===8) && inputs[0].mod && !inputs[0].pass && !inputs[0].redirect)return
-        if(cue?!cue.ready(inputs[0]):!Object.values(inputs[0]).some(Boolean)) return
-      }
+      if(lesson.waiting && !Object.values(inputs[0]).some(Boolean))return
       lesson.waiting=false
     }
     if(g.ref.penalty){
       const t=restartTeam(g)
-      if(t<g.setup.humans && inputs[t].toss && !g.inputs[t].toss) {
+      const decline=t===0 && teamHuman(g,t) && inputs[0].toss && !g.inputs[0].toss
+      if(decline) {
         if(command(g,{kind:'decline'}) && this.recording)this.recording.changed=true
         v.input.clear()
         if(quarterBreak(g))this.go('interval')
@@ -360,12 +466,7 @@ export class App {
     v.tape.record(g)
     this.sound.play(g.contacts,g.ref.events.slice(index))
     if(lesson){
-      Object.assign(lesson,rally?inspectRally(g):inspectLesson(g))
-      if(rally && lesson.result==='playing' && rallyCue(g)){
-        lesson.waiting=true
-        this.previous=undefined
-        v.input.clear()
-      }
+      Object.assign(lesson,inspectSimpleLesson(g))
       if(lesson.result!=='playing'){
         this.previous=undefined
         lesson.end=v.now
@@ -378,7 +479,7 @@ export class App {
       this.go('result')
     }
     else if(quarterBreak(g))this.go('interval')
-    else if(g.ref.freeThrow && g.ref.freeThrow.team<g.setup.humans && !g.ref.penalty) this.go('throws')
+    else if(g.ref.freeThrow && teamHuman(g,g.ref.freeThrow.team) && !g.ref.penalty) this.go('throws')
     if(!lesson && v.prefs.highlights && g.stopped===0 && g.ref.review?.callTick===g.tick){
       const play=highlight(g,v.tape)
       if(play){
@@ -397,6 +498,10 @@ export class App {
       this.unlock()
       if(v.binding){bind(this,id);return}
       if(v.layer.page==='game'){
+        if(v.remoteSeat!=null){
+          if(id===9)this.nav('start')
+          return
+        }
         if(id===0&&this.skipShow())return
         if(id===-1||v.input.bindings.pad.includes(id))this.openingInput()
         if(id===9)this.nav('start')
@@ -436,7 +541,12 @@ export class App {
     const court=page==='tour'?previewId(v):page==='crowd'&&!v.layer.paused?cameras[v.layer.row][0]:
       page==='game'||page==='interval'||v.clip?.highlight?v.game.setup.court:undefined
     this.sound.court(document.hidden?undefined:court,v.prefs.ambience)
-    if(v.layer.page==='game'){
+    if(v.remoteSeat!=null){
+      if(page==='game' && v.online.room?.phase==='playing' && !v.online.reconnecting && !document.hidden &&
+        v.game.onlineTimeout==null && v.game.onlineBreak==null)
+        v.online.input(v.input.sample(v.game))
+      this.accumulator=Math.max(0,Math.min(1,(now-this.receivedAt)/50))
+    }else if(v.layer.page==='game'){
       const before=v.game.tick
       let ticks=dt*HZ
       if(v.layer.opening!=null){
@@ -498,6 +608,7 @@ export class App {
       if(part==='replay')replayWipe(v)
     }
     else if(page==='seasonSlots'||page==='seasonExtras'||page==='seasonSetup'||page==='seasonHub'||page==='seasonDraft'||page==='seasonStage'||page==='seasonTrade'||page==='seasonConfirm')drawSeasonMode(v)
+    else if(roomScreen(v)){ /* Room menus own their hit areas. */ }
     else if(page==='paper')drawPaper(v)
     else if(page==='controls')guide(v)
     else if(page==='stats')stats(v)
@@ -511,6 +622,9 @@ export class App {
     else if(page==='rename'){
       drawMenu(v,'matchup')
       v.targets=[];nameScreen(v)
+    } else if(v.remoteSeat!=null){
+      gameView(v,this.previous,this.accumulator)
+      networkOverlay(v)
     } else if(['game','pause','quit','sub','throws','result'].includes(page)){
       gameView(v,this.previous,page==='game'?this.accumulator:1)
       if(page==='result')result(v)
@@ -539,9 +653,26 @@ export class App {
     c.canvas.dataset.zoom=v.clip?.zoom?'on':'off'
     c.canvas.dataset.holder=String(g.ball.holder??'')
     c.canvas.dataset.tab=String(v.layer.tab)
-    c.canvas.dataset.players=String(g.setup.humans)
+    c.canvas.dataset.players=String(page==='matchup'?v.humans:g.setup.humans)
     c.canvas.dataset.lineup=r.active.join(',')
     c.canvas.dataset.controlled=g.controlled.join(',')
+    const room=v.online.room
+    c.canvas.dataset.multiplayer=page==='online'?formats[v.layer.tab]:room?.settings.mode??''
+    c.canvas.dataset.seats=v.remoteSeat!=null?g.seats?.map(s=>s.connected?s.player:'cpu').join(',')??'':''
+    c.canvas.dataset.room=room?.code??''
+    c.canvas.dataset.network=v.online.reconnecting?'reconnecting':room?.phase??(v.online.connecting?'connecting':'')
+    c.canvas.dataset.hosting=String(v.online.hosting)
+    c.canvas.dataset.seat=String(v.online.member?.seat??'')
+    c.canvas.dataset.members=String(room?.members.length??0)
+    c.canvas.dataset.ready=String(room?.members.filter(m=>m.ready).length??0)
+    c.canvas.dataset.rematch=String(room?.members.filter(m=>m.rematch).length??0)
+    c.canvas.dataset.timeout=String(g.onlineTimeout??'')
+    c.canvas.dataset.interval=String(g.onlineBreak??'')
+    c.canvas.dataset.tactics=g.tactics.join(',')
+    c.canvas.dataset.captain=String(!!room && v.remoteSeat!=null && canCoach(room,v.online.id,g))
+    c.canvas.dataset.countdown=String(v.online.countdown)
+    c.canvas.dataset.roomError=v.online.error
+    c.canvas.dataset.teams=room?[room.settings.home,room.settings.away].join(','):''
     c.canvas.dataset.mode=r.config.mode
     c.canvas.dataset.clock=String(r.clock)
     c.canvas.dataset.call=r.penalty?.kind??''

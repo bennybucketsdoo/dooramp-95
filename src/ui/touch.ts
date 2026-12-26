@@ -3,6 +3,7 @@ import { actions, touchCode } from './input.ts'
 import type { Controls, Key, Nav } from './input.ts'
 import type { TouchSize } from './settings.ts'
 import { actionSlots, touchActions, touchTiming } from './touchActions.ts'
+import { canCoach } from '../online/protocol.ts'
 import { glyphPath } from './pixel.ts'
 import type { View } from './view.ts'
 
@@ -65,7 +66,7 @@ export class TouchHolds {
   }
 }
 
-type Command=Key|Nav|'pause'|'mute'|'full'|'reset'|'injury'
+type Command=Key|Nav|'pause'|'mute'|'full'|'reset'|'injury'|'timeout'
 const icons:Record<string,string>={
   '-':'M6 1h4v2H6z M4 3h2v4H4z M10 3h2v4h-2z M2 7h12v8H2z M7 9v4h2V9z',
   '↑':'M1 11L8 4l7 7v2H1z',
@@ -87,7 +88,7 @@ function button(id:Command,text:string,label=text){
   const {size,svg}=face(id,text)
   return '<button type="button" data-action="'+id+'" data-label="'+text+'" aria-label="'+label+'" style="--label:'+size+'px">'+svg+'</button>'
 }
-// The otherwise empty Shift slot on the title screen. Never covers the game.
+// The otherwise empty pop-up slot on the title screen. Never covers the game.
 const rotateHint='<svg class="rotate-hint" viewBox="0 0 114 28" role="img" aria-label="Turn sideways for a wider view">'+
   '<path fill="#ffca36" d="M2 14h2V7h3V4H4v3H2z M7 2h7v2H7z M14 4h3v3h3V4h2v7h-7V9h3V7h-4z"/>'+
   '<path fill="#a7cff5" d="M5 14h20v12H5z M7 16v8h14v-8z M22 19v2h1v-2z"/>'+
@@ -160,7 +161,7 @@ export function touchPanel(app:App,canvas:HTMLCanvasElement){
   const find=(s:string)=>panel.querySelector<HTMLElement>(s)!
   canvas.replaceWith(panel)
   panel.insertBefore(canvas,find('.right'))
-  const audio=find('.left .row'),shift=find('.left .bottom'),pad=find('[data-stick]')
+  const audio=find('.left .row'),pop=find('.left .bottom'),pad=find('[data-stick]')
   const bar=find('.right .row'),middle=find('.middle'),bottom=find('.right .bottom')
   // Keep the same touch targets and finger ownership when a label changes.
   // Only draw new glyphs for the buttons that actually changed.
@@ -172,8 +173,8 @@ export function touchPanel(app:App,canvas:HTMLCanvasElement){
     return {id,el}
   })
   function relabel(){
-    const current=touchActions(v.game,input.held.has(touchCode('mod')))
-    const perfect=v.prefs.meter?touchTiming(v.game,current):undefined
+    const current=touchActions(v.game,v.remoteSeat)
+    const perfect=v.prefs.meter?touchTiming(v.game,current,v.remoteSeat):undefined
     for(const {id,el} of keys){
       el.toggleAttribute('data-perfect',id===perfect)
       const text=current[id]
@@ -247,17 +248,22 @@ export function touchPanel(app:App,canvas:HTMLCanvasElement){
     const play=l.page==='game'&&(!lesson||lesson.result==='playing')
     if(play)relabel()
     const skip=play && app.segment()!=null
-    const state=[l.page,l.row,l.tab,play,skip,game.ref.timeout,game.ref.phase,!!game.ref.penalty,l.paused,clip?.paused,prefs.mute,v.binding].join('|')
+    const r=game.ref
+    const timeout=play && v.remoteSeat!=null && v.online.room?.phase==='playing' && r.timeout===null &&
+      !r.penalty && (r.phase==='inbound'||r.phase==='stoppage') && r.timeouts[r.possession]>0 &&
+      game.seats?.[v.remoteSeat]?.team===r.possession && canCoach(v.online.room,v.online.id,game)
+    const state=[l.page,l.row,l.tab,play,skip,v.remoteSeat,timeout,game.ref.timeout,game.ref.phase,!!game.ref.penalty,l.paused,clip?.paused,prefs.mute,v.binding].join('|')
     if(state===last)return
     last=state
     const sound=button('mute',prefs.mute?'MUTE':'SOUND',prefs.mute?'Unmute':'Mute')
     audio.innerHTML=sound+(document.fullscreenEnabled?button('full','FULL','Toggle fullscreen'):'')
-    shift.innerHTML=play?button('mod','SHIFT'):l.page==='home'?rotateHint:''
+    if(play)pop.replaceChildren(keys.find(k=>k.id==='redirect')!.el)
+    else pop.innerHTML=l.page==='home'?rotateHint:''
     middle.classList.toggle('menu',!play)
     if(play){
-      bar.innerHTML=button('pause','PAUSE')+(skip?button('ok','SKIP'):lesson?button('reset','RESET'):
+      bar.innerHTML=v.remoteSeat!=null?button('pause','MENU')+(timeout?button('timeout','TIME','Team timeout'):''):button('pause','PAUSE')+(skip?button('ok','SKIP'):lesson?button('reset','RESET'):
         game.ref.phase==='stoppage' && !game.ref.penalty?button('ok','NEXT'):button('view','REPLAY'))
-      middle.replaceChildren(...keys.filter(k=>k.id!=='shoot').map(k=>k.el))
+      middle.replaceChildren(...keys.filter(k=>k.id==='pass' || k.id==='two').map(k=>k.el))
       bottom.replaceChildren(keys.find(k=>k.id==='shoot')!.el)
     }else{
       const buttons=menuButtons(v)
@@ -275,6 +281,7 @@ export function touchPanel(app:App,canvas:HTMLCanvasElement){
     if(id==='full')app.fullscreen()
     else if(id==='mute')app.key('KeyM',undefined,'')
     else if(id==='pause')app.nav('start')
+    else if(id==='timeout')app.timeout()
     else if(id==='injury')app.key('F2',undefined,'')
     else if(id==='reset')app.key('KeyG',undefined,'')
     else if(id==='ok' && v.layer.page==='game')app.key('Enter','ok','')
@@ -306,10 +313,8 @@ export function touchPanel(app:App,canvas:HTMLCanvasElement){
     }else if(id){
       fingers.set(e.pointerId,[id])
       if(actions.includes(id as Key)){
-        // Preserve the touch button's displayed action until this thumb lifts.
-        const switching=id==='pass' && v.game.setup.manualSwitch && e.target.closest('button')?.dataset.label==='SWITCH'
-        holds.set(e.pointerId,[switching?'switch':id as Key])
-        app.openingInput()
+        holds.set(e.pointerId,[id as Key])
+        if(v.remoteSeat==null)app.openingInput()
       }else{
         if(id==='ok' && v.layer.opening!=null)input.press('Touch.skip')
         command(id)

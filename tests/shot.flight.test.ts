@@ -46,7 +46,7 @@ test('centered shots cross the upper triangle on a single arc at all four loft s
 })
 
 test('opening, early, green and late shots stay clear of the bottom bolt in live play and replay',()=>{
-  for(const hold of [null,22,54,78]){
+  for(const hold of [null,50,54,64]){
     const g=hold==null?createGame(defaultSetup):createLesson(2)
     let goal=false,release=0
     for(let t=0;t<240;t++){

@@ -1,12 +1,13 @@
 import { HZ } from '../preset.ts'
-import type { Input, Pair, RuleEvent, Snapshot } from '../shared.ts'
-import { snapshot, type Game } from './model.ts'
+import type { Input, MatchInputs, RuleEvent, Snapshot } from '../shared.ts'
+import { readInputs, snapshot, type Game } from './model.ts'
 import { Replay } from './replay.ts'
 import { stepGame } from './step.ts'
 
 // Keep the real teams, players, CPU state and random streams. A seek runs at
 // most ten seconds of simulation, regardless of the length of the match.
-type Change=[tick:number,x:number,y:number,buttons:number,x2:number,y2:number,buttons2:number]
+// The first seven numbers match the original two-input archive format.
+type Change=[tick:number,x:number,y:number,buttons:number,x2:number,y2:number,buttons2:number,...more:number[]]
 type Segment={game:Game; motion:Replay['motion']; eventCount:number; changes:Change[]}
 export type Recording={segments:Segment[]; events:RuleEvent[]; final:Snapshot; year?:number}
 
@@ -19,19 +20,26 @@ export class GameRecorder {
   // Start a new segment when a menu or an explicit restart has changed the
   // world outside stepGame, including substitutions and midgame settings.
   changed=false
-  before(g:Game,inputs:Pair<Input>,tape:Replay){
+  before(g:Game,inputs:MatchInputs,tape:Replay){
     let segment=this.segments.at(-1)
-    if(!segment || this.changed || g.tick-segment.game.tick>=10*HZ){
+    const handoff=g.seats?.some((s,i)=>s.connected!==segment?.game.seats?.[i].connected)
+    if(!segment || this.changed || handoff || g.tick-segment.game.tick>=10*HZ){
       // The referee journal only grows. Store it once with the final result.
       segment=structuredClone({game:{...g,ref:{...g.ref,events:[]}},motion:tape.motion,
         eventCount:g.ref.events.length,changes:[]})
       this.segments.push(segment)
       this.changed=false
     }
-    const [a,b]=inputs,[oldA,oldB]=g.inputs
-    if(a.x!==oldA.x || a.y!==oldA.y || buttons(a)!==buttons(oldA) ||
-       b.x!==oldB.x || b.y!==oldB.y || buttons(b)!==buttons(oldB))
-      segment.changes.push([g.tick,a.x,a.y,buttons(a),b.x,b.y,buttons(b)])
+    const actual=g.seats?readInputs(g,inputs):inputs
+    if(actual.some((now,i)=>{
+      const old=g.inputs[i]
+      return now && (!old || now.x!==old.x || now.y!==old.y || buttons(now)!==buttons(old))
+    })){
+      const [a,b,...rest]=actual
+      const change:Change=[g.tick,a.x,a.y,buttons(a),b.x,b.y,buttons(b)]
+      for(const extra of rest)if(extra)change.push(extra.x,extra.y,buttons(extra))
+      segment.changes.push(change)
+    }
   }
   finish(g:Game,tape:Replay,year?:number):Recording|undefined{
     if(g.practice!=null || g.ref.phase!=='final' || !g.tick || !this.segments.length)return
@@ -55,6 +63,11 @@ export class GamePlayback {
     if(this.segment!==segment || this.game.tick>tick){
       this.segment=segment
       this.game=structuredClone(segment.game)
+      // Older recordings can include deliberate changes of player. Replay
+      // those commands only here, never when starting or joining a game.
+      const old=this.game.setup as {manualSwitch?:boolean;switchByTeam?:[boolean,boolean]}
+      if(old.switchByTeam)this.game.recordedSelection=old.switchByTeam
+      else if(typeof old.manualSwitch==='boolean')this.game.recordedSelection=[old.manualSwitch,old.manualSwitch]
       this.game.ref.events=events.slice(0,segment.eventCount)
       this.tape.motion=structuredClone(segment.motion)
       this.index=0
@@ -66,6 +79,7 @@ export class GamePlayback {
       if(change?.[0]===g.tick){
         const [,x,y,b,x2,y2,b2]=change
         keys=[input(x,y,b),input(x2,y2,b2)]
+        for(let i=7;i+2<change.length;i+=3)keys.push(input(change[i],change[i+1],change[i+2]))
         this.index++
       }
       stepGame(g,keys)

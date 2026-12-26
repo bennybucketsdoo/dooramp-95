@@ -1,6 +1,7 @@
 import { ballAt } from '../fixture.ts'
 import { createGame, defaultSetup, lineUp, place, stopped } from '../game/flow.ts'
 import type { Game, Setup } from '../game/model.ts'
+import { shotWindow, timedRelease } from '../game/shooting.ts'
 import { stepGame } from '../game/step.ts'
 import { enabled } from '../game/assists.ts'
 import { kickTiming } from '../game/kicking.ts'
@@ -15,7 +16,7 @@ export interface Lesson {
   keys: string
 }
 export const lessons: Lesson[] = [
-  {name:'MAT TO KNEE', goal:'Bounce it on the mat. Pop the falling ball and catch.', keys:'HOLD I, THEN J'},
+  {name:'MAT TO KNEE', goal:'Bounce it on the mat. Pop the falling ball and catch.', keys:'PRESS I TO POP UP'},
   {name:'BOBBLE', goal:'Toss before landing. Catch again on the rise.', keys:'HOLD J'},
   {name:'FORWARD LEAP', goal:'Launch from the line. Score in front of it.', keys:'W+D WITH L, RELEASE AT THE PEAK'},
   {name:'CLEAN HEADER', goal:'Pass to your teammate for a hands-free three.', keys:'K AND I TOGETHER'},
@@ -128,7 +129,7 @@ export function createLesson(index: number, setup: Setup = defaultSetup): Game {
   const saved = saves[index]
   if (saved?.key === key) return structuredClone(saved.game)
   const defense = index === 4 || index === 5
-  const g = createGame({...setup, benny:false, humans:defense ? 2 : 1, fixedPlans:true, manualSwitch:false,
+  const g = createGame({...setup, simpleControls:false,benny:false, humans:defense ? 2 : 1, fixedPlans:true,
     config:{...setup.config, ben:null, quarter:Math.max(12, setup.config.quarter)}})
   g.practice = index
   if (index === 6) foulLine(g)
@@ -214,7 +215,8 @@ export function inspectLesson(g: Game): LessonResult {
   if(i===8){
     if(r.score[0]===2 && shot?.action==='spens')return success('SPENS FOR TWO.', 'GROUND TO LEGS TO GOAL. NO POP NEEDED.')
     if(shot)return done||bar?miss('THE LEG SHOT MISSED.', 'RELEASE I AT THE TOP OF THE JUMP.'):playing('WATCH THE LEG SHOT.')
-    if(r.clamp===0)return playing(p.grounded||p.v.z>1.6?'LEGS LOCKED. HOLD I AS YOU RISE.':'RELEASE I TO SHOOT FROM THE LEGS.')
+    if(r.clamp===0)return playing(p.grounded||p.v.z>shotWindow(2,p.p)?'LEGS LOCKED. HOLD I AS YOU RISE.':
+      timedRelease(p.v.z,shotWindow(2,p.p)).green?'RELEASE I TO SHOOT FROM THE LEGS.':'LATE. RELEASE I IN GREEN.')
     if(age>30 || done || r.holder!=null || r.status==='live')return miss('MISSED THE LEG CATCH.', 'HOLD SHIFT AND I TOGETHER AT GROUND LEVEL.')
     return playing('HOLD SHIFT+I TO TRAP IT BETWEEN YOUR LEGS.')
   }
@@ -224,7 +226,7 @@ export function inspectLesson(g: Game): LessonResult {
     if (contact && contact.action !== 'mat') return miss('NO MAT BOUNCE.', 'USE I WHILE HOLDING THE BALL.')
     if (done || g.agents[1].got > g.start)
       return miss(r.status === 'live' ? 'THE POP GOT AWAY.' : 'THE KNEE MISSED.', keys)
-    if (r.status === 'live') return playing('LIVE! HOLD J TO CATCH.')
+    if (r.status === 'live') return playing('LIVE! MOVE UNDER THE BALL TO CATCH.')
     if (r.mat) return playing('HOLD I. LET THE BALL COME DOWN.')
     return playing('HOLD I TO BOUNCE IT OFF THE MAT.')
   }
@@ -282,7 +284,8 @@ export function inspectLesson(g: Game): LessonResult {
     if (r.review?.text === 'LAND OFF THE BACK')
       return miss('NO LEGAL RELEASE AND LANDING.', 'RELEASE L AT THE TOP OF THE JUMP.')
     if (!g.attempting && !done) return playing('HOLD L FOR ONE, TAP I FOR TWO OR SHIFT+I FOR THREE.')
-    if(g.ball.setupFoot)return playing(p.grounded||p.v.z>1.6?'HOLD I. BALANCE THE BALL ON THE SHOE.':'RELEASE I AT THE TOP FOR THREE.')
+    if(g.ball.setupFoot)return playing(p.grounded||p.v.z>shotWindow(3,p.p)?'HOLD I. BALANCE THE BALL ON THE SHOE.':
+      timedRelease(p.v.z,shotWindow(3,p.p)).green?'RELEASE I AT THE TOP FOR THREE.':'LATE. RELEASE I IN GREEN.')
     if(g.ball.holder===0 && a.redirectUntil>=g.tick)return playing('SELF HEADER READY. KEEP YOUR AIM NEUTRAL.')
     if(!shot && (a.headerUntil??-1)>=g.tick)return playing('MEET YOUR TOSS WITH YOUR HEAD.')
     if (r.attempt?.through) return playing('THROUGH! WAIT FOR THE LANDING.')
@@ -291,11 +294,14 @@ export function inspectLesson(g: Game): LessonResult {
   const missed = r.status === 'dead' || (i === 6 && r.attempt?.missTick != null)
   if (done || (missed && (!r.shot || g.ball.v.y <= 0 || g.ball.p.y > COURT.goalY + COURT.ball))) {
     const release = recent.find(c => c.action === 'shot')
-    const timing = release?.before.z
+    const timing = a.lastMeter?.vz??release?.before.z
+    const window = a.lastMeter?.window??shotWindow(1,p.p)
     const why = bar ? 'OFF THE BAR.' : timing == null ? 'MISSED THE OPENING.' :
-      timing > 2 ? 'EARLY RELEASE.' : timing < -2 ? 'LATE RELEASE.' : 'MISSED THE OPENING.'
+      timing > window ? 'EARLY RELEASE.' : timing < -window ? 'LATE RELEASE.' : 'MISSED THE OPENING.'
     return miss(why, i === 3 ? 'PASS WITH NEUTRAL AIM.' : 'LET GO OF L AT THE PEAK.')
   }
   if (shot) return playing('TRACK THE BALL THROUGH THE TOWELS.')
-  return playing(p.grounded || p.v.z > 2.5 ? 'HOLD L AS YOU RISE.' : 'RELEASE L NOW.')
+  const window=shotWindow(1,p.p)
+  return playing(p.grounded || p.v.z>window ? 'HOLD L AS YOU RISE.' :
+    timedRelease(p.v.z,window).green ? 'RELEASE L NOW.' : 'LATE. RELEASE L IN GREEN.')
 }

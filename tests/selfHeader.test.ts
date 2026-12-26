@@ -10,12 +10,9 @@ import {HZ} from '../src/preset.ts'
 import {beginInbound,reconcile} from '../src/rules/index.ts'
 import {neutral} from '../src/shared.ts'
 import type {TeamId} from '../src/shared.ts'
-import {Controls,defaultKeys,touchCode} from '../src/ui/input.ts'
-import {touchActions,touchHint} from '../src/ui/touchActions.ts'
-
 // Play a real inbound, bobble, mat drop, knee pop and catch on either side.
 function live(side:TeamId){
-  const g=createGame({humans:2})
+  const g=createGame({humans:2,simpleControls:false})
   beginInbound(g.ref,side)
   lineUp(g)
   for(let t=1;t<=278;t++){
@@ -27,30 +24,16 @@ function live(side:TeamId){
   return g
 }
 
-test('both seats can toss and head their own live ball for two without a pass or assist',()=>{
-  for(const mode of ['keyboard','P2','pad','touch','remapped']){
-    const side=mode==='P2'?1:0,g=live(side),id=2*side
-    const input=new Controls(structuredClone(defaultKeys))
-    if(mode==='pad')input.pads=[{id:'P1',axes:[],buttons:[false,false,true,false,false,true]},{id:'P2',axes:[],buttons:[]}]
-    else if(mode==='touch'){
-      assert.equal(touchActions(g).toss,'BOBBLE')
-      assert.equal(touchActions(g).redirect,'HEADER')
-      assert.match(touchHint(g,touchActions(g))[1],/HEAD YOUR OWN TOSS/)
-      input.press(touchCode('toss'));input.press(touchCode('redirect'))
-    }else{
-      if(mode==='remapped'){
-        input.bindings.keys[0][5]='KeyU'
-        input.bindings.keys[0][8]='KeyO'
-      }
-      for(const key of side?['Numpad1','Numpad5']:mode==='remapped'?['KeyU','KeyO']:['KeyJ','KeyI'])input.press(key)
-    }
-    stepGame(g,input.sample(2))
+test('both seats retain their unassisted self headers in legacy recordings',()=>{
+  for(const side of [0,1] as const){
+    const g=live(side),id=2*side
+    const header={...neutral(),toss:true,redirect:true}
+    stepGame(g,side?[neutral(),header]:[header,neutral()])
     const toss=g.contacts.find(c=>c.kind==='release')
     assert.ok(toss && toss.action==='bobble' && toss.part==='hands' && toss.player===id)
     assert.ok(toss.after.z>0)
     assert.equal(g.ball.holder,null)
     assert.equal(g.pass,null)
-    if(!side)assert.equal(touchActions(g).redirect,'HEADER')
     const flight=structuredClone(g.ball)
     for(let t=1;t<=2*HZ && !stopped(g);t++){
       stepGame(g)
@@ -92,7 +75,6 @@ test('pressing redirect after Toss works before launch or during the exposed bob
   stepGame(g,[{...neutral(),toss:true},neutral()])
   assert.equal(g.ref.lastRelease?.action,'explosion')
   assert.equal(nextHint(g,g.players[0])[0],'I')
-  assert.equal(touchActions(g).redirect,'HEADER')
   for(let t=1;t<=HZ && !stopped(g);t++)
     stepGame(g,[{...neutral(),redirect:t===5},neutral()])
   assert.equal(g.ref.review?.shot?.action,'header')

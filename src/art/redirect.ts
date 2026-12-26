@@ -10,12 +10,36 @@ export interface RedirectMotion {
   legs:Pair<Vec>; legWeight:Pair<number>; pitch:Pair<number>
   style:number
   head?:Vec; headWeight?:number
-  knee?:Vec; kneeWeight?:number
+  knee?:Vec; kneeWeight?:number; plant?:number
 }
 
 function ease(t:number) {
   const x=clamp(t)
   return x*x*(3-2*x)
+}
+
+// Step onto the left shoe before the right thigh drives upward. A short
+// follow-through carries the knee past the ball, then sets the foot back
+// on the mat before the next bounce. All timing comes from the snapshot.
+function plantedPop(point:Vec,amount:number,age:number):RedirectMotion{
+  const settle=ease((age-4)/16)
+  const plant=ease(amount/.38)*(1-settle)
+  const lift=ease((amount-.12)/.88)*(1-settle)
+  const spread=ease(amount/.74)*(1-ease((age-6)/15))
+  const through=ease(age/6)
+  const x=clamp(point.x,.18,.55)
+  const y=clamp(point.y,1.05,1.38)-.05*through
+  const z=clamp(point.z-.38,2.05,2.79)+.19*through
+  const knee=vec(x,y,z)
+  return {
+    plant,style:0,lean:-.35*lift,shift:.06*lift,headReach:-.025*lift,
+    tilt:-.11*plant,twist:-.18*lift,drop:.12*plant-.08*lift,
+    hands:[vec(-1.73,.51+.42*lift,3.47-.11*lift),
+      vec(1.18,-.50-.90*lift,3.11+.22*through)],
+    handWeight:spread,
+    knee,kneeWeight:lift,legWeight:[0,lift],pitch:[0,.36],
+    legs:[vec(-.42,0,.22),vec(x+.07,y-.44-.15*through,z-1.16)],
+  }
 }
 
 // A queued touch winds up as the ball approaches. Once the ball changes
@@ -25,6 +49,10 @@ export function redirect(p:Player,tick:number,ball:Ball,hit:Contact|undefined,
   if(ball.holder===p.id)return
   const pose=p.pose
   const touch=hit?.kind==='touch'&&hit.player===p.id&&hit.tick<=tick?hit:undefined
+  if(p.grounded && pose==='knee' && touch?.part==='knee' && touch.action==='pop')
+    return plantedPop(local(touch.p),1,tick-touch.tick)
+  if(p.grounded && prepare?.kind==='knee' && prepare.amount>0)
+    return plantedPop(local(ball.p),prepare.amount,0)
   const active=pose==='header'||pose==='knee'||pose==='rear'?pose:
     pose==='shoot'&&touch?.action==='tip'?'tip':undefined
   // Contact with another player can start a short bump during the final

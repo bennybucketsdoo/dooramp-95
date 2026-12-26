@@ -1,7 +1,7 @@
 import { HZ, PRESET } from '../preset.ts'
 import { other } from '../shared.ts'
 import type { Tactic, TeamId } from '../shared.ts'
-import type { Game } from './model.ts'
+import { teamHuman, type Game } from './model.ts'
 
 // The menu stores the user's order. The two players share one live plan,
 // so a decision never depends on which teammate's input is sampled first.
@@ -86,7 +86,7 @@ function decide(g:Game,team:TeamId,opening:boolean,interval=false){
 }
 
 export function setGamePlan(g:Game,team:TeamId,order:Tactic){
-  if(team>=g.setup.humans&&order==='balanced'&&g.practice==null&&!g.setup.fixedPlans){
+  if(!teamHuman(g,team)&&order==='balanced'&&g.practice==null&&!g.setup.fixedPlans){
     decide(g,team,true)
   }else{
     g.coaches[team]=newCoach()
@@ -97,6 +97,6 @@ export function setGamePlan(g:Game,team:TeamId,order:Tactic){
 export function reviewPlans(g:Game,interval=false){
   if(g.practice!=null||g.ref.phase==='final')return
   for(const team of [0,1] as const){
-    if(team>=g.setup.humans&&g.coaches[team].changed>=0)decide(g,team,false,interval)
+    if(!teamHuman(g,team)&&g.coaches[team].changed>=0)decide(g,team,false,interval)
   }
 }

@@ -24,8 +24,17 @@ export function releaseShot(r: RefState, c: Fact, id: number) {
   const onGround = !!c.feet?.some(planted) && !c.grassOnly
   // A grounded redirect cannot borrow a prior jump after the landing.
   const launch = onGround ? c.feet : c.launch ?? r.launch[id]
-  const fromTramp = !!launch?.every(tramp)
+  // The inbound step can put the trailing foot on the rim while the lead
+  // foot is already on the bed. A held kick still needs a trampoline takeoff.
+  const groundKick=c.groundKick && onGround && c.kind==='release' && action==='kick' && part==='foot' &&
+    launch?.some(tramp) && launch.every(f=>tramp(f)||f.surface==='ring') && c.p.z<=COURT.ball+.12
+  const firstKick = !free && r.firstJump && r.status!=='live' && c.kind==='release' && action==='kick' && part==='foot'
+  const fromTramp = !!groundKick || !!launch && (launch.every(tramp) || firstKick && launch.some(tramp) && launch.every(f=>tramp(f)||f.surface==='ring'))
   const spens = action === 'spens' && part === 'legs' && r.clamp === id
+  // A player deliberately releasing from the shoe on the mat can kick
+  // for three before the pop. A loose-ball deflection isn't a set kick.
+  const setKick = groundKick || !free && r.phase==='play' && !r.inbound && r.status!=='live' &&
+    r.possession===team && c.kind==='release' && action==='kick' && part==='foot' && (!onGround || groundKick) && fromTramp
   if (action === 'spens' && (part !== 'legs' || r.clamp !== id))
     return callPenalty(r, {kind:'other', player:id, text:'NO LEG CLAMP', rule:'4.3'})
   if (free) {
@@ -39,7 +48,7 @@ export function releaseShot(r: RefState, c: Fact, id: number) {
     if (part === 'hands' && onGround) return callPenalty(r, {kind: 'grounding', player: id})
     // A leg pickup can go straight to a Spens 2 without a live-ball pop.
     // The exception belongs to this release only. A miss stays non-live.
-    if (r.status !== 'live' && !spens) {
+    if (r.status !== 'live' && !spens && !setKick) {
       if (part === 'foot') {
         r.kicker = r.lastTouch = id
         r.holder = null
@@ -62,7 +71,7 @@ export function releaseShot(r: RefState, c: Fact, id: number) {
   // A return pass starts a new incoming ball. Heading it directly is a
   // three even when the cutter handled the first pass of the same play.
   const handled = action === 'kick' || action === 'header' ? r.lastHand === id : r.hands[id]
-  const value: Value = spens ? 2 : part === 'hands' || !redirected ? 1 :
+  const value: Value = setKick ? 3 : spens ? 2 : part === 'hands' || !redirected ? 1 :
     handled ? 2 : 3
   if (part === 'hands') recordHand(r, id)
   const line = r.lines[id]
@@ -77,6 +86,7 @@ export function releaseShot(r: RefState, c: Fact, id: number) {
     origin: {...c.p}, velocity: {...c.after}, assist, redirected, free,
     opening: r.phase === 'opening',
   }
+  if(c.rack)shot.rack=c.rack
   r.shot = shot
   r.lastTouch = id
   r.groundDeadline = r.holder = r.passer = r.explosion = r.clamp = r.lastRelease = null

@@ -1,4 +1,4 @@
-import { COURT, PRESET } from '../preset.ts'
+import { COURT, HZ, PRESET } from '../preset.ts'
 import { other } from '../shared.ts'
 import type { Feet } from '../shared.ts'
 import { award, callPenalty, clockSurface, endPlay, openingResult, resolvePenalty, through } from './book.ts'
@@ -78,6 +78,14 @@ function land(r: RefState, c: Fact, id: number) {
     r.mustBobble = null
   }
   if (r.holder !== id) return
+  if(c.groundKick && feet.some(tramp))return
+  if(c.groundPop && r.status!=='live' && r.possession===sideOf(r,id) && feet.some(tramp)){
+    enter(r)
+    r.inbound=false
+    // Only the grounded run-in may finish a short step off the springs.
+    r.groundDeadline=r.tick+(r.firstJump && r.launchTick[id]<0?Math.round(HZ*.5):PRESET.recoveryTicks)
+    return
+  }
   if (r.clamp === id) {
     if (feet.some(f => f.surface === 'ground')) callPenalty(r, {kind:'grounding',player:id})
     return
@@ -191,7 +199,8 @@ function acquire(r: RefState, c: Fact, id: number) {
     if (!legalIntercept) return callPenalty(r, {kind: 'np', player: id, text: 'PRE-POP HANDS'})
   }
   if (grounded && !r.inbound && !pickup && !clamping && !c.contested) {
-    const recovering = self && c.tick > previous.tick
+    const ownKnee = c.groundPop && r.status==='live' && r.lastTouch===id && !opposition && feet?.some(tramp)
+    const recovering = ownKnee || self && c.tick > previous.tick
     if (feet?.some(f => f.surface === 'ground') ||
         !(exploding || recovering || c.rising || c.shooting || (c.stolen && c.jumpAttempt)))
       return callPenalty(r, {kind: 'grounding', player: id})
@@ -235,7 +244,8 @@ function acquire(r: RefState, c: Fact, id: number) {
 function release(r: RefState, c: Fact, id: number) {
   const action = c.action ?? 'pass'
   const grounded = c.feet?.some(planted) && !c.grassOnly
-  if (!r.inbound && grounded && action !== 'clamp' && !c.contested && !c.stolen)
+  const matDrop = c.groundPop && action==='mat' && r.status!=='live' && c.feet?.some(tramp) && c.after.z<0
+  if (!r.inbound && grounded && !matDrop && action !== 'clamp' && !c.contested && !c.stolen)
     return callPenalty(r, {kind:'grounding', player:id})
   const hand = c.part == null || c.part === 'hands'
   const launchFeet = c.launch ?? r.launch[id]

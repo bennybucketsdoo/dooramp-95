@@ -1,12 +1,14 @@
-import { COURT as C, EASY_TEAMMATE, HZ, PRESET, STYLES as styles, DIFFICULTY as difficulty } from '../preset.ts'
+import { COURT as C, EASY_TEAMMATE, HZ, PRESET, STYLES as styles, DIFFICULTY as difficulty, TIMING } from '../preset.ts'
 import { insidePlane, PHYSICS, projectBall, surfaceAt, timeToLand } from '../physics/index.ts'
 import { neutral, vec } from '../shared.ts'
 import type { Ball, Input, Player, Tactic, V2, Vec } from '../shared.ts'
 import { front } from '../rules/state.ts'
 import { fatigue } from './conditioning.ts'
 import { specialty } from './specialties.ts'
-import { alleyCut, leadSide } from './alley.ts'
-import { attempt, distance, limit, mate, overLine, random, toScreen } from './model.ts'
+import { meterSample } from './meter.ts'
+import { canGroundPop, plantedPop } from './groundPop.ts'
+import { alleyCut, leadSide, lobWindow } from './alley.ts'
+import { attempt, distance, human, limit, mate, overLine, random, teamHuman, toScreen } from './model.ts'
 import type { Game } from './model.ts'
 
 /** One serializable decision record per player. Never consult the next input
@@ -14,7 +16,7 @@ import type { Game } from './model.ts'
 export interface Mind {
   got: number
   start: number
-  action: 'one' | 'two' | 'pass' | 'lob' | 'bobble' | 'clamp' | 'inbound' | 'fake'
+  action: 'one' | 'two' | 'pass' | 'lob' | 'bobble' | 'clamp' | 'inbound' | 'fake' | 'pop' | 'kick'
   role: 'handler' | 'wing' | 'guard' | 'help' | 'chase' | 'rebound' | 'home'
   next: number
   goal: V2
@@ -198,9 +200,10 @@ function plan(g: Game, p: Player, m: Mind, tune: Tune) {
   m.start = g.tick + Math.max(2, tune.delay + Math.round(signed(g)*4))
   m.aim = { x: signed(g)*scale, y: signed(g)*scale*.56 }
   m.timing = .65 + signed(g)*scale*6
+  if(g.setup.simpleControls)m.timing=(m.timing-.65)*.85
   const roll = random(g)
   if (attempt(g)) {
-    m.action = r.phase !== 'freeThrow' ? 'one' :
+    m.action = g.setup.simpleControls || r.phase !== 'freeThrow' ? 'one' :
       needThree || roll < .09 ? 'lob' : roll < .4 ? 'two' : 'one'
     m.start += 36
     return
@@ -228,6 +231,35 @@ function plan(g: Game, p: Player, m: Mind, tune: Tune) {
   const two = clamp(style.two + (attack ? .24 : 0) + (p.control-7)*.035 - tired*.22 +
     (role==='aerial'||role==='spens'?.12:role==='shooter'?-.09:0) - (pressure?.08:0), .08, .88)
   const clock = r.config.mode === 'classic' ? Infinity : r.clock/HZ
+  if(g.setup.simpleControls){
+    // Before making the ball live the team can still set it on the mat for
+    // a leg pickup or a three. A live possession never turns into a kick.
+    if(r.status!=='live'){
+      const kick=clamp(.075+(role==='kicker'?.13:0)+(p.shooting-7)*.01,.025,.25)
+      const spens=role==='spens'?.28:.1
+      if(r.clamp===p.id)m.action='clamp'
+      else if(m.tactic==='alley')m.action='pop'
+      else if(roll<(needThree && lead<=-3?Math.max(.38,kick):kick))m.action='kick'
+      else if(roll<kick+spens)m.action='clamp'
+      else m.action='pop'
+      return
+    }
+    // On the return, secure the pass and finish at the front. No header,
+    // tip or other redirect should substitute for the receiver's catch.
+    if(m.tactic==='alley' && !r.openingRebound && clock>.8 && insidePlane(friend.p)){
+      m.action=g.alley?.returning?'one':'pass'
+      if(g.alley?.wing===p.id)m.start=Math.min(m.start,g.tick+10)
+    }else if(r.mustBobble===p.id){
+      m.action=lane && (forcedPass || roll<passChance)?'pass':'one'
+      m.start=g.tick+4
+    }else if(!hurry && lane && r.passer==null && roll<passChance && g.tick-g.start<8*HZ){
+      m.action='pass'
+    }else{
+      const close=p.p.y>0 && Math.hypot(p.p.x,C.goalY-p.p.y)<C.goalY
+      m.action=close && !hurry && !protect && (needThree || random(g)<two*.55)?'two':'one'
+    }
+    return
+  }
   if(m.tactic==='alley'&&r.status==='live'&&r.clamp==null&&r.mustBobble==null&&!r.openingRebound){
     // The cutter catches the return first. A two comes from their own
     // exposed toss, never from redirecting the wing's pass.
@@ -266,9 +298,82 @@ function plan(g: Game, p: Player, m: Mind, tune: Tune) {
   } else m.action = 'one'
 }
 
+// Start a shot just as a human would. A hold that started in the air may
+// need another bounce to put the ball on the bed before the actual launch.
+function simpleCarrier(g:Game,p:Player,m:Mind):Input {
+  const input=neutral(),r=g.ref,a=g.agents[p.id],t=g.tick
+  if(a.fire>=0 || a.popping)return input
+  const setPlay=attempt(g)
+  if(setPlay && (r.shooter!==p.id || r.attempt?.released || t<m.start))return input
+  if(r.phase==='inbound'){
+    if(t>=m.start){
+      if(m.action==='pass')input.pass=true
+      else Object.assign(input,toScreen(m.entry))
+    }
+    return input
+  }
+  const left=timeToLand(p)
+  if(!setPlay && a.charge<0){
+    if(p.grounded && !insidePlane(p.p))return Object.assign(input,run(p,vec()))
+    if(p.grounded && r.firstJump)Object.assign(input,toScreen(m.entry))
+    if(r.status==='live'){
+      // A planted pop leaves the cutter at the back. Take the first
+      // bounce forward before passing wide so the return reaches the front.
+      const onPop=a.got>a.popAt && t-a.popAt<HZ
+      if(onPop && m.tactic==='alley' && !g.alley && m.action==='pass' &&
+          (p.grounded || p.p.y< -3.5 && left>.14))
+        return Object.assign(input,toScreen({x:0,y:1}))
+      if(!p.grounded && (!legal(p) || overLine(g,p))){
+        input.pass=true
+        return input
+      }
+      if(p.grounded && onPop)Object.assign(input,toScreen(m.entry))
+      else if(p.grounded){
+        const line=r.lines[p.id]
+        if(line!=null && front(p.feet)>line-.2)return Object.assign(input,run(p,{x:p.p.x,y:line-.55}))
+      }
+      if(t<m.start && (p.grounded || left>.14))return input
+      if(m.action==='pass'){
+        // Let the lead finish the cut before returning the ball. Sending
+        // the lob too early meets the cutter on the way down and forces
+        // a bobble instead of a catch on the next rise.
+        if(g.alley?.wing===p.id && !g.alley.returning && t-g.alley.tick<1.35*HZ &&
+            (r.config.mode==='classic' || r.clock>HZ*.8)){
+          const cutter=mate(g,p)
+          if(timeToLand(cutter)>lobWindow || cutter.p.y<1)return input
+        }
+        input.pass=true
+        return input
+      }
+      // Leave a required or late-landing bobble to the shared handler.
+      if(r.mustBobble===p.id || !p.grounded && left<.22 && t-g.start<8*HZ &&
+          (r.config.mode==='classic'||r.clock>HZ*.38))return input
+    }else if(m.action==='pop'){
+      // One press starts the entire plant, drop and knee pop. A pass
+      // taken in the air carries that same action through the landing.
+      input.redirect=true
+      return input
+    }
+  }
+  const horn=!setPlay && r.config.mode==='league' && r.clock<.38*HZ
+  const two=a.finish==='header'||a.finish==='spens'||!a.finish && (m.action==='two'||m.action==='clamp')
+  // Decisions run after the tick advances. Use the displayed ground meter
+  // from the preceding tick, independent of where the player's bounce is.
+  const kick=a.finish==='kick'?meterSample(g,p):undefined
+  const hold=a.charge<0 || (kick ? !horn && kick.vz+C.gravity/HZ>m.timing :
+    p.grounded || a.setupReady===false || !horn && p.v.z>m.timing)
+  if(hold){
+    if(two)input.mod=true
+    else input.shoot=true
+  }else Object.assign(input,toScreen({x:m.aim.x*.65,y:m.aim.y*.7}))
+  return input
+}
+
 function carrier(g: Game, p: Player, m: Mind, tune: Tune): Input {
   const input = neutral(), a = g.agents[p.id], r = g.ref, t = g.tick
-  if (m.got !== a.got || m.role !== 'handler') plan(g,p,m,tune)
+  if (m.got !== a.got || m.role !== 'handler' ||
+      g.setup.simpleControls && m.action==='inbound' && r.phase==='play')plan(g,p,m,tune)
+  if(g.setup.simpleControls)return simpleCarrier(g,p,m)
   if (attempt(g)) {
     if (r.shooter !== p.id || r.attempt?.released || t < m.start) return input
     if (m.action === 'two' || m.action === 'lob') {
@@ -339,7 +444,7 @@ function carrier(g: Game, p: Player, m: Mind, tune: Tune): Input {
     input.redirect = m.action === 'lob' && m.tactic!=='alley'
     // Carry the passer's sampled aim through a CPU feed instead of always
     // feeding the center. The pass and header share the usual control axes.
-    if(input.redirect && p.team>=g.setup.humans){
+    if(input.redirect && !teamHuman(g,p.team)){
       const aerial=specialty(mate(g,p))==='aerial'
       const spread=g.setup.recordedFeed?(aerial?.6:.9):(aerial?1.85:2.2)
       Object.assign(input,toScreen({x:m.aim.x*spread,y:m.aim.y*spread}))
@@ -490,6 +595,37 @@ function position(g: Game, p: Player, m: Mind, tune: Tune) {
   m.goal = outletGoal(g,p,friend,wing,tune,passing)
 }
 
+// Defend the visible play with one action. These are the same internal
+// block/steal requests generated from a human pressing Pass/Defend.
+function contest(g:Game,p:Player,m:Mind,tune:Tune,input:Input,safe:boolean){
+  const {ref:r,ball:b,tick:t}=g,a=g.agents[p.id]
+  const d=distance(p.p,b.p),height=b.p.z-p.p.z
+  const carrier=b.holder==null?null:g.players[b.holder]
+  const charge=carrier?g.agents[carrier.id].charge:-1
+  const pressing=m.tactic==='pressure',fatigue=effortCost(p)
+  if(r.shot || charge>=0){
+    const visible=r.shot?b.v.y>0 && b.p.y<C.goalY && b.p.y<=p.p.y+1.3 &&
+      t-r.shot.tick>=Math.round(tune.delay*.65):t-charge>=tune.delay && d<3.75
+    const chance=tune.contest+(pressing?.12+p.defense*.014:0)-fatigue*.16
+    if(safe && visible && m.press<chance)input.shoot=true
+    return
+  }
+  if(!safe || r.status!=='live' || r.entitled!=null || r.out || r.clamp!=null || r.inbound ||
+      p.grounded || timeToLand(p)<.1 || d>2.35 || height<.75 || height>6.5)return
+  // Respect the delay after a catch, pass or pop, and don't reach again
+  // while the previous swipe is recovering.
+  const seen=carrier?g.agents[carrier.id].got:Math.max(g.releaseAt,
+    r.lastTouch==null?-Infinity:g.agents[r.lastTouch].popAt)
+  if(t-seen<tune.delay || t-a.stealAt<Math.round(.62*HZ))return
+  const chance=tune.pick+(pressing?.14:0)+.022*p.defense-fatigue*.18
+  if(m.press>=chance && m.role!=='chase')return
+  if(carrier){
+    const exposed=(b.p.x-carrier.p.x)*(p.p.x-carrier.p.x)+(b.p.y-carrier.p.y)*(p.p.y-carrier.p.y)
+    if(exposed<=0 || Math.abs(height-3.8)>1.2 || d>2.1)return
+  }
+  input.toss=true
+}
+
 function offBall(g: Game, p: Player, m: Mind, tune: Tune): Input {
   const input = neutral(), r = g.ref, b = g.ball, t = g.tick, a = g.agents[p.id]
   const ours = p.team === r.possession
@@ -499,12 +635,32 @@ function offBall(g: Game, p: Player, m: Mind, tune: Tune): Input {
     return input
   }
   if (attempt(g) || r.openingRebound && p.id !== r.shooter) return input
+  if(g.setup.simpleControls && (a.popping || plantedPop(g,p.id)))return input
   if (a.drop) {
-    input.redirect = input.mod = true
+    input.mod=true
+    if(!g.setup.simpleControls)input.redirect=true
+    return input
+  }
+  if(g.setup.simpleControls && g.practice==null && ours && canGroundPop(g,p)){
+    // Give a nearby human first choice. Two CPU teammates should never
+    // reach for the same loose ball or interrupt a leg pickup.
+    const q=mate(g,p),other=g.agents[q.id]
+    const theirs=distance(q.p,b.p)
+    if(!other.drop && !other.popping && (g.freeze.includes(q.id) || !canGroundPop(g,q) ||
+        !human(g,q) && (d<theirs || d===theirs && p.id<q.id)))input.redirect=true
     return input
   }
   if (g.pass?.to === p.id) {
-    if (g.pass.redirect && r.status === 'live') input.redirect = true
+    if(g.setup.simpleControls){
+      // Leave ordinary passes to auto-catch. A secured return resets the
+      // cutter's previous line before the referee judges their new shot.
+      input.shoot=r.status==='live' && !!g.alley?.returning && g.alley.lead===p.id &&
+        t-g.pass.tick>=tune.delay && g.pass.arrive-t<=28
+      return input
+    }
+    // A stand-in can take a timed low feed even after a mid-pass disconnect.
+    if (g.pass.low) input.redirect = t === g.pass.arrive - TIMING.kickLead
+    else if (g.pass.redirect && r.status === 'live') input.redirect = true
     else input.toss = true
     return input
   }
@@ -535,6 +691,7 @@ function offBall(g: Game, p: Player, m: Mind, tune: Tune): Input {
       const line=r.lines[p.id]
       if(own && r.lastRelease?.action==='bobble' && p.grounded && line!=null)
         Object.assign(input,run(p,{x:p.p.x,y:line-.55}))
+      if(g.setup.simpleControls)return input
       if (r.status !== 'live' && r.mat && b.v.z < 0) input.redirect = true
       else if (r.status === 'live' || own && r.lastRelease?.action !== 'mat') input.toss = true
       return input
@@ -544,6 +701,10 @@ function offBall(g: Game, p: Player, m: Mind, tune: Tune): Input {
   const safe = p.grounded ? p.feet.every(f => f.surface === 'mat') : p.launch.every(f => f.surface === 'mat')
   const cover=safe?coverage(g,p,tune):undefined
   Object.assign(input, run(p, cover?.goal??m.goal))
+  if(g.setup.simpleControls){
+    if(!ours)contest(g,p,m,tune,input,safe)
+    return input
+  }
   if(cover && cover.lead && d<2.25 && !p.grounded && timeToLand(p)>.1 &&
       m.press<tune.pick+.025*p.defense-effortCost(p)*.18){
     if(high<5.1 && high>0)input.toss=true
@@ -607,7 +768,7 @@ function offBall(g: Game, p: Player, m: Mind, tune: Tune): Input {
 
 export function cpuInput(g: Game, p: Player): Input {
   const a = g.agents[p.id], level = g.ref.config.difficulty
-  const tune = level==='rookie' && p.team<g.setup.humans ? EASY_TEAMMATE : difficulty[level]
+  const tune = level==='rookie' && teamHuman(g,p.team) ? EASY_TEAMMATE : difficulty[level]
   const m = a.mind ??= prepare(g,p,tune)
   if (m.order !== g.tactics[p.team]) {
     m.order = g.tactics[p.team]

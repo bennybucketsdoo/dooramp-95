@@ -1,0 +1,25 @@
+services:
+  relay:
+    build: .
+    read_only: true
+    restart: unless-stopped
+    environment:
+      ROOM_ORIGINS: "${ROOM_ORIGINS:?Set ROOM_ORIGINS in .env}"
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      relay:
+        condition: service_healthy
+    environment:
+      ROOM_HOST: "${ROOM_HOST:?Set ROOM_HOST in .env}"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - config:/config
+volumes:
+  certificates:
+  config:

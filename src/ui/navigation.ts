@@ -1,21 +1,21 @@
 import type { App } from '../app.ts'
 import { command, preparePeriodSubs, queueBenRule, requiresBenWarning } from '../game/flow.ts'
 import { setGamePlan } from '../game/coach.ts'
-import { assistKeys, preset, setAll, toggleAssist } from '../game/assists.ts'
+import { setAll, toggleAssist } from '../game/assists.ts'
 import { benIndex } from '../game/roster.ts'
 import type { TeamId } from '../shared.ts'
 import { previewId } from './courtPicker.ts'
 import { newsPages } from './updates.ts'
 import { courtChoices, courtIds } from '../courts.ts'
 import { teams } from '../fixture.ts'
-import { rallyIndex } from '../practice/rally.ts'
 import { actions, defaultKeys, reserved } from './input.ts'
 import type { Nav } from './input.ts'
-import { bennyTeam, cycle, lineupMembers, plans, starters, touchSizes } from './settings.ts'
+import { assistSummary, bennyTeam, cycle, lineupMembers, plans, playAssists, starters, touchSizes } from './settings.ts'
 import { cameras, moments } from './crowdCam.ts'
 import { hustlePlays, stepHustle } from '../game/hustleReels.ts'
 import { showcase } from './showcase.ts'
 import { homes } from './brand.ts'
+import { roomNav } from './rooms.ts'
 import { options, selectedTeam, teamName, teamPrefs } from './menu.ts'
 import { returnToSeason, seasonNav } from './seasonMode.ts'
 import { choices } from './overlay.ts'
@@ -29,20 +29,17 @@ export function bind(app:App,key:string|number) {
     if(dup!==-1) table[dup]=table[row]
     table[row]=k
   }
-  if(tab===2){
+  if(tab===1){
     if(typeof key!=='number' || key<0 || key===8 || key===16){app.notify('PRESS A GAMEPAD BUTTON');return}
     swap(b.pad,key)
   } else if(typeof key==='string' && (key==='Delete' || /^Mouse[0-4]$/.test(key))){
     const button=key==='Delete'?-1:Number(key.slice(5))
-    if(button>=0)for(const buttons of b.mouse){
-      const previous=buttons.indexOf(button)
-      if(previous>=0)buttons[previous]=-1
-    }
-    b.mouse[tab][row]=button
+    const previous=b.mouse.indexOf(button)
+    if(button>=0 && previous>=0)b.mouse[previous]=-1
+    b.mouse[row]=button
   } else {
     if(typeof key!=='string' || reserved.includes(key)){app.notify('RESERVED    CHOOSE ANOTHER KEY');return}
-    if(b.keys[tab===0?1:0].includes(key)){app.notify('IN USE BY THE OTHER PLAYER');return}
-    swap(b.keys[tab],key)
+    swap(b.keys,key)
   }
   v.binding=false;v.input.clear();v.tipUntil=0;app.persist();app.sound.cue('confirm')
 }
@@ -54,49 +51,43 @@ function adjust(app:App,d:number) {
       case 1: p.away=cycle(teams.map((_,i)=>i),p.away,d);break
       case 2: c.mode=c.mode==='league'?'classic':'league';break
       case 3: c.difficulty=cycle(['rookie','pro','allstar'] as const,c.difficulty,d);break
-      case 4: v.humans=cycle([1,2,0] as const,v.humans,d);break
+      case 4: v.humans=v.humans===1?0:1;break
     }
   }else if(l.page==='assists'){
-    if(l.row===0)setAll(c,preset(c)!=='ASSISTED')
-    else toggleAssist(c,assistKeys[l.row-1])
+    if(l.row===0)setAll(c,assistSummary(c)!=='ON')
+    else toggleAssist(c,playAssists[l.row-1])
   }else{
     switch(l.row){
       case 0: c.quarter=cycle([15,30,60,90,120,180,240,300],c.quarter,d);break
       case 1: c.overtime=cycle([10,15,30,45,60,90,120,180],c.overtime,d);break
-      case 2: setAll(c,preset(c)!=='ASSISTED');break
-      case 3: c.buffer=cycle([6,12,20,24,30,36],c.buffer,d);break
-      case 4: p.training=!p.training;break
-      case 5:
+      case 2: setAll(c,assistSummary(c)!=='ON');break
+      case 3: p.training=!p.training;break
+      case 4:
         p.benny=!p.benny
         if(!v.lesson && v.stack.some(item=>item.page==='game')){
           queueBenRule(v.game,p.benny)
           if(v.seasons.active)v.seasons.active.prefs.benny=p.benny
         }
         break
-      case 6: case 7: case 8: {
-        const key=l.row===6?'ambience':l.row===7?'music':'effects'
+      case 5: case 6: case 7: {
+        const key=l.row===5?'ambience':l.row===6?'music':'effects'
         p[key]=Math.max(0,Math.min(1,Math.round((p[key]+d*.1)*10)/10))
         break
       }
-      case 9: p.mute=!p.mute;break
-      case 10: app.go('remap');return
-      case 11: p.broadcast=!p.broadcast;break
-      case 12: p.highlights=!p.highlights;break
-      case 13: p.landing=!p.landing;break
-      case 14: p.meter=!p.meter;break
-      case 15: p.nameplates=!p.nameplates;break
-      case 16: p.ndlNews=!p.ndlNews;break
-      case 17:
-        p.manualSwitch=!p.manualSwitch
-        if(v.game.practice==null)v.game.setup.manualSwitch=p.manualSwitch
-        if(v.seasons.active)v.seasons.active.prefs.manualSwitch=p.manualSwitch
-        break
-      case 18: p.touchSize=cycle([...touchSizes],p.touchSize,d);break
+      case 8: p.mute=!p.mute;break
+      case 9: app.go('remap');return
+      case 10: p.broadcast=!p.broadcast;break
+      case 11: p.highlights=!p.highlights;break
+      case 12: p.landing=!p.landing;break
+      case 13: p.meter=!p.meter;break
+      case 14: p.nameplates=!p.nameplates;break
+      case 15: p.ndlNews=!p.ndlNews;break
+      case 16: p.touchSize=cycle([...touchSizes],p.touchSize,d);break
     }
     app.sound.set(p.music,p.effects,p.mute)
   }
-  if(l.page!=='matchup' && v.game.practice!==rallyIndex){
-    Object.assign(v.game.ref.config,{assisted:c.assisted,assists:c.assists,buffer:c.buffer})
+  if(l.page!=='matchup'){
+    Object.assign(v.game.ref.config,{assisted:c.assisted,assists:c.assists})
   }
   app.persist()
 }
@@ -185,7 +176,8 @@ function dialogAction(app:App,name:string){
 }
 function goHomeItem(app:App,row:number){
   const v=app.v
-  if(row<2){v.humans=row===0?1:2;app.go('matchup',5)}
+  if(row===0){v.humans=1;app.go('matchup',5)}
+  if(row===1)app.go('online')
   if(row===2)app.go('lessons')
   if(row===3)app.go('chooser')
   if(row===4)app.go('seasonSlots',v.seasons.slot)
@@ -194,6 +186,7 @@ function goHomeItem(app:App,row:number){
 }
 export function navigate(app:App,key:Nav){
   const v=app.v,l=v.layer, page=l.page,g=v.game
+  if(roomNav(app,key))return
   const delta=key==='left'||key==='prev'||key==='up'?-1:1
   const ok=key==='ok'||key==='start',side=key==='left'||key==='right'
   const tab=key==='next'||key==='prev'
@@ -311,15 +304,15 @@ export function navigate(app:App,key:Nav){
   }
   if(page==='controls'){
     const device=guideDevice(v)
-    if(ok)app.go('remap',0,device===3?0:device)
+    if(ok)app.go('remap',0,device===2?0:device)
     if(key==='prev'||key==='extra'){
-      const devices=v.input.device==='touch'?['p1','p2','pad','']:['p1','p2','pad']
+      const devices=v.input.device==='touch'?['keys','pad','touch']:['keys','pad']
       l.note=devices[(device+1)%devices.length]
     }
     if(side||key==='next'||key==='up'||key==='down')l.tab=(l.tab+delta+5)%5
     return
   }
-  if(page==='remap' && (tab||side)){l.tab=(l.tab+delta+3)%3;return}
+  if(page==='remap' && (tab||side)){l.tab=1-l.tab;return}
   if(page==='sub' && (tab||side)){
     if(g.setup.humans===2 || g.setup.humans===0){l.tab=1-l.tab;l.note='';l.row=0;l.confirmBen=false}
     else app.notify('OPPONENT IS CPU CONTROLLED')
@@ -349,6 +342,10 @@ export function navigate(app:App,key:Nav){
     return
   }
   if(page==='matchup'){
+    if(l.row===4 && side){
+      v.humans=key==='left'?1:0
+      return
+    }
     if(key==='courts' || (l.row===5 && (key==='extra' || side))){
       app.go('courts',courtChoices.indexOf(v.prefs.court))
       return
@@ -369,7 +366,7 @@ export function navigate(app:App,key:Nav){
   if(page==='options' && l.row===2 && ok){app.go('assists',1);return}
   if(page==='assists'){
     if(side||ok)adjust(app,delta)
-    else if(key==='up'||key==='down'||tab)l.row=(l.row+delta+assistKeys.length+1)%(assistKeys.length+1)
+    else if(key==='up'||key==='down'||tab)l.row=(l.row+delta+playAssists.length+1)%(playAssists.length+1)
     return
   }
   if(page==='options' && (side||ok)){

@@ -2,8 +2,10 @@ import { COURT, HZ, PRESET } from '../preset.ts'
 import { matHeight, stepBall, stepPlayers, surfaceAt } from '../physics/index.ts'
 import { callPenalty, endPlay, finishAttempt, tickRef } from '../rules/index.ts'
 import { neutral, other, vec } from '../shared.ts'
-import type { Input, Pair } from '../shared.ts'
+import type { MatchInputs } from '../shared.ts'
 import { buildReaches, decideHit, handleFact } from './contacts.ts'
+import { challengeGroundKick } from './groundKick.ts'
+import { stealHeldBall } from './steal.ts'
 import { animate, motion, releaseIntent, route } from './controls.ts'
 import { cpuInput } from './cpu.ts'
 import { exertion } from './conditioning.ts'
@@ -11,7 +13,7 @@ import { checkInjuries } from './injuries.ts'
 import { trackAlley } from './alley.ts'
 import { command, restartTeam, stationaryTick, stopped } from './flow.ts'
 import type { Game } from './model.ts'
-import { flash, human, pose } from './model.ts'
+import { flash, human, pose, readInputs, teamHuman } from './model.ts'
 
 function recovery(g:Game) {
   const r=g.ref, b=g.ball, p=b.p
@@ -39,8 +41,8 @@ function recovery(g:Game) {
   }
 }
 
-/** One fixed 1/120 s step. Both seats and all CPU players share this path. */
-export function stepGame(g:Game, inputs:Pair<Input>=[neutral(),neutral()]) {
+/** One fixed 1/120 s step. All seats and CPU players share this path. */
+export function stepGame(g:Game, inputs:MatchInputs=[neutral(),neutral()]) {
   const r=g.ref
   if(r.timeout!==null || r.phase==='final') return
   g.tick++
@@ -50,9 +52,13 @@ export function stepGame(g:Game, inputs:Pair<Input>=[neutral(),neutral()]) {
   if(stopped(g)){
     const phase=r.phase
     tickRef(r,t)
-    const advance=inputs.some((i,j)=>j<g.setup.humans && i.pass && !g.inputs[j].pass &&
-      (!r.penalty || restartTeam(g)===j) && (!r.freeThrow || r.freeThrow.team===j))
-    g.inputs=inputs.map(i=>({...i})) as Pair<Input>
+    const previous=g.inputs
+    g.inputs=readInputs(g,inputs)
+    const advance=g.inputs.some((input,i)=>{
+      const team=g.seats?.[i].team??i
+      return team<g.setup.humans && input?.pass && !previous[i]?.pass &&
+        (!r.penalty || restartTeam(g)===team) && (!r.freeThrow || r.freeThrow.team===team)
+    })
     // An input for the whistle cannot also dismiss a newly opened break.
     if(phase!=='period' && r.phase==='period'){g.stopped=0;return}
     if(advance) command(g,{kind:'next'})
@@ -72,14 +78,15 @@ export function stepGame(g:Game, inputs:Pair<Input>=[neutral(),neutral()]) {
     respond:hit=>decideHit(g,hit,moves[hit.player.id]),
   })
   for(const fact of [...actorFacts,...ballFacts].sort((a,b)=>(a.sub??1)-(b.sub??1))) handleFact(g,fact)
-  if(!stopped(g) && holder!=null && g.ball.holder===holder && r.holder===holder){
+  if(!stopped(g) && holder!=null && g.ball.holder===holder && r.holder===holder &&
+      !challengeGroundKick(g,g.players[holder]) && !stealHeldBall(g,g.players[holder])){
     const release=releaseIntent(g,g.players[holder],moves[holder])
     if(release) handleFact(g,release)
   }
   if(g.pass && t>g.pass.arrive+32){
     const p=g.players[g.pass.to]
     pose(p,g.pass.low?'whiff':'miss',34)
-    if(p.team<g.setup.humans) flash(g,'MISSED PASS',70)
+    if(teamHuman(g,p.team)) flash(g,'MISSED PASS',70)
     g.pass=null
   }
   if(g.ball.holder!=null && g.ball.holder!==r.holder && r.penalty){
