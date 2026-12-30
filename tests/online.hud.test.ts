@@ -111,16 +111,18 @@ test('the network shot meter appears only on the device of the player holding Sh
   for(let i=0;i<4;i++)assert.equal(drawn(i),i===0)
 })
 
-test('online nameplates identify both CPU opponents and a disconnected teammate',()=>{
-  const g=createGame({multiplayer:'coop'})
-  const labels=()=>namePositions(frame(g),405,true).map(n=>n.name.split(' ')[0])
-  assert.deepEqual(labels(),['P1','P2','CPU','CPU'])
-  setSeatConnected(g,0,false)
-  assert.deepEqual(labels(),['P2','CPU','CPU','CPU'])
-  assert.equal(namePositions(frame(g),405).length,1)
-  setSeatConnected(g,0,true)
-  assert.deepEqual(labels(),['P1','P2','CPU','CPU'])
-})
+for(const multiplayer of ['versus','coop','duos'] as const){
+  test(multiplayer+' tags only connected players and preserves seat numbers on rejoin',()=>{
+    const g=createGame({multiplayer,simpleControls:true})
+    const labels=()=>namePositions(frame(g),405).map(n=>n.name.split(' ')[0])
+    const all=multiplayer==='duos'?['P1','P2','P3','P4']:['P1','P2']
+    assert.deepEqual(labels(),all)
+    setSeatConnected(g,0,false)
+    assert.deepEqual(labels(),all.slice(1))
+    setSeatConnected(g,0,true)
+    assert.deepEqual(labels(),all)
+  })
+}
 
 test('network interpolation follows both sides of a mat bounce and snaps to a new possession',()=>{
   const g=createGame({multiplayer:'duos'}),ball=g.ball

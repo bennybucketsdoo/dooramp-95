@@ -116,6 +116,11 @@ async function open(url){
   p.on('pageerror',e=>errors.push(e.message))
   const sockets=[]
   p.on('websocket',socket=>sockets.push(new URL(socket.url()).hostname))
+  // Downloads upgraded from a previous version may still have a saved address.
+  // It must not change how they create or join an ordinary private room.
+  if(fixture && url===download)await p.addInitScript(()=>{
+    localStorage.setItem('dooramp95.rooms.v1','http://127.0.0.1:1')
+  })
   if(fixture)await fixture.install(p)
   if(relayOnly)await p.addInitScript(()=>{
     window.RTCPeerConnection=class extends RTCPeerConnection{
@@ -128,7 +133,7 @@ async function open(url){
     }
   })
   await p.goto(url)
-  await wait(p,{screen:url.includes('#room=')?'join':'home'})
+  await wait(p,{screen:url.includes('#join=')?'join':'home'})
   assert.equal(sockets.length,0,'Opening the game or invite must not contact a room service')
   return p
 }
@@ -148,7 +153,14 @@ async function run(mode){
   const duos=mode==='duos'
   const host=await open(duos?web:download)
   await key(host,down,ok)
-  if(mode==='versus')await shot(host,'online')
+  if(mode==='versus'){
+    await wait(host,{screen:'online',focus:0})
+    await shot(host,'online')
+    await key(host,down)
+    await wait(host,{screen:'online',focus:1})
+    await key(host,down)
+    await wait(host,{screen:'online',focus:0})
+  }
   await key(host,...(duos?[right,right]:mode==='coop'?[right]:[]),ok)
   await wait(host,{screen:'room',members:1,seat:0,multiplayer:mode})
   const code=(await state(host)).room
@@ -156,7 +168,7 @@ async function run(mode){
   await host.mouse.click(555,101)
   await wait(host,{screen:'invite'})
   const invite=await host.locator('#room-entry').inputValue()
-  assert.equal(invite,duos?web+'#room='+code+'&service=auto':code)
+  assert.equal(invite,duos?web+'#join='+code:code)
   await shot(host,mode+'-invite')
   await key(host,back)
   await wait(host,{screen:'room'})

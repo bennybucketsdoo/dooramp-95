@@ -1,6 +1,6 @@
-DOORAMP '95    v2.0 Beta 2    PRIVATE ROOMS
+DOORAMP '95    v2.0.0    PRIVATE ROOMS
 
-The website and download default to Internet mode. PeerJS Cloud helps
+The website and download connect players directly. PeerJS Cloud helps
 players connect for free without an account. Direct WebRTC connections
 may expose your IP address to other players. Invite trusted friends only.
 
@@ -28,13 +28,13 @@ PLAY ON THE SAME WI-FI
    The game opened at this address selects the relay automatically.
    Using 127.0.0.1 or localhost creates links that only work on the host.
 
-4. Select Online > Host Game and share the invite link with friends.
-   They can also open the same Wi-Fi address and join by entering your
-   six-character room code. Everyone uses a separate device.
+4. Select Online > Host Game, then Invite > Copy Link. Share the link
+   with friends. Everyone uses a separate device.
 
-5. If a friend is playing from a matching downloaded copy, have them
-   paste the full invite link when joining. A code alone only works
-   when their game uses the same address under Online > Room Service.
+5. Friends can open the link or paste it into Online > Join Room in
+   a matching download. If everyone opened the game from the same
+   Wi-Fi address, Invite > Copy Code also works. Friends can enter
+   that six-character code in Join Room.
 
 6. Choose sides, teams and settings. Versus and Co-op require two
    players. 2 vs 2 requires four. The host sets League quarter and
@@ -47,7 +47,7 @@ The ping bars in the lobby and on court show the round trip from each
 device to the relay in milliseconds. Lower readings mean less delay.
 
 Press Ctrl+C in the server window to stop hosting. Rooms are temporary.
-Closing the room service ends the matches using it.
+Stopping the server ends the matches using it.
 
 Keep your game tab active. If the host disconnects during the countdown
 or match, play pauses while the relay selects another connected player
@@ -78,8 +78,7 @@ The Wi-Fi address works on your local network. For a relay reachable
 across networks, see Hosting.md in the separate host ZIP. The service
 serves the game at / and WebSocket connections at /rooms.
 
-To use direct Internet rooms again, enter auto in Online > Room Service.
-In that mode a downloaded file shares a six-character code and a website
-host can also share a link. If the host drops during play, another
-browser can try to reclaim the same code through PeerJS. Use HTTPS,
-localhost or the downloaded game for rejoin credential verification.
+For a direct game, open the regular download or website and host a
+new room. If the host drops during play, another browser can try to
+reclaim the same code through PeerJS. Use HTTPS, localhost or the
+downloaded game for rejoin credential verification.

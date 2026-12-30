@@ -9,7 +9,6 @@ import { footer, mast } from './brand.ts'
 import { bevel, box, chevron, panel, print, stripe, P } from './pixel.ts'
 import type { View } from './view.ts'
 import { area } from './view.ts'
-import { updates, newsPages, updatesLabel } from './updates.ts'
 
 function selected(v:View,choice:CourtChoice){
   const {home,away}=v.prefs
@@ -77,76 +76,6 @@ export function courtTour(v:View){
   area(v,-1,580,425,60,55,'right')
   area(v,-1,60,425,418,55,'ok')
   area(v,-1,478,425,102,55,'back')
-}
-
-// Notes and court selection are independent, including after a fullscreen tour.
-// Neither changes the venue for the next match.
-export function news(v:View){
-  const {ctx:c,layer:{row,tab,newsPage=0}}=v
-  const id=courtIds[row],venue=courts[id]
-  const host=teams.find(t=>t.logo===venue.club)!.name
-  const count=(i:number,n:number)=>String(i+1).padStart(2,'0')+'/'+String(n).padStart(2,'0')
-  c.imageSmoothingEnabled=false
-  if(tab===1){
-    preview??=createPreview()
-    c.drawImage(preview(id,v.now),0,0)
-    panel(c,15,410,610,34,P.night)
-    stripe(c,57,415,78,24,P.red)
-    print(c,count(row,courtIds.length),101,420,1.83,P.white,'center',69,true,true)
-    print(c,venue.name,159,419,2.13,P.yellow,'left',217,true,true)
-    print(c,host,579,421,1.65,P.ice,'right',195,true)
-    chevron(c,41,427,-1,P.yellow,7)
-    chevron(c,599,427,1,P.yellow,7)
-    area(v,-2,0,0,64,447,'left')
-    area(v,-2,64,0,512,447)
-    area(v,-2,576,0,64,447,'right')
-    footer(v,'← → COURT     ENTER BACK TO NEWS')
-    return
-  }
-
-  const [heading,...stories]=updates[newsPage]
-  mast(c,"WHAT'S NEW")
-  const y=102
-  panel(c,15,y-19,610,39,P.night)
-  stripe(c,19,y-15,94,30,P.red)
-  print(c,updatesLabel(newsPage),71,y-8,2.25,P.white,'center',80,true,true)
-  print(c,heading,138,y-9,2.45,P.white,'left',319,true,true)
-  print(c,count(newsPage,newsPages),545,y-7,2,P.yellow,'center',62,true)
-  for(const side of [-1,1]){
-    const x=545+side*55
-    bevel(c,x-18,y-15,36,31)
-    chevron(c,x+side*3,y,side,P.yellow,6)
-    area(v,-2,x-22,y-20,44,40,side<0?'prev':'next')
-  }
-
-  preview??=createPreview()
-  const shot=preview(id,v.now)
-  panel(c,15,130,255,307,P.night)
-  box(c,18,133,248,32,P.steel)
-  print(c,'DOME CAM',142,142,2,P.white,'center',156,true,true)
-  chevron(c,40,149,-1,P.yellow,6)
-  chevron(c,244,149,1,P.yellow,6)
-  area(v,-2,15,130,52,36,'left')
-  area(v,-2,218,130,52,36,'right')
-  c.drawImage(shot,303,0,337,222,18,166,248,163)
-  box(c,18,329,248,2,P.yellow)
-  print(c,venue.name,142,339,2.04,P.white,'center',229,true,true)
-  print(c,host,29,366,1.55,P.ice,'left',168,true)
-  print(c,count(row,courtIds.length),254,366,1.55,P.yellow,'right',50,true)
-  bevel(c,22,392,241,38)
-  print(c,'FULL COURT',140,404,2.06,P.white,'center',182,true,true)
-  chevron(c,242,411,1,P.yellow,6)
-  area(v,-2,15,166,255,271)
-
-  stories.forEach(([title,...lines],i)=>{
-    const y=130+104*i
-    panel(c,278,y,347,99,P.night)
-    box(c,281,y+3,340,25,P.steel)
-    stripe(c,283,y+3,5,25,P.red,.24)
-    print(c,title,300,y+9,2,P.yellow,'left',310,true,true)
-    lines.forEach((line,j)=>print(c,line,290,y+37+j*19,1.58,P.white,'left',321))
-  })
-  footer(v,'↑ ↓ NOTES     ← → COURT     ENTER FULL COURT')
 }
 
 export function courtPicker(v:View) {

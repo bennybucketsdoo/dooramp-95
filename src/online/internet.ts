@@ -8,9 +8,9 @@ import { maxPacket, packetReader, sendPacket } from './packets.ts'
 
 const prefix='dooramp95-room-'
 const label='dooramp95'
-const unavailable='Room service unavailable. Check your Internet connection.'
+const unavailable='Could not connect. Check your internet connection.'
 const noRoom='Room not found. Check the code and that the host is online.'
-const blocked='Could not reach the host. Try another network or room service.'
+const blocked='Could not reach the host. Try another network.'
 const random=(length:number)=>Array.from(crypto.getRandomValues(new Uint8Array(length)),
   byte=>codeAlphabet[byte%codeAlphabet.length]).join('')
 

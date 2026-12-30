@@ -76,11 +76,9 @@ function stage(){
 
 const guest=playerAt(1,0,0,1,bios(teams[0])[0])
 
-export function gallery(v:View) {
-  const c=v.ctx,i=v.layer.row,{kind,title,team,players,court}=showcase[i]
+export function celebrationFrame(i:number,tick:number){
+  const {kind,team,players,court}=showcase[i]
   const toss=kind==='chairToss'
-  const tick=Math.floor(v.layer.elapsed??0)%(toss?chairLength:boothLength)
-  mast(c,'CELEBRATIONS')
   const g=stage()
   previewPixels(g,court,tick)
   if(toss)drawChairToss(g,players[0],team,guest,teams[0],tick)
@@ -90,6 +88,15 @@ export function gallery(v:View) {
     performer(g,p,team,tick,kind,264+(players.length===1?0:side*offset*SIDE),300,kind==='vatos'?-side:side)
   }
   paint.putImageData(image,0,0)
+  return screen
+}
+
+export function gallery(v:View) {
+  const c=v.ctx,i=v.layer.row,{kind,title,team,players}=showcase[i]
+  const toss=kind==='chairToss'
+  const tick=Math.floor(v.layer.elapsed??0)%(toss?chairLength:boothLength)
+  mast(c,'CELEBRATIONS')
+  const screen=celebrationFrame(i,tick)
   panel(c,16,83,608,351,P.night)
   c.imageSmoothingEnabled=false
   if(toss)c.drawImage(screen,89,150,352,174,18,85,604,298)

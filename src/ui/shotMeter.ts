@@ -40,7 +40,10 @@ export function meterPosition(s:Snapshot,id:number){
 }
 
 export function drawShotMeter(c:Ctx,s:Snapshot,id:number,points:Value,vz:number,window:number,released:boolean){
-  const {x,y,side}=meterPosition(s,id)
+  drawMeterArc(c,meterPosition(s,id),points,vz,window,released)
+}
+
+export function drawMeterArc(c:Ctx,{x,y,side}:{x:number;y:number;side:number},points:Value,vz:number,window:number,released:boolean){
   const {marker,green,greenTop,greenBottom}=shotMarker(vz,window)
   const ink=green?P.mint:released?P.orange:P.white
   // Give all shots the original 25-bar arc. Only the green range changes

@@ -1,14 +1,14 @@
 # Run an optional relay for Dooramp ’95 private rooms
 
-The website and download default to **Internet**. PeerJS Cloud provides free signaling without an account. The host runs the match in their browser. WebRTC connects players directly and can reveal IP addresses to peers. Invite only trusted friends. A downloaded file shares a six-character code. A website host can also share a link to the current game path, such as `https://play.example.com/games/dooramp-95.html#room=ABCDEF&service=auto`.
+The website and download connect players directly by default. PeerJS Cloud provides free signaling without an account. The host runs the match in their browser. WebRTC can reveal IP addresses to peers. Invite only trusted friends. A downloaded file shares a six-character code. A website host can also share a link to the current game path, such as `https://play.example.com/games/dooramp-95.html#join=ABCDEF`.
 
-Use the Node relay below if a network blocks direct connections or you want to run your own room service. For local play, see `Room server.txt` in the separate rooms ZIP. Deploy the client and server from the same build and update any separately hosted copies together.
+Use the Node relay below if a network blocks direct connections or you want to run your own server. For local play, see `Room server.txt` in the separate rooms ZIP. Deploy the client and server from the same build and update any separately hosted copies together.
 
 ## What happens if the host disconnects
 
 Keep the game tabs active. During countdown or gameplay, a host disconnect pauses play while another connected browser takes over. The new host restores the latest shared match state and the players see a fresh countdown. The CPU fills in for the missing player.
 
-- **Internet rooms** depend on a remaining browser registering the same room code through PeerJS. Use HTTPS, localhost or the downloaded game so the browser can verify rotating rejoin credentials. Recovery can fail if signaling is unavailable or no eligible browser remains.
+- **Direct rooms** depend on a remaining browser registering the same room code through PeerJS. Use HTTPS, localhost or the downloaded game so the browser can verify rotating rejoin credentials. Recovery can fail if signaling is unavailable or no eligible browser remains.
 - **Relay rooms** use the running Node process to choose a connected replacement and supply the saved state. The replacement runs the match in its browser. The relay stays at its original address and must stay online.
 
 The **host ZIP** is for the person running the shared service. It contains the game page, a WebSocket relay that routes messages between browsers and an optional HTTPS proxy. A website ZIP alone contains just the game client. The host ZIP does not create a live site or include a domain.
@@ -45,7 +45,7 @@ Configure the public hostname to forward the following paths to that instance.
 | `/health` | Check process health over HTTP. |
 | `/rooms` | Accept secure WebSocket connections and forward the upgrade and original Origin header. |
 
-Keep WebSocket connections open throughout matches. The standalone HTML includes its scripts inline. If the site sets a Content Security Policy, allow the game's embedded worker under `worker-src` with `blob:`. Include the relay's WebSocket origin, such as `wss://rooms.example.com`, under `connect-src`. Allow `wss://0.peerjs.com` there as well to support Internet mode.
+Keep WebSocket connections open throughout matches. The standalone HTML includes its scripts inline. If the site sets a Content Security Policy, allow the game's embedded worker under `worker-src` with `blob:`. Include the relay's WebSocket origin, such as `wss://rooms.example.com`, under `connect-src`. Allow `wss://0.peerjs.com` there as well to support direct connections.
 
 ## Choose which game clients can connect
 
@@ -61,7 +61,7 @@ Use the origin of the HTML running the game, including the iframe origin for an 
 
 ## Set a default relay for downloaded copies and other sites
 
-The game served directly by Node automatically selects that relay unless a custom default was built in. Friends using downloaded HTML or a separate website can set **Online → Room Service** to the same relay address. Enter `auto` to switch back to Internet mode.
+The game served directly by Node automatically selects that relay unless a custom default was built in. Friends using a regular download or a separate website can paste the full invite link into **Join Room**. It directs them to the correct relay for that room.
 
 To give other copies a shared default relay, use the **source repository** with development dependencies installed. Replace the example hostname and run the following in order.
 
@@ -77,10 +77,10 @@ The second command rebuilds the standalone HTML with a public relay origin. It a
 
 ## Verify with a friend
 
-Open **Online → Host Game → Invite** at the public address. A link should look like `https://rooms.example.com/#room=ABCDEF`. Open it on another device on a different network. Confirm **Join Room**. Change **Match Settings → Overtime** as host and confirm the guest sees the new League duration. Ready up on both devices and start a Versus match. Check that both see the countdown and the same score.
+Open **Online → Host Game** at the public address and select **Invite → Copy Link**. A link should look like `https://rooms.example.com/#room=ABCDEF`. Open it on another device on a different network. Confirm **Join Room**. Change **Match Settings → Overtime** as host and confirm the guest sees the new League duration. Ready up on both devices and start a Versus match. Check that both see the countdown and the same score.
 
 Check the ping bars in the room and on court. Numbers show each browser's round trip to the relay in milliseconds. Try **My Settings** during play. The other player's controls, sound and display should stay unchanged.
 
 To test recovery, disconnect the host browser during play while leaving the Node process up. Check that the remaining browser pauses, becomes host and resumes the same game after a countdown. A disconnected guest can use **Online → Rejoin Game** in the same tab if session storage is available. Choosing **Leave Match** gives up the spot.
 
-In a downloaded copy configured for this relay, enter just the six-character code. Other builds can use the full invite link in **Join Room** or set **Online → Room Service** to the same HTTPS address first. If the page loads but joining fails, check the allowed origin, the WebSocket upgrade at `/rooms` and that both builds use the same protocol.
+Use **Invite → Copy Code** to test the six-character code from another copy using the same relay. For other builds, test the full invite link in **Join Room**. If the page loads but joining fails, check the allowed origin, the WebSocket upgrade at `/rooms` and that both builds use the same protocol.

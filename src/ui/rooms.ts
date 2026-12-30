@@ -10,85 +10,16 @@ import { footer, mast } from './brand.ts'
 import type { Nav } from './input.ts'
 import { button, row } from './menu.ts'
 import { formatName, formats } from './multiplayer.ts'
-import { P, bevel, box, chevron, dim, panel, print, stripe } from './pixel.ts'
+import { codeOnly, editorPage, onlineHome, roomSeat } from './onlineHome.ts'
+import { P, box, chevron, dim, panel, print, stripe } from './pixel.ts'
 import { coachingNav, coachingOverlay } from './roomCoach.ts'
 import { cycle } from './settings.ts'
 import { area, type View } from './view.ts'
 
-const descriptions={
-  versus:'One friend on each team with a CPU teammate.',
-  coop:'Two friends on one team against two CPU players.',
-  duos:'Four friends. Each controls one position.',
-}
 const difficulty={rookie:'EASY',pro:'NORMAL',allstar:'HARD'}
-const internet='Internet  •  PeerJS'
-const privacy='Trusted friends only. Other players may see your IP address.'
-const connecting='Connecting...   Back to cancel'
-const codeOnly=(invite:string)=>invite.length===6
 const time=(seconds:number)=>Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
 const court=(s:Settings)=>s.court==='home'?'Home Court':s.court==='away'?'Away Court':
   s.court==='random'?'Random':courts[s.court].name
-export function onlineHome(v:View){
-  const {ctx:c,layer:l,online:o}=v
-  mast(c,'ONLINE')
-  stripe(c,22,88,176,24,P.red)
-  print(c,'PRIVATE ROOMS',111,94,1.8,P.white,'center',153,true,true)
-  print(c,'ONE PLAYER PER DEVICE',614,94,1.63,P.ice,'right',340)
-  formats.forEach((mode,i)=>{
-    const x=19+203*i,sel=l.tab===i
-    bevel(c,x,125,196,38,sel)
-    print(c,formatName[mode],x+98,135,2.25,sel?P.night:P.white,'center',150,true,true)
-    if(sel)chevron(c,x+20,144,1,P.night,6)
-    area(v,-10-i,x,125,196,38)
-  })
-  print(c,descriptions[formats[l.tab]],320,177,1.62,P.white,'center',590)
-  panel(c,19,205,602,126,P.night)
-  const resume=o.rejoinLink
-  const rows=['HOST GAME',resume?'REJOIN GAME':'JOIN ROOM','ROOM SERVICE']
-  rows.forEach((name,i)=>{
-    const x=26+i%2*296,y=212+Math.floor(i/2)*55
-    button(v,i,name,x,y,i===2?587:291,49)
-  })
-  stripe(c,22,347,135,22,P.steel)
-  print(c,'ROOM SERVICE',94,352,1.55,P.ice,'center',123,true)
-  const direct=o.address==='auto'
-  print(c,direct?internet:o.address,614,351,1.7,direct?P.cyan:P.white,'right',435,true)
-  const message=o.connecting?connecting:o.error||
-    ['Your browser hosts. A friend can take over if you drop.',resume?'Return to your position or enter a different code.':'Enter the six-character code or paste an invite link.',
-      direct?'Internet is on. Select to use a custom address.':'Enter AUTO to switch back to Internet.'][l.row]
-  print(c,message,320,389,1.65,o.error?P.yellow:P.mint,'center',593,true)
-  print(c,direct?privacy:'Friends on the same room service only need the code.',320,418,1.45,P.ice,'center',570)
-  footer(v,o.connecting?'ESC  CANCEL':'← → MODE    ↑ ↓ CHOOSE    ENTER SELECT')
-}
-
-function editorPage(v:View){
-  const {ctx:c,layer:l,online:o}=v
-  const share=l.page==='invite',join=l.page==='join'
-  const code=share && codeOnly(v.editing),direct=o.address==='auto'
-  const auto=v.editing.trim().toLowerCase()==='auto'
-  const resume=join && v.editing!=='' && v.editing===o.rejoinLink
-  mast(c,share?'INVITE':resume?'REJOIN GAME':join?'JOIN ROOM':'ROOM SERVICE')
-  panel(c,27,111,586,272,P.night)
-  const title=code?'YOUR ROOM CODE':share?'ROOM CODE   '+o.room?.code:join?'ROOM CODE OR INVITE LINK':'INTERNET OR CUSTOM SERVICE'
-  print(c,title,320,135,2.2,P.yellow,'center',528,true,true)
-  const details=code?'Send this code to trusted friends.':share?'Share this link or code with trusted friends.':
-    resume?'Confirm to reclaim your spot or paste another invite.':join?'Enter all six characters or paste the whole link.':
-    'Type AUTO for Internet or paste a room service address.'
-  print(c,details,320,169,1.5,P.silver,'center',532)
-  box(c,47,205,546,54,P.steel)
-  const context=code?'Choose Online, then Join Room and enter the code.':
-    share?'The link opens the game with the code filled in.':
-    join?direct?internet:'Room service   '+o.address:
-    auto?internet:'Example   http://192.168.1.20:9595'
-  print(c,o.error||context,320,276,1.5,o.error?P.yellow:P.ice,'center',548)
-  const action=code?'COPY CODE':share?'COPY LINK':resume?'REJOIN GAME':join?'JOIN ROOM':auto?'USE INTERNET':'SAVE ADDRESS'
-  button(v,0,o.connecting?'CONNECTING...':action,145,311,350,46)
-  const hint=o.connecting?connecting:share && o.host?'Your browser hosts the match. Keep this tab open.':
-    (share||join?direct:auto)?privacy:'Everyone must use the same room service for codes to work.'
-  print(c,hint,320,409,1.45,P.ice,'center',591)
-  footer(v,o.connecting?'ESC  CANCEL':'ENTER SELECT')
-}
-
 function latency(v:View,seat:number,x:number,y:number,unit:boolean){
   const c=v.ctx,ms=v.online.pings[seat]
   const bars=ms==null?0:ms<80?3:ms<160?2:1
@@ -131,28 +62,46 @@ function sidePanel(v:View,r:Room,t:TeamId){
     }
   }
   for(const j of [0,1]){
-    const i=s.mode==='versus'?(j?-1:t):t*2+j
+    const i=roomSeat(s.mode,t,j)
     const y=193+40*j,member=r.members.find(m=>m.seat===i),you=member?.id===o.id
-    const cpu=i<0||i>=capacity(s.mode)
-    const status=cpu?'CPU':!member?'OPEN':member.ready?'READY':member.id===r.host?'HOST':'WAIT'
+    const cpu=i<0
+    const open=!cpu&&!member,focus=open&&l.row===8+i
     const ink=cpu?P.muted:seatColors[i]
-    box(c,x+6,y,286,37,you?P.steel:P.night)
-    stripe(c,x+13,y+6,45,24,ink)
-    print(c,cpu?'CPU':'P'+(i+1),x+36,y+12,1.65,P.night,'center',35,true)
-    print(c,roster[s.lineups[t][j]][0],x+68,y+12,1.57,P.white,'left',143)
-    print(c,status,x+281,y+(member?5:12),1.54,member?.ready?P.mint:you?P.yellow:P.ice,'right',62,true)
-    if(member)latency(v,i,x+223,y+20,true)
-    if(!cpu&&!member)area(v,8+i,x+6,y,286,37)
+    const name=roster[s.lineups[t][j]][0]
+    box(c,x+6,y,286,37,focus?P.yellow:you?P.steel:P.night)
+    stripe(c,x+11,y+5,45,26,focus?P.navy:ink)
+    print(c,cpu?'CPU':'P'+(i+1),x+38,y+12,1.65,focus?P.white:P.night,'center',35,true)
+    if(member){
+      const role=you?(o.host?'YOU / HOST':'YOU'):member.id===r.host?'HOST':'GUEST'
+      print(c,role,x+69,y+4,1.26,ink,'left',140)
+      print(c,name,x+69,y+18,1.6,P.white,'left',142)
+      print(c,member.ready?'READY':'WAITING',x+282,y+5,1.45,member.ready?P.mint:P.ice,'right',65,true)
+      latency(v,i,x+222,y+20,true)
+    }else{
+      print(c,name,x+69,y+12,1.6,focus?P.night:cpu?P.muted:P.white,'left',cpu?212:150)
+      if(open){
+        print(c,'OPEN',x+282,y+12,1.55,focus?P.night:P.cyan,'right',60,true)
+        area(v,8+i,x+6,y,286,37)
+      }
+    }
   }
 }
 function roomPage(v:View){
   const {ctx:c,online:o}=v,r=o.room!,s=r.settings
-  mast(c,'GAME ROOM')
-  stripe(c,20,86,89,29,P.red)
-  print(c,'CODE',66,93,2,P.white,'center',75,true,true)
-  print(c,r.code,124,89,3.2,P.yellow,'left',160,true)
-  print(c,formatName[s.mode]+'   /   '+r.members.length+' OF '+capacity(s.mode),382,96,1.6,P.ice,'center',192,true)
-  button(v,4,'INVITE',488,84,134,35)
+  const size=capacity(s.mode),ready=r.members.filter(m=>m.ready).length
+  mast(c,'GAME LOBBY')
+  panel(c,17,80,462,44,P.night)
+  stripe(c,21,84,87,35,P.red)
+  print(c,'CODE',70,94,2,P.white,'center',75,true,true)
+  print(c,r.code,130,90,3.2,P.yellow,'left',157,true,false,3)
+  box(c,286,87,2,29,P.steel)
+  print(c,formatName[s.mode],303,87,1.8,P.white,'left',145,true,true)
+  for(let i=0;i<size;i++){
+    const shade=i<ready?P.mint:i<r.members.length?P.edge:P.steel
+    box(c,303+i*18,106,15,8,shade)
+  }
+  print(c,ready+'/'+size+' READY',466,105,1.46,ready===size?P.mint:P.ice,'right',86)
+  button(v,4,'INVITE',486,80,137,44)
   sidePanel(v,r,0);sidePanel(v,r,1)
   const rules=s.rules==='league'?time(s.quarter)+' QTR  '+time(s.overtime)+' OT':'TO 7'
   print(c,[court(s),s.rules,rules,difficulty[s.difficulty]+' CPU','BEN '+(s.benny?'ON':'OFF')].join('  •  '),
@@ -161,11 +110,16 @@ function roomPage(v:View){
   button(v,5,'CHANGE POSITION',222,319,196,40)
   button(v,7,'MY SETTINGS',426,319,195,40)
   button(v,0,o.member?.ready?'UNREADY':'READY UP',19,366,293,43)
-  button(v,6,o.host?'START GAME':'LEAVE ROOM',327,366,294,43)
-  const share=codeOnly(o.link)?'SHARE YOUR ROOM CODE':'SHARE YOUR CODE OR INVITE LINK'
-  const hint=canStart(r)?o.host?'ALL READY   •   KEEP THIS TAB OPEN':'ALL READY   •   WAITING FOR HOST':
-    r.members.length<capacity(s.mode)?o.host?share:'WAITING FOR PLAYERS':'EVERYONE MUST READY UP'
-  print(c,'YOU   P'+(o.member!.seat+1)+(o.host?'   HOST':'')+'     /     '+hint,320,422,1.6,P.mint,'center',597,true)
+  const start=canStart(r)
+  if(o.host&&!start&&v.layer.row!==6){
+    panel(c,327,366,294,43,P.night,P.steel)
+    print(c,'START GAME',474,380,2,P.muted,'center',228,true,true)
+    area(v,6,327,366,294,43)
+  }else button(v,6,o.host?'START GAME':'LEAVE ROOM',327,366,294,43)
+  const hint=start?o.host?'All ready  •  Start the game when you want':'All ready  •  Waiting for host':
+    r.members.length<size?o.host?'Choose Invite to bring your friends in':'Waiting for players':
+    o.member?.ready?'Waiting for everyone to ready up':'Choose Ready Up when your team is set'
+  print(c,hint,320,422,1.65,start?P.mint:P.ice,'center',597,true)
   footer(v,'↑ ↓ CHOOSE    ← → TEAM    ENTER SELECT')
   box(c,514,449,126,31,P.black)
   print(c,v.input.device==='touch'?'LEAVE':v.input.device==='pad'?'B LEAVE':'ESC LEAVE',577,459,1.52,P.yellow,'center',111,true)
@@ -226,7 +180,7 @@ export function roomScreen(v:View){
     case 'online':onlineHome(v);return true
     case 'room':roomPage(v);return true
     case 'roomSettings':roomSettings(v);return true
-    case 'join':case 'server':case 'invite':editorPage(v);return true
+    case 'join':case 'invite':editorPage(v);return true
   }
   return false
 }
@@ -251,7 +205,7 @@ export function networkOverlay(v:View){
   }
 }
 
-export function openEditor(app:App,page:'join'|'server'|'invite',text:string){
+export function openEditor(app:App,page:'join'|'invite',text:string){
   app.v.editing=text
   app.v.online.error=''
   app.go(page)
@@ -265,26 +219,26 @@ export function roomNav(app:App,key:Nav){
     if(key==='back'){o.close();app.back()}
     else if(!o.connecting){
       if(side||key==='next'||key==='prev')l.tab=(l.tab+d+formats.length)%formats.length
-      if(key==='up'||key==='down')move(3)
+      if(key==='up'||key==='down')move(2)
       if(ok){
         if(l.row===0)o.create(formats[l.tab])
         if(l.row===1)openEditor(app,'join',o.rejoinLink)
-        if(l.row===2)openEditor(app,'server',o.address)
       }
     }
     return true
   }
-  if(l.page==='server'||l.page==='join'||l.page==='invite'){
+  if(l.page==='join'||l.page==='invite'){
     if(key==='back'){
       if(o.connecting)o.close()
       o.error=''
       app.back()
+    }else if(l.page==='invite'&&!codeOnly(v.editing)&&(side||key==='up'||key==='down'||key==='prev'||key==='next')){
+      move(2)
     }else if(ok&&!o.connecting){
       try{
         if(l.page==='join')o.join(v.editing)
-        else if(l.page==='server'){o.setAddress(v.editing);o.error='';app.back()}
-        else void copyInvite(app)
-      }catch(e){o.error=e instanceof TypeError?'Invalid address':(e as Error).message}
+        else void copyInvite(app,l.row===1?r!.code:v.editing)
+      }catch(e){o.error=e instanceof TypeError?'Enter a valid room code or invite link':(e as Error).message}
     }
     return true
   }
@@ -325,15 +279,18 @@ export function roomNav(app:App,key:Nav){
   }
   return coachingNav(app,key)
 }
-async function copyInvite(app:App){
-  const text=app.v.editing,code=codeOnly(text)
+async function copyInvite(app:App,text:string){
+  const code=codeOnly(text)
   const copied=code?'ROOM CODE COPIED':'INVITE LINK COPIED'
   try{
     await navigator.clipboard.writeText(text)
     app.notify(copied)
   }catch{
     const input=document.querySelector<HTMLInputElement>('#room-entry')
-    input?.focus();input?.select()
-    app.notify(document.execCommand?.('copy')?copied:code?'SELECT THE CODE AND COPY IT':'SELECT THE LINK AND COPY IT')
+    const start=input?.value.lastIndexOf(text)??-1
+    if(!input||start<0)return
+    input.focus()
+    input.setSelectionRange(start,start+text.length)
+    app.notify(document.execCommand?.('copy')?copied:code?'COPY THE SELECTED CODE':'COPY THE SELECTED LINK')
   }
 }

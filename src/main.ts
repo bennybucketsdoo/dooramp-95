@@ -17,29 +17,37 @@ const touch=mobileDevice()?touchPanel(app,canvas):undefined
 const entry=document.createElement('input')
 entry.id='room-entry';entry.hidden=true
 entry.type='text';entry.autocomplete='off';entry.spellcheck=false;entry.maxLength=350
-entry.style.cssText='position:fixed;z-index:5;background:#07132d;color:#fff8df;border:2px solid #6791ce;text-align:center;font-family:monospace;user-select:text'
+entry.style.cssText='position:fixed;z-index:5;background:#07132d;color:#fff8df;border:2px solid #6791ce;text-align:center;font-family:monospace;user-select:text;box-sizing:border-box;outline-color:#5fe8ff;border-radius:0'
 document.body.append(entry)
 function placeEntry(){
   if(entry.hidden)return
   const box=canvas.getBoundingClientRect(),scale=box.width/640
-  Object.assign(entry.style,{left:box.left+50*scale+'px',top:box.top+208*scale+'px',
-    width:540*scale+'px',height:48*scale+'px',fontSize:Math.max(16,(entry.value.length<=6?24:17)*scale)+'px'})
+  const short=entry.value.length<=6
+  Object.assign(entry.style,{left:box.left+50*scale+'px',top:box.top+201*scale+'px',
+    width:540*scale+'px',height:60*scale+'px',fontSize:Math.max(16,(short?34:17)*scale)+'px',
+    fontWeight:short?'bold':'normal',letterSpacing:short?10*scale+'px':'normal',
+    textTransform:short?'uppercase':'none'})
 }
 entry.addEventListener('input',()=>{v.editing=entry.value;v.online.error='';placeEntry()})
 entry.addEventListener('keydown',e=>{
   e.stopPropagation()
-  if(e.key==='Enter'||e.key==='Escape'){
+  if(entry.readOnly && ['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'].includes(e.key)){
+    e.preventDefault()
+    if(!e.repeat)app.nav(e.key==='ArrowRight'||e.key==='ArrowDown'?'right':'left')
+  }else if(e.key==='Enter'||e.key==='Escape'){
     e.preventDefault()
     if(!e.repeat && !e.isComposing){app.unlock();app.nav(e.key==='Enter'?'ok':'back')}
   }
 })
 app.onPageChange=()=>{
   const page=v.layer.page
-  entry.hidden=page!=='server' && page!=='join' && page!=='invite'
+  entry.hidden=page!=='join' && page!=='invite'
   if(entry.hidden){entry.blur();return}
   entry.readOnly=page==='invite'
-  entry.inputMode=page==='server'?'url':'text'
-  entry.setAttribute('aria-label',page==='server'?'Room service address or AUTO':page==='join'?'Room code or invite link':v.editing.length===6?'Room code':'Invite link')
+  entry.enterKeyHint='go'
+  entry.placeholder=entry.readOnly?'':'------'
+  entry.autocapitalize='characters'
+  entry.setAttribute('aria-label',page==='join'?'Room code or invite link':v.editing.length===6?'Room code':'Invite link')
   entry.value=v.editing
   placeEntry();entry.focus();entry.select()
 }
@@ -53,12 +61,10 @@ function layout(){
 }
 layout()
 window.addEventListener('resize',()=>{layout();placeEntry()})
-const invitation=new URLSearchParams(location.hash.slice(1))
-const roomCode=invitation.get('room')
-if(roomCode && /^[A-Z2-9]{6}$/i.test(roomCode)){
-  if(invitation.get('service')==='auto')v.online.address='auto'
+const roomCode=v.online.invitedCode
+if(roomCode){
   v.layer.row=1;app.go('online',1)
-  openEditor(app,'join',roomCode.toUpperCase())
+  openEditor(app,'join',roomCode)
 }
 window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey||['F5','F11','F12'].includes(e.code)) return

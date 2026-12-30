@@ -12,7 +12,8 @@ import { planName } from '../game/coach.ts'
 import { bioSpecialty, specialties } from '../game/specialties.ts'
 import { assistSummary, bennyTeam, lineupMembers, plans, playAssists, starters } from './settings.ts'
 import type { Team, TeamId } from '../shared.ts'
-import { courtButton, courtPicker, courtTour, news } from './courtPicker.ts'
+import { courtButton, courtPicker, courtTour } from './courtPicker.ts'
+import { news } from './news.ts'
 import { crowdCam } from './crowdCam.ts'
 import { hustleGallery } from './hustle.ts'
 import { gallery } from './showcase.ts'
@@ -472,8 +473,7 @@ export function drawMenu(v:View,page=v.layer.page){
   // Sweep the masthead edge as a menu opens. Keep every control in place
   // and accept input immediately, even on rapid back-to-back changes.
   const t=(v.now-(v.layer.entered??v.now))/320
-  if(t>0&&t<1&&['matchup','courts','lineup','plans','options','assists','remap','lessons','chooser','news'].includes(page)
-      &&!(page==='news'&&v.layer.tab)){
+  if(t>0&&t<1&&['matchup','courts','lineup','plans','options','assists','remap','lessons','chooser','news'].includes(page)){
     const c=v.ctx,x=Math.round(900*(1-(1-t)**2)-256)
     c.save()
     c.globalAlpha=Math.sin(Math.PI*t)*.78

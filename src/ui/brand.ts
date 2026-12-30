@@ -1,7 +1,7 @@
 import { P, box, chevron, print, shadow, stripe } from './pixel.ts'
 import type { Ctx } from './pixel.ts'
 import { area } from './view.ts'
-import { releaseLabel, releaseStage } from './updates.ts'
+import { releaseLabel } from './updates.ts'
 import type { View } from './view.ts'
 
 // Cut lettering and a two-tone enamel finish for the front of the box.
@@ -123,9 +123,47 @@ function titleArt(image:HTMLImageElement){
   }
   return art
 }
+// Sparks follow the four bursts in the 640 x 480 New Year's illustration.
+// The still cover remains visible when motion is reduced.
+const bursts=[
+  [394,60,90,0,'#ffb22d'],
+  [568,56,63,1230,'#ff435a'],
+  [292,124,31,2280,'#4ae9ff'],
+  [615,116,35,2890,'#4ae9ff'],
+] as const
+let reducedMotion:MediaQueryList|undefined
+function fireworks(c:Ctx,now:number){
+  reducedMotion??=window.matchMedia('(prefers-reduced-motion: reduce)')
+  if(reducedMotion.matches)return
+  c.save()
+  for(const [x,y,r,start,color] of bursts){
+    const age=(now+4100-start)%4100/1000
+    if(age>1.55)continue
+    const rays=r>50?42:21
+    for(let i=0;i<rays;i++){
+      const angle=i*2.4,life=1+(i%6)*.1
+      if(age>life)continue
+      const power=r*(.72+.28*(i%7)/6)
+      for(let trail=0;trail<4;trail++){
+        const t=age-.026*trail
+        if(t<0)continue
+        const travel=power*(1-Math.exp(-2.45*t))
+        const px=x+Math.cos(angle)*travel,py=y+Math.sin(angle)*travel+16*t*t
+        // Keep particles above the raised hand and outside the portrait.
+        if(px<269 || px>=439 && px<555 && py>63 ||
+          px>=555 && px<575 && py>85 || px<439 && px>321 && py>109)continue
+        c.globalAlpha=(1-age/life)*(1-trail/4)
+        const size=trail===0?2:1
+        box(c,px,py,size,size,trail?color:P.white)
+      }
+    }
+  }
+  c.restore()
+}
 export function titleScreen(v:View) {
   const c=v.ctx
   c.drawImage(titleArt(v.cover),0,0)
+  if(v.cover.naturalWidth)fireworks(c,v.now)
   c.imageSmoothingEnabled=false
   const delay=Math.max(0,1-v.intro)
   const x=23-Math.floor(280*delay**3)
@@ -152,8 +190,8 @@ export function titleScreen(v:View) {
       stripe(c,xx+10,y+11,4,10,P.bright)
     }
     if(homes[i]==='ONLINE'){
-      stripe(c,xx+w-69,y+6,63,17,P.red)
-      print(c,releaseStage,xx+w-36,y+10,1.3,P.white,'center',52,true,true)
+      stripe(c,xx+w-52,y+6,43,17,P.red)
+      print(c,'NEW',xx+w-28,y+9,1.55,P.white,'center',34,true,true)
     }
     area(v,i,xx-5,y-3,w+17,35)
   }

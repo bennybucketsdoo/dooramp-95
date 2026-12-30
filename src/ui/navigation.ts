@@ -254,10 +254,8 @@ export function navigate(app:App,key:Nav){
   }
   if(page==='home'&&key==='view'){app.go('news');return}
   if(page==='news'){
-    const turn=tab||key==='up'||key==='down'
-    if(ok||key==='view')l.tab=1-l.tab
-    else if(!l.tab&&turn)l.newsPage=((l.newsPage??0)+delta+newsPages)%newsPages
-    else if(side||turn)l.row=(l.row+delta+courtIds.length)%courtIds.length
+    if(ok||side||tab||key==='up'||key==='down')
+      l.newsPage=((l.newsPage??0)+delta+newsPages)%newsPages
     return
   }
   if(page==='crowd'){

@@ -88,17 +88,28 @@ async function run(mode,n){
   const link=await host.locator('#room-entry').inputValue()
   assert.equal(link,origin+'/#room='+code)
   await shot(host,'invite')
-  await key(host,back)
-  const guest=await open(pathToFileURL(file).href)
   if(mode==='versus'){
-    await key(guest,down,ok,down,down,ok)
-    await wait(guest,{screen:'server'})
-    await guest.locator('#room-entry').fill(origin)
-    await key(guest,ok,'ArrowUp',ok)
-    await wait(guest,{screen:'join'})
-    await guest.locator('#room-entry').fill(code.toLowerCase())
-    await key(guest,ok)
-  }else await join(guest,link)
+    // Check both actions without replacing the developer's real clipboard.
+    await host.evaluate(()=>{
+      Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copied=text}}})
+    })
+    await key(host,right,ok)
+    await wait(host,{screen:'invite',focus:1})
+    assert.equal(await host.evaluate(()=>window.copied),code)
+    await host.mouse.click(162,342)
+    assert.equal(await host.evaluate(()=>window.copied),link)
+    // Unsupported clipboard API, as in some embeds. Copy only the code.
+    await host.evaluate(()=>{
+      navigator.clipboard.writeText=async()=>{throw Error('No clipboard access')}
+      document.execCommand=()=>{window.copied=window.getSelection().toString();return true}
+    })
+    await host.mouse.click(458,342)
+    assert.equal(await host.evaluate(()=>window.copied),code)
+  }
+  await key(host,back)
+  // A fresh download gets the relay from the invite with no setup screen.
+  const guest=await open(pathToFileURL(file).href)
+  await join(guest,mode==='versus'?link.replace(code,code.toLowerCase()):link)
   await wait(guest,{screen:'room',room:code,seat:1})
   const players=[host,guest]
   if(n===4){
@@ -218,11 +229,9 @@ async function run(mode,n){
   console.log(mode,n+' independent profiles, ready reset, shared countdown, release and possession passed')
 }
 async function coach(){
-  const host=await open(pathToFileURL(file).href),guest=await open(origin)
-  await key(host,down,ok,down,down,ok)
-  await wait(host,{screen:'server'})
-  await host.locator('#room-entry').fill(origin)
-  await key(host,ok,'ArrowUp','ArrowUp',right,ok)
+  // Two browsers on the same configured game should only need a room code.
+  const host=await open(origin),guest=await open(origin)
+  await key(host,down,ok,right,ok)
   await wait(host,{screen:'room',multiplayer:'coop'})
   const code=(await state(host)).room
   await join(guest,code)

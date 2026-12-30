@@ -21,7 +21,7 @@ const overlap=(a:Rect,b:Rect)=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x
   Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y))
 
 /** Prefer the player's ground marker. Slide the label to either side in traffic. */
-export function namePositions(s:Snapshot,bottom:number,includeCpu=false){
+export function namePositions(s:Snapshot,bottom:number){
   const occupied:Rect[]=s.players.filter(p=>p.active).map(p=>{
     const {x,y}=projectWorld(p.p)
     const look=appearance(p,s.teams[p.team])
@@ -32,18 +32,14 @@ export function namePositions(s:Snapshot,bottom:number,includeCpu=false){
   const ball=projectWorld(s.ball.p)
   occupied.push({x:ball.x-13,y:ball.y-13,w:26,h:26})
   const output=[]
-  const ids=seatPlayers(s)
-  const labels=ids.map((id,seat)=>({id,seat}))
-  if(includeCpu)for(const p of s.players){
-    if(p.active && !ids.includes(p.id))labels.push({id:p.id,seat:-1})
-  }
-  for(const {seat,id} of labels){
+  // All bodies reserve space, but only connected players get a nameplate.
+  for(const [seat,id] of seatPlayers(s).entries()){
     if(id==null)continue
     const p=s.players[id]
     if(!p.active)continue
     const base=projectWorld({...p.p,z:Math.min(0,p.p.z)})
     const [first,...rest]=p.name.split(' ')
-    const prefix=seat<0?'CPU  ':s.seats?'P'+(seat+1)+'  ':''
+    const prefix=s.seats?'P'+(seat+1)+'  ':''
     const name=prefix+(p.rookie?p.name:rest.length?first[0]+'. '+rest.join(' '):first)
     const w=width(name,1.28)+13,h=18
     let best:Rect|null=null, cost=Infinity
@@ -63,13 +59,13 @@ export function namePositions(s:Snapshot,bottom:number,includeCpu=false){
 }
 
 export function nameplates(c:Ctx,s:Snapshot,bottom:number,remoteSeat?:number){
-  for(const {x,y,w,h,name,team,seat,energy} of namePositions(s,bottom,remoteSeat!=null)){
-    const ink=seat<0?P.muted:s.seats?seatColors[seat]:team===0?P.yellow:P.cyan
+  for(const {x,y,w,h,name,team,seat,energy} of namePositions(s,bottom)){
+    const ink=s.seats?seatColors[seat]:team===0?P.yellow:P.cyan
     const mine=seat===remoteSeat
     box(c,x,y,w,h,P.black)
     box(c,x+1,y+1,w-2,h-2,mine?ink:P.night)
     box(c,x+1,y+1,3,h-2,ink)
-    print(c,name,x+8,y+3,1.28,mine?P.night:seat<0?P.silver:P.white)
+    print(c,name,x+8,y+3,1.28,mine?P.night:P.white)
     box(c,x+5,y+14,w-6,3,P.steel)
     box(c,x+5,y+14,(w-6)*energy/100,3,energy<22?P.red:energy<45?P.orange:ink)
   }

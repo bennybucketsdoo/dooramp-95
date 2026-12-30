@@ -7,7 +7,7 @@ import { showcase } from './ui/showcase.ts'
 import { stepGame } from './game/step.ts'
 import { Replay, highlight, nearest } from './game/replay.ts'
 import { GamePlayback, GameRecorder, ReplayArchive } from './game/archive.ts'
-import { courtChoices, courtIds, previewCourt, selectCourt } from './courts.ts'
+import { courtChoices, previewCourt, selectCourt } from './courts.ts'
 import type { Court } from './courts.ts'
 import { teams } from './fixture.ts'
 import { HZ, TIMING } from './preset.ts'
@@ -362,7 +362,7 @@ export class App {
   }
   key(code:string,nav:Nav|undefined,raw:string){
     const v=this.v
-    if(['server','invite','join'].includes(v.layer.page)){
+    if(v.layer.page==='join'){
       if(nav==='ok'||nav==='back')this.nav(nav)
       return
     }
@@ -396,7 +396,7 @@ export class App {
       command(v.game,{kind:'false injury'});this.back();this.notify('FALSE INJURY   SCORES STAND');return
     }
     if(code==='KeyT' && ['seasonHub','seasonDraft'].includes(v.layer.page)){this.nav('trade');return}
-    if(code==='KeyR' && ['home','news','courts','tour','seasonDraft','seasonTrade','lessons'].includes(v.layer.page)){this.nav('view');return}
+    if(code==='KeyR' && ['home','courts','tour','seasonDraft','seasonTrade','lessons'].includes(v.layer.page)){this.nav('view');return}
     if(code==='KeyC' && v.layer.page==='matchup'){this.nav('courts');return}
     if(code==='F2' && v.layer.page==='matchup'){this.nav('extra');return}
     if(code==='F4' && !v.lesson && ['lineup','matchup','game','interval','pause'].includes(v.layer.page)){
@@ -676,7 +676,7 @@ export class App {
     }
     if(v.now<v.tipUntil) tip(c,v.tip)
     c.canvas.dataset.newsPage=page==='news'?String(v.layer.newsPage??0):''
-    c.canvas.dataset.court=page==='news'?courtIds[v.layer.row]:page==='crowd'?cameras[v.layer.row][0]:page==='matchup'||page==='courts'||page==='tour'
+    c.canvas.dataset.court=page==='news'?'':page==='crowd'?cameras[v.layer.row][0]:page==='matchup'||page==='courts'||page==='tour'
       ?previewCourt(page==='matchup'?v.prefs.court:courtChoices[v.layer.row],teams[v.prefs.home],teams[v.prefs.away])
       :(v.clip?v.clip.frames[0].court:g.setup.court)??'mice'
     c.canvas.dataset.broadcast=part??''

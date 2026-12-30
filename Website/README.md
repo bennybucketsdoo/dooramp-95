@@ -25,18 +25,18 @@ The game needs JavaScript. Touch controls appear automatically on mobile. Move w
 
 The standalone HTML includes its scripts inline. If the site blocks inline scripts, use a separate static game page allowed by the site's policy. Keep the game in its own document so its styles and keyboard shortcuts stay inside the player. Offline modes work without a connection.
 
-## Private rooms in v2.0 Beta 2
+## Private rooms in v2.0.0
 
-**Internet** is the default for the static website and download. PeerJS Cloud helps browsers find each other for free without an account. The host runs the match in an embedded worker. Players connect directly over WebRTC and may see one another's IP addresses. Share invites only with trusted friends. Use matching game builds on every device and a matching relay if you run one.
+The static website and download connect players directly by default. PeerJS Cloud helps browsers find each other for free without an account. The host runs the match in an embedded worker. WebRTC may reveal players' IP addresses to each other. Share invites only with trusted friends. Use matching game builds on every device and a matching relay if you run one.
 
-Choose **Online → Host Game → Invite**. A website host can share the six-character code or a link to the game page. For example, a game under `/league/` can share `https://play.example.com/league/dooramp-95.html#room=ABCDEF&service=auto`. Serve that HTML path directly so guests can open the link outside the iframe. A host who opened the downloaded file shares just the code. Friends can enter it in **Online → Join Room** on either build.
+Choose **Online → Host Game**, then **Invite → Copy Code**. Friends can enter the six-character code in **Online → Join Room** on either build. Website hosts can also use **Copy Link**. A game under `/league/` might share `https://play.example.com/league/dooramp-95.html#join=ABCDEF`. Serve that HTML path directly so guests can open the link outside the iframe. They can also paste the link into **Join Room**.
 
-If the site sets a Content Security Policy, allow `blob:` under `worker-src` and `wss://0.peerjs.com` under `connect-src` for Internet rooms.
+If the site sets a Content Security Policy, allow `blob:` under `worker-src` and `wss://0.peerjs.com` under `connect-src` for direct rooms.
 
 Serve the game over HTTPS so participating browsers can verify rejoin credentials during a host change. For local testing use localhost or the downloaded HTML. Keep the game tab open. If the host disconnects during the countdown or match, play pauses while another browser tries to claim the same code through PeerJS. The replacement host continues from the latest shared state and the CPU covers the missing player. Recovery needs another connected browser and access to signaling. A disconnected guest can choose **Online → Rejoin Game** in the same tab if session storage is available. Choosing **Leave Match** releases the spot.
 
 To check a deployment, compare the ping bars in the lobby and on court. They show round-trip delay to the host or relay in milliseconds. Have the host change **Match Settings → Overtime** under League rules and confirm the room shows the new duration. Each player can open **My Settings** in the lobby or match menu to adjust their own controls, sound and display. The match keeps running.
 
-If a network blocks direct connections, use the optional Node relay described in the separate host ZIP's `Hosting.md`. The game served by that relay selects it automatically. Other copies can enter the relay address in **Online → Room Service** or paste its full invite link into **Join Room**. Allow the relay's secure WebSocket origin under `connect-src` and the game page's origin in the relay settings. Enter `auto` under **Room Service** to return to Internet mode.
+If a network blocks direct connections, use the optional Node relay described in the separate host ZIP's `Hosting.md`. Opening the game from that relay selects it automatically. Players on the same relay can use a code. Friends on other copies should open the full invite link, such as `https://rooms.example.com/#room=ABCDEF`, or paste it into **Join Room**. To allow joins from a separate site, allow the relay's secure WebSocket origin under `connect-src` and the game page's origin in the relay settings.
 
 The relay can transfer hosting to another player while the service stays up. Restarting the service ends the rooms it manages.

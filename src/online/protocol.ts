@@ -6,7 +6,7 @@ import type { FramePacket } from './match.ts'
 
 // The room build suffix separates incompatible clients between game releases.
 // The relay package checks the complete protocol identifier in its bundle.
-export const protocol='2.0.0-beta.2'
+export const protocol='2.0.0'
 export const gameVersion=protocol.replace(/-room\d+$/,'')
 export const codeAlphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 export const quarters=[15,30,60,90,120,180,240,300]

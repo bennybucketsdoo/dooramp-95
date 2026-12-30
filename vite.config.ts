@@ -20,7 +20,7 @@ export default defineConfig({
     transformIndexHtml:{
       order:'pre',
         handler:html=>html.replace('</head>',()=>`<!--\n${notices}\n-->\n</head>`).replace('<body>',`<body>
-    <img hidden id="cover" alt="" fetchpriority="high" src="./src/assets/cover-winterdome.png">`),
+    <img hidden id="cover" alt="" fetchpriority="high" src="./src/assets/cover-new-year.png">`),
     },
   }],
   server:{ watch:{ignored:['**/Reference/**','**/Backups/**','**/Release/**','**/scratch/**','**/.cache/**','**/.pnpm-store/**']} },

@@ -13,7 +13,7 @@ import {teamCelebrations} from '../src/art/teamCelebrations.ts'
 
 const {values}=parseArgs({options:{
   browser:{type:'string',default:'chrome'},evidence:{type:'boolean'},full:{type:'boolean'},
-  multiplayer:{type:'boolean'},practice:{type:'boolean'},
+  multiplayer:{type:'boolean'},practice:{type:'boolean'},news:{type:'boolean'},
   file:{type:'string',default:'Release/Dooramp 95.html'},
 }})
 const url=pathToFileURL(resolve(values.file)).href
@@ -105,7 +105,21 @@ async function multiplayer(){
     await shot('online-'+format)
   }
   await key(prev)
-  await expect({screen:'online',focus:2})
+  await expect({screen:'online',focus:1})
+  await key(ok)
+  await expect({screen:'join'})
+  const input=page.getByRole('textbox',{name:'Room code or invite link'})
+  assert.equal(await input.inputValue(),'')
+  await page.screenshot({path:directory+'/online-join.png'})
+  await input.fill('BAD')
+  await key(ok)
+  const failed=await expect({screen:'join',network:''})
+  assert.match(failed.roomError,/code or invite link/i)
+  await input.fill('ABCDEF')
+  await expect({screen:'join',roomError:''})
+  await key(back)
+  await expect({screen:'online',focus:1})
+  assert.ok(await input.isHidden())
   await key(next)
   await expect({screen:'online',focus:0})
   await key(next)
@@ -536,52 +550,68 @@ async function newsTour(){
   await home()
   const prefsBefore=await prefs()
   const last=newsPages-1
-  assert.ok(last>0,"What's New should have multiple pages")
-  // Check the court image independently of the device labels.
-  const view=()=>page.evaluate(()=>{
-    const c=document.querySelector('canvas').getContext('2d')
-    const rgba=c.getImageData(18,120,603,242).data
-    let hash=0
-    for(const ch of rgba)hash=(Math.imul(hash,31)+ch)>>>0
-    return hash
-  })
+  assert.equal(newsPages,16)
+  const notes=i=>expect({screen:'news',court:'',focus:0,tab:0,newsPage:i})
   await key('r')
-  await expect({screen:'news',court:'mice',focus:0,tab:0,newsPage:0})
+  await notes(0)
   await shot('v20-news')
   await key('e')
-  await expect({tab:0,newsPage:0})
+  await notes(0)
   for(let i=0;i<=last;i++){
     if(i)await key(next)
-    await expect({screen:'news',court:'mice',focus:0,tab:0,newsPage:i})
-    if(i&&!values.evidence)await shot('v19-news-'+i)
+    await notes(i)
+    const pictures=await page.locator('#game').evaluate(canvas=>{
+      const c=canvas.getContext('2d')
+      return [133,238,343].map(y=>{
+        const data=c.getImageData(20,y,160,90).data
+        return new Set(new Uint32Array(data.buffer)).size
+      })
+    })
+    assert.ok(pictures.every(n=>n>3),'Missing story picture on page '+(i+1))
+    if(i&&!values.evidence)await shot('v20-news-'+i)
   }
   await page.mouse.click(120,410)
-  await expect({court:'mice',tab:1,newsPage:last})
-  await page.mouse.click(320,210)
-  await expect({tab:0,newsPage:last})
-  await key(next)
-  await expect({court:'mice',newsPage:0})
-  await key(prev)
-  await expect({court:'mice',newsPage:last})
+  await notes(last)
+  for(const [forward,backward] of [[next,prev],[right,left]]){
+    await key(forward)
+    await notes(0)
+    await key(backward)
+    await notes(last)
+  }
   await page.mouse.click(600,103)
-  await expect({court:'mice',newsPage:0})
+  await notes(0)
   await page.mouse.click(490,103)
-  await expect({court:'mice',newsPage:last})
-  await key(left)
-  await expect({screen:'news',court:'hills',newsPage:last})
-  await page.mouse.click(250,149)
-  await expect({screen:'news',court:'mice',newsPage:last})
-  await page.mouse.click(145,240)
-  await expect({screen:'news',court:'mice',tab:1,newsPage:last})
+  await notes(last)
+  await key(ok)
+  await notes(0)
+  await key(back)
+  await expect({screen:'home',focus:0})
+  await page.mouse.click(320,467)
+  await notes(0)
+  await key(back)
+  await pads([])
+  for(const [id,i] of [[3,0],[14,last],[15,0],[2,0],[13,1],[12,0],[0,1]]){
+    await pads([id]);await pads([])
+    await notes(i)
+  }
+  await pads([1]);await pads([])
+  await expect({screen:'home',focus:0})
+  await pads()
+  assert.deepEqual(await prefs(),prefsBefore)
+  console.log("All What's New pages passed keyboard, mouse and pad checks without changing settings.")
+
+  // Venue previews are still available in Quick Game's court picker.
+  await key(ok,'c','r')
+  await expect({screen:'tour',court:'mice'})
   await shot('full-court')
   await key(left)
-  await expect({court:'hills',tab:1,newsPage:last})
+  await expect({screen:'tour',court:'hills'})
   await shot('sleepy-hills')
   await key(left)
-  await expect({court:'school',tab:1,newsPage:last})
+  await expect({screen:'tour',court:'school'})
   await shot('midville-elementary')
   await key(left,left)
-  await expect({court:'farm',tab:1,newsPage:last})
+  await expect({screen:'tour',court:'farm'})
   const drain=()=>page.evaluate(()=>Array.from(document.querySelector('canvas').getContext('2d')
     .getImageData(16,258,65,83).data))
   const bills=await drain()
@@ -589,34 +619,12 @@ async function newsTour(){
   assert.notDeepEqual(await drain(),bills,'Bills should flutter into the Berry Farm drain')
   await shot('money-down-the-drain')
   await key(right,right,right,right,right)
-  await expect({court:'bdt',tab:1,newsPage:last})
+  await expect({screen:'tour',court:'bdt'})
   await shot('lower-triangles')
   await key(right,right,right)
-  await expect({court:'river',tab:1,newsPage:last})
-  await key(ok)
-  await expect({court:'river',tab:0,newsPage:last})
-  await key(back)
+  await expect({screen:'tour',court:'river'})
+  await key(back,back,back)
   await expect({screen:'home',focus:0})
-  await page.mouse.click(320,467)
-  await expect({screen:'news',court:'mice',tab:0,newsPage:0})
-  await key(back)
-  await pads([]);await pads([3]);await pads([])
-  await expect({screen:'news',court:'mice',tab:0,newsPage:0})
-  await pads([15]);await pads([]);await expect({court:'bdt',tab:0,newsPage:0})
-  await pads([2]);await pads([]);await expect({court:'bdt',tab:0,newsPage:0})
-  await pads([13]);await pads([])
-  await expect({court:'bdt',tab:0,newsPage:1})
-  await pads([12]);await pads([])
-  await expect({court:'bdt',tab:0,newsPage:0})
-  const wide=await view()
-  await pads([0]);await pads([]);await expect({tab:1,newsPage:0})
-  assert.notEqual(await view(),wide)
-  await pads([0]);await pads([]);assert.equal(await view(),wide)
-  await pads([1]);await pads([])
-  await expect({screen:'home',focus:0})
-  await pads()
-  assert.deepEqual(await prefs(),prefsBefore)
-  console.log("All What's New pages and Dome Cam passed keyboard, mouse and pad checks without changing settings.")
 }
 async function crowd(){
   await home()
@@ -1296,7 +1304,8 @@ async function offlineModes(){
 }
 try{
   console.log('Offline '+values.browser+' '+browser.version())
-  if(values.practice)await practice()
+  if(values.news)await newsTour()
+  else if(values.practice)await practice()
   else {
     await multiplayer()
     if(!values.multiplayer)await offlineModes()

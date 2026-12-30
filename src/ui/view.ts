@@ -12,7 +12,7 @@ import type { OnlineClient } from '../online/client.ts'
 
 export type Page='home'|'seasonSlots'|'seasonExtras'|'seasonSetup'|'seasonHub'|'seasonDraft'|'seasonStage'|'seasonTrade'|'seasonConfirm'|'news'|'matchup'|'courts'|'tour'|'options'|'controls'|'lessons'|'game'|'interval'|'replay'|'pause'|'result'|
   'stats'|'remap'|'rename'|'lineup'|'plans'|'sub'|'benWarning'|'quit'|'chooser'|'crowd'|'hustle'|'celebrations'|'throws'|'assists'|'paper'|'online'|
-  'join'|'server'|'room'|'roomSettings'|'remotePause'|'remoteResult'|'remoteSubs'|'remotePlans'|'invite'
+  'join'|'room'|'roomSettings'|'remotePause'|'remoteResult'|'remoteSubs'|'remotePlans'|'invite'
 export interface Layer {
   page:Page; row:number; tab:number; note:string
   trade?:TradeScreen

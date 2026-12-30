@@ -2,18 +2,18 @@ import type { Game } from '../game/model.ts'
 import type { Input } from '../shared.ts'
 import { protocol, socketPath, codeAlphabet, type BrowserBackup, type ClientMessage, type Room, type ServerMessage, type HostCommand, type HostReply } from './protocol.ts'
 
-const storageKey='dooramp95.rooms.v1'
 const resumeKey='dooramp95.match.'+protocol
 const internet='auto'
+const relayPaths=['/',socketPath,'/dooramp-95.html']
+const validCode=(code:string)=>code.length===6 && [...code].every(c=>codeAlphabet.includes(c))
 export function serverAddress(value:string){
   const raw=value.trim()
   if(raw.toLowerCase()===internet)return internet
-  if(!raw)throw Error('Enter the room server address')
   const url=new URL(raw.includes('://')?raw:'http://'+raw)
   if(url.protocol==='ws:')url.protocol='http:'
   if(url.protocol==='wss:')url.protocol='https:'
   if(!['http:','https:'].includes(url.protocol) || url.username || url.password ||
-      !['/',socketPath,'/dooramp-95.html'].includes(url.pathname))throw Error('Enter a valid server address')
+      !relayPaths.includes(url.pathname))throw Error('Invalid room configuration')
   return url.origin
 }
 export function invite(server:string,code:string){
@@ -21,29 +21,30 @@ export function invite(server:string,code:string){
   // Never share a local filename, private search parameters or a rejoin ticket.
   const page=globalThis.location
   if(!page || !/^https?:$/.test(page.protocol))return code
-  return page.origin+page.pathname+'#room='+code+'&service=auto'
+  return page.origin+page.pathname+'#join='+code
+}
+function inviteHash(hash:string){
+  const params=new URLSearchParams(hash.slice(1))
+  const code=(params.get('join')??params.get('room')??'').toUpperCase()
+  // Older direct invites used #room=...&service=auto.
+  const direct=params.has('join') || params.get('service')===internet
+  if(validCode(code))return {code,direct}
 }
 export function parseInvite(text:string,current:string){
-  const raw=text.trim(),url=raw.includes('://')?new URL(raw):undefined
-  const params=url && new URLSearchParams(url.hash.slice(1))
-  const code=(params?params.get('room')??'':raw).toUpperCase()
-  if(code.length!==6 || ![...code].every(c=>codeAlphabet.includes(c)))throw Error('Use a six-character code or invite link')
-  if(url && params?.get('service')===internet){
-    if(!/^https?:$/.test(url.protocol)||url.username||url.password)throw Error('Invalid invite')
-    return {code,address:internet}
-  }
-  return {code,address:url?serverAddress(raw):current}
+  const raw=text.trim(),code=raw.toUpperCase()
+  if(validCode(code))return {code,address:current}
+  let url:URL
+  try{url=new URL(raw)}catch{throw Error('Use a six-character code or invite link')}
+  const link=inviteHash(url.hash)
+  if(!link || !/^https?:$/.test(url.protocol) || url.username || url.password)throw Error('Invalid invite link')
+  // A relay shares its own root URL. A nested static game has no room endpoint.
+  const relay=!link.direct && relayPaths.includes(url.pathname)
+  return {code:link.code,address:relay?url.origin:internet}
 }
 function initialAddress(){
   const configured=globalThis.document?.querySelector?.<HTMLMetaElement>('meta[name="dooramp-relay"]')?.content
-  if(configured==='self')return globalThis.location.origin
-  if(configured)return serverAddress(configured)
-  if(globalThis.location?.protocol==='file:'){
-    // A downloaded game displays only the rejoin code. A previous Internet
-    // invite may have overridden a LAN address saved on this device.
-    if(savedSeat()?.address===internet)return internet
-    try{return serverAddress(localStorage.getItem(storageKey)??'')}catch{/* Optional on disk. */}
-  }
+  if(configured==='self')return /^https?:$/.test(globalThis.location?.protocol)?globalThis.location.origin:internet
+  if(configured)try{return serverAddress(configured)}catch{/* Ignore an invalid site configuration. */}
   return internet
 }
 
@@ -54,7 +55,7 @@ function savedSeat():SavedSeat|undefined{
   try{
     const s=JSON.parse(sessionStorage.getItem(resumeKey)??'null') as SavedSeat|null
     if(s && s.until>Date.now() && typeof s.ticket==='string' && s.ticket &&
-       s.address===serverAddress(s.address) && s.code===parseInvite(s.code,s.address).code)return s
+       s.address===serverAddress(s.address) && validCode(s.code))return s
   }catch{/* Storage is optional in embedded and downloaded games. */}
 }
 
@@ -69,7 +70,11 @@ export interface RoomSocket {
   close():void
 }
 export class OnlineClient {
-  address=initialAddress()
+  private readonly defaultAddress=initialAddress()
+  private invitation=inviteHash(globalThis.location?.hash??'')
+  private activeAddress=this.defaultAddress
+  get address(){return this.activeAddress}
+  get invitedCode(){return this.invitation?.code}
   room?:Room
   latest?:Game
   pings:(number|null)[]=[]
@@ -131,16 +136,11 @@ export class OnlineClient {
       else sessionStorage.removeItem(resumeKey)
     }catch{/* Keep the in-memory ticket when browser storage is disabled. */}
   }
-  setAddress(text:string){
-    const address=serverAddress(text)
-    this.address=address
-    if(globalThis.location?.protocol==='file:'){
-      try{localStorage.setItem(storageKey,address)}catch{/* Session only. */}
-    }
-  }
   join(text:string){
-    const {code,address}=parseInvite(text,this.address)
-    this.address=address
+    if(this.socket || this.reconnecting)return
+    const direct=this.invitation?.direct && this.invitedCode===text.trim().toUpperCase()
+    const {code,address}=parseInvite(text,direct?internet:this.defaultAddress)
+    this.activeAddress=address
     if(this.saved && this.saved.address===address && this.saved.code===code && this.saved.until>Date.now())
       this.connect({type:'resume',version:protocol,code,ticket:this.saved.ticket})
     else this.connect({type:'join',version:protocol,code})
@@ -185,7 +185,7 @@ export class OnlineClient {
       const backup=hasBaseline && hello.type==='resume' && this.room && this.id && !this.host && this.reconnecting
         ?{room:this.room,id:this.id,game:this.latest}:undefined
       ws=direct?this.openInternet!(hello,backup):new WebSocket(this.address.replace(/^http/,'ws')+socketPath)
-    }catch{this.fail(direct?'Internet rooms need WebRTC. Try another browser.':'Cannot connect. Check the server address and HTTPS.');return}
+    }catch{this.fail('Could not connect. Try another browser.');return}
     this.socket=ws
     this.deadline=setTimeout(()=>{if(this.socket===ws)ws.close()},direct?22_000:7000)
     ws.onopen=()=>{if(this.socket===ws)this.send(hello)}
@@ -251,8 +251,7 @@ export class OnlineClient {
         const delay=direct && this.attempts===1 ? (this.host?1800:420+rank*450) : Math.min(3500,this.attempts*550)
         this.retry=setTimeout(()=>this.connect(hello),delay)
       }else this.fail(this.room?(this.rejoinLink?'Connection lost. Select Rejoin Game.':'Room connection lost'):
-        direct?e.reason||'Could not connect. Check the code or try another network.':
-        'Server unavailable. Check the address or start a server.')
+        (direct && e.reason) || 'Could not connect. Check your internet connection.')
     }
   }
   close(leave=true){
@@ -265,6 +264,8 @@ export class OnlineClient {
     const ws=this.socket
     this.socket=undefined
     ws?.close()
+    this.activeAddress=this.defaultAddress
+    if(leave)this.invitation=undefined
     this.room=undefined
     this.latest=undefined
     this.pings=[]

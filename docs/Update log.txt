@@ -1,19 +1,21 @@
-DOORAMP ’95 v2.0.0-beta.2
+DOORAMP ’95 v2.0.0
 
-PRACTICE
-• Learn the game in 14 guided lessons. Watch a demo with your starters, follow the controls on screen and get feedback after a miss.
-• Start with Move and Bounce or pick any lesson. Your browser remembers completed lessons and highlights the first unfinished one.
-• Timing Help slows the action and pauses the shot meter in green until you release. Turn it off in the Practice menu for full-speed shots.
-• Finish Full Possession with a knee pop, pass, automatic catch and a one-point shot in green.
+ONLINE MULTIPLAYER
+• Online replaces Local Versus. Face a friend in Versus, team up against the CPU in Co-op or play 2 vs 2 with three friends. Use one device per player.
+• Host from the website or download. Share a six-character code or an invite link when available. Friends choose Join Room and the game connects automatically.
+• Pick teams, choose positions and ready up. Hosts set quarter and overtime lengths separately. My Settings changes your own controls, audio and display.
+• See ping in the lobby and during play. Only human players get name tags. The CPU covers a disconnected player. Use Rejoin Game in the same tab to return.
+• If the host drops, play pauses while another player tries to take over. A new countdown starts before play resumes.
 
-ON THE COURT
-• Right-click or press Space beside the ball carrier to try a steal, even during the windup. Once the shot leaves their hands, go for a block.
-• The curved shot meter beside your player shows the release window. Hold Q with a live ball to see the new self-header motion and release in green for two.
-• Watch 12 new team celebrations, including Double Chomp, Berry Toss and Rear & Gallop, in Replay Booth.
+NEW CONTROLS
+• Move with WASD. Bouncing, catching and switching with a CPU teammate are automatic. Quick Game offers Solo and CPU vs CPU.
+• Tap E for a knee pop. Right-click or press Space to pass, steal up close or block after release.
+• Hold to shoot and release in green on the curved meter beside your player. Close shots are easier. Twos and threes need tighter timing.
+• Left-click for one, including close racks and alley-oops, or kick a loose ball off the mat for three. Hold Q for a two-point self-header with a live ball or a Spens before the pop.
+• Manual jumping, jump charging, headers off passes, input buffering and Player 2 bindings are gone.
 
-ONLINE
-• Check each player’s ping in the room and during play. The host sends up to 30 match updates per second.
-• If the host disconnects, play pauses while another player tries to take over. A fresh countdown gives everyone time to get ready. Direct rooms need a remaining browser to reclaim the code.
-• Hosts can set overtime separately from quarter length. Open My Settings to adjust your own controls, audio and display without changing anyone else’s settings.
+PRACTICE AND MORE
+• Try 14 guided lessons with demos, feedback and saved progress. Timing Help waits in green until you release.
+• See 12 new team celebrations in Replay Booth, updated dome towels and a New Year’s cover with fireworks.
 
-Use the same version on every device and on any optional relay. Share private room codes only with people you trust.
+Use v2.0.0 on every device. Invite trusted friends only. Direct connections may reveal players’ IP addresses.

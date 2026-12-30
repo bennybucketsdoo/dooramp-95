@@ -1,8 +1,12 @@
-# David Anderegg on the Dooramp ’95 cover
+# Dooramp ’95 title art
+
+## New Year’s cover
+
+The [title screen](evidence/title.png) pairs the [New Year’s illustration](../src/assets/cover-new-year.png) with the game’s wordmark and menus. The illustrated portrait uses the supplied photograph as its reference. Gold, red and cyan sparks follow the fireworks behind the player. With reduced motion enabled, the sky stays still.
 
 ## Winterdome trophy cover
 
-The [v1.9 title screen](evidence/title.png) shows David Anderegg with the Winterdome trophy beside a decorated Christmas tree. OpenAI’s built-in image generation tool used the previous snowy illustration as its reference for David, his red No. 9 jersey and Santa hat, and the backyard. The [new artwork](../src/assets/cover-winterdome.png) leaves the left side open for the menu. The [box cover](evidence/david-anderegg-winterdome.png) uses the game's wordmark and BDT’s badge.
+The [v1.9 title screen](https://github.com/bennybucketsdoo/dooramp-95/blob/v1.9.0/docs/evidence/title.png) shows David Anderegg with the Winterdome trophy beside a decorated Christmas tree. OpenAI’s built-in image generation tool used the previous snowy illustration as its reference for David, his red No. 9 jersey and Santa hat, and the backyard. The [new artwork](../src/assets/cover-winterdome.png) leaves the left side open for the menu. The [box cover](evidence/david-anderegg-winterdome.png) uses the game's wordmark and BDT’s badge.
 
 ## v1.8 winter cover
 

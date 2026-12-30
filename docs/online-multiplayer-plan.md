@@ -1,16 +1,16 @@
 # Dooramp ’95 online multiplayer
 
-**v2.0 Beta 2** uses browser hosting. Choose **Online → Host Game** on the website or in the standalone HTML. **Internet** is the default. PeerJS Cloud provides free signaling without an account. WebRTC connects guests directly to the host and may reveal IP addresses to peers. Only invite trusted friends.
+**v2.0.0** uses browser hosting. Choose **Online → Host Game** on the website or in the standalone HTML. The game connects players automatically. PeerJS Cloud provides free signaling without an account. WebRTC connects guests directly to the host and may reveal IP addresses to peers. Only invite trusted friends.
 
-Keep game tabs open and active. Use matching builds on all devices. If direct connections fail, try the [local Node relay](Room%20server.txt) or [configure a hosted relay](Hosting.md) from the same build. Opening the game from Node selects the relay automatically. Enter `auto` in **Online → Room Service** to restore Internet mode.
+Keep game tabs open and active. Use matching builds on all devices. If direct connections fail, try the [local Node relay](Room%20server.txt) or [configure a hosted relay](Hosting.md) from the same build. Opening the game from Node selects the relay automatically. Share the full invite link with anyone joining from a different site or the regular download.
 
 ## Host changes and rejoining
 
 If the host disconnects during the opening countdown or match, play pauses while a connected player takes over. Leave the remaining tabs open. The replacement starts from the latest shared state, so a very recent input may need repeating. Play resumes after a shared countdown. The CPU covers missing players.
 
-| Room service | How hosting moves | What must stay available |
+| Connection | How hosting moves | What must stay available |
 | --- | --- | --- |
-| Internet | A remaining browser tries to register the same room code through PeerJS. Other guests reconnect to the browser that claims it. | Signaling, a connected replacement with room state and direct WebRTC connectivity. Use HTTPS, localhost or downloaded HTML so browsers can verify rejoin credentials. |
+| Direct | A remaining browser tries to register the same room code through PeerJS. Other guests reconnect to the browser that claims it. | Signaling, a connected replacement with room state and direct WebRTC connectivity. Use HTTPS, localhost or downloaded HTML so browsers can verify rejoin credentials. |
 | Node relay | The relay chooses a connected browser and sends it the saved match. | The original Node process. Hosting a match can move between players, but the relay itself stays put. A restart loses the rooms in memory. |
 
 A guest who drops can reconnect automatically or use **Online → Rejoin Game** after a refresh in the same tab when session storage is available. A private credential identifies the reserved position and rotates on each successful rejoin. The public code alone cannot reclaim a seat. Choosing **Leave Match** gives up the position.
@@ -39,8 +39,8 @@ All three modes use the same two-on-two court. Each person joins from their own 
 
 ## From invitation to rematch
 
-1. Choose **Online**, then **Host Game** or **Join Room**. Connect when the player selects online play. Show a clear return to offline play if the service is unavailable.
-2. Share a six-character code with friends using the same service. In Internet mode, a downloaded file shares only the code. A host playing from an HTTP or HTTPS site can also copy a link to the game page's path with the code filled in. Friends can open that link or paste it into **Join Room**.
+1. Choose **Online**, then **Host Game** or **Join Room**. If a disconnected player has a spot reserved, **Rejoin Game** takes the place of **Join Room**.
+2. In the lobby, use **Invite → Copy Code** to share the six-character code. Friends can enter it in **Join Room**. When **Copy Link** is available, friends can open the link or paste it into **Join Room**. Direct links use `#join=ABCDEF` on the game page. Relay links use `#room=ABCDEF` on the relay site.
 3. Pick a side or choose **Change Position**. The host selects the mode, court, League or Classic rules, quarter and OT lengths, Ben Rule and CPU difficulty. Everyone can see the selected rules.
 4. Give the first person on each side the captain controls for team selection, starters, substitutions, timeouts and game plans. In co-op the host picks the CPU opponent. Show CPU, waiting and ready indicators on each slot. A change to the format, lineup or shared rules clears ready status.
 5. Start on a shared countdown. Clear held buttons at the transition so confirming ready cannot fire the opening shot.
@@ -48,11 +48,11 @@ All three modes use the same two-on-two court. Each person joins from their own 
 
 Start with private games and temporary guest identities. Public matchmaking, chat, ranked play, persistent accounts and online Franchise leagues can be separate decisions.
 
-## The host and the two connection options
+## How the game connects players
 
 One inline worker runs the [match](../src/online/driver.ts) in the host browser at 120 simulation steps per second. It sends a full snapshot on start, reconnect and final, with compact changes up to 30 times a second during play. A delayed worker sends the latest update instead of a burst of stale frames. The client sends changed inputs promptly, skips duplicates and numbers each input for the player's assigned position.
 
-The [room coordinator](../src/online/hub.ts) manages the countdown and accepts match updates only from the current host. It runs in the host browser for Internet rooms and in the [Node service](../src/online/server.ts) for relay rooms. Internet rooms send gameplay over direct WebRTC data channels. Relay rooms forward controls and match updates over WebSockets. Both trust the host to report the result.
+The [room coordinator](../src/online/hub.ts) manages the countdown and accepts match updates only from the current host. It runs in the host browser for direct rooms and in the [Node service](../src/online/server.ts) for relay rooms. Direct rooms send gameplay over WebRTC data channels. Relay rooms forward controls and match updates over WebSockets. Both trust the host to report the result.
 
 **Ping bars** in the lobby and on court show the round-trip time in milliseconds between each device and the room coordinator. A lower number and more bars indicate less delay. In direct rooms the host's connection is local. On a relay, each player's number covers their own trip to the relay. The additional trip between the relay and the host also affects when an input appears on screen.
 

@@ -1,5 +1,5 @@
 DOORAMP '95
-Two on two in the backyard    v2.0.0-beta.2
+Two on two in the backyard    v2.0.0
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.
@@ -101,18 +101,15 @@ retry and View to return to the list. Pause to see the menu mid-play.
 
 
 ONLINE    PRIVATE ROOMS
-Internet is the default on the website and in the download. PeerJS
-Cloud helps browsers find each other for free without an account.
-Players connect directly over WebRTC and may see each other's IP
-addresses. Only share invites with trusted friends.
+Choose Online > Host Game. In the lobby, select Invite > Copy Code
+and share the six-character code. Friends choose Online > Join Room
+and enter it. If Copy Link is available, friends can open the link
+or paste it into Join Room. Confirm Join Room to connect.
 
-Choose Online, then Versus, Co-op or 2 vs 2. Select Host Game and
-Invite. A host playing from the downloaded file shares a six-character
-code. A website host can also share a link to the game page. Friends
-choose Online > Join Room and enter the code or paste the link.
-Opening the link fills in the code. Confirm Join Room to connect.
-Each person uses a separate device with keyboard, gamepad or touch.
-Use matching game builds and, if applicable, a matching relay.
+Everyone plays on a separate device with keyboard, gamepad or touch.
+Use the same game version on each device. The website and download
+connect players automatically. Direct connections may reveal your IP
+address to other players. Only share invites with trusted friends.
 
 Choose Change Position or click an open spot. The first player on each
 side is captain. Select your team banner to change teams and use Match
@@ -126,33 +123,28 @@ the host select Start Game.
 Open My Settings in the lobby or the match menu to change your
 controls, sound, shot meter, names and other display options. These
 changes affect your device alone. Play continues while you browse.
+In online games, Player names shows name tags and energy bars only
+for connected players. If the CPU fills in, the tag disappears until
+that player rejoins.
 
 The bars by each player in the lobby and on court show ping. The
-number is the round trip in milliseconds to the host or relay.
+number is the round trip in milliseconds.
 Three bars mean under 80 ms, two mean 80 to 159 ms, and one means
 160 ms or more. Two dashes mean a reading is pending.
 
 The host's browser runs the match. Keep your game tab open and active.
 If the host disconnects during the countdown or match, play pauses.
 Wait for another connected player to take over and a new countdown
-to finish. The CPU covers missing players. In Internet rooms the new
-host must be able to register the same code through PeerJS. Use HTTPS,
-localhost or the downloaded game so browsers can verify returning players.
+to finish. The CPU covers missing players. Keep your tab open so
+you can take over hosting if needed.
 
 If you lose your connection, let the game try to reconnect. After a
 refresh, a guest can choose Online > Rejoin Game in the same tab.
 This needs browser session storage. Choosing Leave Match gives up
 the spot.
 
-If direct connections fail, try the optional Node relay. On the same
-Wi-Fi, one computer can run Start Rooms.cmd from the rooms ZIP with
-Node.js 22.18 or later. Open its printed address on each device to
-select that relay automatically. For a hosted relay, set Online >
-Room Service to its address or paste its invite link in Join Room.
-Everyone must use the same service for a code to work. A relay can
-transfer the match to another player while the relay stays online.
-Stopping the service ends the room. Enter auto under Room Service
-to return to Internet.
+If a code doesn't work, check that your host still has the lobby
+open. Ask for the full invite link if Copy Link is available.
 
 ONLINE    COACHING
 Esc, Start or Menu opens your match menu. Play continues while you
@@ -375,20 +367,14 @@ After a live catch in the air, white dots preview the landing. Gold or
 blue dashes mark the actual forwarding line once a foot plants. Bobbling
 or switching players keeps the line visible. A new possession resets it.
 
-WHAT'S NEW AND DOME CAM
-On the title screen, press R, press Y on a gamepad or click WHAT'S NEW.
-Use Up and Down for the latest changes. Left and Right switch courts.
-Press Enter or A, or tap FULL COURT to enlarge the Dome Cam preview.
-Press Enter or A again, or tap the center to return to the same page.
-Browsing leaves your next match settings alone.
+WHAT'S NEW
+On the title screen, press R, press Y on a gamepad or tap WHAT'S NEW.
+Each page has three illustrated sections. Turn pages with the arrow
+keys, or press Enter, press A on a gamepad or tap NEXT to advance.
+Press Esc, press B on a gamepad or tap BACK to return to the title.
 
-From the title screen, press R then Enter. Press Right once to see the
-RAMP sign in The Backyard (02/16). Christmas Court (08/16)
-has a cocoa stand with two walls you can bank shots off. On The Berry
-Farm (13/16), watch the money disappear down the drain by the tractor.
-Press Left once from The Mouse House for Pine Hollow (16/16). Watch the
-mist move through the trees. Press Left again for Midville Elementary
-(15/16) and its playground.
+To explore the courts, open Quick Game and select the court name.
+See COURT TOUR below for the controls.
 
 LEAGUE CLOCK
 Each play starts with the clock paused. Time starts when the ball first
@@ -446,7 +432,7 @@ and splits his legs sideways. His shoe has to touch the ball. The move
 doesn't intercept a pass or a shot.
 
 Try Practice 08 Auto Defense. Move to start and watch the marker
-follow the catch. In 08 Steal and 09 Block, right-click to defend.
+follow the catch. In 09 Steal and 10 Block, right-click to defend.
 Right-click beside the carrier to steal a live ball from any angle,
 even during a rack windup. At a distance, approach from the front or side.
 Once they release, the same button tries to block the shot.
@@ -513,6 +499,11 @@ name or press X on a gamepad with Start Game selected. Browse with arrows.
 R, Y on a pad or a click on the preview opens a full-size tour. Use Left
 and Right to look around. Enter or A picks the court. Esc or B goes back.
 Choose Start Game to play.
+
+Look for the RAMP sign in The Backyard and the two walls of the cocoa
+stand at Christmas Court. At The Berry Farm, watch the money disappear
+down the drain by the tractor. Look for mist in the trees at Pine Hollow
+and the playground at Midville Elementary.
 
 Home Court follows the home team. Away Court follows the visitors. All
 16 clubs have a home court. Both Mice rosters share The Mouse House.

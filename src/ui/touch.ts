@@ -102,6 +102,9 @@ function menuButtons(v:View){
   const {page,row,tab}=v.layer
   let extra='',back=page==='home'?'':button('back','BACK'),confirm='SELECT'
   if(page==='home')extra=button('view','NEWS')
+  if(page==='online')confirm=row?'JOIN':'HOST'
+  if(page==='join')confirm='JOIN'
+  if(page==='invite')confirm='COPY'
   if(page==='seasonSlots'&&v.seasons.slots[row])extra=button('extra','NEW')
   if(page==='seasonExtras')confirm='RETURN'
   if(page==='seasonStage'){confirm='SKIP';back=''}
@@ -122,7 +125,7 @@ function menuButtons(v:View){
   if(page==='seasonConfirm')confirm=row?v.layer.note==='length'?'SAVE':'YES':'CANCEL'
   if(page==='benWarning')confirm=row?'BENCH':'KEEP'
   if(page==='paper'){confirm='CONTINUE';back=''}
-  if(page==='news')confirm=tab?'NOTES':'COURT'
+  if(page==='news')confirm='NEXT'
   if(page==='matchup'){
     extra=button('view','PLAN')+button(row<2?'extra':'courts',row<2?'RENAME':'COURT')
     if(row===5)confirm='START'

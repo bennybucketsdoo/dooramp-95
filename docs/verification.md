@@ -1,10 +1,18 @@
 # Playtest record
 
+## v2.0.0 stable
+
+TypeScript and all 883 automated tests passed. All four packages contain the same standalone HTML, with SHA-256 `d1274f594728e8811826ddb583a02e8b298f09bd1225acac261f9fd0937b2a52`. Both offline entry points opened Quick Game and Game Plan. The website package passed desktop, narrow desktop and both phone orientations.
+
+The [illustrated What’s New menu](evidence/v20-news.png) passed checks for three pictures per page, all 16 pages, wraparound, keyboard, mouse and gamepad navigation, and returning without changing settings. Touch checks covered both phone orientations. Court previews remain in Quick Game.
+
+Separate browser profiles used local discovery and direct WebRTC connections to test [private rooms](evidence/online-home.png) in Versus, Co-op and [2 vs 2](evidence/rooms-ready.png). Tests covered invitations, ping, automatic reconnection, CPU cover, paused host transfer and resuming play. These checks used a local network and did not measure public internet connectivity.
+
 ## v1.9.0 stable
 
 TypeScript and all 683 automated tests passed. Both offline entry points opened the game, Quick Game and Game Plan. The extracted play ZIP matched the standalone game and both text guides byte for byte. The HTML SHA-256 is `47a106b859910acb081b5df57f3d05c17d8f87f983e33a44e6653e032bd75790`. The website ZIP passed desktop, narrow desktop, portrait phone and landscape phone checks.
 
-The [title screen](evidence/title.png) uses the Winterdome illustration. The [What’s New menu](evidence/v19-news.png) has 20 v1.9 pages. Offline Chrome checked page navigation, wraparound and Dome Cam with keyboard, mouse and gamepad. The [menu tests](../tests/updates.test.ts) check text widths, new content and removal of the earlier notes.
+The [title screen](https://github.com/bennybucketsdoo/dooramp-95/blob/v1.9.0/docs/evidence/title.png) uses the Winterdome illustration. The [What’s New menu](evidence/v19-news.png) has 20 v1.9 pages. Offline Chrome checked page navigation, wraparound and Dome Cam with keyboard, mouse and gamepad. The [menu tests](../tests/updates.test.ts) check text widths, new content and removal of the earlier notes.
 
 ## v1.9 Beta 2 · Franchise injuries, trades and coaching
 

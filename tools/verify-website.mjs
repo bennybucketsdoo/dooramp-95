@@ -72,13 +72,18 @@ try{
     await move('down','ArrowDown')
     await confirm()
     await screen('online')
+    await page.locator('iframe').screenshot({path:out+'/'+label+'-online.png'})
     await move('left','ArrowLeft')
     await frame.locator('#game[data-multiplayer="duos"]').waitFor({timeout:3000})
     await move('up','ArrowUp')
     await confirm()
-    // Check the private-room settings without connecting a public host.
-    await screen('server')
-    await page.keyboard.press('Escape')
+    // Wrapping up from Host goes straight to Join, without networking.
+    await screen('join')
+    const field=frame.getByRole('textbox',{name:'Room code or invite link'})
+    assert.equal(await field.inputValue(),'')
+    await page.locator('iframe').screenshot({path:out+'/'+label+'-join.png'})
+    await move('back','Escape')
+    assert.ok(await field.isHidden())
     await screen('online')
     await frame.locator('#game[data-multiplayer="duos"]').waitFor({timeout:3000})
     await page.reload()
@@ -108,7 +113,7 @@ try{
     const [direct]=await Promise.all([ctx.waitForEvent('page'),page.locator('a').click()])
     await direct.locator('canvas[data-screen="home"]').waitFor({timeout:6000})
     assert.deepEqual(errors,[])
-    console.log(label,size.width+'x'+size.height,restricted?'gamepad blocked':'gamepad allowed','2 vs 2 selection and room settings,',
+    console.log(label,size.width+'x'+size.height,restricted?'gamepad blocked':'gamepad allowed','2 vs 2 selection and code entry,',
       mobile?'Touch Quick Game, pause and direct link passed':'Quick Game, focus return, pause and direct link passed')
     await ctx.close()
   }

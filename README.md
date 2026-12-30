@@ -1,19 +1,27 @@
 # Dooramp ’95
 
-## v2.0 Beta 2 · Guided practice and online play
+## [v2.0.0 · Online multiplayer, new controls and guided practice](https://github.com/bennybucketsdoo/dooramp-95/releases/tag/v2.0.0)
 
-[Download Beta 2](https://github.com/bennybucketsdoo/dooramp-95/releases/download/v2.0.0-beta.2/Dooramp95-play.zip) · [Website package](https://github.com/bennybucketsdoo/dooramp-95/releases/download/v2.0.0-beta.2/Dooramp95-website.zip) · [Release notes and optional servers](https://github.com/bennybucketsdoo/dooramp-95/releases/tag/v2.0.0-beta.2)
+**[Download the game](https://github.com/bennybucketsdoo/dooramp-95/releases/download/v2.0.0/Dooramp95-play.zip)** · [Website package](https://github.com/bennybucketsdoo/dooramp-95/releases/download/v2.0.0/Dooramp95-website.zip) · [Update log](docs/Update%20log.txt) · [How to play](docs/How%20to%20play.txt) · [Release notes and optional servers](https://github.com/bennybucketsdoo/dooramp-95/releases/tag/v2.0.0)
+
+Extract the play ZIP and open **Dooramp 95.html** in Chrome or Edge. You can also open the [standalone game](Play/Dooramp%2095.html) from this checkout.
+
+![New Year’s title screen](docs/evidence/title.png)
+
+Press **R** on the title screen, press **Y** on a gamepad or tap [What’s New](docs/evidence/v20-news.png) to see the v2.0 changes. Each page has three illustrated sections. Use the arrow keys to turn pages, or press **Enter**, press **A** or tap **Next** to advance. Choose **Back** to return to the title.
 
 Open **Practice** for 14 guided lessons with live demos, saved progress and optional help that pauses your shot meter in green. Try the new self-header motion, steal the ball up close and watch 12 new team celebrations in **Replay Booth**.
 
-Use Beta 2 on every device in the room. If you run an optional relay, update it to Beta 2 too. You can also open the [standalone game](Play/Dooramp%2095.html) from this checkout.
+### Play with friends
 
-Choose **Online → Host Game** in the download or on the website. Friends choose **Online → Join Room** and enter the six-character code. Website hosts can also copy an invite link. Keep the game tab open and active.
+Use v2.0.0 on every device and on any optional relay. In the [Online menu](docs/evidence/online-home.png), pick Versus to face a friend, Co-op to take on the CPU together, or 2 vs 2 for four players.
+
+Choose **Online → Host Game** on the website or in the download. In the lobby, use **Invite → Copy Code** to share the six-character code. Friends choose **Online → Join Room** and enter it. If **Copy Link** is available, friends can open the link or paste it into **Join Room**. Keep the game tab open and active.
 
 ![Private room with four players ready](docs/evidence/rooms-ready.png)
 
 - **Match Settings** lets the host set League quarters and overtime independently. OT defaults to one minute. Everyone readies up again after shared changes.
-- **My Settings** is available in the room and from the match menu with **Esc**. Change controls, audio, timing cues and display options on your own device. Play continues while you browse.
+- **My Settings** is available in the room and from the match menu with **Esc**. Change controls, audio, timing cues and display options on your own device. Play continues while you browse. With **Player names** on, only connected players get on-court name tags and energy bars. A player’s tag returns when they rejoin.
 - **Ping** bars in the room and on court show each player's round-trip time to the host or relay. Lower milliseconds mean less network delay. The host runs the simulation at 120 Hz and sends up to 30 updates a second.
 - **Host changes** pause play during the countdown or match. Keep your tab open while another connected player takes over and the countdown restarts. In direct rooms, recovery depends on a remaining browser reclaiming the same code through PeerJS. A relay can transfer the match while its service stays online.
 
@@ -21,9 +29,9 @@ The CPU covers a disconnected player. A guest can use **Online → Rejoin Game**
 
 [Game plans](docs/evidence/rooms-plans.png) · [Bench](docs/evidence/rooms-bench.png) · [How to play](docs/How%20to%20play.txt)
 
-**Internet** is the default. [PeerJS Cloud](https://peerjs.com/server/cloud) handles introductions for free, then WebRTC carries gameplay between browsers. Share codes only with trusted friends because peers may see your IP address. If a network blocks direct play, use the optional [Wi-Fi server](docs/Room%20server.txt) or [hosted relay](docs/Hosting.md). Enter `auto` under **Online → Room Service** to return to Internet mode. See the [multiplayer notes](docs/online-multiplayer-plan.md) for details.
+The game connects you automatically. [PeerJS Cloud](https://peerjs.com/server/cloud) helps browsers find each other for free, then WebRTC carries gameplay directly between them. Share invites only with trusted friends because players may see your IP address. If a network blocks direct play, open the game from an optional [Wi-Fi server](docs/Room%20server.txt) or [hosted relay](docs/Hosting.md) and share the full invite link. See the [multiplayer notes](docs/online-multiplayer-plan.md) for details.
 
-**Development** · With Node.js 22.18 or later and dependencies installed, run `npm run website`, `npm run rooms:package` and `npm run rooms:host` in order. Run `npm run test:internet` for WebRTC with local discovery or `npm run test:internet:live` for a private test using PeerJS Cloud. Use `npm run rooms` for a local relay test or `npm run rooms:lan` on a trusted network. Use `npm run test:rooms` for all three relay formats and `npm run test:coaching` for a full match with a downloaded host.
+**Development** · With Node.js 22.18 or later and dependencies installed, run `npm run website`, `npm run rooms:package` and `npm run rooms:host` in order. Run `npm run test:internet` for WebRTC with local discovery or `npm run test:internet:live` for a private test using PeerJS Cloud. Use `npm run rooms` for a local relay test or `npm run rooms:lan` on a trusted network. Use `npm run test:rooms` for all three relay formats and `npm run test:coaching` for a full two-browser Co-op match.
 
 ### Pick a game
 
@@ -51,9 +59,9 @@ Extract **Dooramp95-play.zip** and open **Dooramp 95.html** in Chrome or Edge. T
 
 Start with your captain, draft a team and take it through as many seasons as you like. Trade players and picks, manage injuries and plan for retirement. Replay Booth keeps your last three completed games.
 
-![David lifts the Winterdome trophy](docs/evidence/title.png)
+![David lifts the Winterdome trophy](https://github.com/bennybucketsdoo/dooramp-95/blob/v1.9.0/docs/evidence/title.png)
 
-David holds the Winterdome trophy on the [new title screen](docs/evidence/title.png). Press **R**, press **Y** on a gamepad or tap [What’s New](docs/evidence/v19-news.png) to browse the 20 pages of v1.9 changes. Use **↑ ↓** to turn pages and **← →** to switch courts in Dome Cam.
+David holds the Winterdome trophy on the [new title screen](https://github.com/bennybucketsdoo/dooramp-95/blob/v1.9.0/docs/evidence/title.png). Press **R**, press **Y** on a gamepad or tap [What’s New](docs/evidence/v19-news.png) to browse the 20 pages of v1.9 changes. Use **↑ ↓** to turn pages and **← →** to switch courts in Dome Cam.
 
 ## Injuries, trades and coaching
 
@@ -205,7 +213,7 @@ The buttons stay in place and change names as you play. Before the ball is live,
 
 David Anderegg wears No. 9 for the BDT’s. Download the [Winterdome trophy cover](docs/evidence/david-anderegg-winterdome.png), the [winter scissor kick](docs/evidence/david-anderegg-winter.png) or the [original cover](docs/evidence/david-anderegg.png) without the menu.
 
-Press **R → Enter** from the title screen to open Dome Cam. From The Mouse House, try these views.
+In **Quick Game**, open the court picker and select the preview to explore the venues. From The Mouse House, try these views.
 
 - **→ once** shows [The Backyard](docs/evidence/lower-triangles.png). The rebuilt dome has a five-sided crown, ten feet and a full row of triangles around the base. Two towel corners hang below the V. All 16 courts keep the same scoring opening and ball physics.
 - **← once** shows [Pine Hollow](docs/evidence/sleepy-hills.png). Look for mist moving across the valley.
@@ -257,15 +265,15 @@ Open **Release/Dooramp 95.html**. Keep this one file to play anywhere. The build
 
 ## Browse the courts
 
-Open **What’s New** on the title screen to browse the courts without changing the venue for your next match.
+In **Quick Game**, open the court picker from Team Select to explore all 16 courts. Choose **Back** to leave the current venue unchanged.
 
-| Action | Keyboard | Gamepad | Mouse |
+| Action | Keyboard | Gamepad | Mouse or touch |
 | --- | --- | --- | --- |
-| Open What’s New | R | Y | Click What’s New |
-| Turn the page | ↑ ↓ | D-pad up/down | Click the page arrows |
-| Browse the 16 courts | ← → | D-pad left/right | Click the court arrows |
-| Switch between close-up and full court | Enter | A | Click the picture or Full Court |
-| Return to the title | Esc | B | Click Back |
+| Open the court picker | C | X with Start Game selected | Select the court name |
+| Start the tour | R | Y | Select the preview |
+| Browse the courts | ← → | D-pad left/right | Select the court arrows |
+| Pick a court | Enter | A | Choose Select |
+| Go back | Esc | B | Select Back |
 
 ## Previous update · v1.6.0
 
