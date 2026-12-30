@@ -52,6 +52,9 @@ export function matchSettings(p:Preferences){
   const benBenchSlot=side==null?undefined:p.benBench[side][side?away:home]
   return {home,away,labels,lineups,config,benny,tactics,benBenchSlot,rosters,captains:p.captains,simpleControls:true}
 }
+export function practiceSettings(p:Preferences){
+  return {...matchSettings(p),humans:1 as const,seed:1995}
+}
 type PastBindings={keys:string[][];mouse?:number[][];pad:number[]}
 function readBindings(b?:Bindings|PastBindings):Bindings{
   const defaults=structuredClone(defaultKeys)

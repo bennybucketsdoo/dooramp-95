@@ -1,16 +1,23 @@
 # Dooramp ’95
 
-## v2.0 Beta 1 · Host from your browser
+## v2.0 Beta 2 · Guided practice and online play
 
-[Download Beta 1](https://github.com/bennybucketsdoo/dooramp-95/releases/download/v2.0.0-beta.1/Dooramp95-play.zip) · [Website package](https://github.com/bennybucketsdoo/dooramp-95/releases/download/v2.0.0-beta.1/Dooramp95-website.zip) · [Release notes and optional servers](https://github.com/bennybucketsdoo/dooramp-95/releases/tag/v2.0.0-beta.1)
+[Download Beta 2](https://github.com/bennybucketsdoo/dooramp-95/releases/download/v2.0.0-beta.2/Dooramp95-play.zip) · [Website package](https://github.com/bennybucketsdoo/dooramp-95/releases/download/v2.0.0-beta.2/Dooramp95-website.zip) · [Release notes and optional servers](https://github.com/bennybucketsdoo/dooramp-95/releases/tag/v2.0.0-beta.2)
 
-Use the same Beta 1 build as your friends for online play.
+Open **Practice** for 14 guided lessons with live demos, saved progress and optional help that pauses your shot meter in green. Try the new self-header motion, steal the ball up close and watch 12 new team celebrations in **Replay Booth**.
 
-Choose **Online → Host Game** in the [downloaded game](Play/Dooramp%2095.html) or on the website. Friends choose **Online → Join Room** and enter the six-character code. Website hosts can also copy an invite link. Keep the host's tab open and active. Leaving or refreshing it closes the Internet room.
+Use Beta 2 on every device in the room. If you run an optional relay, update it to Beta 2 too. You can also open the [standalone game](Play/Dooramp%2095.html) from this checkout.
+
+Choose **Online → Host Game** in the download or on the website. Friends choose **Online → Join Room** and enter the six-character code. Website hosts can also copy an invite link. Keep the game tab open and active.
 
 ![Private room with four players ready](docs/evidence/rooms-ready.png)
 
-**Esc** opens the match menu. Captains can change their game plan with **F4**, call a 30-second timeout with **T** before an inbound, or make substitutions during timeouts and 15-second quarter breaks. The CPU covers disconnected guests. A unanimous rematch vote in a full room starts another game.
+- **Match Settings** lets the host set League quarters and overtime independently. OT defaults to one minute. Everyone readies up again after shared changes.
+- **My Settings** is available in the room and from the match menu with **Esc**. Change controls, audio, timing cues and display options on your own device. Play continues while you browse.
+- **Ping** bars in the room and on court show each player's round-trip time to the host or relay. Lower milliseconds mean less network delay. The host runs the simulation at 120 Hz and sends up to 30 updates a second.
+- **Host changes** pause play during the countdown or match. Keep your tab open while another connected player takes over and the countdown restarts. In direct rooms, recovery depends on a remaining browser reclaiming the same code through PeerJS. A relay can transfer the match while its service stays online.
+
+The CPU covers a disconnected player. A guest can use **Online → Rejoin Game** in the same tab if browser session storage is available. Choosing **Leave Match** gives up the spot. Captains can change their game plan with **F4**, call a 30-second timeout with **T** before an inbound, or make substitutions during timeouts and 15-second quarter breaks. A unanimous rematch vote in a full room starts another game.
 
 [Game plans](docs/evidence/rooms-plans.png) · [Bench](docs/evidence/rooms-bench.png) · [How to play](docs/How%20to%20play.txt)
 
@@ -211,14 +218,15 @@ All players blink and change expression during play. Watch their faces after a m
 
 **Replay Booth** saves the last three completed games on this device, newest first. Choose a game to watch the full match with its original lineup, subs, court and final score. **Q / E** or **LB / RB** skip ten seconds. Click or tap the timeline to jump to a play. Practice, Sim Game and unfinished games leave all three slots intact. If the browser blocks storage, the replays last for the current session.
 
-| Replay Booth | From the first clip | What to look for |
+| Replay Booth | Clip or shortcut | What to look for |
 | --- | --- | --- |
 | Defense & Hustle | **←** once | **The Huntsman**. With Eli Huntsman on the River Kings or Reno Reapers, move to the rim as a live loose ball drops just outside. He plants both palms on the mat and spreads his legs sideways automatically. His shoe has to make contact. |
-| Celebrations | **←** once | Draft Daniel McCullough in Franchise Mode and score with him to see [Baby Oil](docs/evidence/baby-oil.gif). He pours baby oil on the trampoline. The animation leaves the bounce and grip unchanged. |
-| Celebrations | **←** twice | [Double Point](docs/evidence/double-point.png). Tyler Herd grins and points both hands at the camera. Start number 5 on the Scooter Cutters or draft him in Franchise Mode. |
-| Celebrations | **←** three times | [Chair Toss](docs/evidence/jack-loss.png). Jack Baker throws a chair and his opponent ducks. |
-| Celebrations | **←** four times | [FNPHTW](docs/evidence/fnphtw.png). Frank Patrone fires three arcade bursts overhead. Start Frank or sub him in on either Mice team. |
-| Celebrations | **←** five times | [Los Vatos](docs/evidence/los-vatos.png). Both teammates draw pixel knives, wave them out to the sides and put them away. |
+| Celebrations | **14–25** | Twelve team routines, from the Titans’ Summit Slam to the Bobcats’ Crossed Claws. Press **←** once from the first clip to start at the end. |
+| Celebrations | **13** | Draft Daniel McCullough in Franchise Mode and score with him to see [Baby Oil](docs/evidence/baby-oil.gif). He pours baby oil on the trampoline. The animation leaves the bounce and grip unchanged. |
+| Celebrations | **12** | [Double Point](docs/evidence/double-point.png). Tyler Herd grins and points both hands at the camera. Start number 5 on the Scooter Cutters or draft him in Franchise Mode. |
+| Celebrations | **11** | [Chair Toss](docs/evidence/jack-loss.png). Jack Baker throws a chair and his opponent ducks. |
+| Celebrations | **10** | [FNPHTW](docs/evidence/fnphtw.png). Frank Patrone fires three arcade bursts overhead. Start Frank or sub him in on either Mice team. |
+| Celebrations | **9** | [Los Vatos](docs/evidence/los-vatos.png). Both teammates draw pixel knives, wave them out to the sides and put them away. |
 
 Press **Enter** to pause. In **Defense & Hustle**, use **↑ ↓** to step through the contact. The celebration props only appear after play stops and in the previews.
 
@@ -342,7 +350,7 @@ Open **Replay Booth → Defense & Hustle** for nine plays at quarter speed. Pres
 | --- | --- | --- |
 | ![Grant Bowers swatting a header](docs/evidence/one-hand-swat.png) | ![Adam Swartzfager returning a ball with his knee at the edge of the mat](docs/evidence/edge-save.png) | ![Grant Bowers intercepting a shot](docs/evidence/interception.png) |
 
-Defenders raise both hands for a square block or swat a crossing ball with one hand. Watch a defender lean into a missed steal or bite on a fake. Players chase loose balls, brace after shoulder checks, fight for balance near the rim and bring difficult catches into both hands. Saves follow the foot, knee or head that actually touched the ball.
+Right-click next to the carrier to steal a live ball from any angle, even during a rack windup. From a step away, approach from the front or side. Once the shooter releases, right-click to block. Defenders raise both hands for a square block or swat a crossing ball with one hand. Watch a defender lean into a missed steal or bite on a fake. Players chase loose balls, brace after shoulder checks, fight for balance near the rim and bring difficult catches into both hands. Saves follow the foot, knee or head that actually touched the ball.
 
 Try **Practice → 05 Block and Bobble** with **J** to intercept and **J** again to bobble. In **06 Edge Save**, hold **I** to keep the ball in play. These animations use the existing controls and leave scoring, collisions and timing unchanged.
 
@@ -447,14 +455,16 @@ The two Murray Mice rosters can face each other. Each season has its own [player
 
 ## Practice the finishes
 
-The 12 drills in **Practice** wait for your first input. Press **G** to retry or **Enter** after a success to continue. **Options → Assistance** lets you adjust shooting, catch reach, kicking and Spens. Your player bounces, catches reachable passes and handles required bobbles automatically.
+**Practice** has 14 guided lessons, from **Move and Bounce** to **Full Possession**. Select any move to watch a looping demo with your starters. The coach waits for the starting action, then shows each step using your controls. After a miss, look for a tip about what to change. Check marks and Timing Help are saved in this browser. Opening Practice highlights your first unfinished lesson.
 
-Start with **Practice → 01 Pop Up**. Before the ball goes live, tap **E** once, even in midair. Your player finishes the bounce, plants both feet briefly and bounces the ball off the mat. The knee pops it up to make it live. Your player catches it automatically and resumes bouncing.
+Use **↑ ↓** to choose a lesson, **← →** to change pages and **Enter** to play. **R** restarts the menu demo. Toggle **Timing Help** with **E** on the menu or tap the button. With help on, play runs slower and waits at green for you to let go. Turn it off for full-speed reps. Press **G** to retry. After a play, **Enter** continues or tries again and **Tab** returns to the lesson list. Complete lesson 14 by popping up, passing and timing a green one-point shot in a single possession.
+
+In **Practice → 02 Pop Up**, try a knee pop. Before the ball goes live, tap **E** once, even in midair. Your player finishes the bounce, plants both feet briefly and bounces the ball off the mat. The knee pops it up to make it live. Your player catches it automatically and resumes bouncing.
 
 | Finish | How to shoot |
 | --- | --- |
 | One point | Hold left-click with a live ball and release in green. Close to the dome, your player winds up behind the head for a more accurate rack. |
-| Self header for two | Hold **Q** with a live ball. Release in green to toss and head your own ball. |
+| Self header for two | Hold **Q** to lift a live ball to your forehead. Release in green to head it. |
 | Spens for two | Hold **Q** before the pop. Wait for the leg catch and release in green. |
 | Ground kick for three | Hold left-click beside a loose ball on the mat. If carrying an unpopped ball, your player sets it down by the shoe. Release in green before a defender can knock it away. |
 
@@ -473,7 +483,7 @@ The [17 rosters](docs/rosters.md) include 93 spots for 80 players. The first two
 Look for **Pop Ups** to reach the rebound with a knee and **Ball Control** to keep passes on target while moving. **Stamina** has its own 1–3 scale. A higher rating slows energy loss and speeds up recovery on the bench. Stamina stays out of OVR.
 
 1. On **Team Select**, press **Down** from **Start Game** to highlight the home team. Use **Left** and **Right** to change teams, **E** to edit the name and **Enter** to open the lineup. Press **Down** again from the home team to select the visitors.
-2. Select a starter and a teammate to swap their spots. **Done** returns to **Start Game**. The game remembers separate home and away lineups for each club and year. All 12 practice drills use your starters.
+2. Select a starter and a teammate to swap their spots. **Done** returns to **Start Game**. The game remembers separate home and away lineups for each club and year. Practice demos and lessons use your starters.
 3. Between plays with possession, press **T** for a timeout. Pick the outgoing player and any reserve, then select **End Timeout**. **B** shows the full box score. Gold numbers mark the players on court.
 4. Before Q2, Q3, Q4 and each overtime in League, choose **Substitutions** or press **T** (**X** on a gamepad). Select the outgoing player and a reserve. Choose **Done**, then **Start** for the next period. The game waits even with Broadcast off. Break substitutions cost no timeout and leave saved starters unchanged.
 
@@ -495,11 +505,11 @@ Press **F4** on Team Select or during a match. **Game Plan** is also available f
 - **Shoot First** drives toward goal and chases rebounds.
 - **Alley Oop** runs a zigzag. After the pop-up, **right-click** to pass wide. Leave movement neutral so the first passer cuts toward the dome. **Right-click** again to pass back. Hold left-click as the ball arrives and release in green for a one-point rack up front.
 
-With a CPU teammate, control follows the catch. Try **Practice → 07 Auto Defense**. Move to start, then watch your marker shift to the defender nearest the catch. When two teammates each have their own device in Co-op or 2 vs 2, each controls their position and takes over its substitute.
+With a CPU teammate, control follows the catch. Try **Practice → 08 Auto Defense**. Move to start, then watch your marker shift to the defender nearest the catch. When two teammates each have their own device in Co-op or 2 vs 2, each controls their position and takes over its substitute.
 
 Watch the energy bar under your name or check everyone’s energy with **B**. Below 45%, a player slows down and loses accuracy on moving passes and mistimed shots. Reserves recover during play. Computer teams can rotate players at quarter breaks, timeouts and free throws, then bring rested starters back. **IN** and **OUT** show each change. You manage the bench for your team.
 
-The meter beside your player shows the point value. Release in the green zone for best accuracy. Moving toward the dome widens the zone for every shot. Twos have a smaller window than ones, and threes have the smallest. Toggle **Shot timing** and **Player names** separately in **Options**.
+The curved meter beside your player shows the point value. Release as the yellow marker crosses the widest green bars for best accuracy. Moving toward the dome widens the zone for every shot. Twos have a smaller window than ones, and threes have the smallest. Toggle **Shot timing** and **Player names** separately in **Options**.
 
 ## Controls
 
@@ -516,7 +526,7 @@ Choose **Solo** or **CPU vs CPU** in Quick Game. For a private multiplayer room,
 
 Use **Options → Control mapping** to change your keys, mouse buttons or gamepad buttons. Press **Tab** to switch between keyboard and mouse settings and gamepad settings. **F1** opens the playbook.
 
-- On defense, **right-click** when the ball is exposed for a steal. Once the shooter winds up, the same button attempts a block.
+- On defense, **right-click** next to the carrier for a steal. Once the shooter releases, the same button attempts a block.
 - For opening shots and free throws, hold left-click and release in green.
 - Press **F3** for wall boundaries and physical contact markers, **B** for the box score, **T** for a team timeout, **M** to mute and **F** for fullscreen.
 - At a whistle, **right-click** to accept or tap **E** to play on. Press **R** for instant replay. Open **Replay Booth** after the game to watch a close call again.

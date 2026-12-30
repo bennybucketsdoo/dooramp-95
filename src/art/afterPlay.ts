@@ -3,6 +3,7 @@ import { vec } from '../shared.ts'
 import type { Player, RuleEvent, Snapshot, Team, V2 } from '../shared.ts'
 import type { Celebration, StageMove } from './celebrations.ts'
 import { salutes } from './celebrations.ts'
+import { teamCelebration, groupMove } from './teamCelebrations.ts'
 import { personality } from './personality.ts'
 import type { Reaction } from './personality.ts'
 import { clamp, mix } from './pixels.ts'
@@ -14,7 +15,7 @@ export const danceLength=152
 export const showLength=188
 export const boothLength=192
 export const victoryLength=210
-export const victoryDelay=(move:Celebration,i:number)=>move==='boulder'||move==='ears'?0:i*3
+export const victoryDelay=(move:Celebration,i:number)=>move==='boulder'||move==='ears'||groupMove(move)?0:i*3
 export const shadowVictory=(team:Team)=>team.logo==='kruck'
 const start=(s:Snapshot)=>s.exhibition?14:23
 const duration=(s:Snapshot)=>s.exhibition?96:danceLength
@@ -42,6 +43,8 @@ const mice=(team:Team)=>team.logo==='mice'||team.logo==='mice25'
 export function signatureMove(p:Player,team:Team,roll:number,big=false,win=false):Celebration {
   if(p.name==='Tyler Herd')return 'doublePoint'
   if(p.name==='Daniel McCullough')return 'babyOil'
+  const routine=teamCelebration(team)
+  if(win&&routine)return routine
   const style=personality(p)
   if(team.logo==='vatos')return 'vatos'
   if(mice(team)&&p.name==='Frank Patrone')return 'fnphtw'
@@ -62,6 +65,8 @@ export function signatureMove(p:Player,team:Team,roll:number,big=false,win=false
 // Pixel reach through a full cycle in a front-facing victory line.
 // Keep each athlete's hands and shoes clear, even with eight teammates.
 const reach:Record<Celebration,[number,number]>={
+  summit:[32,32],crown:[32,32],bdt:[32,32],freak:[32,32],reap:[33,33],sleigh:[32,32],
+  chomp:[32,32],harvest:[32,32],hop:[33,33],scoot:[33,33],gallop:[32,32],claws:[33,33],
   ears:[33,33],cool:[27,26],boulder:[19,58],pump:[34,27],
   point:[51,22],spread:[53,53],doublePump:[31,31],five:[45,30],
   vatos:[51,32],fnphtw:[44,32],doublePoint:[34,34],babyOil:[65,37],
@@ -109,7 +114,8 @@ const facing=(angle:number)=>({
   y:-COURT.cos*Math.cos(angle)+COURT.sin*Math.sin(angle),
 })
 export function celebrationFace(kind:Celebration,side=1){
-  return facing(kind==='boulder'?side*1.02:kind==='point'?-side*.43:0)
+  return facing(kind==='boulder'?side*1.02:kind==='point'?-side*.43:
+    kind==='chomp'?side*.54:kind==='scoot'?side*.55:kind==='gallop'?side*.32:0)
 }
 function turn(dir:V2,toward:V2,amount:number){
   const a=Math.atan2(dir.y,dir.x),delta=Math.atan2(toward.y,toward.x)-a
@@ -159,17 +165,21 @@ export function afterPlay(s:Snapshot){
   const center={x:(a.x+b.x)/2,y:(a.y+b.y)/2}
   // Only pair teammates if each can get there in a short step.
   const solo=(p:Player)=>p.name==='Tyler Herd'||p.name==='Daniel McCullough'
-  const five=!!other&&!solo(lead)&&!(win&&solo(other))&&!mice(team)&&team.logo!=='bobblers'&&team.logo!=='vatos'&&Math.abs(a.x-b.x)<135&&
-    Math.abs(a.y-b.y)<49&&center.x>69&&center.x<567&&(big||roll(lead,event)<.45)
+  const routine=teamCelebration(team)
+  const five=!!other&&!(win&&routine)&&!solo(lead)&&!(win&&solo(other))&&!mice(team)&&team.logo!=='bobblers'&&team.logo!=='vatos'&&Math.abs(a.x-b.x)<135&&
+    Math.abs(a.y-b.y)<49&&center.x>69&&center.x<567&&(big||roll(lead,event)<(routine?.18:.45))
+  // Use the scorer's roll for both partners. Keep the close high five on
+  // regular plays, but always play the club's routine on a win.
+  const together=routine&&!five&&(big||roll(lead,event)<.68)
   for(const p of teammates){
     const player=actors.get(p.id)?.player
     if(!player)continue
-    const move=five?'five':signatureMove(p,team,roll(p,event),big,win)
+    const move=five?'five':together&&!solo(p)?routine:signatureMove(p,team,roll(p,event),big,win)
     const kind=move==='babyOil'&&p!==lead&&!win?'pump':move
     const left=(a.x<=b.x)===(p===lead)
     const outward=kind==='vatos'||kind==='fnphtw'
     const side=kind==='babyOil'?(projectWorld(p.p).x>CX?1:-1):
-      five?(left?-1:1):outward&&other?(left?1:-1):center.x>340?-1:1
+      five||together?(left?-1:1):outward&&other?(left?1:-1):center.x>340?-1:1
     if(kind==='babyOil'){
       // Step back onto the fabric after a shot near the rim. Only the
       // actor moves, keeping the restart and recorded shot untouched.
@@ -184,7 +194,7 @@ export function afterPlay(s:Snapshot){
       player.p.y=mix(p.p.y,at.y,blend)
     }
     player.face=turn(s.renderFacing?.[p.id]??p.face,celebrationFace(kind,side),blend)
-    const delay=five||win||p===lead?0:partnerDelay(s)
+    const delay=five||together||win||p===lead?0:partnerDelay(s)
     const t=clamp((age-takeoff-delay)/duration(s))
     actors.set(p.id,{player,act:{kind,t,side}})
   }

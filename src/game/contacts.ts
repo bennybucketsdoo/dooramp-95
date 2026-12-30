@@ -62,7 +62,12 @@ export function buildReaches(g:Game):Reach[] {
     const directedPass=pass && !fixedTeam(g,p.team) && teamHuman(g,p.team)
     if(selfHeader(g,p)){
       a.want='header'
-      if(!p.grounded && p.launchTick<g.tick)add('head','header',.63)
+      if(!p.grounded && p.launchTick<g.tick){
+        // The forward bend brings the forehead out over the chest.
+        if(g.setup.simpleControls && a.finish==='header')
+          out.push({player:id,part:'head',action:'header',offset:vec(.62*p.face.x,.62*p.face.y,4.94)})
+        else add('head','header',.63)
+      }
       continue
     }
     // Check again after movement. A queued lob or kick can span a landing.
@@ -266,6 +271,8 @@ function evidence(g:Game,c:Fact):Fact {
     a.outsideAtJump=g.players.filter(o=>o.active && o.team!==p.team && !insidePlane(o.p)).map(o=>o.id)
   }
   if(c.kind==='release' || c.kind==='touch')c={...c,outsideAtJump:a.outsideAtJump}
+  if(c.kind==='touch' && c.action==='header' && g.setup.simpleControls && a.finish==='header')
+    c={...c,selfHeader:true}
   if(c.action==='save'&&a.want==='huntsman')return {...c,huntsman:toward(p.p,c.p)}
   const shot=g.ref.shot
   if(shot && shot.team!==p.team && (c.kind==='catch'||c.kind==='touch') && inGoalArea(c)){

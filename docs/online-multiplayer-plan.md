@@ -1,16 +1,27 @@
 # Dooramp ’95 online multiplayer
 
-**v2.0 Beta 1** uses browser hosting. Choose **Online → Host Game** on the website or in the standalone HTML. **Internet** is the default. PeerJS Cloud provides free signaling without an account. WebRTC connects guests directly to the host and may reveal IP addresses to peers. Only invite trusted friends.
+**v2.0 Beta 2** uses browser hosting. Choose **Online → Host Game** on the website or in the standalone HTML. **Internet** is the default. PeerJS Cloud provides free signaling without an account. WebRTC connects guests directly to the host and may reveal IP addresses to peers. Only invite trusted friends.
 
-Keep the host tab open and active. If the host leaves, the Internet room closes. If direct connections fail, try the [local Node relay](Room%20server.txt) or [configure a hosted relay](Hosting.md). Opening the game from Node selects the relay automatically. With a relay, the host leaving ends the match and returns connected guests to the lobby with a new host. Enter `auto` in **Online → Room Service** to restore Internet mode.
+Keep game tabs open and active. Use matching builds on all devices. If direct connections fail, try the [local Node relay](Room%20server.txt) or [configure a hosted relay](Hosting.md) from the same build. Opening the game from Node selects the relay automatically. Enter `auto` in **Online → Room Service** to restore Internet mode.
 
-The CPU covers a guest who disconnects. The guest can reconnect automatically or use **Rejoin Game** after a refresh in the same tab when session storage is available. The private credential rotates on each successful rejoin.
+## Host changes and rejoining
+
+If the host disconnects during the opening countdown or match, play pauses while a connected player takes over. Leave the remaining tabs open. The replacement starts from the latest shared state, so a very recent input may need repeating. Play resumes after a shared countdown. The CPU covers missing players.
+
+| Room service | How hosting moves | What must stay available |
+| --- | --- | --- |
+| Internet | A remaining browser tries to register the same room code through PeerJS. Other guests reconnect to the browser that claims it. | Signaling, a connected replacement with room state and direct WebRTC connectivity. Use HTTPS, localhost or downloaded HTML so browsers can verify rejoin credentials. |
+| Node relay | The relay chooses a connected browser and sends it the saved match. | The original Node process. Hosting a match can move between players, but the relay itself stays put. A restart loses the rooms in memory. |
+
+A guest who drops can reconnect automatically or use **Online → Rejoin Game** after a refresh in the same tab when session storage is available. A private credential identifies the reserved position and rotates on each successful rejoin. The public code alone cannot reclaim a seat. Choosing **Leave Match** gives up the position.
+
+## Match settings and controls
 
 Captains control substitutions, timeouts and game plans. The calling captain can end a 30-second timeout early. Each quarter break lasts 15 seconds. Opening shots and free throws allow 12 seconds to start an attempt. Online matches use the default free throw shooter and do not write to Replay Booth or Franchise.
 
-## Home menu
+**Match Settings** lets the host choose League quarter length and overtime independently. Overtime defaults to one minute. Available durations in seconds are 10, 15, 30, 45, 60, 90, 120 and 180. Classic plays to seven, win by two, without a clock.
 
-**ONLINE** takes the second position between Quick Game and Practice. **Quick Game → Players → Local VS** keeps the original same-device matches available offline.
+**My Settings** is available in the lobby and from the match menu. Press **Esc**, press **Start** or tap **Menu**. Each player can adjust bindings, audio, display cues and touch button size on their own device. Personal changes leave everyone ready in the lobby. The game keeps running while you browse during a match.
 
 ## What friends can play
 
@@ -20,17 +31,17 @@ Captains control substitutions, timeouts and game plans. The calling captain can
 | Co-op | Two friends | Two CPU opponents |
 | 2 vs 2 | Two friends | Two friends |
 
-All three modes use the same two-on-two court. Build them on one four-slot match model from the beginning. Each person joins from their own device. Keep the offline modes and Franchise saves usable without any connection.
+All three modes use the same two-on-two court. Each person joins from their own device. Quick Game offers Solo and CPU vs CPU. Offline modes and Franchise saves remain available without a connection.
 
 - When two friends share a team, each controls one position. A pass changes possession without switching people. A substitution gives the same person control of the incoming player. The receiver catches automatically.
 - With a single person on a team, follow the receiver automatically. After an opponent catches a pass or takes possession, select the defender clearly closer to the ball. Show each person their own control prompts, player marker and shot meter, including touch buttons on the away side.
-- When a guest connection drops, the CPU immediately takes over the disconnected person's role. Reserve that role for them for the rest of the match. When they rejoin, restore the current game and the current player in that position, clear stale button presses, and hand control back once. A host disconnect ends the match.
+- When a guest connection drops, the CPU immediately takes over the disconnected person's role. Rejoining restores the current player in that position, including any substitute, and clears stale button presses.
 
 ## From invitation to rematch
 
 1. Choose **Online**, then **Host Game** or **Join Room**. Connect when the player selects online play. Show a clear return to offline play if the service is unavailable.
 2. Share a six-character code with friends using the same service. In Internet mode, a downloaded file shares only the code. A host playing from an HTTP or HTTPS site can also copy a link to the game page's path with the code filled in. Friends can open that link or paste it into **Join Room**.
-3. Show the two teams side by side with two court positions each. Players choose sides. The host selects the mode, court, League or Classic rules, quarter length, Ben Rule, and CPU difficulty. Display the final settings for everyone.
+3. Pick a side or choose **Change Position**. The host selects the mode, court, League or Classic rules, quarter and OT lengths, Ben Rule and CPU difficulty. Everyone can see the selected rules.
 4. Give the first person on each side the captain controls for team selection, starters, substitutions, timeouts and game plans. In co-op the host picks the CPU opponent. Show CPU, waiting and ready indicators on each slot. A change to the format, lineup or shared rules clears ready status.
 5. Start on a shared countdown. Clear held buttons at the transition so confirming ready cannot fire the opening shot.
 6. Show the same score, winner and box score to everyone. Offer **Rematch**, **Back to Room** and **Leave**. A rematch needs a full room and unanimous votes.
@@ -39,9 +50,11 @@ Start with private games and temporary guest identities. Public matchmaking, cha
 
 ## The host and the two connection options
 
-One inline worker runs the [match](../src/online/driver.ts) in the host browser at 120 simulation steps per second. It sends a full snapshot on start, reconnect and final, with compact updates at 20 Hz during play. Inputs are sequenced and bound to the sender's room position. The [room coordinator](../src/online/hub.ts) manages the opening countdown and accepts match updates only from the host. It runs in the host browser for Internet rooms and in the [Node service](../src/online/server.ts) for relay rooms. Guest recovery uses a separate private ticket.
+One inline worker runs the [match](../src/online/driver.ts) in the host browser at 120 simulation steps per second. It sends a full snapshot on start, reconnect and final, with compact changes up to 30 times a second during play. A delayed worker sends the latest update instead of a burst of stale frames. The client sends changed inputs promptly, skips duplicates and numbers each input for the player's assigned position.
 
-Internet rooms send gameplay over direct WebRTC data channels. Relay rooms forward controls and match updates over WebSockets. Both trust the host to report the result. Network delay, stability on sleeping devices and upload bandwidth still need testing on separate networks. The next improvements to consider are host migration and latency compensation.
+The [room coordinator](../src/online/hub.ts) manages the countdown and accepts match updates only from the current host. It runs in the host browser for Internet rooms and in the [Node service](../src/online/server.ts) for relay rooms. Internet rooms send gameplay over direct WebRTC data channels. Relay rooms forward controls and match updates over WebSockets. Both trust the host to report the result.
+
+**Ping bars** in the lobby and on court show the round-trip time in milliseconds between each device and the room coordinator. A lower number and more bars indicate less delay. In direct rooms the host's connection is local. On a relay, each player's number covers their own trip to the relay. The additional trip between the relay and the host also affects when an input appears on screen.
 
 ## Why control routing comes first
 
@@ -59,7 +72,7 @@ Alpha 1 screenshots · [Controller assignments](evidence/online.png) · [Four-pl
 | --- | --- |
 | 1. Four independent controls · Alpha 1 | Run all three modes locally with scripted inputs. Two teammates can move in different directions. The passer can release every button while the receiver heads the pass for three. Substitutions preserve control. |
 | 2. Private room prototype · Alpha 2 | Join the same room from the website and a downloaded copy. Pick teams, ready up and see the same opening possession. Reject expired codes, occupied positions and incompatible versions. |
-| 3. Complete online matches | Finish each mode, including a timeout, a substitution and a rematch. Test a charged jump, shot release, self-header, three-point header and Alley Oop with simulated round-trip delays of 40, 100 and 180 ms. Compare every score and whistle across devices. |
-| 4. Recovery and release | Disconnect during a shot, substitute for a CPU stand-in and reconnect. Verify the returning person controls the replacement. Test a host leaving, a phone going to sleep and the server being unavailable. Confirm all clients agree on the result. Verify replay playback and the most recent three-game limit. Run the existing offline tests. |
+| 3. Complete online matches | Finish each mode, including a timeout, a substitution and a rematch. Test a shot release, self-header, three-point ground kick and Alley Oop with simulated round-trip delays of 40, 100 and 180 ms. Compare the ping bars, scores and whistles across devices. Verify a tied fourth quarter starts the chosen OT clock. |
+| 4. Recovery and release | Disconnect during a shot, substitute for a CPU stand-in and reconnect. Verify the returning person controls the replacement. Disconnect the host during countdown and play in each transport. Check the pause, replacement host, shared score, countdown and CPU stand-in. Test a phone going to sleep and the service being unavailable. Confirm all clients agree on the result. Run the existing offline tests. |
 
 The first online release includes all three modes. The milestones are internal playtests. Before a public rollout, test direct connections across networks and measure how many rooms an optional relay can support.

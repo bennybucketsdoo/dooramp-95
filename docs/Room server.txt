@@ -1,4 +1,4 @@
-DOORAMP '95    v2.0 Beta 1    PRIVATE ROOMS
+DOORAMP '95    v2.0 Beta 2    PRIVATE ROOMS
 
 The website and download default to Internet mode. PeerJS Cloud helps
 players connect for free without an account. Direct WebRTC connections
@@ -7,7 +7,8 @@ may expose your IP address to other players. Invite trusted friends only.
 This ZIP is an optional relay for local Wi-Fi or networks where direct
 connections fail. The host's browser still runs the game. One computer
 with Node.js 22.18 or later handles room codes, lobbies and the exchange
-of controls and game updates.
+of controls and game updates. Use the game and server from the same
+build, including any standalone copies your friends open.
 
 PLAY ON THE SAME WI-FI
 
@@ -31,23 +32,31 @@ PLAY ON THE SAME WI-FI
    They can also open the same Wi-Fi address and join by entering your
    six-character room code. Everyone uses a separate device.
 
-5. If a friend is playing from a downloaded copy of Beta 1, have them
+5. If a friend is playing from a matching downloaded copy, have them
    paste the full invite link when joining. A code alone only works
    when their game uses the same address under Online > Room Service.
 
 6. Choose sides, teams and settings. Versus and Co-op require two
-   players. 2 vs 2 requires four. Everyone marks themselves ready.
-   After a lineup or settings change, ready up again. The host starts
-   the match once all players are ready.
+   players. 2 vs 2 requires four. The host sets League quarter and
+   overtime lengths separately under Match Settings. Ready up after
+   any shared change. The host starts the match once everyone is ready.
+
+Each player can open My Settings in the lobby or match menu to adjust
+controls, audio and display on their own device. Play keeps running.
+The ping bars in the lobby and on court show the round trip from each
+device to the relay in milliseconds. Lower readings mean less delay.
 
 Press Ctrl+C in the server window to stop hosting. Rooms are temporary.
 Closing the room service ends the matches using it.
 
-Keep the host's game tab open and active. Refreshing, leaving the match
-or disconnecting the host ends the match. Connected guests return to
-the lobby with a new host. If a guest drops, the CPU covers their spot
-while the game reconnects. Guests can refresh and choose Online >
-Rejoin Game in the same tab if session storage is available.
+Keep your game tab active. If the host disconnects during the countdown
+or match, play pauses while the relay selects another connected player
+to run the game. Wait for the new countdown. The CPU covers missing
+players. Leave the original relay running on its computer throughout.
+Only the match moves to the new host.
+
+Guests can refresh and choose Online > Rejoin Game in the same tab
+if session storage is available. Leave Match gives up your spot.
 
 TEST ON ONE COMPUTER
 
@@ -71,4 +80,6 @@ serves the game at / and WebSocket connections at /rooms.
 
 To use direct Internet rooms again, enter auto in Online > Room Service.
 In that mode a downloaded file shares a six-character code and a website
-host can also share a link. Closing the host tab closes the entire room.
+host can also share a link. If the host drops during play, another
+browser can try to reclaim the same code through PeerJS. Use HTTPS,
+localhost or the downloaded game for rejoin credential verification.

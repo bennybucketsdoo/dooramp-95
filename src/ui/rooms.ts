@@ -3,7 +3,7 @@ import { seatColors } from '../art/seats.ts'
 import { courtChoices, courts } from '../courts.ts'
 import { teams } from '../fixture.ts'
 import { bios, teamLabel } from '../game/roster.ts'
-import { canPick, canStart, capacity, quarters, type Room, type Settings } from '../online/protocol.ts'
+import { canPick, canStart, capacity, overtimes, quarters, type Room, type Settings } from '../online/protocol.ts'
 import type { TeamId } from '../shared.ts'
 import { badge } from './badges.ts'
 import { footer, mast } from './brand.ts'
@@ -54,7 +54,7 @@ export function onlineHome(v:View){
   const direct=o.address==='auto'
   print(c,direct?internet:o.address,614,351,1.7,direct?P.cyan:P.white,'right',435,true)
   const message=o.connecting?connecting:o.error||
-    ['Your browser runs the match. Keep this tab open.',resume?'Return to your position or enter a different code.':'Enter the six-character code or paste an invite link.',
+    ['Your browser hosts. A friend can take over if you drop.',resume?'Return to your position or enter a different code.':'Enter the six-character code or paste an invite link.',
       direct?'Internet is on. Select to use a custom address.':'Enter AUTO to switch back to Internet.'][l.row]
   print(c,message,320,389,1.65,o.error?P.yellow:P.mint,'center',593,true)
   print(c,direct?privacy:'Friends on the same room service only need the code.',320,418,1.45,P.ice,'center',570)
@@ -89,6 +89,30 @@ function editorPage(v:View){
   footer(v,o.connecting?'ESC  CANCEL':'ENTER SELECT')
 }
 
+function latency(v:View,seat:number,x:number,y:number,unit:boolean){
+  const c=v.ctx,ms=v.online.pings[seat]
+  const bars=ms==null?0:ms<80?3:ms<160?2:1
+  const color=bars===3?P.mint:bars===2?P.yellow:bars===1?P.orange:P.muted
+  for(let n=0;n<3;n++)box(c,x+4*n,y+7-3*n,3,4+3*n,n<bars?color:P.steel)
+  const label=ms==null?'--':ms>999?'999+':String(ms)
+  print(c,label+(unit?' MS':''),x+14,y+1,1.32,color,'left',unit?48:27,true)
+}
+function pings(v:View){
+  const {ctx:c,game:g}=v,seats=g.seats
+  if(!seats)return
+  const room=v.online.room,host=room?.members.find(m=>m.id===room.host)?.seat
+  const w=seats.length*48+26,x=630-w
+  panel(c,x,9,w,33,P.night)
+  seats.forEach((s,i)=>{
+    const left=x+6+i*48,local=i===v.remoteSeat
+    if(local)box(c,left-3,12,45,27,P.steel)
+    const label=i===host?' HOST':local?' YOU':''
+    print(c,'P'+(i+1)+label,left,13,1.22,seatColors[i],'left',40,true)
+    if(!s.connected)print(c,'CPU',left,26,1.22,P.muted)
+    else latency(v,i,left,24,false)
+  })
+  print(c,'MS',623,25,1.25,P.ice,'right',17,true)
+}
 function sidePanel(v:View,r:Room,t:TeamId){
   const {ctx:c,layer:l,online:o}=v,s=r.settings
   const x=17+308*t,team=teams[t?s.away:s.home],picked=l.row===1+t,roster=bios(team)
@@ -116,7 +140,8 @@ function sidePanel(v:View,r:Room,t:TeamId){
     stripe(c,x+13,y+6,45,24,ink)
     print(c,cpu?'CPU':'P'+(i+1),x+36,y+12,1.65,P.night,'center',35,true)
     print(c,roster[s.lineups[t][j]][0],x+68,y+12,1.57,P.white,'left',143)
-    print(c,status,x+281,y+12,1.54,member?.ready?P.mint:you?P.yellow:P.ice,'right',62,true)
+    print(c,status,x+281,y+(member?5:12),1.54,member?.ready?P.mint:you?P.yellow:P.ice,'right',62,true)
+    if(member)latency(v,i,x+223,y+20,true)
     if(!cpu&&!member)area(v,8+i,x+6,y,286,37)
   }
 }
@@ -129,11 +154,12 @@ function roomPage(v:View){
   print(c,formatName[s.mode]+'   /   '+r.members.length+' OF '+capacity(s.mode),382,96,1.6,P.ice,'center',192,true)
   button(v,4,'INVITE',488,84,134,35)
   sidePanel(v,r,0);sidePanel(v,r,1)
-  const rules=s.rules==='league'?time(s.quarter)+' QTR':'TO 7'
+  const rules=s.rules==='league'?time(s.quarter)+' QTR  '+time(s.overtime)+' OT':'TO 7'
   print(c,[court(s),s.rules,rules,difficulty[s.difficulty]+' CPU','BEN '+(s.benny?'ON':'OFF')].join('  •  '),
     320,290,1.51,P.silver,'center',601)
-  button(v,3,'MATCH SETTINGS',19,319,293,40)
-  button(v,5,'CHANGE POSITION',327,319,294,40)
+  button(v,3,'MATCH SETTINGS',19,319,195,40)
+  button(v,5,'CHANGE POSITION',222,319,196,40)
+  button(v,7,'MY SETTINGS',426,319,195,40)
   button(v,0,o.member?.ready?'UNREADY':'READY UP',19,366,293,43)
   button(v,6,o.host?'START GAME':'LEAVE ROOM',327,366,294,43)
   const share=codeOnly(o.link)?'SHARE YOUR ROOM CODE':'SHARE YOUR CODE OR INVITE LINK'
@@ -145,39 +171,45 @@ function roomPage(v:View){
   print(c,v.input.device==='touch'?'LEAVE':v.input.device==='pad'?'B LEAVE':'ESC LEAVE',577,459,1.52,P.yellow,'center',111,true)
   area(v,-1,514,448,126,32,'back')
 }
+const firstStarter=7
 function roomSettings(v:View){
   const {ctx:c,online:o,layer:l}=v,r=o.room!,s=r.settings
   mast(c,'MATCH SETTINGS')
   const list=[
     ['FORMAT',formatName[s.mode]],['COURT',court(s)],['RULES',s.rules],
-    ['QUARTER',s.rules==='classic'?'N/A':time(s.quarter)],['CPU',difficulty[s.difficulty]],['BEN RULE',s.benny?'ON':'OFF'],
+    ['QUARTER',s.rules==='classic'?'N/A':time(s.quarter)],['OVERTIME',s.rules==='classic'?'N/A':time(s.overtime)],
+    ['CPU',difficulty[s.difficulty]],['BEN RULE',s.benny?'ON':'OFF'],
   ]
   for(const t of [0,1] as const){
     const team=teams[t?s.away:s.home],roster=bios(team)
     for(const j of [0,1])list.push([team.short+'  /  STARTER '+(j+1),roster[s.lineups[t][j]][0]])
   }
   list.forEach(([name,value],i)=>{
-    const allowed=i<6?o.host:canPick(r,o.id,i<8?0:1)
-    row(v,i,name,value,23,84+i*31,594,31,allowed)
+    const allowed=i<firstStarter?o.host && value!=='N/A':canPick(r,o.id,i-firstStarter<2?0:1)
+    row(v,i,name,value,23,84+i*28,594,28,allowed)
   })
-  const help=l.row>=6?'TEAM CAPTAINS PICK STARTERS':o.host?'CHANGES CLEAR EVERYONE’S READY STATUS':'THE HOST SETS MATCH RULES'
+  const help=l.row>=firstStarter?'TEAM CAPTAINS PICK STARTERS':
+    list[l.row][1]==='N/A'?'CLASSIC HAS NO GAME CLOCK':
+    o.host?'CHANGES CLEAR EVERYONE’S READY STATUS':'THE HOST SETS MATCH RULES'
   print(c,help,320,411,1.65,P.yellow,'center',580,true)
   footer(v,'↑ ↓ CHOOSE    ← → CHANGE    ENTER NEXT')
 }
 function adjustRoom(app:App,d:number){
   const v=app.v,o=v.online,r=o.room!,s=r.settings,index=v.layer.row
   const patch:Partial<Settings>={}
-  if(index<6&&!o.host){app.notify('ONLY THE HOST CAN CHANGE RULES');return}
+  if(index<firstStarter&&!o.host){app.notify('ONLY THE HOST CAN CHANGE RULES');return}
   switch(index){
     case 0:patch.mode=cycle(formats,s.mode,d);break
     case 1:patch.court=cycle([...courtChoices],s.court,d);break
     case 2:patch.rules=s.rules==='league'?'classic':'league';break
     case 3:if(s.rules==='classic')return
       patch.quarter=cycle(quarters,s.quarter,d);break
-    case 4:patch.difficulty=cycle(['rookie','pro','allstar'] as const,s.difficulty,d);break
-    case 5:patch.benny=!s.benny;break
+    case 4:if(s.rules==='classic')return
+      patch.overtime=cycle(overtimes,s.overtime,d);break
+    case 5:patch.difficulty=cycle(['rookie','pro','allstar'] as const,s.difficulty,d);break
+    case 6:patch.benny=!s.benny;break
     default:{
-      const t=index<8?0:1,j=index%2
+      const slot=index-firstStarter,t=slot<2?0:1,j=slot%2
       if(!canPick(r,o.id,t)){app.notify('TEAM CAPTAIN PICKS STARTERS');return}
       const team=teams[t?s.away:s.home],options=bios(team).map((_,i)=>i)
       patch.lineups=structuredClone(s.lineups)
@@ -200,6 +232,16 @@ export function roomScreen(v:View){
 }
 export function networkOverlay(v:View){
   const {ctx:c,online:o,game:g}=v
+  if(o.migrating && !o.reconnecting){
+    dim(c,.56)
+    panel(c,120,153,400,158,P.night)
+    const seat=o.room!.members.find(m=>m.id===o.room!.host)!.seat
+    print(c,'HOST CHANGE   /   PAUSED',320,170,2.15,P.yellow,'center',369,true,true)
+    print(c,o.host?'YOU ARE THE NEW HOST':'P'+(seat+1)+' IS THE NEW HOST',320,201,1.92,seatColors[seat],'center',340,true)
+    print(c,o.countdown?'RESUMING IN '+o.countdown:'SYNCING MATCH...',320,248,2.67,P.white,'center',336,true)
+    return
+  }
+  if(v.layer.page==='game' && !o.reconnecting)pings(v)
   if(!o.reconnecting && coachingOverlay(v))return
   if(o.reconnecting||o.countdown>0){
     dim(c,.38)
@@ -250,12 +292,12 @@ export function roomNav(app:App,key:Nav){
   if(l.page==='roomSettings'){
     if(key==='back')app.back()
     else if(side||ok)adjustRoom(app,d)
-    else if(['up','down','next','prev'].includes(key))move(10)
+    else if(['up','down','next','prev'].includes(key))move(firstStarter+4)
     return true
   }
   if(l.page==='room'){
     if(key==='back'){app.leaveRoom();return true}
-    if(key==='down'||key==='up'||key==='next'||key==='prev')move(7)
+    if(key==='down'||key==='up'||key==='next'||key==='prev')move(8)
     if(ok||side){
       if(l.row===0&&ok)o.send({type:'ready',ready:!o.member?.ready})
       else if(l.row===1||l.row===2){
@@ -265,6 +307,7 @@ export function roomNav(app:App,key:Nav){
         o.send({type:'settings',patch:{[field]:cycle(teams.map((_,i)=>i),r.settings[field],d)}})
       }else if(l.row===3)app.go('roomSettings')
       else if(l.row===4)openEditor(app,'invite',o.link)
+      else if(l.row===7)app.go('options')
       else if(l.row===5 || l.row>=8){
         const size=capacity(r.settings.mode),current=o.member!.seat
         const free=Array.from({length:size},(_,i)=>(current+d*(i+1)+size)%size).find(i=>!r.members.some(m=>m.seat===i))

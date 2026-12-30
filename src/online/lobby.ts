@@ -2,7 +2,7 @@ import { courtChoices } from '../courts.ts'
 import { teams } from '../fixture.ts'
 import { bennySide, startingPair, validLineup } from '../game/roster.ts'
 import type { Multiplayer, Pair } from '../shared.ts'
-import { canPick, canStart, capacity, codeAlphabet, initialSettings, protocol, quarters, teamFor } from './protocol.ts'
+import { canPick, canStart, capacity, codeAlphabet, initialSettings, overtimes, protocol, quarters, teamFor } from './protocol.ts'
 import type { LobbyAction, Room, Settings } from './protocol.ts'
 
 const idleLimit=15*60_000, lifetime=60*60_000
@@ -33,7 +33,7 @@ function configure(room:Room,id:string,patch:Partial<Settings>){
   const next={...old,...patch}
   if(!validMode(next.mode) || !courtChoices.includes(next.court) ||
     !['league','classic'].includes(next.rules) || !['rookie','pro','allstar'].includes(next.difficulty) ||
-    !quarters.includes(next.quarter) || typeof next.benny!=='boolean')
+    !quarters.includes(next.quarter) || !overtimes.includes(next.overtime) || typeof next.benny!=='boolean')
     throw Error('Invalid match settings')
   if(capacity(next.mode)<room.members.length)throw Error('Too many players for this mode')
   if(!Array.isArray(next.lineups) || next.lineups.length!==2)throw Error('Invalid starters')
@@ -76,6 +76,16 @@ export class Lobby {
   clear(){
     this.membership.clear()
     this.rooms.clear()
+  }
+  // A replacement browser hub starts with the last roster it received
+  // over its original room connection. No join request can seed a lobby.
+  restore(room:Room,now:number){
+    if(!this.roomCode || this.roomCode!==room.code || this.rooms.size ||
+       !room.members.some(m=>m.id===room.host) || room.phase!=='countdown' && room.phase!=='playing')
+      throw Error('Invalid room recovery')
+    this.rooms.set(room.code,room)
+    for(const m of room.members)this.membership.set(m.id,room)
+    this.deadlines.set(room,{created:now,active:now})
   }
   roomOf(id:string){return this.membership.get(id)}
   private newCode(){

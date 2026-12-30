@@ -8,8 +8,7 @@ import { restartTeam } from '../game/flow.ts'
 import { COURT, HZ } from '../preset.ts'
 import { attemptSeconds } from '../online/match.ts'
 import { touchActions } from './touchActions.ts'
-import type { TouchActions } from './touchActions.ts'
-import { practiceText } from '../practice/simple.ts'
+import { lessonBanner, targetRing } from './tutorial.ts'
 import type { Game } from '../game/model.ts'
 import type { Ball, Snapshot, Vec } from '../shared.ts'
 import { playHud, scoreboard } from './hud.ts'
@@ -166,33 +165,6 @@ export function drawReplay(v:View) {
   area(v,2,508,425,68,23,'extra')
   area(v,3,578,425,40,23,'back')
 }
-function lessonBanner(v:View,actions?:TouchActions) {
-  const lesson=v.lesson!,c=v.ctx
-  const win=lesson.result==='success',done=lesson.result!=='playing'
-  const lead=done?(win?'COMPLETE':'TRY AGAIN'):lesson.name
-  const accent=done?(win?P.mint:P.yellow):P.yellow
-  const label=(text:string)=>practiceText(text,key=>{
-    if(actions && lesson.waiting){
-      const action=key==='K'?actions.pass:key==='E'?actions.redirect:key==='Q'?actions.two:actions.shoot
-      if(action!=='-')return action
-    }
-    return v.input.label(key)
-  })
-  const pad=v.input.device==='pad',top=done?388:405
-  panel(c,11,top,618,471-top,P.night)
-  print(c,lead,24,top+9,2,accent,'left',246,true,true)
-  const next=pad?'A':'ENTER',retry=pad?'X':'G'
-  const touch=v.input.device==='touch'
-  const extra=done?(touch?(win?'NEXT   •   RETRY':'TAP TO RETRY'):win?next+' NEXT  •  '+retry+' RETRY':next+' RETRY'):
-    lesson.waiting?label(lesson.keys):touch?'RESET   •   PAUSE':pad?'START MENU':'G RESET   ESC MENU'
-  print(c,extra,614,top+10,1.6,P.ice,'right',321)
-  box(c,23,top+29,590,1,P.steel)
-  print(c,done?lesson.message:lesson.waiting?label(lesson.goal):label(lesson.hint||lesson.goal),24,top+38,1.9,P.white,'left',590)
-  if(done){
-    print(c,label(lesson.hint),24,top+59,1.6,P.ice,'left',590)
-    area(v,0,11,top,618,471-top)
-  }
-}
 function stoppageHint(v:View){
   const g=v.game,r=g.ref,team=restartTeam(g)
   if(v.remoteSeat!=null){
@@ -227,10 +199,12 @@ export function gameView(v:View,from?:Positions,fraction=1){
   }
   const training=v.prefs.training || g.practice!=null
   renderScene(v.ctx,s,{training,replay:false,debug:v.debug,showMarkers:true,landing:v.prefs.landing})
-  if(!v.lesson || v.lesson.result==='playing')playerCues(v.ctx,s,g,v.prefs.nameplates,v.prefs.meter,v.remoteSeat)
+  if(v.lesson)targetRing(v.ctx,g)
+  if(!v.lesson || v.lesson.result==='playing')
+    playerCues(v.ctx,s,g,v.prefs.nameplates,v.prefs.meter || !!v.lesson && v.tutorial.assist,v.remoteSeat)
   const actions=v.input.device==='touch'?touchActions(g,v.remoteSeat):undefined
   playHud(v.ctx,s,g,training,k=>v.input.label(k),!v.lesson&&v.prefs.broadcast,actions,v.remoteSeat)
-  if(v.lesson) lessonBanner(v,actions)
+  if(v.lesson) lessonBanner(v)
   else if(g.ref.phase==='stoppage'||g.ref.phase==='period' && (v.remoteSeat!=null || !teamHuman(g,0) && !teamHuman(g,1))) stoppageLine(v)
   if(v.remoteSeat!=null && g.ref.attempt && !g.ref.attempt.released && !g.attempting){
     const shooter=g.seats?.findIndex(seat=>seat.connected && seat.player===g.ref.shooter)??-1

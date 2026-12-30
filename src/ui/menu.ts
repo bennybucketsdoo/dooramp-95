@@ -6,7 +6,7 @@ import { courts } from '../courts.ts'
 import { matchup, bios, benIndex, teamLabel } from '../game/roster.ts'
 import { HZ, MYSTERY_PLAYER, overall } from '../preset.ts'
 import { healthReport } from '../health.ts'
-import { practiceText } from '../practice/simple.ts'
+import { lessonMenu } from './tutorial.ts'
 import { enabled } from '../game/assists.ts'
 import { planName } from '../game/coach.ts'
 import { bioSpecialty, specialties } from '../game/specialties.ts'
@@ -289,8 +289,12 @@ export function nameScreen(v:View){
   area(v,0,101,286,190,30)
   area(v,1,300,286,248,30,'back')
 }
+export const personalSettings=(v:View)=>v.remoteSeat!=null || v.stack[0]?.page==='room'
+const deviceOptions=new Set(['training','ambience','music','effects','mute','bindings','broadcast','landing','meter','nameplates','touchSize'])
+
 export function options(v:View){
   const p=v.prefs,c=p.config
+  const personal=personalSettings(v)
   const toggle=(n:boolean)=>n?'ON':'OFF'
   const future=v.stack.some(l=>l.page==='game')
   const timing=future?'Takes effect at the next game.':'League clock. Classic plays to seven, win by two.'
@@ -299,32 +303,44 @@ export function options(v:View){
     v.game.teams.some((t,side)=>benIndex(t,v.game.setup.rosters?.[side])>=0)
   const benHelp=canChange?'Changes apply next quarter. Ben Rule is '+toggle(r.config.ben!=null)+' for Q'+r.period+'.':
     future?timing:'Martinsen inbounds for his team each quarter. Confirm to bench him.'
-  return [
-    ['Quarter length',clockText(c.quarter*HZ),timing],
-    ['Overtime',clockText(c.overtime*HZ),timing],
-    ['Assistance',assistSummary(c),v.input.device==='touch'?'Tap to edit each assist. Left or right changes them all.':'Enter to edit each assist. Left or right changes them all.'],
-    ['Training cues',toggle(p.training),'Show the forwarding line and hints for your next move.'],
-    ['Ben Rule',toggle(p.benny),benHelp],
-    ['Court audio',Math.round(p.ambience*100)+'%','Cheering, chants and background sounds on court.'],
-    ['Music',Math.round(p.music*100)+'%','Title theme, menu groove and broadcast music.'],
-    ['Effects',Math.round(p.effects*100)+'%','Mat, shoes, ball, crowd, towels and whistle.'],
-    ['Mute',toggle(p.mute),'M toggles all sound. Your volume levels are saved.'],
-    ['Control mapping','CONFIGURE','Bind keys, mouse buttons and gamepad controls.'],
-    ['Broadcast',toggle(p.broadcast),'Game intro, live callouts, break reports and Player of the Game.'],
-    ['Auto highlights',toggle(p.highlights),'Show slow-motion threes and clutch plays. Skip at any time.'],
-    ['Landing marker',toggle(p.landing),'Estimate the first bounce of a loose ball.'],
-    ['Shot timing',toggle(p.meter),'Show the meter beside the shooter. Release in green for best accuracy.'],
-    ['Player names',toggle(p.nameplates),'Show names and remaining energy below controlled players.'],
-    ['NDL News',toggle(p.ndlNews),'Read the paper after each game, including season simulations.'],
-    ...(v.input.hasTouchPanel?[['Touch size',p.touchSize.toUpperCase(),'Resize the pad and buttons. The court stays in view.']]:[]),
-  ]
+  // Use stable action keys so filtering the menu never remaps a device
+  // control onto a match rule or team option.
+  const rows=[
+    ['Quarter length',clockText(c.quarter*HZ),timing,'quarter'],
+    ['Overtime',clockText(c.overtime*HZ),timing,'overtime'],
+    ['Assistance',assistSummary(c),v.input.device==='touch'?'Tap to edit each assist. Left or right changes them all.':'Enter to edit each assist. Left or right changes them all.','assists'],
+    ['Training cues',toggle(p.training),'Show the forwarding line and hints for your next move.','training'],
+    ['Ben Rule',toggle(p.benny),benHelp,'benny'],
+    ['Court audio',Math.round(p.ambience*100)+'%','Cheering, chants and background sounds on court.','ambience'],
+    ['Music',Math.round(p.music*100)+'%','Title theme, menu groove and broadcast music.','music'],
+    ['Effects',Math.round(p.effects*100)+'%','Mat, shoes, ball, crowd, towels and whistle.','effects'],
+    ['Mute',toggle(p.mute),'M toggles all sound. Your volume levels are saved.','mute'],
+    ['Control mapping','CONFIGURE','Bind keys, mouse buttons and gamepad controls.','bindings'],
+    ['Broadcast',toggle(p.broadcast),personal?'Use the broadcast scoreboard on this device.':'Game intro, live callouts, break reports and Player of the Game.','broadcast'],
+    ['Auto highlights',toggle(p.highlights),'Show slow-motion threes and clutch plays. Skip at any time.','highlights'],
+    ['Landing marker',toggle(p.landing),'Estimate the first bounce of a loose ball.','landing'],
+    ['Shot timing',toggle(p.meter),'Show the arc beside the shooter. Release in green for best accuracy.','meter'],
+    ['Player names',toggle(p.nameplates),'Show names and remaining energy below controlled players.','nameplates'],
+    ['NDL News',toggle(p.ndlNews),'Read the paper after each game, including season simulations.','ndlNews'],
+    ...(v.input.hasTouchPanel?[['Touch size',p.touchSize.toUpperCase(),'Resize the pad and buttons. The court stays in view.','touchSize'] as const]:[]),
+  ] as const
+  return personal?rows.filter(([,,,key])=>deviceOptions.has(key)):rows
+}
+function settingsStatus(v:View){
+  if(v.online.room?.migrating)return 'PAUSED WHILE THE HOST CHANGES'
+  if(v.online.reconnecting)return 'RECONNECTING'
+  if(v.remoteSeat==null)return 'ROOM SETTINGS STAY THE SAME'
+  if(v.game.onlineTimeout!=null||v.game.onlineBreak!=null)return 'PLAY RESUMES WHEN THE BREAK ENDS'
+  return 'THE MATCH KEEPS RUNNING'
 }
 function optionsScreen(v:View){
-  const rows=options(v)
-  mast(v.ctx,'OPTIONS')
-  panel(v.ctx,48,82,544,342)
-  const top=(i:number)=>85+Math.round(336*i/rows.length)
-  rows.forEach(([k,val],i)=>row(v,i,k,val,55,top(i),530,top(i+1)-top(i),i!==9))
+  const rows=options(v),personal=personalSettings(v)
+  mast(v.ctx,personal?'MY SETTINGS':'OPTIONS')
+  if(personal)print(v.ctx,'THIS DEVICE ONLY   /   '+settingsStatus(v),320,86,1.52,P.mint,'center',577,true)
+  const y=personal?109:82
+  panel(v.ctx,48,y,544,424-y)
+  const top=(i:number)=>y+3+Math.round((418-y)*i/rows.length)
+  rows.forEach(([k,val,,key],i)=>row(v,i,k,val,55,top(i),530,top(i+1)-top(i),key!=='bindings'))
   print(v.ctx,rows[v.layer.row][2],320,429,1.45,P.white,'center',600)
   footer(v,v.input.device==='touch'?'TAP A SETTING OR USE THE D-PAD':'↑ ↓  CHOOSE     ← →  CHANGE     ENTER  SELECT')
 }
@@ -437,25 +453,6 @@ function booth(v:View) {
   button(v,5,'CELEBRATIONS',428,411,192,31)
   footer(v,saved?'↑ ↓  CHOOSE     ENTER  PLAY     LAST 3 GAMES':'REPLAYS KEPT FOR THIS SESSION')
 }
-function listScreen(v:View) {
-    const c=v.ctx,labels=v.lessonNames
-    mast(c,'PRACTICE')
-    panel(c,54,85,532,297)
-    const step=Math.floor(286/labels.length)
-    labels.forEach((text,i)=>{
-      const y=90+i*step,sel=v.layer.row===i
-      if(sel) bevel(c,62,y,516,step,true)
-      else box(c,62,y,516,step,i%2?'#122f5e':P.navy)
-      const tint=sel?P.night:P.white
-      print(c,String(i+1).padStart(2,'0'),86,y+6,2,sel?P.navy:P.ice,'left',40,true,true)
-      print(c,text,154,y+6,2,tint,'left',354,true,true)
-      chevron(c,543,y+14,1,sel?P.night:P.edge,6)
-      area(v,i,62,y,516,step)
-    })
-    print(c,practiceText(v.lessonGoals[v.layer.row],key=>v.input.label(key)),320,391,1.7,P.white,'center',570)
-    print(c,'THE DRILL STARTS ON YOUR FIRST INPUT',320,419,1.4,P.ice,'center',572)
-    footer(v,'↑ ↓  CHOOSE     ENTER  START')
-}
 export function drawMenu(v:View,page=v.layer.page){
   if(page==='home')titleScreen(v)
   if(page==='news')news(v)
@@ -467,7 +464,7 @@ export function drawMenu(v:View,page=v.layer.page){
   if(page==='options')optionsScreen(v)
   if(page==='assists')assistance(v)
   if(page==='remap')remap(v)
-  if(page==='lessons')listScreen(v)
+  if(page==='lessons')lessonMenu(v)
   if(page==='chooser')booth(v)
   if(page==='crowd')crowdCam(v)
   if(page==='hustle')hustleGallery(v)

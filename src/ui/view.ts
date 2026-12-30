@@ -1,3 +1,4 @@
+import type { Guidance, Tutorial } from '../practice/tutorial.ts'
 import type { Snapshot } from '../shared.ts'
 import type { Game } from '../game/model.ts'
 import type { Highlight, Replay } from '../game/replay.ts'
@@ -28,10 +29,9 @@ export interface Clip {
   frames:Snapshot[]; tick:number; speed:number; paused:boolean; name:string
   classic:boolean; repeat:boolean; zoom:boolean
 }
-export interface LessonState {
+export interface LessonState extends Guidance {
   name:string; goal:string; keys:string; hint:string; message:string; result:'playing'|'success'|'miss'
   end?:number
-  waiting:boolean
 }
 export interface View {
   seasons:SeasonBook
@@ -42,7 +42,7 @@ export interface View {
   remoteSeat?:number
   game:Game; tape:Replay; clip:Clip|null; debug:boolean; lesson:LessonState|null
   tip:string;tipUntil:number; names:string[]; editing:string; binding:boolean
-  lessonNames:string[]; lessonGoals:string[]
+  tutorial:Tutorial
 }
 export function area(v:View,row:number,x:number,y:number,w:number,h:number,action:Nav='ok'){
   v.targets.push({row,x,y,w,h,action})

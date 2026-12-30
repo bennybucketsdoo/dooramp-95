@@ -69,8 +69,12 @@ window.addEventListener('keydown',e=>{
   if(e.repeat && !['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','Backspace'].includes(e.code))return
   const nav=v.input.press(e.code)
   app.key(e.code,nav,e.key)
+  app.sendOnlineInput()
 })
-window.addEventListener('keyup',e=>v.input.release(e.code))
+window.addEventListener('keyup',e=>{
+  v.input.release(e.code)
+  app.sendOnlineInput()
+})
 window.addEventListener('blur',()=>app.pauseOnLoss('GAME PAUSED'))
 document.addEventListener('visibilitychange',()=>{if(document.hidden) app.pauseOnLoss('GAME PAUSED')})
 function point(e:MouseEvent) {
@@ -90,6 +94,7 @@ canvas.addEventListener('auxclick',e=>e.preventDefault())
 window.addEventListener('mouseup',e=>{
   if(e.target===canvas)e.preventDefault()
   v.input.release(mouseCode(e.button))
+  app.sendOnlineInput()
 })
 canvas.addEventListener('mousedown',e=>{
   e.preventDefault()
@@ -107,6 +112,7 @@ canvas.addEventListener('mousedown',e=>{
     v.input.press(mouseCode(e.button))
     if(e.button===0&&(app.segment()==='interval'||x>=508&&y<=57)&&app.skipShow())return
     if(v.layer.opening!=null&&v.input.bindings.mouse.includes(e.button))app.openingInput()
+    app.sendOnlineInput()
     return
   }
   if(e.button===0)activate(e)

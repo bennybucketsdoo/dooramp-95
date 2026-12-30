@@ -1,13 +1,23 @@
-import { protocol } from '../online/protocol.ts'
-export const version='V'+protocol
-export const releaseStage='BETA 1'
+import { gameVersion } from '../online/protocol.ts'
+export const version='V'+gameVersion
+export const releaseStage='BETA 2'
 export const releaseLabel='V2.0 '+releaseStage
 
 // At native resolution each story has space for three 34-character lines.
 type Story=readonly [title:string,...lines:string[]]
 type Page=readonly [heading:string,first:Story,second:Story,third:Story]
-export const updatesLabel=(page:number)=>page<3?'V2.0':'V1.9'
+export const updatesLabel=(page:number)=>page<5?'V2.0':'V1.9'
 export const updates:readonly Page[]=[
+  ['Practice • Beta 2',
+    ['14 guided lessons','Watch a demo with your starters.','Try the move and get a tip','after a miss. Progress saves.'],
+    ['Timing Help','The meter pauses in green.','Release to shoot, or turn help','off for full-speed practice.'],
+    ['Full Possession','Put it all together. Pop up,','pass to your teammate and hit','a one-pointer in green.'],
+  ],
+  ['Court and online',
+    ['At the dome','Time the curved shot meter.','Watch the new self header or','steal up close before release.'],
+    ['12 team celebrations','Watch the Sharks double chomp','or the Stallions rear up in','Replay Booth.'],
+    ['Private matches','See ping, set OT and open My','Settings. Play pauses while','a new host takes over.'],
+  ],
   ['Quick Game',
     ['Pick a side • Beta 1','Choose Solo to play at home','or CPU vs CPU to watch both','teams play on their own.'],
     ['Shoot for two','Hold Q for a self header or','a Spens. Release in green','for your best chance.'],
@@ -46,11 +56,11 @@ export const updates:readonly Page[]=[
   ['On the court',
     ['CPU Coach','Computer teams use the bench','and adjust their game plans','as the score changes.'],
     ['Automatic switching','In Solo, control follows the','catch. On defense, watch the','marker under your player.'],
-    ['Header scoring','Passes are caught automatically.','Hold Q with a live ball to','head your own toss for two.'],
+    ['Header scoring','Passes are caught automatically.','Hold Q to lift a live ball.','Release to head it for two.'],
   ],
   ['Alley Oop',
     ['Run the zigzag','Pop up, pass wide and cut to','the front. Catch the return for','a shot or a self header.'],
-    ['Two-point finishes','Practice drills 4 and 5 teach','self headers and Spens. Both','are worth two points.'],
+    ['Two-point finishes','Practice lessons 5 and 6 teach','self headers and Spens. Both','are worth two points.'],
     ['Dome shots','Shorter triangles at the base','lower the goal. Shots follow','a smoother arc into the net.'],
   ],
   ['Crowd Cam',

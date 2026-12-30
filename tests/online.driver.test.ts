@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { App } from '../src/app.ts'
 import type { Game } from '../src/game/model.ts'
 import { MatchDriver } from '../src/online/driver.ts'
 import { readFrame } from '../src/online/match.ts'
 import { initialSettings, type HostCommand, type HostReply } from '../src/online/protocol.ts'
 import { neutral, type Input, type Multiplayer } from '../src/shared.ts'
+import { mouseCode } from '../src/ui/input.ts'
 
 type Frame=Extract<HostReply,{type:'hostFrame'}>
 function start(mode:Multiplayer,benny=false):HostCommand{
@@ -27,7 +29,7 @@ function setup(){
   return {driver,frames,errors,game:()=>state!}
 }
 
-test('the host opens a full frame, waits for relay confirmation and advances at 120 Hz with 20 Hz deltas',()=>{
+test('the host opens a full frame, waits for relay confirmation and advances at 120 Hz with 30 Hz deltas',()=>{
   const {driver,frames,game}=setup()
   driver.receive({type:'hostPlay'})
   driver.advance(1000)
@@ -41,23 +43,88 @@ test('the host opens a full frame, waits for relay confirmation and advances at 
   driver.advance(3000)
   assert.equal(frames.length,1)
   driver.receive({type:'hostPlay'})
-  for(const ms of [NaN,-9,Infinity,5,10,1,33])driver.advance(ms)
+  for(const ms of [NaN,-9,Infinity,5,10,1,17])driver.advance(ms)
   assert.equal(frames.length,1)
   driver.receive({type:'hostPlay'})
   driver.advance(1)
-  assert.equal(game().tick,6)
+  assert.equal(game().tick,4)
   assert.equal(game().tactics[0],'balanced')
   assert.deepEqual(game().inputs[0],neutral())
   driver.receive(input(1,1,{x:1}))
-  driver.advance(950)
+  driver.advance(966)
   assert.equal(game().inputs[1].x,1)
-  assert.equal(frames.length,21)
+  assert.equal(frames.length,31)
   for(let i=1;i<frames.length;i++){
     const {data}=frames[i]
     assert.ok('from' in data)
-    assert.equal(data.from,(i-1)*6)
-    assert.equal(data.tick,i*6)
+    assert.equal(data.from,(i-1)*4)
+    assert.equal(data.tick,i*4)
   }
+})
+
+test('one late worker callback sends one ordered delta and preserves intervening inputs and contacts',t=>{
+  t.mock.method(Math,'random',()=>1995/0x100000000)
+  const regular=setup(),delayed=setup()
+  for(const {driver} of [regular,delayed]){
+    driver.receive(start('duos',true))
+    driver.receive({type:'hostPlay'})
+    driver.receive(input(0,1,{x:1}))
+    driver.receive(input(1,1,{pass:true}))
+    driver.receive(input(1,2,{}))
+  }
+  regular.driver.advance(250)
+  delayed.driver.advance(250,true)
+  assert.equal(regular.frames.length,8)
+  assert.equal(delayed.frames.length,2)
+  const packet=delayed.frames[1].data
+  assert.ok('from' in packet)
+  assert.equal(packet.from,0)
+  assert.equal(packet.tick,28)
+  assert.ok(packet.contacts.some(c=>c.tick===1 && c.kind==='release'))
+  assert.deepEqual(delayed.game(),regular.game())
+  // Two ticks were still simulated past the last network boundary.
+  regular.driver.advance(17)
+  delayed.driver.advance(17,true)
+  assert.equal(delayed.game().tick,32)
+  assert.deepEqual(delayed.game(),regular.game())
+})
+
+test('input edges go out between draws, with no local gameplay input during a break or in menus',t=>{
+  const old=Object.getOwnPropertyDescriptor(globalThis,'document')
+  Object.defineProperty(globalThis,'document',{configurable:true,value:{getElementById:()=>({}),hidden:false}})
+  t.after(()=>{if(old)Object.defineProperty(globalThis,'document',old);else Reflect.deleteProperty(globalThis,'document')})
+  const canvas={dataset:{},getContext:()=>({canvas})} as unknown as HTMLCanvasElement
+  const app=new App(canvas,{} as HTMLImageElement),v=app.v
+  const inputs:Input[]=[]
+  v.online.send=msg=>{if(msg.type==='input')inputs.push(msg.input)}
+  v.online.room={code:'ABCDEF',host:'host',members:[],settings:initialSettings('versus'),phase:'playing'}
+  v.remoteSeat=0
+  app.go('game')
+  v.input.press('KeyD')
+  app.sendOnlineInput()
+  v.input.press(mouseCode(0))
+  app.sendOnlineInput()
+  v.input.release(mouseCode(0))
+  app.sendOnlineInput()
+  app.sendOnlineInput()
+  assert.deepEqual(inputs.map(i=>[i.x,i.shoot]),[[1,false],[1,true],[1,false]])
+  v.input.release('KeyD')
+  v.online.room.phase='countdown'
+  app.sendOnlineInput()
+  v.online.room.phase='playing'
+  v.online.room.migrating=true
+  app.sendOnlineInput()
+  delete v.online.room.migrating
+  v.game.onlineBreak=2
+  app.sendOnlineInput()
+  delete v.game.onlineBreak
+  app.go('options')
+  v.input.press('KeyA')
+  app.sendOnlineInput()
+  assert.equal(inputs.length,3)
+  app.back()
+  app.sendOnlineInput()
+  assert.deepEqual(inputs[3],neutral())
 })
 
 test('a reconnect, including a replacement socket, gives everyone a full frame and neutral controls',()=>{
@@ -99,9 +166,9 @@ test('the connected captain controls the team and coaching continues during a fr
   assert.equal(errors[1].seat,2)
   driver.receive({type:'hostCoach',seat:0,action:timeout})
   driver.advance(1000)
-  assert.equal(frames.length,21)
+  assert.equal(frames.length,31)
   assert.ok(frames.slice(1).every(f=>f.data.tick===1))
-  // The break began one tick after the six-tick transmission boundary.
+  // The break began one tick after the four-tick transmission boundary.
   assert.equal(game().onlineTimeout,30)
   driver.advance(50)
   assert.equal(game().onlineTimeout,29)
@@ -120,6 +187,40 @@ test('the connected captain controls the team and coaching continues during a fr
   assert.equal(game().onlineTimeout,undefined)
   assert.equal(game().tick,6)
   assert.equal(errors.length,4)
+})
+
+test('a replacement host preserves score, substitutions and the remaining timeout through the handoff',()=>{
+  const first=setup()
+  const settings={...initialSettings('duos'),quarter:15,benny:true}
+  first.driver.receive({type:'hostStart',settings})
+  first.driver.receive({type:'hostPlay'})
+  first.driver.advance(10)
+  first.driver.receive({type:'hostCoach',seat:0,action:{kind:'timeout'}})
+  first.driver.receive({type:'hostCoach',seat:0,action:{kind:'plan',tactic:'attack'}})
+  first.driver.receive({type:'hostCoach',seat:0,action:{kind:'sub',out:0,into:4}})
+  first.driver.advance(1250)
+  const snapshot=structuredClone(first.game())
+  snapshot.ref.score=[9,6]
+  const next=setup()
+  next.driver.receive({type:'hostStart',settings,restore:{game:snapshot,connected:[1,2,3]}})
+  next.driver.advance(4000)
+  assert.equal(next.frames.length,1)
+  assert.equal(next.game().tick,snapshot.tick)
+  assert.equal(next.game().rng,snapshot.rng)
+  assert.equal(next.game().ref.clock,snapshot.ref.clock)
+  assert.deepEqual(next.game().ref.score,[9,6])
+  assert.equal(next.game().seats![0].player,4)
+  assert.equal(next.game().seats![0].connected,false)
+  assert.equal(next.game().tactics[0],'attack')
+  assert.ok(snapshot.onlinePauseTicks!>0)
+  assert.equal(next.game().onlinePauseTicks,snapshot.onlinePauseTicks)
+  next.driver.receive({type:'hostPlay'})
+  next.driver.advance(1000)
+  assert.equal(next.game().onlinePauseTicks,snapshot.onlinePauseTicks!-120)
+  next.driver.receive({type:'hostCoach',seat:1,action:{kind:'resume'}})
+  next.driver.advance(100)
+  assert.ok(next.game().tick>snapshot.tick)
+  assert.equal(next.game().onlineTimeout,undefined)
 })
 
 test('the host emits one self-contained final, stops and can start a fresh rematch',t=>{

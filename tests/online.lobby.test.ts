@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Lobby } from '../src/online/lobby.ts'
-import { canPick, canStart, codeAlphabet, protocol } from '../src/online/protocol.ts'
+import { canPick, canStart, codeAlphabet, overtimes, protocol } from '../src/online/protocol.ts'
 import type { LobbyAction, Settings } from '../src/online/protocol.ts'
 import type { Multiplayer } from '../src/shared.ts'
 
@@ -93,6 +93,24 @@ test('only captains edit their own teams, only the host changes rules, and setti
   assert.equal(room.settings.court,'school')
   assert.ok(!room.members[0].ready)
   assert.throws(()=>act('a',{type:'start'}),/ready/i)
+})
+
+test('only a host can change OT, and only a valid change resets readiness',()=>{
+  const {room,join,ready,patch}=lobby()
+  join('b');ready('a');ready('b')
+  assert.equal(room.settings.overtime,60)
+  assert.throws(()=>patch('b',{overtime:15}),/host/i)
+  for(const overtime of [0,11,30.5,300,NaN,Infinity])
+    assert.throws(()=>patch('a',{overtime}),/invalid/i)
+  patch('a',{overtime:60})
+  assert.ok(canStart(room))
+  for(const overtime of overtimes){
+    patch('a',{overtime})
+    assert.equal(room.settings.overtime,overtime)
+    assert.equal(room.settings.quarter,120)
+    assert.ok(room.members.every(m=>!m.ready))
+    ready('a');ready('b')
+  }
 })
 
 test('co-op host picks the CPU opponent and the Ben Rule keeps a legal starting pair',()=>{

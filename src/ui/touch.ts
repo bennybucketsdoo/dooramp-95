@@ -3,6 +3,8 @@ import { actions, touchCode } from './input.ts'
 import type { Controls, Key, Nav } from './input.ts'
 import type { TouchSize } from './settings.ts'
 import { actionSlots, touchActions, touchTiming } from './touchActions.ts'
+import { course } from '../practice/tutorial.ts'
+import { coach, type CoachAction } from '../practice/coach.ts'
 import { canCoach } from '../online/protocol.ts'
 import { glyphPath } from './pixel.ts'
 import type { View } from './view.ts'
@@ -127,6 +129,11 @@ function menuButtons(v:View){
   }
   if(page==='rename')confirm='SAVE'
   if(page==='courts')extra=button('view','TOUR')
+  if(page==='lessons'){
+    const state=v.tutorial.assist?'ON':'OFF'
+    extra=button('extra','HELP '+state,'Green release assist '+state)
+    confirm='START'
+  }
   if(page==='controls' && tab!==3)extra=button('extra','DEVICE')
   if(page==='interval')extra=button('extra','SUBS')+button('view','REPLAY')
   if(page==='sub' && v.game.ref.timeout==='injury')extra=button('injury','FALSE')
@@ -139,9 +146,10 @@ function menuButtons(v:View){
   }
   if(page==='hustle'||page==='crowd'||page==='celebrations')confirm=v.layer.paused?'PLAY':'PAUSE'
   if(page==='game'){
+    const success=v.lesson?.result==='success'
     back=button('pause','PAUSE')
-    if(v.lesson?.result==='success')extra=button('reset','RETRY')
-    confirm=v.lesson?.result==='success'?'NEXT':'RETRY'
+    extra=button('extra','LESSONS','Return to lesson menu')+(success?button('reset','RETRY'):'')
+    confirm=success?(v.game.practice===course.at(-1)?'FINISH':'NEXT'):'RETRY'
   }
   if(v.binding)return {bar:'',middle:button('back','CANCEL'),bottom:''}
   return {bar:extra,middle:back,bottom:button('ok',confirm)}
@@ -172,12 +180,14 @@ export function touchPanel(app:App,canvas:HTMLCanvasElement){
     el.dataset.action=id
     return {id,el}
   })
-  function relabel(){
+  function relabel(guide?:CoachAction){
     const current=touchActions(v.game,v.remoteSeat)
     const perfect=v.prefs.meter?touchTiming(v.game,current,v.remoteSeat):undefined
     for(const {id,el} of keys){
       el.toggleAttribute('data-perfect',id===perfect)
       const text=current[id]
+      const release=(guide==='release' || v.lesson?.green===true) && text==='RELEASE'
+      el.toggleAttribute('data-guide',text!=='-' && (id===guide || release))
       if(el.dataset.label===text)continue
       const {size,svg}=face(id,text)
       el.dataset.label=text
@@ -246,13 +256,16 @@ export function touchPanel(app:App,canvas:HTMLCanvasElement){
       }else editor.hidden=true
     }
     const play=l.page==='game'&&(!lesson||lesson.result==='playing')
-    if(play)relabel()
+    const guide=play && lesson?coach(game).action:undefined
+    pad.toggleAttribute('data-guide',guide==='move')
+    if(play)relabel(guide)
     const skip=play && app.segment()!=null
     const r=game.ref
     const timeout=play && v.remoteSeat!=null && v.online.room?.phase==='playing' && r.timeout===null &&
       !r.penalty && (r.phase==='inbound'||r.phase==='stoppage') && r.timeouts[r.possession]>0 &&
       game.seats?.[v.remoteSeat]?.team===r.possession && canCoach(v.online.room,v.online.id,game)
-    const state=[l.page,l.row,l.tab,play,skip,v.remoteSeat,timeout,game.ref.timeout,game.ref.phase,!!game.ref.penalty,l.paused,clip?.paused,prefs.mute,v.binding].join('|')
+    const state=[l.page,l.row,l.tab,play,skip,v.remoteSeat,timeout,game.ref.timeout,game.ref.phase,!!game.ref.penalty,l.paused,clip?.paused,prefs.mute,v.binding,
+      l.page==='lessons' && v.tutorial.assist,lesson?.result,game.practice].join('|')
     if(state===last)return
     last=state
     const sound=button('mute',prefs.mute?'MUTE':'SOUND',prefs.mute?'Unmute':'Mute')
@@ -296,7 +309,10 @@ export function touchPanel(app:App,canvas:HTMLCanvasElement){
     fingers.set(e.pointerId,dirs)
     if(menu){
       if(dirs.length)command(dirs[0])
-    }else holds.set(e.pointerId,dirs)
+    }else{
+      holds.set(e.pointerId,dirs)
+      app.sendOnlineInput()
+    }
     paint()
   }
   panel.addEventListener('pointerdown',e=>{
@@ -315,6 +331,7 @@ export function touchPanel(app:App,canvas:HTMLCanvasElement){
       if(actions.includes(id as Key)){
         holds.set(e.pointerId,[id as Key])
         if(v.remoteSeat==null)app.openingInput()
+        else app.sendOnlineInput()
       }else{
         if(id==='ok' && v.layer.opening!=null)input.press('Touch.skip')
         command(id)
@@ -329,6 +346,7 @@ export function touchPanel(app:App,canvas:HTMLCanvasElement){
     if(!fingers.delete(e.pointerId))return
     if(stickID===e.pointerId)stickID=undefined
     holds.set(e.pointerId,[])
+    app.sendOnlineInput()
     paint()
   }
   panel.addEventListener('pointerup',end)

@@ -71,11 +71,11 @@ function menuRows(v:View){
   const r=v.game.ref,coach=captain(v)
   const timeout=timeoutAllowed(v.game,side(v))?'CALL TIMEOUT':r.timeouts[side(v)]?'TIMEOUT   /   WAIT':'NO TIMEOUTS LEFT'
   return [endsTimeout(v)?'END TIMEOUT':breakTime(v)!=null?'VIEW COURT':'RESUME','BOX SCORE',
-    coach?(subsAllowed(v.game)?'SUBSTITUTIONS':timeout):'',coach?'GAME PLAN':'',o.host?'END MATCH AND LEAVE':'LEAVE ROOM']
+    coach?(subsAllowed(v.game)?'SUBSTITUTIONS':timeout):'',coach?'GAME PLAN':'','MY SETTINGS','LEAVE MATCH']
 }
 function menuHelp(v:View){
   const l=v.layer,o=v.online
-  if(o.host && o.address==='auto' && l.row===(l.page==='remoteResult'?3:4))
+  if(o.host && o.address==='auto' && l.page==='remoteResult' && l.row===3)
     return 'LEAVING WILL CLOSE THIS ROOM FOR EVERYONE'
   if(l.page==='remoteResult'){
     if(!full(v))return o.host?'RETURN TO THE ROOM TO FILL OPEN SPOTS':'THE HOST CAN REOPEN THE ROOM FOR NEW PLAYERS'
@@ -83,8 +83,10 @@ function menuHelp(v:View){
     if(l.row===3)return 'RETURN TO THE ONLINE MENU'
     return 'EVERY PLAYER MUST VOTE TO PLAY AGAIN'
   }
-  if(l.row===4 && o.host)return o.room!.members.length>1?'OTHERS RETURN TO THE LOBBY WITH A NEW HOST':'LEAVING WILL CLOSE THIS ROOM'
-  if(l.row===4)return 'A CPU WILL TAKE YOUR SPOT IF YOU LEAVE'
+  if(l.row===5 && o.host)return v.game.seats!.some((s,i)=>i!==v.remoteSeat && s.connected)?
+    'PLAY PAUSES WHILE ANOTHER PLAYER TAKES OVER HOSTING':'LEAVING WILL CLOSE THIS ROOM'
+  if(l.row===5)return 'A CPU WILL TAKE YOUR SPOT IF YOU LEAVE'
+  if(l.row===4)return 'CHANGE CONTROLS, SOUND AND DISPLAY ON THIS DEVICE'
   if(l.row===3)return 'CHOOSE A PLAN FOR YOUR TEAM'
   if(l.row===2)return subsAllowed(v.game)?'SWAP AN ACTIVE PLAYER WITH A RESERVE':timeoutHelp(v)
   if(endsTimeout(v))return 'YOU CAN END YOUR TIMEOUT EARLY'
@@ -95,7 +97,7 @@ function matchMenu(v:View){
   const {ctx:c,game:g,layer:l}=v,done=l.page==='remoteResult'
   const rows=menuRows(v),t=side(v),seat=v.remoteSeat!
   // Keep the last action above the notification band at y=380.
-  const count=rows.filter(Boolean).length,step=count===5?42:46
+  const count=rows.filter(Boolean).length,step=count===6?36:46
   const h=178+step*count,y=Math.min((480-h)/2,420-h)
   dim(c,.68);panel(c,87,y,466,h,P.navy)
   stripe(c,102,y+10,127,25,done?P.yellow:breakTime(v)!=null?P.cyan:P.red)
@@ -242,7 +244,8 @@ function selectPause(app:App){
     if(endsTimeout(v))o.send({type:'coach',action:{kind:'resume'}})
     else app.back()
   }else if(l.row===1)app.go('stats')
-  else if(l.row===4)app.leaveRoom()
+  else if(l.row===4)app.go('options')
+  else if(l.row===5)app.leaveRoom()
   else if(!captain(v))app.notify('ONLY YOUR CAPTAIN CAN COACH')
   else if(o.room?.phase!=='playing')app.notify('WAIT FOR THE COUNTDOWN')
   else if(l.row===3)app.go('remotePlans',plans.indexOf(g.tactics[t]))

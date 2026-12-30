@@ -24,7 +24,7 @@ const plays=[
   ],
   [
     ['MOVE','Stay between the ball and the dome.'],
-    ['K','Steal when the ball is exposed in front of you.'],
+    ['K','Get beside the carrier to steal before release.'],
     ['K','The same button blocks when they shoot.'],
     ['MOVE','Meet the ball with your hands in its path.'],
     ['AUTO','On a pass, control follows the closer defender.'],
@@ -36,7 +36,7 @@ const plays=[
     ['L','Hold to shoot. The meter shows the point value.'],
     ['L','Release in green for the best accuracy.'],
     ['L','Longer shots have a smaller green zone.'],
-    ['TWO','Head your own toss on a live ball for two.'],
+    ['TWO','Lift a live ball to your forehead. Release for two.'],
     ['TWO','Before the pop, trap with your legs for a Spens two.'],
     ['TWO','Get close for a header. A shot from the back is harder.'],
     ['K','Pass to an open teammate near the front.'],
@@ -63,7 +63,7 @@ const system=[
   ['C','Open the court picker from Team Select.'],
   ['T','Team timeout with possession between plays.'],
   ['B / F4','Box score or game plan for CPU teammates.'],
-  ['G','Reset the current practice drill.'],
+  ['G / TAB','Retry a lesson or return to Lessons after a play.'],
   ['F3','Toggle physics view. Change training cues in Options.'],
   ['M / F','Toggle mute or fullscreen.'],
 ]

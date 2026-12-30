@@ -87,6 +87,104 @@ test('browser ports restore the original guest seat and resume on a fresh full f
   assert.equal(host.latest('hostInput').seat,1)
 })
 
+test('latency follows the seat and ignores old pongs without hiding slow round trips',t=>{
+  t.mock.timers.enable({apis:['setInterval']})
+  let now=0
+  const hub=createHub({roomCode:code,clock:()=>now})
+  t.after(()=>hub.close())
+  const host=connect(hub),guest=connect(hub,true)
+  host.send(create)
+  guest.send(join)
+  t.mock.timers.tick(1200)
+  const seq=guest.latest('ping').seq
+  assert.deepEqual(guest.latest('latency').ms,[null,null])
+  now=9
+  host.send({type:'pong',seq})
+  now=1200
+  t.mock.timers.tick(1200)
+  assert.deepEqual(host.latest('latency').ms,[9,null])
+  now=1320
+  guest.send({type:'pong',seq})
+  now=2400
+  t.mock.timers.tick(1200)
+  assert.deepEqual(host.latest('latency').ms,[9,1320])
+  guest.send({type:'pong',seq})
+  now=8400
+  t.mock.timers.tick(1200)
+  assert.deepEqual(guest.latest('latency').ms,[null,null])
+})
+
+test('browser handoff restores only the original seats under the same code',async t=>{
+  const hub=createHub({roomCode:code,countdownMs:0})
+  t.after(()=>hub.close())
+  const host=connect(hub),guest=connect(hub,true)
+  host.send(create)
+  guest.send(join)
+  for(const p of [host,guest])p.send({type:'ready',ready:true})
+  host.send({type:'start'})
+  const match=new Match(host.latest('hostStart').settings)
+  host.send({type:'hostFrame',data:match.packet(true)})
+  await wait(100)
+  const {room,id}=guest.latest('room')
+  assert.equal(room.phase,'playing')
+  const ticket=host.latest('ticket').ticket,proof=room.members[0].proof
+  assert.ok(proof)
+  assert.ok(!JSON.stringify(room).includes(ticket))
+  host.port.close()
+  assert.ok(guest.latest('handoff'))
+  const mine=guest.latest('ticket').ticket
+  const replacement=createHub({roomCode:code,backup:{room,id,game:match.game,ticket:mine}})
+  t.after(()=>replacement.close())
+  const owner=connect(replacement)
+  owner.send({type:'resume',code,ticket:mine,version:protocol})
+  assert.deepEqual(owner.latest('hostStart').restore?.connected,[1])
+  assert.equal(owner.latest('room').room.host,id)
+  const impostor=connect(replacement,true)
+  impostor.send({type:'resume',code,ticket:proof,version:protocol})
+  const back=connect(replacement,true)
+  back.send({type:'resume',code,ticket,version:protocol})
+  await wait(80)
+  assert.equal(impostor.latest('error').fatal,true)
+  assert.notEqual(back.latest('ticket').ticket,ticket)
+  assert.equal(back.latest('room').id,host.latest('room').id)
+  assert.deepEqual(owner.latest('hostSeat'),{type:'hostSeat',seat:0,connected:true})
+  const replay=connect(replacement,true)
+  replay.send({type:'resume',code,ticket,version:protocol})
+  await wait(40)
+  assert.equal(replay.latest('error').fatal,true)
+})
+
+test('a failed live worker and a second disconnect each preserve the last relay update',async t=>{
+  const hub=createHub({countdownMs:0})
+  t.after(()=>hub.close())
+  const players=[connect(hub),connect(hub),connect(hub),connect(hub)]
+  const [host,second,third]=players
+  host.send({...create,mode:'duos'})
+  for(const p of players.slice(1))p.send({...join,code:host.latest('room').room.code})
+  for(const p of players)p.send({type:'ready',ready:true})
+  host.send({type:'start'})
+  const match=new Match(host.latest('hostStart').settings)
+  host.send({type:'hostFrame',data:match.packet(true)})
+  await wait(80)
+  match.step()
+  match.game.ref.score=[5,3]
+  host.send({type:'hostFrame',data:match.packet()})
+  host.send({type:'hostFailed'})
+  assert.equal(host.port.readyState,3)
+  assert.deepEqual(second.latest('hostStart').restore?.connected,[1,2,3])
+  second.port.close()
+  const restore=third.latest('hostStart').restore!
+  assert.deepEqual(restore.connected,[2,3])
+  assert.equal(restore.game.tick,match.game.tick)
+  assert.deepEqual(restore.game.ref.score,[5,3])
+  assert.ok(third.latest('room').room.migrating)
+  const next=new Match(third.latest('hostStart').settings,restore)
+  third.send({type:'hostFrame',data:next.packet(true)})
+  await wait(80)
+  assert.equal(third.latest('room').room.phase,'playing')
+  assert.deepEqual(next.game.seats!.map(s=>s.connected),[false,false,true,true])
+})
+
 test('the Node server marks unconfigured game pages for same-origin rooms',async t=>{
   const script='<script>document.querySelector(\'meta[name="dooramp-relay"]\')</script>'
   const configured='<head><meta content="https://other.example" name="dooramp-relay"></head>'

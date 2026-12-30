@@ -40,6 +40,7 @@ export interface Agent {
   meterWindow?:number
   lastMeter?:{tick:number;points:1|2|3;vz:number;window:number}
   charge:number; fire:number; got:number; lastBobble:number; stealAt:number
+  reachingFor?:number // Same carrier throughout the visible swipe.
   drop:'clamp'|'ground'|null; matAt:number; explosionAt:number; popAt:number
   headerUntil?:number
   want:'hands'|'header'|'knee'|'redirect'|'block'|'steal'|'save'|'huntsman'|'spens'|'kick'|'rear'|'tip'|null
@@ -60,6 +61,7 @@ export interface Game {
   agents:Agent[]; controlled:Pair<number|null>; inputs:MatchInputs; rng:number
   seats?:Seat[]
   recordedSelection?:Pair<boolean> // Only restored during playback of older manual-control recordings.
+  onlinePauseTicks?:number // Exact break time for host migration.
   onlineTimeout?:number; onlineBreak?:number // Seconds remaining while the room freezes play.
   start:number; stopped:number; releaseAt:number; pass:Pass|null
   attempting:boolean; lastAction:number; lastMotion:number
@@ -135,6 +137,7 @@ export function cancelShotSetup(g:Game){
     b.v={x:0,y:0,z:0}
   }
   delete b.rackArm
+  delete b.headerLift
   delete b.groundSet
   delete b.groundSpot
 }
@@ -150,6 +153,7 @@ export function clearSeatInput(g:Game,index:number){
   a.previous=neutral();a.current=neutral()
   a.charge=a.fire=a.tossUntil=a.passUntil=a.redirectUntil=a.blockUntil=-1
   a.want=null
+  delete a.reachingFor
   delete a.headerUntil
   delete a.meterVz
   delete a.meterWindow

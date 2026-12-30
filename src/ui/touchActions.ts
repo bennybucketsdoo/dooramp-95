@@ -1,3 +1,4 @@
+import { defenseAction } from '../game/defense.ts'
 import { alleyHint } from '../game/alley.ts'
 import { restartTeam, stopped } from '../game/flow.ts'
 import { attempt, fixedTeam } from '../game/model.ts'
@@ -29,11 +30,7 @@ export function touchActions(g:Game,seat=0):TouchActions{
   const held=ball.holder===id,live=r.status==='live',set=attempt(g)
   const charging=a.charge>=0 && a.fire<0
   if((set && (r.shooter!==id || !held)) || (r.openingRebound && defense))return idle
-  if(defense){
-    const holder=ball.holder==null?null:g.agents[ball.holder]
-    const blocking=r.shot || holder && (holder.charge>=0 || holder.fire>=0 || holder.current.shoot)
-    return {...idle,pass:blocking?'BLOCK':'STEAL'}
-  }
+  if(defense)return {...idle,pass:defenseAction(g,p)}
   if(a.popping || plantedPop(g,id))return idle
   const receiver=g.pass && (fixedTeam(g,p.team)?g.pass.to===id:g.players[g.pass.to].team===p.team)
   if(!held && receiver && live)return {...idle,shoot:a.current.shoot?'HOLD':'RACK'}
@@ -67,7 +64,7 @@ export function touchHint(g:Game,keys:TouchActions,seat=0):[string,string]{
   if(keys.two==='HOLD')return ['HOLD','WAIT FOR THE LEG CATCH']
   if(keys.shoot==='HOLD')return ['HOLD',g.pass?'KEEP HOLDING THROUGH THE CATCH':'WAIT FOR THE SHOT METER']
   if(attempt(g))return ['SHOOT','HOLD AND RELEASE IN GREEN']
-  if(keys.pass==='STEAL')return ['STEAL','REACH FOR THE OPEN BALL']
+  if(keys.pass==='STEAL')return ['STEAL',g.ref.phase==='play' && g.ref.status!=='live' && g.ball.holder!=null?'WAIT FOR LIVE':'REACH FOR THE OPEN BALL']
   if(keys.pass==='BLOCK')return ['BLOCK','MEET THE SHOT']
   if(keys.shoot==='RACK')return ['RACK','HOLD THROUGH THE CATCH FOR AN ALLEY OOP']
   if(keys.pass==='ACCEPT')return ['ACCEPT','OR TAP PLAY ON']

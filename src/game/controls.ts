@@ -9,7 +9,7 @@ import { fatigue } from './conditioning.ts'
 import { alleyCut, alleyHint, lobWindow } from './alley.ts'
 import { assisted, enabled } from './assists.ts'
 import { onBed, plantedPop, popDrop, popFace, walkingOn } from './groundPop.ts'
-import { actions, actionHint } from './actions.ts'
+import { actions, actionHint, defend } from './actions.ts'
 import { arcStrength, shotWindow, timedRelease, finishWindow, finishPoints } from './shooting.ts'
 import { kickTiming } from './kicking.ts'
 import { pressure, scoopTicks, specialty } from './specialties.ts'
@@ -76,14 +76,15 @@ function recordedSwitch(g:Game, inputs:MatchInputs) {
 
 export function route(g:Game, inputs:MatchInputs, cpu:(p:Player)=>Input) {
   if(!g.setup.simpleControls || g.recordedSelection)recordedSwitch(g,inputs)
-  const previous=g.inputs,shooting=shootingNow(g,inputs)
+  const previous=g.inputs,shooting=!g.setup.simpleControls && shootingNow(g,inputs)
+  let presses:Player[]|undefined
   g.inputs=readInputs(g,inputs)
   for(const p of g.players) if(p.active) {
     const a=g.agents[p.id]
     const seat=seatOf(g,p),who=seat>=0
     const source=who ? g.inputs[seat]! : g.freeze.includes(p.id)? neutral() : cpu(p)
     if(g.setup.simpleControls){
-      actions(g,p,source,previous,shooting)
+      if(actions(g,p,source,previous))(presses??=[]).push(p)
       continue
     }
     const input={...source}
@@ -175,6 +176,7 @@ export function route(g:Game, inputs:MatchInputs, cpu:(p:Player)=>Input) {
       if(input.shoot && p.pose!=='block' && g.ref.possession!==p.team) pose(p,'block',32)
     }
   }
+  if(presses)for(const p of presses)defend(g,p,true)
 }
 
 /** Human and computer inputs use the same screen axes and locomotion limits. */
@@ -224,6 +226,7 @@ export function motion(g:Game,p:Player):Move {
   if(receiving || selfHeader(g,p)) {
     // Keep the forecast course under a pass or toss. Direction now aims the finish.
     move.x=move.y=0;move.pump=false
+    if(g.setup.simpleControls && a.finish==='header')move.face=toward(p.p,goal)
   }
   return move
 }
@@ -236,6 +239,7 @@ function release(g:Game,p:Player,action:Action,part:Body,v:Vec,lock:number,origi
   Object.assign(ball,{p:{...point},v,holder:null,ignore:p.id,ignoreUntil:g.tick+lock,crossing:false,locks:[],setupFoot:false})
   delete ball.scoop
   delete ball.rackArm
+  delete ball.headerLift
   delete ball.groundSet
   delete ball.groundSpot
   g.releaseAt=g.lastAction=g.tick
@@ -308,7 +312,7 @@ function handShot(g:Game,p:Player):Fact {
 }
 function passBall(g:Game,p:Player):Fact {
   const target=mate(g,p), a=g.agents[p.id], input=a.current
-  const from=bodyPoint(p,'hands'), inbound=open(g,p)
+  const from=g.ball.headerLift!=null?g.ball.p:bodyPoint(p,'hands'), inbound=open(g,p)
   // The sender aims the pass. A teammate may request a finish on the
   // very same tick, before the first in-flight input arrives.
   const separate=fixedTeam(g,p.team) && teamHuman(g,p.team)
@@ -364,7 +368,7 @@ function matDrop(g:Game,p:Player,move:Move):Fact {
 function tossBall(g:Game,p:Player,move:Move,explosion:boolean):Fact {
   const a=g.agents[p.id]
   const t=explosion?TIMING.explosionFlight:Math.max(.38,Math.min(1.12,timeToLand(p)+.34))
-  const from=bodyPoint(p,'hands')
+  const from=g.ball.headerLift!=null?g.ball.p:bodyPoint(p,'hands')
   const point=predictPlayer(p,t,{...move,pump:false})
   const target=vec(point.x+p.face.x*.84,point.y+p.face.y*.84,point.z+3.8)
   const v=solveArc(from,target,t)
@@ -440,13 +444,22 @@ function simpleRelease(g:Game,p:Player,move:Move):Fact|null{
     if(finish==='kick'){
       if(g.ball.groundSet!==1 || !p.grounded || r.inbound || !p.feet.some(f=>f.surface==='mat'||f.surface==='springs'))return null
     }else if(p.grounded)return null
+    if(finish==='header' && (g.ball.headerLift??0)<2)return null
     if(finish==='rack' && t-a.fire<12 && near>.06)return null
     if(set && p.v.z>1.2 && assisted(g,p,'shooting'))return null
     const points=finishPoints(finish)
     const vz=a.meterVz??p.v.z,window=a.meterWindow??finishWindow(finish,p.p)
     a.lastMeter={tick:t,points,vz,window}
     if(finish==='header'){
-      const fact=tossHeader(g,p)
+      // The palms let go at the brow. The ball is briefly free, then
+      // the swept head contact redirects it on this jump. Keep the old
+      // long toss for legacy controls only.
+      const from=g.ball.p
+      const v=vec(p.v.x*.25-2.5*p.face.x,p.v.y*.25-2.5*p.face.y,p.v.z+.85)
+      a.lastBobble=t
+      a.headerUntil=t+3
+      const fact=release(g,p,'bobble','hands',v,1,from)
+      fact.selfHeader=true
       a.meterVz=vz
       a.meterWindow=window
       return fact

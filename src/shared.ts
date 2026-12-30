@@ -44,6 +44,7 @@ export interface Player {
   pose: Pose; poseAge: number; poseTicks: number; // soles center anchor; timings in 120 Hz ticks
 }
 export interface Ball {
+  headerLift?:number // 0..1 two-handed lift, 1..2 draw in to meet the forehead
   rackArm?:number // 0..1 gather, 1..2 overarm swing
   groundSpot?:V2
   groundSet?:number // amount lowered toward the mat for a ground kick
@@ -66,6 +67,7 @@ export interface Contact {
     | 'release' | 'goal' | 'outside' | 'return' | 'collision'
   player?: PlayerId; other?: PlayerId; part?: Body; surface?: SurfaceTag
   rack?:'solo'|'alley'
+  selfHeader?:boolean // close hand release and the following forehead strike
   groundKick?:boolean
   groundPop?:boolean // Non-live setup or immediate return from the planted knee.
   meterVz?: number // release input before any wait for shooting assistance

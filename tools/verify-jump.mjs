@@ -1,5 +1,5 @@
 /** Check automatic bounce height while Pass is held and released
- * from a stationary start in the Spens drill.
+ * from a stationary start in Move and Bounce.
  * node tools/verify-jump.mjs [path/to/Dooramp 95.html] */
 import assert from 'node:assert/strict'
 import {mkdir} from 'node:fs/promises'
@@ -54,8 +54,8 @@ async function run(touch){
   // The default ball carrier wears gold. Track the median jersey row above
   // the same spot on the mat, excluding the crowd and the selection ring.
   const jersey=()=>page.evaluate(()=>{
-    const top=196,width=34
-    const pixels=document.querySelector('#game').getContext('2d').getImageData(217,top,width,299-top).data
+    const top=182,width=34
+    const pixels=document.querySelector('#game').getContext('2d').getImageData(183,top,width,299-top).data
     const rows=[]
     for(let i=0;i<pixels.length;i+=4){
       if(pixels[i]>198 && pixels[i+1]>125 && pixels[i+2]<103)rows.push(Math.floor(i/(4*width))+top)
@@ -76,18 +76,20 @@ async function run(touch){
   await page.goto(url)
   await advance()
   assert.equal((await advance(120)).screen,'home')
-  // Enter the fifth drill. Its grounded start lets us press Pass before
-  // takeoff and follow the same player for several uninterrupted bounces.
+  // Move and Bounce starts with the other player holding the ball.
+  // A brief direction tap opens the drill before the first lift-off.
   await press('ArrowDown','down')
   await press('ArrowDown','down')
   assert.equal((await press('Enter','ok')).screen,'lessons')
-  for(let i=0;i<4;i++)await press('ArrowDown','down')
   const start=await press('Enter','ok')
   assert.equal(start.screen,'game')
-  assert.equal(start.holder,'0')
+  assert.equal(start.holder,'1')
+  assert.equal(start.practice,'12')
+  await press('d','right')
+  await advance(3)
   if(touch){
     assert.equal(await button('pump').count(),0,'old Jump button is still present')
-    assert.equal(await button('pass').getAttribute('aria-label'),'PASS')
+    assert.equal(await button('pass').count(),1)
   }
 
   async function bounce(name){
@@ -104,9 +106,9 @@ async function run(touch){
     assert.ok(low-high>30,name+' must include a full rise and fall, observed rows '+rows)
     return high
   }
-  // A grounded press must not queue a pass or change bounce height.
+  // Holding the old jump button cannot pause or charge the bounce.
   await hold('pass')
-  assert.equal((await advance(3)).holder,'0','player should keep the ball')
+  assert.equal((await advance(3)).holder,'1','inbounder should keep the ball')
   const held=await bounce('holding')
   const again=await bounce('still-held')
   await release()

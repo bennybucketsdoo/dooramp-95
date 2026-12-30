@@ -290,7 +290,15 @@ export function stepBall(ball: Ball, players: Player[], tick: number, options: B
     const player = players.find(p => p.active && p.id === ball.holder)
     if (player) {
       let anchor = bodyPoint(player, ball.setupFoot ? 'foot' : player.pose === 'clamp' ? 'legs' : 'hands')
-      if(ball.rackArm!=null){
+      if(ball.headerLift!=null){
+        // Present the ball in front with both hands, then draw it back to
+        // the brow. Use the same anchor for physics, steals and rendering.
+        const lift=Math.min(1,ball.headerLift),nod=Math.max(0,ball.headerLift-1)
+        const forward=.85+.61*lift-.16*nod,side=.25*lift
+        const {p,face}=player
+        anchor=vec(p.x+forward*face.x+side*face.y,p.y+forward*face.y-side*face.x,
+          p.z+3.78+.82*lift+.13*nod)
+      }else if(ball.rackArm!=null){
         // He gathers behind the throwing shoulder, then whips the ball
         // over his head. The free flight starts at this same world point.
         const load=Math.min(1,ball.rackArm),swing=Math.max(0,ball.rackArm-1)

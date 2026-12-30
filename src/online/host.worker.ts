@@ -33,7 +33,7 @@ self.onmessage=({data}:MessageEvent<HostCommand>)=>{
     timer=setInterval(()=>{
       const now=performance.now()
       // Avoid a burst of overdue gameplay after device suspension.
-      driver.advance(Math.min(250,now-previous))
+      driver.advance(Math.min(250,now-previous),true)
       previous=now
     },1000/HZ)
   }

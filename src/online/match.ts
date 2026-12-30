@@ -8,7 +8,7 @@ import { HZ } from '../preset.ts'
 import { finishAttempt } from '../rules/book.ts'
 import { neutral, type Contact, type Input, type MatchInputs, type RuleEvent, type TeamId } from '../shared.ts'
 import { subsAllowed, timeoutAllowed } from './coaching.ts'
-import type { CoachAction, InputPacket, Settings } from './protocol.ts'
+import type { CoachAction, InputPacket, Restore, Settings } from './protocol.ts'
 
 export const attemptSeconds=12
 export const timeoutSeconds=30, breakSeconds=15
@@ -80,12 +80,26 @@ export class Match {
   private channels:Channel[]
   private previous?:Game
   private eventCount=0
-  private pauseTicks=0
+  private get pauseTicks(){return this.game.onlinePauseTicks??0}
+  private set pauseTicks(ticks:number){
+    if(ticks)this.game.onlinePauseTicks=ticks
+    else delete this.game.onlinePauseTicks
+  }
 
-  constructor(settings:Settings){
-    const {home,away,lineups,benny,mode,rules,quarter,difficulty}=settings
+  constructor(settings:Settings,restore?:Restore){
+    if(restore){
+      const g=this.game=structuredClone(restore.game)
+      this.channels=g.seats!.map(channel)
+      for(const [i,seat] of g.seats!.entries()){
+        const connected=restore.connected.includes(i)
+        if(seat.connected!==connected)setSeatConnected(g,i,connected)
+        else if(connected)clearSeatInput(g,i)
+      }
+      return
+    }
+    const {home,away,lineups,benny,mode,rules,quarter,overtime,difficulty}=settings
     this.game=createGame({home,away,lineups,benny,multiplayer:mode,simpleControls:true,
-      config:{...defaultConfig,mode:rules,quarter,difficulty},
+      config:{...defaultConfig,mode:rules,quarter,overtime,difficulty},
       court:selectCourt(settings.court,teams[home],teams[away]),
       seed:Math.floor(Math.random()*0x100000000)})
     this.channels=this.game.seats!.map(channel)

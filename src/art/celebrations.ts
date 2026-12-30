@@ -1,11 +1,13 @@
 import { vec } from '../shared.ts'
 import type { Pair, Vec } from '../shared.ts'
 import { clamp, tau } from './pixels.ts'
+import { teamMove } from './teamMoves.ts'
+import { groupMove, type TeamMove } from './teamCelebrations.ts'
 
-export type Celebration='boulder'|'ears'|'doublePump'|'pump'|'spread'|'point'|'doublePoint'|'cool'|'five'|'vatos'|'fnphtw'|'babyOil'
+export type Celebration=TeamMove|'boulder'|'ears'|'doublePump'|'pump'|'spread'|'point'|'doublePoint'|'cool'|'five'|'vatos'|'fnphtw'|'babyOil'
 export type StageMove=Celebration|'chairToss'|'duck'
 
-interface Move {
+export interface Move {
   lean:number; tilt:number; twist:number; drop:number; shift:number; lift:number
   hands:Pair<Vec>; legs:Pair<Vec>; pitch:Pair<number>; poles?:Pair<Vec>
   weight:number; open:number; doublePoint?:number
@@ -44,6 +46,7 @@ export function flourish(t:number) {
 // Targets use the rig's local feet. The hip is at (0, shift, 2.62-drop).
 // Lift moves the whole sprite while the physical soles stay in the replay.
 export function celebration(kind:StageMove,t:number,side=1):Move {
+  if(groupMove(kind))return teamMove(kind,t,side)
   const rise=(a:number,b:number)=>{
     const x=clamp((t-a)/(b-a))
     return x*x*(3-2*x)

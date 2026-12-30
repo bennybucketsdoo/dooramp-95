@@ -4,6 +4,7 @@ import { setGamePlan } from '../game/coach.ts'
 import { setAll, toggleAssist } from '../game/assists.ts'
 import { benIndex } from '../game/roster.ts'
 import type { TeamId } from '../shared.ts'
+import { course, pageSize } from '../practice/tutorial.ts'
 import { previewId } from './courtPicker.ts'
 import { newsPages } from './updates.ts'
 import { courtChoices, courtIds } from '../courts.ts'
@@ -16,7 +17,8 @@ import { hustlePlays, stepHustle } from '../game/hustleReels.ts'
 import { showcase } from './showcase.ts'
 import { homes } from './brand.ts'
 import { roomNav } from './rooms.ts'
-import { options, selectedTeam, teamName, teamPrefs } from './menu.ts'
+import { overtimes, quarters } from '../online/protocol.ts'
+import { options, personalSettings, selectedTeam, teamName, teamPrefs } from './menu.ts'
 import { returnToSeason, seasonNav } from './seasonMode.ts'
 import { choices } from './overlay.ts'
 import { guideDevice } from './guide.ts'
@@ -57,36 +59,28 @@ function adjust(app:App,d:number) {
     if(l.row===0)setAll(c,assistSummary(c)!=='ON')
     else toggleAssist(c,playAssists[l.row-1])
   }else{
-    switch(l.row){
-      case 0: c.quarter=cycle([15,30,60,90,120,180,240,300],c.quarter,d);break
-      case 1: c.overtime=cycle([10,15,30,45,60,90,120,180],c.overtime,d);break
-      case 2: setAll(c,assistSummary(c)!=='ON');break
-      case 3: p.training=!p.training;break
-      case 4:
+    const key=options(v)[l.row][3]
+    switch(key){
+      case 'quarter': c.quarter=cycle(quarters,c.quarter,d);break
+      case 'overtime': c.overtime=cycle(overtimes,c.overtime,d);break
+      case 'assists': setAll(c,assistSummary(c)!=='ON');break
+      case 'benny':
         p.benny=!p.benny
         if(!v.lesson && v.stack.some(item=>item.page==='game')){
           queueBenRule(v.game,p.benny)
           if(v.seasons.active)v.seasons.active.prefs.benny=p.benny
         }
         break
-      case 5: case 6: case 7: {
-        const key=l.row===5?'ambience':l.row===6?'music':'effects'
+      case 'ambience': case 'music': case 'effects':
         p[key]=Math.max(0,Math.min(1,Math.round((p[key]+d*.1)*10)/10))
         break
-      }
-      case 8: p.mute=!p.mute;break
-      case 9: app.go('remap');return
-      case 10: p.broadcast=!p.broadcast;break
-      case 11: p.highlights=!p.highlights;break
-      case 12: p.landing=!p.landing;break
-      case 13: p.meter=!p.meter;break
-      case 14: p.nameplates=!p.nameplates;break
-      case 15: p.ndlNews=!p.ndlNews;break
-      case 16: p.touchSize=cycle([...touchSizes],p.touchSize,d);break
+      case 'bindings': app.go('remap');return
+      case 'touchSize': p.touchSize=cycle([...touchSizes],p.touchSize,d);break
+      default: p[key]=!p[key]
     }
     app.sound.set(p.music,p.effects,p.mute)
   }
-  if(l.page!=='matchup'){
+  if(l.page!=='matchup' && !personalSettings(v)){
     Object.assign(v.game.ref.config,{assisted:c.assisted,assists:c.assists})
   }
   app.persist()
@@ -156,7 +150,7 @@ function dialogAction(app:App,name:string){
       if(command(g,{kind:name==='accept'?'next':'decline'}))app.root('game')
       break
     case 'retry':app.practice(g.practice!);break
-    case 'lessons':app.root('home');app.go('lessons',g.practice??0);break
+    case 'lessons':app.lessonMenu(g.practice!);break
     default:
       if(name.startsWith('slot')){
         const id=Number(name.slice(4))
@@ -178,7 +172,7 @@ function goHomeItem(app:App,row:number){
   const v=app.v
   if(row===0){v.humans=1;app.go('matchup',5)}
   if(row===1)app.go('online')
-  if(row===2)app.go('lessons')
+  if(row===2)app.go('lessons',v.tutorial.resumeRow)
   if(row===3)app.go('chooser')
   if(row===4)app.go('seasonSlots',v.seasons.slot)
   if(row===5)app.go('controls')
@@ -248,6 +242,14 @@ export function navigate(app:App,key:Nav){
       v.prefs.labels[l.tab]=label
       app.persist();app.back()
     }
+    return
+  }
+  if(page==='lessons'){
+    if(key==='extra')v.tutorial.toggle()
+    else if(key==='view')v.tutorial.demo=undefined
+    else if(ok)app.practice(course[l.row])
+    else if(side||tab)l.row=l.row<pageSize?pageSize:0
+    else if(key==='up'||key==='down')l.row=(l.row+delta+course.length)%course.length
     return
   }
   if(page==='home'&&key==='view'){app.go('news');return}
@@ -363,7 +365,7 @@ export function navigate(app:App,key:Nav){
       return
     }
   }
-  if(page==='options' && l.row===2 && ok){app.go('assists',1);return}
+  if(page==='options' && ok && options(v)[l.row][3]==='assists'){app.go('assists',1);return}
   if(page==='assists'){
     if(side||ok)adjust(app,delta)
     else if(key==='up'||key==='down'||tab)l.row=(l.row+delta+playAssists.length+1)%(playAssists.length+1)
@@ -379,11 +381,10 @@ export function navigate(app:App,key:Nav){
   }
   const items=choices(v)
   const count=page==='home'?homes.length:page==='matchup'?6:page==='options'?options(v).length:
-    page==='remap'?actions.length+1:page==='lessons'?v.lessonNames.length:page==='chooser'?6:items.length
+    page==='remap'?actions.length+1:page==='chooser'?6:items.length
   if(key==='up'||key==='down'||tab||side) l.row=(l.row+delta+count)%count
   if(!ok)return
   if(page==='home')goHomeItem(app,l.row)
-  else if(page==='lessons')app.practice(l.row)
   else if(page==='chooser'){
     if(l.row===3)app.go('crowd')
     else if(l.row===4)app.go('hustle')

@@ -1,5 +1,6 @@
+import type { Game } from '../game/model.ts'
 import type { Input } from '../shared.ts'
-import { protocol, socketPath, codeAlphabet, type ClientMessage, type Room, type ServerMessage, type HostCommand, type HostReply } from './protocol.ts'
+import { protocol, socketPath, codeAlphabet, type BrowserBackup, type ClientMessage, type Room, type ServerMessage, type HostCommand, type HostReply } from './protocol.ts'
 
 const storageKey='dooramp95.rooms.v1'
 const resumeKey='dooramp95.match.'+protocol
@@ -70,6 +71,10 @@ export interface RoomSocket {
 export class OnlineClient {
   address=initialAddress()
   room?:Room
+  latest?:Game
+  pings:(number|null)[]=[]
+  get ping(){return this.pings[this.member?.seat??-1]??null}
+  get migrating(){return !!this.room?.migrating}
   id=''
   countdown=0
   connecting=false
@@ -77,7 +82,7 @@ export class OnlineClient {
   error=''
   onMessage?:(event:ServerMessage)=>void
   createWorker?:()=>Worker
-  openInternet?:(hello:Hello)=>RoomSocket
+  openInternet?:(hello:Hello,backup?:BrowserBackup)=>RoomSocket
   private worker?:Worker
   get hosting(){return !!this.worker}
   private stopWorker(){
@@ -154,7 +159,7 @@ export class OnlineClient {
     this.socket.send(JSON.stringify(msg))
   }
   input(input:Input){
-    if(this.room?.phase!=='playing'||this.reconnecting)return
+    if(this.room?.phase!=='playing'||this.reconnecting||this.migrating)return
     const next=JSON.stringify(input)
     if(next===this.lastInput)return
     this.lastInput=next
@@ -174,7 +179,12 @@ export class OnlineClient {
     let ws:RoomSocket
     const direct=this.address===internet
     try{
-      ws=direct?this.openInternet!(hello):new WebSocket(this.address.replace(/^http/,'ws')+socketPath)
+      // A newly rejoined seat may know the room before receiving its first
+      // full frame. Never let an empty snapshot restart a live match.
+      const hasBaseline=!!this.latest || (this.room?.phase==='countdown' && !this.migrating)
+      const backup=hasBaseline && hello.type==='resume' && this.room && this.id && !this.host && this.reconnecting
+        ?{room:this.room,id:this.id,game:this.latest}:undefined
+      ws=direct?this.openInternet!(hello,backup):new WebSocket(this.address.replace(/^http/,'ws')+socketPath)
     }catch{this.fail(direct?'Internet rooms need WebRTC. Try another browser.':'Cannot connect. Check the server address and HTTPS.');return}
     this.socket=ws
     this.deadline=setTimeout(()=>{if(this.socket===ws)ws.close()},direct?22_000:7000)
@@ -183,27 +193,39 @@ export class OnlineClient {
       if(this.socket!==ws)return
       try{
         const msg=JSON.parse(e.data) as ServerMessage
+        if(msg.type==='ping'){this.send({type:'pong',seq:msg.seq});return}
+        if(msg.type==='latency'){this.pings=msg.ms;return}
+        if(msg.type==='handoff'){ws.close();return}
         if(msg.type==='hostStart'||msg.type==='hostPlay'||msg.type==='hostInput'||msg.type==='hostCoach'||msg.type==='hostSeat'){
           this.drive(msg);return
         }
         if(msg.type==='ticket'){this.ticket=msg.ticket;return}
         if(msg.type==='room'){
           clearTimeout(this.deadline)
-          if(msg.room.phase==='countdown' && this.room?.phase!=='countdown')this.lastInput=''
+          if(msg.room.phase==='countdown' && (msg.room.migrating || this.room?.phase!=='countdown')){
+            this.lastInput=''
+            if(!msg.room.migrating)this.latest=undefined
+          }
+          if(this.room?.host!==msg.room.host)this.pings=[]
+          if(msg.room.host!==msg.id)this.stopWorker()
           this.id=msg.id
           this.room=msg.room
           if(msg.room.phase==='lobby'||msg.room.phase==='final'){
+            this.latest=undefined
             this.stopWorker()
             this.countdown=0
           }
-          if(!this.host && (msg.room.phase==='countdown'||msg.room.phase==='playing')){
+          if(msg.room.phase==='countdown'||msg.room.phase==='playing'){
             this.remember({address:this.address,code:msg.room.code,ticket:this.ticket,until:Date.now()+3*60*60_000})
           }else if(this.saved)this.remember()
           this.attempts=0
           this.connecting=this.reconnecting=false
           this.error=''
         }
-        if(msg.type==='count')this.countdown=msg.seconds
+        if(msg.type==='count'){
+          this.countdown=msg.seconds
+          if(!msg.seconds)this.lastInput=''
+        }
         if(msg.type==='error'){
           if(msg.fatal){
             if(hello.type==='resume'||this.room)this.remember()
@@ -218,10 +240,16 @@ export class OnlineClient {
       if(this.socket!==ws)return
       this.socket=undefined
       clearTimeout(this.deadline)
-      if(!this.host && this.ticket && this.room && ['playing','countdown'].includes(this.room.phase) && ++this.attempts<=6){
+      this.stopWorker()
+      if(this.ticket && this.room && ['playing','countdown'].includes(this.room.phase) && ++this.attempts<=7){
         this.reconnecting=true
         const hello:Hello={type:'resume',version:protocol,code:this.room.code,ticket:this.ticket}
-        this.retry=setTimeout(()=>this.connect(hello),Math.min(3500,this.attempts*550))
+        // One directory ID elects the new browser host. Stagger attempts so
+        // that connected players with the lowest seat numbers try first.
+        const rank=this.room.members.filter(m=>m.id!==this.room!.host && m.seat<(this.member?.seat??0) &&
+          this.latest?.seats?.[m.seat]?.connected!==false).length
+        const delay=direct && this.attempts===1 ? (this.host?1800:420+rank*450) : Math.min(3500,this.attempts*550)
+        this.retry=setTimeout(()=>this.connect(hello),delay)
       }else this.fail(this.room?(this.rejoinLink?'Connection lost. Select Rejoin Game.':'Room connection lost'):
         direct?e.reason||'Could not connect. Check the code or try another network.':
         'Server unavailable. Check the address or start a server.')
@@ -238,6 +266,8 @@ export class OnlineClient {
     this.socket=undefined
     ws?.close()
     this.room=undefined
+    this.latest=undefined
+    this.pings=[]
     this.ticket=this.id=this.error=''
     this.attempts=this.countdown=0
     this.connecting=this.reconnecting=false

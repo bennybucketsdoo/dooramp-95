@@ -1,5 +1,5 @@
 DOORAMP '95
-Two on two in the backyard    v2.0.0-beta.1
+Two on two in the backyard    v2.0.0-beta.2
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.
@@ -27,8 +27,8 @@ automatically and starts bouncing again.
 For a one-pointer, hold left click as you rise and release in green.
 
 Control follows the catch automatically. On defense, watch the marker
-under your player. Right-click when the ball is exposed to try a steal.
-Once the shooter winds up, right-click to attempt a block.
+under your player. Get right next to the carrier and right-click to
+steal a live ball. After release, right-click to block the shot.
 
 DEFAULT CONTROLS
 
@@ -47,18 +47,18 @@ toggles between them. To play with friends, open Online. Each person
 uses a separate device.
 
 SHOOTING
-Hold the shot button to see a meter beside your player. Release when
-the marker is in the green zone. It gets narrower farther from the
-dome. Twos need more precise timing than ones. Threes have the smallest
-window. A defender can still block a well-timed shot.
+Hold the shot button to see the curved meter beside your player. Let
+go as the yellow marker crosses the widest green bars. Longer shots
+have a narrower target. Twos need more precise timing than ones, and
+threes have the smallest window. A defender can still block a well-timed shot.
 
     1   With a live ball, hold left click and release at the top of
         your bounce. Get open near the front for an overhand rack.
         To try an alley-oop rack, hold left click as a high pass comes
         in and release in green. Both racks score one.
 
-    2   Hold Q with a live ball for a self header. Release in
-        green to toss the ball and head it. Try it near the front first.
+    2   Hold Q to bring a live ball up to your forehead. Release
+        in green to head it for two. Try it near the front first.
         Before a pop-up, hold Q for a Spens. Wait for the leg
         catch and release in green to shoot with your legs.
 
@@ -70,22 +70,34 @@ window. A defender can still block a well-timed shot.
 For opening shots and free throws, hold left click and release in green.
 
 PRACTICE
-Pick any drill. The action waits for your first input. Follow the cue
-beside the drill name. Press G to retry or Enter after a success to
-continue. On a gamepad, use X to retry and A to continue.
+Choose any lesson or start with the first unfinished one. Watch the
+demo and follow the coach on the court. The first action waits for you.
+A check mark means you've finished that lesson on this device.
 
-    01  Pop Up             Tap E once. Watch the knee pop and catch.
-    02  Pass and Catch     Right-click to pass to the open player.
-    03  One Pointer        Hold left click. Release in green.
-    04  Self Header        Hold Q with a live ball.
-    05  Spens              Hold Q through the leg catch.
-    06  Ground Kick        Hold left click beside the ball on the mat.
-    07  Auto Defense       Move and watch the marker follow the catch.
-    08  Steal              Right-click while the ball is exposed.
-    09  Block              Right-click as the shot comes toward you.
-    10  Free Throw         Hold left click and time the release.
-    11  Alley Oop          Hold left click as the pass arrives.
-    12  Rack the Net       Hold left click near the front.
+Use Up and Down to choose, Left and Right to change pages, Enter to
+play and R to restart the demo. On a phone, tap a lesson to start it.
+Timing Help slows play down and pauses on green until you let go.
+Press E in the lesson menu, press X on a controller or tap Timing Help
+to turn it off for full-speed practice.
+
+Press G to retry. After each play, Enter continues or retries and Tab
+returns to the lesson list. On a controller, use A to continue, X to
+retry and View to return to the list. Pause to see the menu mid-play.
+
+    01  Move and Bounce    Hold D to reach the ring. Bounces are automatic.
+    02  Pop Up             Tap E once. Watch the knee pop and catch.
+    03  Pass and Catch     Right-click to pass to the open player.
+    04  One Pointer        Hold left click. Release in green.
+    05  Self Header        Hold Q with a live ball.
+    06  Spens              Hold Q through the leg catch.
+    07  Ground Kick        Hold left click beside the ball on the mat.
+    08  Auto Defense       Move and watch the marker follow the catch.
+    09  Steal              Right-click while the ball is exposed.
+    10  Block              Right-click as the shot comes toward you.
+    11  Free Throw         Hold left click and time the release.
+    12  Alley Oop          Hold left click as the pass arrives.
+    13  Rack the Net       Hold left click near the front.
+    14  Full Possession    Pop up, pass and score a one in green.
 
 
 ONLINE    PRIVATE ROOMS
@@ -100,28 +112,47 @@ code. A website host can also share a link to the game page. Friends
 choose Online > Join Room and enter the code or paste the link.
 Opening the link fills in the code. Confirm Join Room to connect.
 Each person uses a separate device with keyboard, gamepad or touch.
+Use matching game builds and, if applicable, a matching relay.
 
 Choose Change Position or click an open spot. The first player on each
 side is captain. Select your team banner to change teams and use Match
 Settings to change starters. The host sets rules and picks the CPU
-opponent in Co-op. Changes clear everyone's ready status. Fill every
-spot, select Ready Up, then have the host select Start Game.
+opponent in Co-op. Under League rules, Quarter and Overtime are
+separate. OT defaults to 1:00. Choose 0:10, 0:15, 0:30, 0:45, 1:00,
+1:30, 2:00 or 3:00. Classic has no clock. Shared changes clear
+everyone's ready status. Fill every spot, select Ready Up, then have
+the host select Start Game.
 
-The host's browser runs the match. Keep the host tab open and active.
-If the host leaves or refreshes, the Internet room closes. The CPU
-covers disconnected guests. After a refresh, a guest can choose
-Online > Rejoin Game in the same tab or confirm the original invite.
-This needs browser session storage. Choosing Leave Room gives up the
-spot.
+Open My Settings in the lobby or the match menu to change your
+controls, sound, shot meter, names and other display options. These
+changes affect your device alone. Play continues while you browse.
+
+The bars by each player in the lobby and on court show ping. The
+number is the round trip in milliseconds to the host or relay.
+Three bars mean under 80 ms, two mean 80 to 159 ms, and one means
+160 ms or more. Two dashes mean a reading is pending.
+
+The host's browser runs the match. Keep your game tab open and active.
+If the host disconnects during the countdown or match, play pauses.
+Wait for another connected player to take over and a new countdown
+to finish. The CPU covers missing players. In Internet rooms the new
+host must be able to register the same code through PeerJS. Use HTTPS,
+localhost or the downloaded game so browsers can verify returning players.
+
+If you lose your connection, let the game try to reconnect. After a
+refresh, a guest can choose Online > Rejoin Game in the same tab.
+This needs browser session storage. Choosing Leave Match gives up
+the spot.
 
 If direct connections fail, try the optional Node relay. On the same
 Wi-Fi, one computer can run Start Rooms.cmd from the rooms ZIP with
 Node.js 22.18 or later. Open its printed address on each device to
 select that relay automatically. For a hosted relay, set Online >
 Room Service to its address or paste its invite link in Join Room.
-Everyone must use the same service for a code to work. On a relay,
-the host leaving ends the match and sends guests back to the lobby
-with a new host. Enter auto under Room Service to return to Internet.
+Everyone must use the same service for a code to work. A relay can
+transfer the match to another player while the relay stays online.
+Stopping the service ends the room. Enter auto under Room Service
+to return to Internet.
 
 ONLINE    COACHING
 Esc, Start or Menu opens your match menu. Play continues while you
@@ -414,28 +445,34 @@ When a live loose ball drops just outside the rim, he plants both hands
 and splits his legs sideways. His shoe has to touch the ball. The move
 doesn't intercept a pass or a shot.
 
-Try Practice 07 Auto Defense. Move to start and watch the marker
+Try Practice 08 Auto Defense. Move to start and watch the marker
 follow the catch. In 08 Steal and 09 Block, right-click to defend.
-Watch the opponent's hands to see when a steal turns into a block.
+Right-click beside the carrier to steal a live ball from any angle,
+even during a rack windup. At a distance, approach from the front or side.
+Once they release, the same button tries to block the shot.
 
 TRY THE CELEBRATIONS
 From the title, choose Replay Booth. Press Up once and Enter to open
 Celebrations. Left and Right change moves. Enter pauses and resumes.
 Esc returns to the booth. On a controller, use the D-pad, A and B.
 
-Press Left once from the first move for Daniel McCullough's Baby Oil.
+Clips 14 to 25 show the new team routines. Start with the Titans'
+Summit Slam in clip 14 or press Left once from the first move to see
+the Bobcats' Crossed Claws. These routines follow the team in Franchise.
+
+Clip 13 shows Daniel McCullough's Baby Oil.
 Draft Daniel in Franchise Mode and score with him to see him pour baby
 oil on the trampoline. The animation leaves gameplay unchanged.
 
-Press Left again for Tyler Herd's Double Point.
+Clip 12 shows Tyler Herd's Double Point.
 Start number 5 on the Scooter Cutters or draft him in Franchise Mode.
 Score with Tyler to see him grin and point both hands at the camera.
 
-Press Left again for Chair Toss. When Jack Baker's
+Clip 11 is Chair Toss. When Jack Baker's
 team loses, he throws a chair even if he's on the bench. His opponent
 ducks and the chair bounces off the trampoline.
 
-Press Left again for Frank Patrone's FNPHTW. He
+Clip 10 shows Frank Patrone's FNPHTW. He
 fires three bursts overhead. Start Frank or sub him in on either Mice
 roster. Press Left again for Los Vatos. Both teammates wave pixel knives
 outward. The props only appear in celebrations.

@@ -42,12 +42,52 @@ function plantedPop(point:Vec,amount:number,age:number):RedirectMotion{
   }
 }
 
+// Two hands bring the ball up with the jumper. Through contact his chest
+// travels past the hips, his hands part below the ball and the trailing
+// feet swing through into a split landing. Age starts on forehead contact.
+function closeHeader(p:Player,point:Vec,amount:number,age:number):RedirectMotion {
+  const lift=Math.min(1,amount),nod=ease(amount-1)
+  const drive=ease(age/10),open=ease((age+1.4*nod)/7),stride=ease((age-3)/15)
+  const recover=1-ease((age-17)/20)
+  const forward=lift*recover
+  const air=forward*ease(p.p.z/.78)
+  const step=air*(1-ease((age-18)/14))
+  const cradle=(side:number)=>vec(point.x+side*.36,point.y-.04,point.z-.05-.10*nod)
+  const palm=(side:number)=>{
+    const hold=cradle(side)
+    const lead=side===1
+    // Keep the guide hand in front as the other arm swings back.
+    const reach=lead?2.03+.19*stride:.78-1.28*stride
+    const height=lead?4.05-.68*stride:3.82-.65*stride
+    return vec(mix(hold.x,side*(.85+.25*drive),open),
+      mix(hold.y,reach,open),mix(hold.z,height,open))
+  }
+  return {
+    style:0,lean:forward*(.04+.16*nod+.53*drive),shift:air*(.06+.15*nod+.32*drive),
+    headReach:forward*(.01+.13*nod+.12*drive),headWeight:forward,
+    drop:forward*(.03+.24*drive),
+    tilt:forward*(.03-.12*drive),twist:forward*(.06+.24*drive),
+    hands:[palm(-1),palm(1)],handWeight:recover,
+    // Both shoes trail the push-off. One knee comes up first, then its
+    // foot extends to catch the player's weight in front of the other.
+    legs:[vec(-.34,-1.12+.42*stride,.73+.36*drive),
+      vec(.35,-.91+2.06*stride,.61+.83*drive-.96*stride)],
+    legWeight:[step,step],pitch:[.31-.1*stride,.29-.35*stride],
+  }
+}
+
 // A queued touch winds up as the ball approaches. Once the ball changes
 // course, let the strike finish from the recorded contact, even on rewind.
 export function redirect(p:Player,tick:number,ball:Ball,hit:Contact|undefined,
     local:(v:Vec)=>Vec,prepare?:RedirectPreparation):RedirectMotion|undefined {
-  if(ball.holder===p.id)return
+  if(ball.holder===p.id){
+    if(ball.headerLift!=null)return closeHeader(p,local(ball.p),ball.headerLift,0)
+    return
+  }
   const pose=p.pose
+  if(hit?.selfHeader && hit.player===p.id && hit.tick<=tick &&
+    (pose==='header' && hit.kind==='touch' || hit.kind==='release' && hit.tick===tick))
+    return closeHeader(p,local(hit.p),2,tick-hit.tick)
   const touch=hit?.kind==='touch'&&hit.player===p.id&&hit.tick<=tick?hit:undefined
   if(p.grounded && pose==='knee' && touch?.part==='knee' && touch.action==='pop')
     return plantedPop(local(touch.p),1,tick-touch.tick)

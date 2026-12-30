@@ -67,7 +67,7 @@ async function run(mode){
   await expect(120,{screen:'home'})
   for(const action of ['down','down','ok'])await press(action)
   await expect(0,{screen:'lessons'})
-  for(const action of ['down','down','down','ok'])await press(action)
+  for(const action of ['down','down','down','down','ok'])await press(action)
   await expect(0,{screen:'game',lesson:'playing',status:'live',holder:0,score:'0-0'})
   if(touch)assert.equal(await button('two').getAttribute('aria-label'),'HEADER 2')
   await down('two')

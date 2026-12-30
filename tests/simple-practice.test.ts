@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {simpleLessons,createSimpleLesson,inspectSimpleLesson,practiceText} from '../src/practice/simple.ts'
+import {simpleLessons,createSimpleLesson,inspectSimpleLesson,practiceText,demoInput} from '../src/practice/simple.ts'
 import {stepGame} from '../src/game/step.ts'
 import {neutral} from '../src/shared.ts'
 import {reconcile} from '../src/rules/index.ts'
@@ -23,6 +23,7 @@ for(const [i,drill] of simpleLessons.entries())test('simple practice • '+drill
   for(let n=0;n<620 && result.result==='playing';n++){
     const input=neutral()
     switch(kind){
+      case 'move':case 'combo':Object.assign(input,demoInput(g));break
       case 'pop':input.redirect=!n;break
       case 'pass':case 'steal':case 'block':input.pass=!n;break
       case 'defense':input.x=n===0?1:0;break

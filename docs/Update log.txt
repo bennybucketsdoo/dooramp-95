@@ -1,24 +1,19 @@
-DOORAMP ’95 v2.0.0-beta.1
+DOORAMP ’95 v2.0.0-beta.2
 
-NEW CONTROLS
-• Move with WASD. Players bounce and catch automatically. Tap E to plant, knee the rebound and resume bouncing.
-• Hold left-click for one or a ground kick for three. Hold Q for a self-header or Spens for two. Release in green. Long shots have smaller windows.
-• Try all 12 Practice drills. Look for the new hanging goal towels and the clear trampoline rim.
+PRACTICE
+• Learn the game in 14 guided lessons. Watch a demo with your starters, follow the controls on screen and get feedback after a miss.
+• Start with Move and Bounce or pick any lesson. Your browser remembers completed lessons and highlights the first unfinished one.
+• Timing Help slows the action and pauses the shot meter in green until you release. Turn it off in the Practice menu for full-speed shots.
+• Finish Full Possession with a knee pop, pass, automatic catch and a one-point shot in green.
 
-HOST FROM YOUR BROWSER
-• Choose Online → Host Game. Share the six-character code from the download or website. Website hosts can also send an invite link.
-• Internet mode uses PeerJS Cloud to connect players for free without an account. Direct WebRTC connections may reveal IP addresses. Invite only trusted friends.
-• Your browser runs the match. Keep the host tab open and active. Closing it ends the Internet room.
-• If a network blocks direct play, use the optional Node relay. Enter auto under Online → Room Service to return to Internet mode.
-• Versus, Co-op and 2 vs 2 use one device per person. Guests can disconnect and rejoin while the CPU covers their spot.
+ON THE COURT
+• Right-click or press Space beside the ball carrier to try a steal, even during the windup. Once the shot leaves their hands, go for a block.
+• The curved shot meter beside your player shows the release window. Hold Q with a live ball to see the new self-header motion and release in green for two.
+• Watch 12 new team celebrations, including Double Chomp, Berry Toss and Rear & Gallop, in Replay Booth.
 
-COACH YOUR TEAM
-• Team captains can switch between Balanced, Pressure, Pass First, Shoot First and Alley Oop.
-• Call a 30-second timeout before your inbound. Both teams can substitute. Only the calling captain can end it early.
-• Each quarter break gives both teams 15 seconds to make changes. When your player gets subbed out, you control the replacement.
-• Right-click to pass on offense or steal and block on defense. Space also works.
-• In Solo and Versus, control follows the catch automatically. In Co-op and 2 vs 2 each teammate keeps their position.
+ONLINE
+• Check each player’s ping in the room and during play. The host sends up to 30 match updates per second.
+• If the host disconnects, play pauses while another player tries to take over. A fresh countdown gives everyone time to get ready. Direct rooms need a remaining browser to reclaim the code.
+• Hosts can set overtime separately from quarter length. Open My Settings to adjust your own controls, audio and display without changing anyone else’s settings.
 
-RUN IT BACK
-• Vote for a rematch or take your vote back. When everyone in a full room agrees, the score resets and a new countdown starts.
-• The host can return everyone to the lobby to change teams, settings or players.
+Use the same version on every device and on any optional relay. Share private room codes only with people you trust.

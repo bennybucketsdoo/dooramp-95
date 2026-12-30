@@ -13,12 +13,15 @@ const server=createRoomServer({html:await readFile(file)})
 server.http.listen(0,'127.0.0.1')
 await once(server.http,'listening')
 const origin='http://127.0.0.1:'+server.http.address().port
-const browser=await chromium.launch({channel:process.env.DOORAMP_BROWSER??'chrome',headless:true})
+// Four headless canvas renderers can stall one another on the shared Windows
+// GPU. Use software drawing for the fixture, keeping game and network clocks real.
+const browser=await chromium.launch({channel:process.env.DOORAMP_BROWSER??'chrome',headless:true,args:['--disable-gpu']})
 const out='test-results/rooms'
 await mkdir(out,{recursive:true})
 const errors=[]
 const state=p=>p.locator('#game').evaluate(c=>({...c.dataset}))
 const shot=(p,name)=>p.screenshot({path:out+'/'+name+'.png'})
+const tickAfter=(p,t)=>p.waitForFunction(t=>+document.querySelector('#game').dataset.tick>t,t,{timeout:6500})
 async function wait(p,fields,timeout=6500){
   try{
     await p.waitForFunction(f=>Object.entries(f).every(([k,v])=>document.querySelector('#game')?.dataset[k]===String(v)),fields,{timeout})
@@ -42,12 +45,37 @@ async function open(url,mobile=false){
   return p
 }
 const key=async(p,...keys)=>{for(const k of keys)await p.keyboard.press(k)}
-const down='ArrowDown',ok='Enter',back='Escape',right='ArrowRight'
+const down='ArrowDown',up='ArrowUp',ok='Enter',back='Escape',right='ArrowRight'
+const prefs=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('dooramp95.settings.v1')??'{}'))
 const join=async(p,value)=>{
   await key(p,down,ok,down,ok)
   await wait(p,{screen:'join'})
   await p.locator('#room-entry').fill(value)
   await key(p,ok)
+}
+async function migrate(host,guest,code,leave){
+  await tickAfter(guest,12)
+  const before=await state(guest)
+  if(leave){
+    await key(host,back)
+    await wait(host,{screen:'remotePause'})
+    await key(host,up)
+    await wait(host,{focus:5})
+    await key(host,ok)
+    await wait(host,{screen:'online',hosting:false})
+  }else await host.close()
+  const sameMatch={screen:'game',room:code,seat:1,seats:'cpu,1',hosting:true,teams:before.teams,
+    lineup:before.lineup,court:before.court,overtime:before.overtime}
+  await wait(guest,{...sameMatch,network:'countdown',migrating:true})
+  const paused=await state(guest)
+  assert.ok(+paused.tick>=+before.tick,'Migration must preserve the current game')
+  await shot(guest,leave?'migration-leave':'migration-close')
+  await guest.waitForTimeout(250)
+  await wait(guest,{...sameMatch,migrating:true,tick:paused.tick,clock:paused.clock,score:paused.score})
+  await wait(guest,{...sameMatch,network:'playing',migrating:false})
+  await tickAfter(guest,+paused.tick)
+  assert.ok(guest.workers().length>0)
+  console.log(leave?'Host left the match':'Host tab closed','- match paused, P2 took over hosting and resumed in the same room')
 }
 async function run(mode,n){
   const host=await open(origin)
@@ -87,15 +115,27 @@ async function run(mode,n){
   await wait(host,{members:n})
   await guest.mouse.click(146,389)
   await wait(host,{ready:1})
+  if(mode==='duos'){
+    await guest.mouse.click(522,340)
+    await wait(guest,{screen:'options',focus:0})
+    await key(guest,down,down,down,down,ok)
+    assert.equal((await prefs(guest)).mute,true)
+    assert.equal((await prefs(host)).mute??false,false)
+    await key(guest,back)
+    await wait(guest,{screen:'room',focus:7,ready:1})
+    await wait(host,{ready:1})
+  }
   await host.mouse.click(300,157)
   await wait(guest,{teams:'1,1',ready:0})
   const away=mode==='duos'?players[2]:mode==='coop'?host:guest
   await away.mouse.click(608,159)
   await wait(host,{teams:'1,2'})
   await host.mouse.click(163,340)
-  await wait(host,{screen:'roomSettings'})
+  await wait(host,{screen:'roomSettings',overtime:60})
   await key(host,down,right)
   await host.waitForTimeout(125)
+  await key(host,down,down,down,right)
+  await Promise.all(players.map(p=>wait(p,{overtime:90})))
   await shot(host,'settings')
   await key(host,back)
   await wait(host,{screen:'room',focus:3})
@@ -104,12 +144,14 @@ async function run(mode,n){
   await shot(host,'ready-'+mode)
   await host.mouse.click(460,384)
   await Promise.all(players.map(p=>wait(p,{screen:'game',network:'countdown',tick:0,phase:'opening',holder:0})))
-  await shot(host,'countdown')
   await host.keyboard.down('l')
-  await Promise.all(players.map(p=>wait(p,{screen:'game',network:'playing',score:'0-0'})))
+  if(mode==='versus')await shot(host,'countdown')
+  await Promise.all(players.map(p=>wait(p,{screen:'game',network:'playing',score:'0-0'},12000)))
   assert.equal((await state(host)).hosting,'true')
   assert.equal((await state(guest)).hosting,'false')
-  await host.waitForTimeout(210)
+  // The playing announcement precedes the first rendered tick, particularly
+  // when the browser is rendering four independent profiles.
+  await Promise.all(players.map(p=>tickAfter(p,12)))
   await host.keyboard.up('l')
   await wait(host,{holder:0,phase:'opening'})
   const opening=await Promise.all(players.map(state))
@@ -118,20 +160,34 @@ async function run(mode,n){
     assert.equal(s.holder,opening[0].holder)
     assert.equal(s.lineup,opening[0].lineup)
     assert.equal(s.score,'0-0')
+    assert.equal(s.overtime,'90')
+    assert.match(s.ping,/^\d+$/,'Each seat should have a measured ping')
     assert.ok(+s.tick>0)
   }
   await shot(players.at(-1),'opening-'+mode)
   await host.keyboard.down('l')
   await host.waitForTimeout(500)
   await host.keyboard.up('l')
-  await Promise.all(players.map(p=>p.waitForFunction(()=>document.querySelector('#game').dataset.phase!=='opening',null,{timeout:5000})))
+  await Promise.all(players.map(p=>p.waitForFunction(()=>document.querySelector('#game').dataset.phase!=='opening',null,{timeout:9000})))
+  if(mode==='coop')await migrate(host,guest,code,true)
   if(mode==='duos'){
     await key(guest,back)
     await wait(guest,{screen:'remotePause'})
     const t=+(await state(host)).tick
-    await host.waitForTimeout(300)
+    await key(guest,up,up,ok)
+    await wait(guest,{screen:'options',focus:0})
+    await key(guest,...Array(8).fill(down),ok)
+    await wait(guest,{screen:'options',focus:8,overtime:90})
+    assert.equal((await prefs(guest)).meter,false)
+    assert.equal((await prefs(host)).meter??true,true)
+    await shot(guest,'my-settings')
+    await tickAfter(guest,t+30)
     assert.ok(+(await state(guest)).tick>t,'A local menu must not freeze anyone')
     await key(guest,back)
+    await wait(guest,{screen:'remotePause',focus:4})
+    await key(guest,back)
+    await wait(guest,{screen:'game',network:'playing',seat:1})
+    console.log('Guest sound and shot meter preferences are local and leave the room ready and the match running')
     await guest.evaluate(()=>window.dropLink())
     await wait(host,{seats:'0,cpu,2,3'})
     await wait(host,{seats:'0,1,2,3'})
@@ -149,13 +205,13 @@ async function run(mode,n){
     assert.ok(+(await state(guest)).tick>before)
     await key(guest,back)
     await wait(guest,{screen:'remotePause'})
-    await key(guest,down,down,ok)
+    await key(guest,up,ok)
     await wait(guest,{screen:'online'})
     await wait(host,{seats:'0,cpu,2,3',members:3})
     await key(guest,down,ok)
     await wait(guest,{screen:'join'})
     assert.equal(await guest.locator('#room-entry').inputValue(),'')
-    console.log('Rejoined from a refreshed download, then gave up the seat with Leave Room')
+    console.log('Rejoined from a refreshed download, then gave up the seat with Leave Match')
   }
   assert.deepEqual(errors,[])
   for(const p of players)await p.close()
@@ -258,10 +314,8 @@ async function coach(){
   for(const p of [host,guest])await wait(p,{screen:'game',network:'countdown',room:code,rematch:0,score:'0-0',seats:'0,1',tick:0})
   await wait(guest,{network:'playing',phase:'opening',holder:0})
   console.log('Quarter breaks, final score, vote, withdrawal and unanimous rematch with reset teams passed')
-  await host.close()
-  await wait(guest,{screen:'room',network:'lobby',members:1,ready:0,room:code})
+  await migrate(host,guest,code,false)
   await guest.close()
-  console.log('Downloaded browser host closed, returning the web guest to the same lobby')
 }
 try{
   if(!process.argv.includes('--coaching')){

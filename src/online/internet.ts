@@ -3,7 +3,7 @@
 import { Peer, type DataConnection } from 'peerjs'
 import type { Hello, RoomSocket } from './client.ts'
 import { createHub, type HubPort } from './hub.ts'
-import { codeAlphabet } from './protocol.ts'
+import { codeAlphabet, type BrowserBackup } from './protocol.ts'
 import { maxPacket, packetReader, sendPacket } from './packets.ts'
 
 const prefix='dooramp95-room-'
@@ -59,10 +59,13 @@ function channel(conn:DataConnection,limit:number,opened:(port:HubPort)=>Session
   return close
 }
 
-export function openInternet(hello:Hello):RoomSocket{
+export function openInternet(hello:Hello,backup?:BrowserBackup):RoomSocket{
   let peer:Peer,hub:Hub|undefined,local:Session|undefined,remote:HubPort|undefined
   let state=0,retry:ReturnType<typeof setTimeout>|undefined,retries=0
-  const hosting=hello.type==='create'
+  // A guest that loses its host first tries the same unique directory
+  // registration. If occupied, rejoin the existing host with our own ticket.
+  const candidate=hello.type==='resume' && backup?.room.code===hello.code && !!backup.id
+  let hosting=hello.type==='create'||candidate
   const pending=new Set<()=>void>()
   function finish(reason=''){
     if(state===3)return
@@ -75,7 +78,7 @@ export function openInternet(hello:Hello):RoomSocket{
       for(const close of pending)close()
       active.destroy()
     }
-    // Allow the host's final "room closed" message to leave the channel.
+    // Let a voluntary handoff notice leave the channel before shutdown.
     if(hub)setTimeout(release,180)
     else release()
     socket.onclose?.(new CloseEvent('close',{reason}))
@@ -113,7 +116,8 @@ export function openInternet(hello:Hello):RoomSocket{
       retries=0
       if(state===1)return // Signaling recovered without interrupting play.
       if(hosting){
-        hub=createHub({roomCode:code})
+        hub=createHub({roomCode:code,backup:backup && hello.type==='resume'?{...backup,ticket:hello.ticket}:undefined})
+        backup=undefined
         local=hub.attach({
           get readyState(){return state},bufferedAmount:0,
           send(text){queueMicrotask(()=>deliver(text))},
@@ -132,7 +136,17 @@ export function openInternet(hello:Hello):RoomSocket{
       }
     })
     current.on('error',error=>{
-      if(current!==peer || state!==0)return
+      if(current!==peer)return
+      // A replacement may have claimed the room while this browser lost
+      // signaling. Stop the old simulation and rejoin the new owner.
+      if(state===1 && hosting && error.type==='unavailable-id'){finish();return}
+      if(state!==0)return
+      if(candidate && hosting && error.type==='unavailable-id'){
+        hosting=false
+        current.destroy()
+        start(code,attempt+1)
+        return
+      }
       if(hosting && error.type==='unavailable-id' && attempt<4){
         current.destroy()
         start(random(6),attempt+1)

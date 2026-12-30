@@ -4,6 +4,7 @@ import { chairCast, chairLength, drawChairToss } from '../art/chair.ts'
 import { Pixels, c as color, clamp, tint } from '../art/pixels.ts'
 import { fromScreen, SIDE } from '../art/projection.ts'
 import { boothLength, celebrationFace, danceLength, lineupWidth, shadowVictory, victoryDelay, victoryLength, victoryPoses } from '../art/afterPlay.ts'
+import { teamCelebrations, groupMove } from '../art/teamCelebrations.ts'
 import type { Celebration } from '../art/celebrations.ts'
 import { teamCourt } from '../courts.ts'
 import { ballAt, playerAt, teams } from '../fixture.ts'
@@ -34,6 +35,7 @@ const moves=[
   ['chairToss','CHAIR TOSS','kings',2],
   ['doublePoint','DOUBLE POINT','scooters',7],
   ['babyOil','BABY OIL','extras','Daniel McCullough'],
+  ...teamCelebrations.map(([kind,title,logo])=>[kind,title,logo,0] as const),
 ] as const
 
 export const showcase=moves.map(([kind,title,logo,index])=>{
@@ -43,7 +45,7 @@ export const showcase=moves.map(([kind,title,logo,index])=>{
   }
   const team=teams.find(t=>t.logo===logo)!
   const members=bios(team)
-  const players=(kind==='five'||kind==='vatos'?[0,1]:[index]).map(i=>playerAt(i,0,0,0,members[i]))
+  const players=(kind==='five'||kind==='vatos'||groupMove(kind)?[0,1]:[index]).map(i=>playerAt(i,0,0,0,members[i]))
   return {kind,title,team,players,court:teamCourt(team)}
 })
 
@@ -84,7 +86,7 @@ export function gallery(v:View) {
   if(toss)drawChairToss(g,players[0],team,guest,teams[0],tick)
   else for(const [j,p] of players.entries()){
     const side=players.length===1?1:j===0?-1:1
-    const offset=kind==='vatos'?2.32:1.87
+    const offset=kind==='vatos'?2.32:groupMove(kind)?2.2:1.87
     performer(g,p,team,tick,kind,264+(players.length===1?0:side*offset*SIDE),300,kind==='vatos'?-side:side)
   }
   paint.putImageData(image,0,0)

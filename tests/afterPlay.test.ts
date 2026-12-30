@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { crc32 } from 'node:zlib'
 import { afterPlay, celebrationFace, danceLength, saluteCrossed, scoreSalute, scored, signatureMove, withReactions, victoryPoses, lineupWidth } from '../src/art/afterPlay.ts'
+import { teamCelebrations } from '../src/art/teamCelebrations.ts'
 import { c, Pixels } from '../src/art/pixels.ts'
 import { drawPlayer } from '../src/art/players.ts'
 import { jackDelay } from '../src/art/chair.ts'
@@ -34,6 +35,38 @@ function image(s:Snapshot){
   renderPixels(g,s,{training:false,debug:false,replay:true,showMarkers:false})
   return crc32(new Uint8Array(g.a.buffer))
 }
+
+test('each new team routine plays together on court, in the booth and across the victory lineup',()=>{
+  const existing=['mice','mice25','vatos','kruck','bobblers']
+  const expected=teams.filter(t=>!existing.includes(t.logo)).map(t=>t.logo)
+  assert.deepEqual(teamCelebrations.map(([,,logo])=>logo).sort(),expected.sort())
+  assert.equal(new Set(teamCelebrations.map(([kind])=>kind)).size,expected.length)
+  for(const [kind,title,logo] of teamCelebrations){
+    const clip=showcase.find(m=>m.kind===kind)!
+    assert.equal(clip.team.logo,logo)
+    assert.equal(clip.title,title)
+    assert.equal(clip.players.length,2)
+    const s=score(logo),team=s.teams[0]
+    s.phase='final';s.winner=0
+    const actors=afterPlay(s)!
+    const a=actors.get(0)!.act!,b=actors.get(1)!.act!
+    assert.equal(a.kind,kind)
+    assert.equal(b.kind,kind)
+    assert.equal(a.t,b.t)
+    assert.equal(a.side,-b.side!)
+    const roster=s.players.filter(p=>p.team===0)
+    const places=victoryPoses(roster,team)
+    for(const [i,p] of roster.entries())
+      assert.equal(places[i].kind,p.name==='Tyler Herd'?'doublePoint':kind)
+    const render=(tick:number)=>{
+      const pixels=new Pixels(lineupWidth,151)
+      victoryPixels(pixels,roster,team,tick)
+      return crc32(new Uint8Array(pixels.a.buffer))
+    }
+    assert.notEqual(render(0),render(72),title)
+    assert.equal(render(72),render(72),title)
+  }
+})
 
 test('Vatos teammates wave outward after a score and every Vato joins a win',()=>{
   const s=score('vatos')

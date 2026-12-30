@@ -7,18 +7,46 @@ import { finishWindow } from './shooting.ts'
 import { canGroundKick, setGroundKick, takeGroundKick } from './groundKick.ts'
 import { preparePop, popHint, walkingOn } from './groundPop.ts'
 import { groundTiming } from './meter.ts'
+import { closeReach, defenseAction, stealAllowed } from './defense.ts'
 import { specialty } from './specialties.ts'
 
 const aerial=(g:Game,p:Player)=>!p.grounded && timeToLand(p)>.09 &&
   p.p.z>.48 && g.agents[p.id].rack==='alley' && g.tick-g.agents[p.id].got<=40
 const closeToDome=(p:Player)=>p.p.y>=2 && Math.hypot(p.p.x,COURT.goalY-p.p.y)<=9
 
+// Resolve a human defensive press after both teams have chosen their actions.
+// This distinguishes winding up from releasing, regardless of seat order.
+export function defend(g:Game,p:Player,controlled:boolean){
+  const t=g.tick,a=g.agents[p.id],input=a.current,old=a.previous
+  if(controlled){
+    input.shoot=defenseAction(g,p)==='BLOCK'
+    input.toss=!input.shoot
+  }
+  const anchor=specialty(p)==='anchor'
+  if(input.shoot && !old.shoot){
+    a.blockUntil=t+16+2*p.defense+(anchor?6:0)
+    pose(p,'block',32)
+  }
+  const id=g.ball.holder
+  // The inbound pass can be intercepted. Once on court, tapping before
+  // the pop shouldn't spend the cooldown for a legal swipe.
+  if(!input.toss || controlled && id!=null && !g.ref.inbound && !stealAllowed(g))return
+  const close=controlled && id!=null && closeReach(p,g.players[id])
+  const cooldown=(58-2*p.defense-(anchor?7:0))*(close?.5:1)
+  if(!old.toss && t-a.stealAt>cooldown){
+    a.stealAt=t
+    pose(p,'steal',28)
+  }else input.toss=false
+}
+
 // Only movement and the four gameplay commands cross the input boundary. The host chooses the
 // defender's action, including simultaneous presses by opposite teams.
-export function actions(g:Game,p:Player,source:Input,previous:MatchInputs,shooting:boolean){
+export function actions(g:Game,p:Player,source:Input,previous:MatchInputs){
   const t=g.tick,r=g.ref,id=p.id,a=g.agents[id],old=a.previous,seat=seatOf(g,p)
   const controlled=seat>=0,foe=p.team!==r.possession
   const input=a.current={...source,pump:false}
+  if(a.reachingFor!=null && (g.ball.holder!==a.reachingFor || !controlled || !foe ||
+      t-a.stealAt>26 || g.agents[a.reachingFor].fire>=0))delete a.reachingFor
   if(preparePop(g,p)){
     input.pass=input.shoot=input.mod=input.toss=false
     return
@@ -30,21 +58,12 @@ export function actions(g:Game,p:Player,source:Input,previous:MatchInputs,shooti
   if(!held){
     delete a.popping
     if(foe){
-      if(controlled){
-        input.mod=false
-        input.shoot=press && shooting
-        input.toss=press && !shooting
-      }
       input.pass=input.redirect=false
-      const anchor=specialty(p)==='anchor'
-      if(input.shoot && !old.shoot){
-        a.blockUntil=t+16+2*p.defense+(anchor?6:0)
-        pose(p,'block',32)
+      if(controlled){
+        input.mod=input.shoot=input.toss=false
+        return press
       }
-      if(input.toss && !old.toss && t-a.stealAt>58-2*p.defense-(anchor?7:0)){
-        a.stealAt=t
-        pose(p,'steal',28)
-      }else input.toss=false
+      defend(g,p,false)
     }else{
       input.toss=false
       if(r.status==='live')input.redirect=false
@@ -98,6 +117,15 @@ export function actions(g:Game,p:Player,source:Input,previous:MatchInputs,shooti
       a.gathered=g.ball.rackArm??0
     }
   }
+  if(a.finish==='header' && a.charge>=0){
+    // A quick tap still has to bring the ball up. Keep the meter reading
+    // from the release edge while the hands complete that short motion.
+    const lift=Math.min(1,(t-a.charge+1)/17)
+    const nod=a.fire<0?0:Math.min(1,(t-a.fire+1)/5)
+    // Shorten the gather on a late tap to make contact before landing.
+    const late=a.fire<0 || p.grounded?0:Math.min(1,Math.max(0,(.11-timeToLand(p))/.06))
+    g.ball.headerLift=Math.max(lift*lift*(3-2*lift)*(1+nod),2*late)
+  }
   if(a.finish==='rack' && a.fire>=0){
     const age=t-a.fire,load=a.gathered??0
     g.ball.rackArm=age<5?load+(1-load)*age/5:1+Math.min(1,(age-5)/7)
@@ -113,8 +141,8 @@ export function actionHint(g:Game,p:Player):[string,string]{
     (a.finish==='spens'?'SPENS 2':a.finish==='kick'?'KICK 3':a.finish==='header'?'HEADER 2':'SHOT 1')+'   RELEASE IN GREEN']
   if(attempt(g))return ['L','HOLD TO LEAP   RELEASE IN GREEN']
   if(p.team!==r.possession){
-    const shooting=!!r.shot || g.ball.holder!=null && g.agents[g.ball.holder].charge>=0
-    return ['K',shooting?'BLOCK':'STEAL']
+    const action=defenseAction(g,p)
+    return ['K',action==='STEAL' && !r.inbound && r.status!=='live' && g.ball.holder!=null?'STEAL WHEN LIVE':action]
   }
   const pop=popHint(g,p)
   if(pop)return pop

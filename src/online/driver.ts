@@ -2,6 +2,8 @@ import { HZ } from '../preset.ts'
 import { Match } from './match.ts'
 import type { HostCommand, HostReply } from './protocol.ts'
 
+const ticksPerUpdate=HZ/30
+
 /** One room owner's simulation. The relay decides when the countdown ends
  * and identifies the sender of each command. No DOM or network access here. */
 export class MatchDriver {
@@ -17,7 +19,7 @@ export class MatchDriver {
 
   receive(msg:HostCommand):void{
     if(msg.type==='hostStart'){
-      const match=new Match(msg.settings)
+      const match=new Match(msg.settings,msg.restore)
       this.match=match
       this.playing=false
       this.steps=this.credit=0
@@ -59,7 +61,7 @@ export class MatchDriver {
     }
   }
 
-  advance(elapsedMs:number):void{
+  advance(elapsedMs:number,coalesce=false):void{
     const match=this.match
     if(!match || !this.playing || !Number.isFinite(elapsedMs) || elapsedMs<=0)return
     this.credit+=elapsedMs*HZ
@@ -73,9 +75,11 @@ export class MatchDriver {
         this.send({type:'hostFrame',data:match.packet(true),final:true})
         return
       }
-      // A timeout freezes the game tick. Room steps and the shared break
-      // countdown continue, with updates going out twenty times per second.
-      if(++this.steps%(HZ/20)===0)this.send({type:'hostFrame',data:match.packet()})
+      // Count room steps even when a timeout freezes the game clock. If a
+      // worker woke late, create only the last due delta. Skipping after
+      // packet() would break the baseline needed to apply the next patch.
+      if(++this.steps%ticksPerUpdate===0 && (!coalesce || this.credit<1000*ticksPerUpdate))
+        this.send({type:'hostFrame',data:match.packet()})
     }
   }
 }

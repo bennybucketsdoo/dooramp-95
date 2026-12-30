@@ -10,6 +10,7 @@ import {beginInbound} from '../src/rules/index.ts'
 import {neutral} from '../src/shared.ts'
 import {Controls,defaultKeys,mouseCode} from '../src/ui/input.ts'
 import {stepGame} from '../src/game/step.ts'
+import {actionHint} from '../src/game/actions.ts'
 import {timedRelease} from '../src/game/shooting.ts'
 import {touchTiming,touchActions} from '../src/ui/touchActions.ts'
 
@@ -75,6 +76,137 @@ test('a pass pressed during compression cannot fire on a later bounce',()=>{
   assert.equal(g.pass,null)
   stepGame(g,[{...neutral(),pass:true},neutral()])
   assert.ok(g.contacts.some(c=>c.action==='pass' && c.player===0))
+})
+
+test('right-click strips a live windup at close range from any angle, even on a different bounce',()=>{
+  for(const [x,y,z] of [[0,1.24,1],[1.24,0,0],[-2,0,1.4],[0,2.95,0],[0,-1.4,0],[1.4,0,2.3]]){
+    for(const shot of ['shoot','mod'] as const){
+      const g=createLesson(7),[d,,carrier]=g.players,owner=g.agents[2]
+      g.setup.humans=2;g.controlled[1]=2
+      d.p.x=carrier.p.x+x;d.p.y=carrier.p.y+y;d.p.z+=z
+      const c=new Controls(defaultKeys),hold={...neutral(),[shot]:true}
+      stepGame(g,[neutral(),hold])
+      assert.ok(owner.charge>=0)
+      assert.equal(actionHint(g,d)[1],'STEAL')
+      assert.equal(touchActions(g).pass,'STEAL')
+      c.press(mouseCode(2))
+      stepGame(g,[c.sample(g),hold])
+      assert.equal(g.ball.holder,d.id)
+      assert.equal(g.ref.holder,d.id)
+      assert.equal(g.agents[d.id].current.shoot,false)
+      assert.equal(owner.charge,-1)
+      assert.equal(owner.fire,-1)
+      assert.equal(owner.finish,undefined)
+      assert.equal(g.ball.rackArm,undefined)
+      assert.equal(meterSample(g,carrier),undefined)
+      for(let t=0;t<8;t++)stepGame(g,[c.sample(g),neutral()])
+      assert.equal(g.ref.stats[d.id].steals,1)
+      assert.equal(g.ball.holder,d.id)
+      assert.equal(g.pass,null)
+      assert.equal(g.ref.penalty,null)
+    }
+  }
+})
+
+test('at shoulder contact a rack can be stripped even with the ball held high behind the head',()=>{
+  for(const [x,y] of [[0,1.35],[1.35,0],[0,-1.35]]){
+    const g=createLesson(7),[d,,p]=g.players
+    g.setup.humans=2;g.controlled[1]=2
+    p.p.y=3.5;d.p.x=x;d.p.y=p.p.y+y
+    g.ball.p=bodyPoint(p,'hands')
+    const hold={...neutral(),shoot:true}
+    for(let i=0;i<32;i++)stepGame(g,[neutral(),hold])
+    assert.equal(g.ball.rackArm,1)
+    assert.equal(touchActions(g).pass,'STEAL')
+    stepGame(g,[{...neutral(),pass:true},hold])
+    assert.equal(g.agents[0].current.toss,true)
+    assert.equal(g.ref.stats[0].steals,1)
+    assert.equal(g.ball.holder,d.id)
+    assert.equal(g.ball.rackArm,undefined)
+  }
+})
+
+test('a protected pre-pop tap does not spend the steal cooldown or take the ball automatically',()=>{
+  const g=createLesson(7),defend={...neutral(),pass:true}
+  g.freeze=[1,2,3]
+  g.ref.status='half'
+  const before=g.agents[0].stealAt
+  stepGame(g,[defend,neutral()])
+  assert.equal(g.agents[0].stealAt,before)
+  assert.equal(g.ball.holder,2)
+  g.ref.status='live'
+  stepGame(g,[defend,neutral()])
+  assert.equal(g.ball.holder,2)
+  stepGame(g)
+  stepGame(g,[defend,neutral()])
+  assert.equal(g.ref.stats[0].steals,1)
+})
+
+test('a simultaneous windup allows a strip, releasing instead calls for a block in either seat order',()=>{
+  for(const home of [true,false])for(const releasing of [false,true]){
+    const g=createLesson(home?2:7),[d,p]=home?[g.players[2],g.players[0]]:[g.players[0],g.players[2]]
+    g.setup.humans=2;g.controlled=[0,2];g.freeze=[1,3]
+    Object.assign(d,{p:{...p.p,y:p.p.y+1.7},v:{...p.v},grounded:false,compress:0})
+    const play=(shoot:boolean,pass:boolean)=>{
+      const a={...neutral(),shoot},b={...neutral(),pass}
+      stepGame(g,home?[a,b]:[b,a])
+    }
+    if(releasing)play(true,false)
+    play(!releasing,true)
+    assert.equal(g.agents[d.id].current.shoot,releasing)
+    assert.equal(g.agents[d.id].current.toss,!releasing)
+    assert.equal(g.ref.stats[d.id].steals,releasing?0:1)
+  }
+})
+
+test('a close swipe spans compression only while the same carrier stays within reach',()=>{
+  for(const escape of [true,false]){
+    const g=createLesson(7),d=g.players[0]
+    g.freeze=[1,2,3]
+    d.grounded=true;d.compress=14;d.v.z=0
+    stepGame(g,[{...neutral(),pass:true},neutral()])
+    assert.equal(g.agents[0].reachingFor,2)
+    assert.equal(g.ball.holder,2)
+    if(escape)g.players[2].p.y=-5
+    stepGame(g)
+    g.players[2].p.y=-2.1
+    for(let t=0;t<18;t++)stepGame(g)
+    assert.equal(g.ref.stats[0].steals,escape?0:1)
+    assert.equal(g.ref.penalty,null)
+    assert.equal(g.agents[0].reachingFor,undefined)
+  }
+})
+
+test('a high, distant or shielded windup beyond close contact stays a block',()=>{
+  for(const [y,z] of [[-2.7,0],[3.7,0],[1.5,2.6]]){
+    const g=createLesson(7),[d,,p]=g.players
+    g.setup.humans=2;g.controlled[1]=2
+    d.p.y=p.p.y+y;d.p.z+=z
+    const hold={...neutral(),shoot:true}
+    stepGame(g,[neutral(),hold])
+    assert.equal(actionHint(g,d)[1],'BLOCK')
+    assert.equal(touchActions(g).pass,'BLOCK')
+    stepGame(g,[{...neutral(),pass:true},hold])
+    assert.equal(g.agents[0].current.shoot,true)
+    assert.equal(g.ball.holder,p.id)
+    assert.equal(g.ref.stats[d.id].steals,0)
+  }
+})
+
+test('after a miss, a fresh close swipe recovers in half the usual cooldown',()=>{
+  const g=createLesson(7),defend={...neutral(),pass:true}
+  g.freeze=[1,2,3]
+  g.players[2].p.y=-5
+  stepGame(g,[defend,neutral()])
+  const missed=g.tick
+  g.players[2].p.y=-1.7
+  for(let i=0;i<7;i++)stepGame(g)
+  stepGame(g,[defend,neutral()])
+  assert.equal(g.agents[0].stealAt,missed)
+  assert.equal(g.ball.holder,2)
+  while(g.tick-missed<28)stepGame(g)
+  stepGame(g,[defend,neutral()])
+  assert.equal(g.ref.stats[0].steals,1)
 })
 
 test('a missed steal cannot take a ball that comes into reach on a later tick',()=>{

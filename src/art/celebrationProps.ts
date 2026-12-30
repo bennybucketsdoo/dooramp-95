@@ -3,6 +3,7 @@ import { vec } from '../shared.ts'
 import type { Rig } from './rig.ts'
 import type { Act } from './afterPlay.ts'
 import { flourish } from './celebrations.ts'
+import { teamProps } from './teamProps.ts'
 import { babyOil } from './babyOil.ts'
 import { colors, tau } from './pixels.ts'
 import type { Color } from './pixels.ts'
@@ -18,7 +19,7 @@ const [rim,dark,metal,silver,white,red,gold,orange]=colors('090f20 27304a 63819c
 // the fingers and use the player's depth buffer so other limbs can cross it.
 export function celebrationProp(g:Stage,s:Rig,act:Act){
   if(act.kind==='babyOil')return babyOil(g,s,act.t,act.side??1)
-  if(act.kind!=='vatos'&&act.kind!=='fnphtw')return
+  if(act.kind!=='vatos'&&act.kind!=='fnphtw')return teamProps(g,s,act)
   const {visible,raised,wave,kick,age}=flourish(act.t)
   if(!visible)return
   const side=act.side??1

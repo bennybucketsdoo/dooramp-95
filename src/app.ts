@@ -22,12 +22,13 @@ import { onAir, replayWipe } from './ui/onAir.ts'
 import { area } from './ui/view.ts'
 import { Controls } from './ui/input.ts'
 import type { Nav } from './ui/input.ts'
-import { loadPrefs, matchSettings, plans, savePrefs } from './ui/settings.ts'
+import { loadPrefs, matchSettings, plans, practiceSettings, savePrefs } from './ui/settings.ts'
 import type { Layer, Page, View } from './ui/view.ts'
 import { drawReplay, gameView, positions, tip } from './ui/display.ts'
 import type { Positions } from './ui/display.ts'
 import { previewId } from './ui/courtPicker.ts'
 import { Sound } from './audio/index.ts'
+import { course, ready, Tutorial } from './practice/tutorial.ts'
 import { createSimpleLesson, inspectSimpleLesson, simpleLessons } from './practice/simple.ts'
 import { drawMenu, nameScreen } from './ui/menu.ts'
 import { benWarning, breakMenu, choices, pauseMenu, result, stats } from './ui/overlay.ts'
@@ -48,7 +49,7 @@ export function startView(canvas:HTMLCanvasElement,cover:HTMLImageElement):View 
   const root=layer('home')
   return {ctx:canvas.getContext('2d',{alpha:false})!,cover,prefs,input,online:new OnlineClient(),seasons:new SeasonBook(),now:0,intro:0,humans:1,
     stack:[root],layer:root,targets:[],game:createGame(),tape:new Replay(),archive:new ReplayArchive(),clip:null,debug:false,lesson:null,
-    tip:'',tipUntil:0,names:[],editing:'',binding:false,lessonNames:simpleLessons.map(l=>l.name),lessonGoals:simpleLessons.map(l=>l.goal)}
+    tip:'',tipUntil:0,names:[],editing:'',binding:false,tutorial:new Tutorial()}
 }
 
 export class App {
@@ -86,6 +87,10 @@ export class App {
       return
     }
     if(msg.type==='room'){
+      if(msg.room.migrating){
+        v.input.clear()
+        this.previous=undefined
+      }
       if(msg.room.phase==='lobby'){
         if(v.stack[0].page!=='room'){
           v.remoteSeat=undefined
@@ -100,6 +105,7 @@ export class App {
     const first=v.remoteSeat==null || v.game.ref.phase==='final' && o.room?.phase==='countdown'
     const old=first?undefined:v.game
     const g=readFrame(old,msg.data)
+    o.latest=g
     if(first){
       this.recording=undefined
       v.remoteSeat=o.member.seat
@@ -124,7 +130,9 @@ export class App {
       else v.input.clear()
       this.sound.cue('whistle')
     }else if(wasStopped && !stopped){
-      this.root('game')
+      // Don't interrupt a local rebind when another player resumes play.
+      if(v.layer.page==='options'||v.layer.page==='remap')this.notify('PLAY HAS RESUMED')
+      else this.root('game')
     }
     if((v.layer.page==='remotePlans'||v.layer.page==='remoteSubs') && o.room && !canCoach(o.room,o.id,g)){
       this.back()
@@ -152,6 +160,7 @@ export class App {
     if(v.stack.at(-1)?.page==='throws' && free && !teamHuman(v.game,free.team))v.stack.pop()
     if(v.remoteSeat==null && v.stack.at(-1)?.page==='game' && quarterBreak(v.game))v.stack.push(layer('interval'))
     v.layer=v.stack.at(-1)!
+    if(v.layer.page!=='lessons')v.tutorial.demo=undefined
     if(v.layer.page==='game' && this.recording)this.recording.changed=true
     if(v.layer.page==='home' || v.layer.page==='seasonHub')this.recording=undefined
     v.layer.entered=v.now
@@ -237,11 +246,17 @@ export class App {
     // Let an explicit skip arriving before the next frame take priority.
     else layer.opening=openingLength
   }
+  lessonMenu(index?:number){
+    const v=this.v
+    v.lesson=null
+    this.root('home')
+    this.go('lessons',index==null?v.tutorial.resumeRow:course.indexOf(index))
+  }
   practice(index:number) {
     const v=this.v
     this.recording=undefined
-    if(!simpleLessons[index]){v.lesson=null;this.root('home');this.go('lessons');return}
-    v.game=createSimpleLesson(index,{...matchSettings(v.prefs),humans:1,seed:1995})
+    if(!simpleLessons[index]){this.lessonMenu();return}
+    v.game=createSimpleLesson(index,practiceSettings(v.prefs))
     v.lesson={...simpleLessons[index],...inspectSimpleLesson(v.game),waiting:true}
     v.tape.reset();v.tape.record(v.game)
     this.root('game')
@@ -302,8 +317,16 @@ export class App {
         return
       }
       if(key==='ok'&&this.skipShow())return
-      if(v.lesson && v.lesson.result!=='playing' && key==='ok') {
-        this.practice(v.game.practice!+(v.lesson.result==='success'?1:0));return
+      if(v.lesson && v.lesson.result!=='playing'){
+        const index=v.game.practice!
+        if(key==='extra'||key==='view'){this.lessonMenu(index);return}
+        if(key==='prev'||key==='ok'){
+          const next=key==='ok' && v.lesson.result==='success'
+          const target=next?course[course.indexOf(index)+1]:index
+          if(target==null)this.lessonMenu()
+          else this.practice(target)
+          return
+        }
       }
       if(key==='back'||key==='start')this.go('pause')
       if(key==='view')this.manualReplay()
@@ -373,7 +396,7 @@ export class App {
       command(v.game,{kind:'false injury'});this.back();this.notify('FALSE INJURY   SCORES STAND');return
     }
     if(code==='KeyT' && ['seasonHub','seasonDraft'].includes(v.layer.page)){this.nav('trade');return}
-    if(code==='KeyR' && ['home','news','courts','tour','seasonDraft','seasonTrade'].includes(v.layer.page)){this.nav('view');return}
+    if(code==='KeyR' && ['home','news','courts','tour','seasonDraft','seasonTrade','lessons'].includes(v.layer.page)){this.nav('view');return}
     if(code==='KeyC' && v.layer.page==='matchup'){this.nav('courts');return}
     if(code==='F2' && v.layer.page==='matchup'){this.nav('extra');return}
     if(code==='F4' && !v.lesson && ['lineup','matchup','game','interval','pause'].includes(v.layer.page)){
@@ -405,7 +428,10 @@ export class App {
       if(code==='F1'){this.openGuide();return}
       if(v.lesson){
         if(code==='KeyG'){this.practice(v.game.practice!);return}
-        if(code==='Enter' && v.lesson.result!=='playing'){this.nav('ok');return}
+        if(v.lesson.result!=='playing'){
+          if(code==='Enter'||code==='NumpadEnter'){this.nav('ok');return}
+          if(code==='Tab'){this.nav('extra');return}
+        }
       }else{
         if(code==='KeyT'){this.timeout();return}
         if(code==='KeyB'){this.go('stats');return}
@@ -446,8 +472,10 @@ export class App {
     const lesson=v.lesson
     if(lesson){
       if(lesson.result!=='playing')return
-      if(lesson.waiting && !Object.values(inputs[0]).some(Boolean))return
-      lesson.waiting=false
+      if(!ready(g,lesson,inputs[0],v.tutorial.assist,v.now)){
+        this.previous=undefined
+        return
+      }
     }
     if(g.ref.penalty){
       const t=restartTeam(g)
@@ -470,6 +498,7 @@ export class App {
       if(lesson.result!=='playing'){
         this.previous=undefined
         lesson.end=v.now
+        if(lesson.result==='success')v.tutorial.mark(g.practice!)
       }
     }else if(g.ref.phase==='final'){
       const recording=this.recording?.finish(g,v.tape,v.seasons.active?.season.franchise?.year)
@@ -487,6 +516,15 @@ export class App {
         v.clip!.highlight=play
       }
     }
+  }
+  // Physical button edges can reach the host between animation frames.
+  // Keep polling for controllers and touch, with the same menu guards.
+  sendOnlineInput(){
+    const v=this.v,o=v.online,room=o.room
+    if(v.remoteSeat==null || v.layer.page!=='game' || room?.phase!=='playing' ||
+       room.migrating || o.reconnecting || document.hidden ||
+       v.game.onlineTimeout!=null || v.game.onlineBreak!=null)return
+    o.input(v.input.sample(v.game))
   }
   update(now:number){
     const v=this.v,dt=Math.min(.12,Math.max(0,(now-(this.last||now))/1000))
@@ -542,10 +580,12 @@ export class App {
       page==='game'||page==='interval'||v.clip?.highlight?v.game.setup.court:undefined
     this.sound.court(document.hidden?undefined:court,v.prefs.ambience)
     if(v.remoteSeat!=null){
-      if(page==='game' && v.online.room?.phase==='playing' && !v.online.reconnecting && !document.hidden &&
-        v.game.onlineTimeout==null && v.game.onlineBreak==null)
-        v.online.input(v.input.sample(v.game))
-      this.accumulator=Math.max(0,Math.min(1,(now-this.receivedAt)/50))
+      this.sendOnlineInput()
+      // Blend at simulation speed, starting one tick into the received
+      // interval. Catch up faster after stalls, never predict past the host.
+      const gap=this.previous?v.game.tick-this.previous.tick:0
+      const elapsed=Math.max(0,now-this.receivedAt)*HZ/1000
+      this.accumulator=gap>0?Math.min(1,(1+elapsed)/Math.min(gap,HZ/20)):1
     }else if(v.layer.page==='game'){
       const before=v.game.tick
       let ticks=dt*HZ
@@ -558,7 +598,7 @@ export class App {
           if(v.layer.opening>=openingLength-1e-7)v.layer.opening=undefined
         }
       }
-      this.accumulator+=ticks*(v.lesson?.result==='playing'?TIMING.practiceRate:1)
+      this.accumulator+=ticks*(v.lesson?.result==='playing' && v.tutorial.assist?TIMING.practiceRate:1)
       while(this.accumulator+1e-7>=1 && v.layer.page==='game'){
         this.accumulator-=1
         this.tick()
@@ -622,7 +662,8 @@ export class App {
     else if(page==='rename'){
       drawMenu(v,'matchup')
       v.targets=[];nameScreen(v)
-    } else if(v.remoteSeat!=null){
+    } else if(page==='options'||page==='remap')drawMenu(v)
+    else if(v.remoteSeat!=null){
       gameView(v,this.previous,this.accumulator)
       networkOverlay(v)
     } else if(['game','pause','quit','sub','throws','result'].includes(page)){
@@ -646,6 +687,10 @@ export class App {
     c.canvas.dataset.tick=String(g.tick)
     c.canvas.dataset.focus=String(v.layer.row)
     c.canvas.dataset.lesson=v.lesson?.result??''
+    c.canvas.dataset.practice=String(v.lesson?g.practice:page==='lessons'?course[v.layer.row]:'')
+    c.canvas.dataset.completed=String(v.tutorial.completed.size)
+    c.canvas.dataset.timingHelp=String(v.tutorial.assist)
+    c.canvas.dataset.green=String(!!v.lesson?.green)
     c.canvas.dataset.period=String(r.period)
     c.canvas.dataset.highlight=v.clip?.highlight?.title??''
     c.canvas.dataset.frame=v.clip?String(Math.round(v.clip.tick)):''
@@ -662,6 +707,9 @@ export class App {
     c.canvas.dataset.room=room?.code??''
     c.canvas.dataset.network=v.online.reconnecting?'reconnecting':room?.phase??(v.online.connecting?'connecting':'')
     c.canvas.dataset.hosting=String(v.online.hosting)
+    c.canvas.dataset.migrating=String(v.online.migrating)
+    c.canvas.dataset.ping=String(v.online.ping??'')
+    c.canvas.dataset.overtime=String(room?.settings.overtime??'')
     c.canvas.dataset.seat=String(v.online.member?.seat??'')
     c.canvas.dataset.members=String(room?.members.length??0)
     c.canvas.dataset.ready=String(room?.members.filter(m=>m.ready).length??0)

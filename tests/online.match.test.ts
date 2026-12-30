@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { HZ } from '../src/preset.ts'
-import { callPenalty } from '../src/rules/book.ts'
+import { callPenalty, endPlay } from '../src/rules/book.ts'
 import { neutral, type Input } from '../src/shared.ts'
 import { initialSettings, type InputPacket } from '../src/online/protocol.ts'
-import { attemptSeconds, Match, readFrame } from '../src/online/match.ts'
+import { attemptSeconds, breakSeconds, Match, readFrame } from '../src/online/match.ts'
 
 const packet=(seq:number,input:Partial<Input>={}):InputPacket=>({type:'input',seq,input:{...neutral(),...input}})
 const wire=<T>(value:T):T=>JSON.parse(JSON.stringify(value))
@@ -21,6 +21,7 @@ test('room settings supply the same server-owned opening roster, court, rules an
     settings.difficulty='allstar'
     settings.benny=true
     settings.quarter=30
+    settings.overtime=45
     const m=new Match(settings)
     const opening=m.packet()
     const a=readFrame(undefined,wire(opening)),b=readFrame(undefined,wire(opening))
@@ -29,6 +30,7 @@ test('room settings supply the same server-owned opening roster, court, rules an
     assert.equal(a.setup.court,'school')
     assert.equal(a.ref.phase,'inbound')
     assert.equal(a.ref.clock,30*HZ)
+    assert.equal(a.ref.config.overtime,45)
     assert.equal(a.ref.config.difficulty,'allstar')
     assert.equal(a.players[a.ball.holder!].name,'Ben Martinsen')
     assert.equal(a.players[0].name,'Clark Sheffield')
@@ -153,6 +155,21 @@ test('20 Hz JSON deltas reconstruct the exact game, including journals, restarts
   assert.ok(view.start>0)
   assert.equal(opening.tick,0)
   assert.ok(opening.seats!.every(s=>s.connected))
+})
+
+test('a tied fourth quarter starts the selected online OT clock after the break',()=>{
+  const m=new Match({...initialSettings('duos'),benny:true,quarter:90,overtime:15})
+  const r=m.game.ref
+  r.period=4
+  endPlay(r,1,'OUT')
+  r.clock=0
+  m.step()
+  assert.equal(m.game.onlineBreak,breakSeconds)
+  advance(m,breakSeconds*HZ)
+  assert.equal(r.period,5)
+  assert.equal(r.phase,'opening')
+  assert.equal(r.clock,15*HZ)
+  assert.equal(readFrame(undefined,wire(m.packet(true))).ref.clock,15*HZ)
 })
 
 test('the authoritative clock advances quarters to a final score and freezes there',()=>{
