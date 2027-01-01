@@ -1,26 +1,26 @@
 import { Pixels } from '../art/pixels.ts'
 import { previewPixels } from '../art/scene.ts'
-import { courts, teamCourt } from '../courts.ts'
+import { courts, type Court } from '../courts.ts'
 import { teams } from '../fixture.ts'
 import { careerLabel, clubRoster, finalSeason, totalPicks } from '../franchise.ts'
 import { availableRoster, forfeitTeam, healthReport } from '../health.ts'
 import { teamLabel } from '../game/roster.ts'
 import { bioSpecialty, specialties } from '../game/specialties.ts'
-import { FREDDIE, overall } from '../preset.ts'
+import { FREDDIE, HZ, overall } from '../preset.ts'
 import { tradeOpen } from '../trades.ts'
-import { conferenceIndex, conferenceStandings, nextGame, playoffSize, qualifiersPerConference,
+import { conferenceIndex, conferenceStandings, fixtureCourt, nextGame, playoffSize, qualifiersPerConference,
   regularGames, seasonClubs, seasonSize, seriesPairings, stageNames, standings, winnerOf } from '../season.ts'
 import type { Fixture, Season, Stage, Standing } from '../season.ts'
 import { badge, rosterName } from './badges.ts'
 import { footer, mast } from './brand.ts'
 import { button, tabs } from './menu.ts'
 import { ratingLabel } from './ratings.ts'
-import { P, bevel, box, chevron, panel, print, shadow, stripe } from './pixel.ts'
+import { P, bevel, box, chevron, clockText, panel, print, shadow, stripe } from './pixel.ts'
 import type { Ctx } from './pixel.ts'
 import { area } from './view.ts'
 import type { View } from './view.ts'
 
-const levels={rookie:'Easy',pro:'Normal',allstar:'Hard'}
+export const levels={rookie:'Easy',pro:'Normal',allstar:'Hard'}
 const abbr={regular:'R',quarter:'QF',semi:'SF',final:'F'}
 const conferenceAbbr={...abbr,quarter:'CS',semi:'CF'}
 const involved=(game:Fixture,id:number)=>game.home===id||game.away===id
@@ -35,8 +35,7 @@ const gameScore=(game:Fixture,id:number)=>{
 // Keep only the current court in memory. Sampling a still leaves the
 // simulation and its random sequence untouched while browsing the season.
 let venue:HTMLCanvasElement|undefined
-function courtPhoto(id:number){
-  const court=teamCourt(teams[id])
+function courtPhoto(court:Court){
   if(venue?.dataset.court===court)return venue
   venue??=document.createElement('canvas')
   venue.width=640;venue.height=480
@@ -47,21 +46,22 @@ function courtPhoto(id:number){
   return venue
 }
 
-function gameCard(c:Ctx,s:Season,game:Fixture,rows:Standing[],forfeit?:number){
-  const court=teamCourt(teams[game.home]),regular=game.stage==='regular'
+function gameCard(v:View,s:Season,game:Fixture,rows:Standing[],forfeit?:number){
+  const c=v.ctx
+  const court=fixtureCourt(game),regular=game.stage==='regular'
   const round=game.stage==='regular'?'Week '+game.round+' / '+regularRounds(s):stageNames(s)[game.stage]+' • Game '+game.round
-  const mins=Math.floor(s.quarter/60)+':'+String(s.quarter%60).padStart(2,'0')
+  const quarter=clockText(s.quarter*HZ),overtime=clockText((s.overtime??v.prefs.config.overtime)*HZ)
   panel(c,26,123,588,107,P.night)
   box(c,30,127,579,22,P.steel)
   print(c,round,40,133,1.6,P.yellow,'left',190,true,true)
   if(forfeit!=null)print(c,teams[forfeit].short+' to forfeit',320,133,1.65,P.orange,'center',174,true,true)
   else print(c,courts[court].name,320,133,1.65,P.white,'center',174,true,true)
-  print(c,levels[s.difficulty]+'  /  '+mins+' QTR',600,133,1.5,P.ice,'right',174)
+  print(c,levels[s.difficulty]+' Q '+quarter+' OT '+overtime,601,133,1.5,P.ice,'right',187)
   c.imageSmoothingEnabled=false
-  c.drawImage(courtPhoto(game.home),0,0,640,400,260,151,120,74)
+  c.drawImage(courtPhoto(court),0,0,640,400,260,151,120,74)
   for(const id of [game.away,game.home]){
     const team=teams[id],home=id===game.home,x=home?383:30,mine=id===s.team
-    const side=home?'Home':'Away',row=rows.find(r=>r.team===id)!
+    const side=game.stage==='final'?'Finalist':home?'Home':'Away',row=rows.find(r=>r.team===id)!
     const center=home?464:175
     c.save()
     c.globalAlpha=.2
@@ -125,9 +125,14 @@ function champions(c:Ctx,s:Season,id:number){
   c.restore()
   trophy(c,47,137,4)
   badge(c,team,550,176,2)
-  print(c,id===s.team?'You won the title!':'NDL Champions',315,139,2,P.yellow,'center',343,true,true)
-  shadow(c,teamLabel(team),315,163,3.12,P.white,'center',348,true,true)
-  print(c,'Beat '+teamLabel(teams[other])+'  '+wins(finals,id)+'-'+wins(finals,other),315,200,1.65,P.mint,'center',349)
+  const title=id===s.team&&!!s.franchise
+  print(c,id===s.team?'You won the title!':'NDL Champions',315,title?132:139,2,P.yellow,'center',343,true,true)
+  shadow(c,teamLabel(team),315,title?151:163,3.12,P.white,'center',348,true,true)
+  print(c,'Beat '+teamLabel(teams[other])+'  '+wins(finals,id)+'-'+wins(finals,other),315,title?181:200,1.65,P.mint,'center',349)
+  if(title){
+    stripe(c,154,199,321,22,P.yellow)
+    print(c,'Quick Game • Winterdome unlocked',315,205,1.56,P.night,'center',299,true,true)
+  }
 }
 
 const conferenceLetter=(index:number)=>index===0?'A':'B'
@@ -208,7 +213,7 @@ function table(c:Ctx,s:Season,rows:Standing[],start:number,compact:boolean){
 
 function overview(v:View,s:Season,game:Fixture|undefined,rows:Standing[],forfeit?:number){
   const c=v.ctx
-  if(game)gameCard(c,s,game,rows,forfeit)
+  if(game)gameCard(v,s,game,rows,forfeit)
   else if(s.champion!=null)champions(c,s,s.champion)
   panel(c,26,234,588,162,P.night)
   const local=conferenceStandings(s,s.team,rows),place=local.findIndex(r=>r.team===s.team)
@@ -227,7 +232,7 @@ function overview(v:View,s:Season,game:Fixture|undefined,rows:Standing[],forfeit
     const won=winnerOf(last)===s.team
     print(c,last.forfeit!=null?'Forfeit':'Last game',40,377,1.5,last.forfeit!=null?P.orange:P.ice)
     print(c,(won?'Win  ':'Loss  ')+gameScore(last,s.team),146,377,1.5,won?P.mint:'#ff9898')
-    print(c,(last.home===s.team?'vs ':'at ')+teamLabel(teams[opponent(last,s.team)]),277,377,1.5,P.white,'left',204)
+    print(c,(last.stage==='final'||last.home===s.team?'vs ':'at ')+teamLabel(teams[opponent(last,s.team)]),277,377,1.5,P.white,'left',204)
     print(c,last.stage==='regular'?'Round '+last.round:stageNames(s)[last.stage],599,377,1.5,P.ice,'right')
   }else if(s.franchise){
     const f=s.franchise,skipped=totalPicks(f)-f.picks.length
@@ -277,12 +282,12 @@ function schedule(v:View,s:Season,game:Fixture|undefined){
       continue
     }
     const foe=teams[opponent(f,s.team)]
-    print(c,f.home===s.team?'Home':'Away',88,mid-6,1.6,next?ink:P.ice)
+    print(c,f.stage==='final'?'Final':f.home===s.team?'Home':'Away',88,mid-6,1.6,next?ink:P.ice)
     badge(c,foe,151,mid,Math.min(.75,(step-2)/40))
     print(c,teamLabel(foe),176,mid-6,1.7,ink,'left',177)
     const forfeit=next?forfeitTeam(s,f):f.forfeit
     if(forfeit!=null)print(c,teams[forfeit].short+' forfeit',360,mid-5,1.48,P.orange,'left',145)
-    else print(c,courts[teamCourt(teams[f.home])].name,360,mid-5,1.48,P.ice,'left',145)
+    else print(c,courts[fixtureCourt(f)].name,360,mid-5,1.48,P.ice,'left',145)
     if(f.score){
       const won=winnerOf(f)===s.team
       print(c,won?'W':'L',523,mid-6,1.7,won?P.mint:'#ff9898')
@@ -489,7 +494,6 @@ export function drawSeasonHub(v:View,s:Season,slot:number){
   if(f&&tab===5)squads(v,s,rows)
   const complete=s.champion!=null
   const trade=(v.input.device==='pad'?'Y ':v.input.device==='touch'?'':'T ')+(f?.offer?'Offer':'Trade')
-  const length='QTR '+Math.floor(s.quarter/60)+':'+String(s.quarter%60).padStart(2,'0')
   const short=forfeit!=null&&availableRoster(s,s.team).length<2
   const award=forfeit===s.team?'Forfeit 0-1':'Win by forfeit'
   const noLineup=(x:number,w:number)=>{
@@ -499,12 +503,12 @@ export function drawSeasonHub(v:View,s:Season,slot:number){
   if(complete&&f){
     button(v,0,'Start Year '+(f.year+1),26,401,176,39)
     button(v,4,trade,205,401,127,39)
-    button(v,5,length,335,401,138,39)
+    button(v,5,'Settings',335,401,138,39)
     button(v,3,'Save Slots',476,401,138,39)
   }else if(complete)button(v,3,'Save Slots',188,401,264,39)
   else if(tradeOpen(s)){
     const opening=forfeit==null?[[0,'Play Game',105],[1,'Sim Game',118]] as const:[[0,award,226]] as const
-    const items=[...opening,[2,'Lineup',89],[4,trade,99],[5,length,92],[3,'Slots',70]] as const
+    const items=[...opening,[2,'Lineup',89],[4,trade,99],[5,'Settings',92],[3,'Slots',70]] as const
     let x=26
     for(const [id,text,w] of items){
       if(short&&id===2){noLineup(x,w);x+=w+3;continue}
@@ -523,7 +527,7 @@ export function drawSeasonHub(v:View,s:Season,slot:number){
     }else button(v,0,award,26,401,242,39)
     if(short)noLineup(271,98)
     else button(v,2,'Lineup',271,401,98,39)
-    button(v,5,length,372,401,116,39)
+    button(v,5,'Settings',372,401,116,39)
     button(v,3,'Save Slots',491,401,123,39)
   }
   const page=hubPages(s,tab)>1

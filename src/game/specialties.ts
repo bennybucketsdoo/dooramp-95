@@ -1,5 +1,5 @@
 import { extraProfiles } from '../extras.ts'
-import { COURT, FREDDIE, MYSTERY_PLAYER, TIMING } from '../preset.ts'
+import { BRET_GOLD, COURT, FREDDIE, MYSTERY_PLAYER, TIMING } from '../preset.ts'
 import type { Bio } from '../preset.ts'
 import { rookieSpecialty } from '../rookies.ts'
 import type { Player } from '../shared.ts'
@@ -38,7 +38,7 @@ export const assignments:Record<string,Specialty>={
   'Doofus Kruckbuckles':'anchor','John Spuns':'playmaker','David Dooey':'shooter',
   [MYSTERY_PLAYER]:'aerial',
   'Creighton Strong':'aerial','Tim Spens':'spens','Tim Daley':'playmaker',
-  'John Spens':'spens','Brett Gold':'anchor','Joey Anderson':'shooter',
+  'John Spens':'spens',[BRET_GOLD]:'anchor','Joey Anderson':'shooter',
   'Tyler Herd':'playmaker',
   'Markus Smith':'shooter','Mack Seymour':'aerial','Arthur Moore':'anchor',
   'Ricky Berg':'playmaker','Thomas White':'spens','Thomas Black':'anchor',

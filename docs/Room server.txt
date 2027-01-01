@@ -1,4 +1,4 @@
-DOORAMP '95    v2.0.0    PRIVATE ROOMS
+DOORAMP '95    v2.1.0-alpha.1    PRIVATE ROOMS
 
 The website and download connect players directly. PeerJS Cloud helps
 players connect for free without an account. Direct WebRTC connections

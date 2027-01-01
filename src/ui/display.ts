@@ -1,5 +1,5 @@
-import { projectWorld, renderScene } from '../art/scene.ts'
-import { goalDrop, shotPoint } from '../art/projection.ts'
+import { renderScene } from '../art/scene.ts'
+import { courtPoint, courtScale, goalDrop, projectWorld, shotPoint } from '../art/projection.ts'
 import { projectBall } from '../physics/flight.ts'
 import { afterPlay, scored, showLength } from '../art/afterPlay.ts'
 import { frame, teamHuman } from '../game/model.ts'
@@ -84,6 +84,13 @@ function replayCaption(s:Snapshot,now:number) {
   if(label==='wall')return 'OFF THE WALL'
   return (label??'').toUpperCase()
 }
+// The replay follows both the ball and the scorer in court coordinates.
+// Transform the whole crop once so its framing stays consistent at any venue.
+function replayCrop(c:Ctx,s:Snapshot,x:number,y:number,w:number,h:number){
+  const origin=courtPoint(s,{x,y}),scale=courtScale(s)
+  c.imageSmoothingEnabled=false
+  c.drawImage(c.canvas,Math.round(origin.x),Math.round(origin.y),Math.round(w*scale),Math.round(h*scale),0,0,640,480)
+}
 function drawHighlight(v:View,s:Snapshot){
   const clip=v.clip!,play=clip.highlight!,c=v.ctx
   const start=clip.frames[0].tick,end=clip.frames.at(-1)!.tick
@@ -99,8 +106,7 @@ function drawHighlight(v:View,s:Snapshot){
   const finish=t*t*(3-2*t)
   const x=Math.round(96*finish+Math.max(0,Math.min(96,48+(focus.x-320)*.32))*(1-finish))
   const y=Math.round(Math.max(0,Math.min(72,36+(focus.y-226)*.32))*(1-finish))
-  c.imageSmoothingEnabled=false
-  c.drawImage(c.canvas,x,y,544,408,0,0,640,480)
+  replayCrop(c,frame,x,y,544,408)
   panel(c,17,15,293,30,P.night)
   stripe(c,21,19,178,22,P.red)
   print(c,'INSTANT REPLAY',110,23,1.95,P.white,'center',158,true,true)
@@ -139,8 +145,7 @@ export function drawReplay(v:View) {
     }
     const x=Math.max(0,Math.min(240,Math.round(focus.x-200)))
     const y=Math.max(0,Math.min(180,Math.round(focus.y-135)))
-    c.imageSmoothingEnabled=false
-    c.drawImage(c.canvas,x,y,400,300,0,0,640,480)
+    replayCrop(c,s,x,y,400,300)
   }
   scoreboard(c,s,clip.full&&s.phase==='final'?'FINAL':clip.name==='INSTANT REPLAY'?'REPLAY':clip.name,clip.classic)
   if(clip.full){

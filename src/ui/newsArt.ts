@@ -1,3 +1,6 @@
+import { Pixels } from '../art/pixels.ts'
+import { previewPixels } from '../art/scene.ts'
+import { drawWinterShow } from '../art/winterShow.ts'
 import { playerAt, teams } from '../fixture.ts'
 import { shotWindow } from '../game/shooting.ts'
 import { COURT } from '../preset.ts'
@@ -61,6 +64,19 @@ function signal(c:Ctx,x:number,y:number){
     const w=3+n*7
     for(let j=-w;j<=w;j++)box(c,x+j,y-n*7+Math.round(j*j/(3*w)),2,4,P.mint)
   }
+}
+function winterPicture(c:Ctx,show:boolean){
+  const scene=document.createElement('canvas')
+  scene.width=640;scene.height=480
+  const ctx=scene.getContext('2d',{alpha:false})!,data=ctx.createImageData(640,480)
+  const g=new Pixels(640,480,new Uint32Array(data.data.buffer))
+  if(show)drawWinterShow(g,938)
+  else previewPixels(g,'winterdome',120)
+  ctx.putImageData(data,0,0)
+  c.save()
+  c.imageSmoothingEnabled=true
+  c.drawImage(scene,0,show?44:0,640,360,0,0,160,90)
+  c.restore()
 }
 function devices(c:Ctx){
   panel(c,6,13,96,62,P.black,P.ice)
@@ -129,6 +145,52 @@ function retired(c:Ctx){
 
 type Illustration=SportPicture|((c:Ctx,cover:HTMLImageElement)=>void)
 const illustrations:Record<StoryTitle,Illustration>={
+  'Skip the intro':c=>{
+    wordmark(c,24,4,111)
+    label(c,'SKIP',77,61,90)
+    chevron(c,99,71,1,P.night,5)
+    chevron(c,107,71,1,P.night,5)
+  },
+  'Pick your inbound spot':c=>{
+    // Keep the player's feet and the movement arrows outside the rim.
+    box(c,0,0,160,90,'#286347')
+    for(const x of [36,60,100,124])box(c,x,33,3,22,P.muted)
+    for(const [rx,ry,cy,col] of [[55,22,32,P.black],[56,22,27,P.ice],
+      [54,21,27,P.blue],[49,18,27,P.night]] as const){
+      for(let y=-ry;y<=ry;y++){
+        const half=Math.round(rx*Math.sqrt(1-(y/ry)**2))
+        box(c,80-half,cy+y,2*half+1,1,col)
+      }
+    }
+    for(const dir of [-1,1]){
+      for(let step=0;step<5;step++){
+        box(c,78+dir*(19+step*9),73-step*step,5,3,P.yellow)
+      }
+      chevron(c,80+dir*62,51,dir,P.yellow,6)
+      keys(c,68+dir*52,60,dir<0?'A':'D',24)
+    }
+    const sprite=portraitStage()(playerAt(0,0,0),teams[0],330,1,false)
+    c.drawImage(sprite,40,0,80,104)
+  },
+  'Move your forwarding line':c=>{
+    sportsPicture(c,'pop')
+    for(const [x,arrow] of [[6,'↓'],[125,'↑']] as const){
+      keys(c,x,20,'E',29,true)
+      shadow(c,arrow,x+14,52,2.5,P.white,'center')
+    }
+  },
+  'A stadium for the Finals':c=>winterPicture(c,false),
+  'Halftime show':c=>winterPicture(c,true),
+  'Franchise settings':c=>{
+    panel(c,4,4,152,82,P.night,P.edge)
+    for(const [i,[title,value]] of [['CPU','PRO'],['QTR','2:00'],['OT','1:00']].entries()){
+      const y=8+i*25,focus=i===1
+      if(focus)bevel(c,8,y,144,24,true)
+      print(c,title,16,y+6,1.6,focus?P.night:P.white)
+      print(c,value,106,y+6,1.6,focus?P.night:P.ice,'center',61,true)
+      for(const d of [-1,1])chevron(c,106+d*36,y+11,d,focus?P.night:P.yellow,4)
+    }
+  },
   'Play on separate devices':devices,
   'Versus and Co-op':c=>{
     box(c,0,0,160,90,teams[1].color)

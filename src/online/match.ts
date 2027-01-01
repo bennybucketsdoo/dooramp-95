@@ -1,4 +1,4 @@
-import { selectCourt } from '../courts.ts'
+import { selectCourt, quickCourts } from '../courts.ts'
 import { defaultConfig, teams } from '../fixture.ts'
 import { planName, setGamePlan } from '../game/coach.ts'
 import { command, createGame, preparePeriodSubs, requiresBenWarning, restartTeam } from '../game/flow.ts'
@@ -86,7 +86,7 @@ export class Match {
     else delete this.game.onlinePauseTicks
   }
 
-  constructor(settings:Settings,restore?:Restore){
+  constructor(settings:Settings,restore?:Restore,winterdomeUnlocked=false){
     if(restore){
       const g=this.game=structuredClone(restore.game)
       this.channels=g.seats!.map(channel)
@@ -100,7 +100,7 @@ export class Match {
     const {home,away,lineups,benny,mode,rules,quarter,overtime,difficulty}=settings
     this.game=createGame({home,away,lineups,benny,multiplayer:mode,simpleControls:true,
       config:{...defaultConfig,mode:rules,quarter,overtime,difficulty},
-      court:selectCourt(settings.court,teams[home],teams[away]),
+      court:selectCourt(settings.court,teams[home],teams[away],Math.random,quickCourts(winterdomeUnlocked)),
       seed:Math.floor(Math.random()*0x100000000)})
     this.channels=this.game.seats!.map(channel)
   }

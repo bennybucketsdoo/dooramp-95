@@ -3,7 +3,7 @@ import { seatColors } from '../art/seats.ts'
 import { courtChoices, courts } from '../courts.ts'
 import { teams } from '../fixture.ts'
 import { bios, teamLabel } from '../game/roster.ts'
-import { canPick, canStart, capacity, overtimes, quarters, type Room, type Settings } from '../online/protocol.ts'
+import { canPick, canStart, capacity, hostHasTitle, overtimes, quarters, type Room, type Settings } from '../online/protocol.ts'
 import type { TeamId } from '../shared.ts'
 import { badge } from './badges.ts'
 import { footer, mast } from './brand.ts'
@@ -145,7 +145,7 @@ function roomSettings(v:View){
   const help=l.row>=firstStarter?'TEAM CAPTAINS PICK STARTERS':
     list[l.row][1]==='N/A'?'CLASSIC HAS NO GAME CLOCK':
     o.host?'CHANGES CLEAR EVERYONE’S READY STATUS':'THE HOST SETS MATCH RULES'
-  print(c,help,320,411,1.65,P.yellow,'center',580,true)
+  print(c,v.now<v.tipUntil?v.tip:help,320,411,1.65,P.yellow,'center',580,true)
   footer(v,'↑ ↓ CHOOSE    ← → CHANGE    ENTER NEXT')
 }
 function adjustRoom(app:App,d:number){
@@ -154,7 +154,15 @@ function adjustRoom(app:App,d:number){
   if(index<firstStarter&&!o.host){app.notify('ONLY THE HOST CAN CHANGE RULES');return}
   switch(index){
     case 0:patch.mode=cycle(formats,s.mode,d);break
-    case 1:patch.court=cycle([...courtChoices],s.court,d);break
+    case 1:{
+      const choices=[...courtChoices]
+      patch.court=cycle(choices,s.court,d)
+      if(patch.court==='winterdome'&&!hostHasTitle(r)){
+        app.notify('WINTERDOME  •  WIN THE GRAND FINALS IN FRANCHISE')
+        patch.court=cycle(choices,patch.court,d)
+      }
+      break
+    }
     case 2:patch.rules=s.rules==='league'?'classic':'league';break
     case 3:if(s.rules==='classic')return
       patch.quarter=cycle(quarters,s.quarter,d);break

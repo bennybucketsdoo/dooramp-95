@@ -6,6 +6,7 @@ import { mkdir, readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium, devices } from 'playwright-core'
+import { winterdomeKey } from '../src/seasonSaves.ts'
 import { createRoomServer } from '../src/online/server.ts'
 
 const file=resolve(process.argv.slice(2).find(s=>!s.startsWith('--'))??'Release/Dooramp 95.html')
@@ -64,7 +65,7 @@ async function migrate(host,guest,code,leave){
     await key(host,ok)
     await wait(host,{screen:'online',hosting:false})
   }else await host.close()
-  const sameMatch={screen:'game',room:code,seat:1,seats:'cpu,1',hosting:true,teams:before.teams,
+  const sameMatch={screen:'game',room:code,seat:1,seats:'cpu,'+before.seats.split(',')[1],hosting:true,teams:before.teams,
     lineup:before.lineup,court:before.court,overtime:before.overtime}
   await wait(guest,{...sameMatch,network:'countdown',migrating:true})
   const paused=await state(guest)
@@ -326,8 +327,41 @@ async function coach(){
   await migrate(host,guest,code,false)
   await guest.close()
 }
+async function checkWinterdome(hostWon){
+  const host=await open(origin),guest=await open(pathToFileURL(file).href)
+  // Give the title to exactly one of the independent browser profiles.
+  const winner=hostWon?host:guest
+  await winner.evaluate(key=>localStorage.setItem(key,'1'),winterdomeKey)
+  await winner.reload()
+  await wait(winner,{screen:'home'})
+  await key(host,down,ok,ok)
+  await wait(host,{screen:'room',members:1,seat:0})
+  const code=(await state(host)).room
+  await join(guest,origin+'/#room='+code)
+  await wait(guest,{screen:'room',room:code,seat:1})
+  await host.mouse.click(163,340)
+  await wait(host,{screen:'roomSettings'})
+  await key(host,down,'ArrowLeft')
+  await host.waitForTimeout(350)
+  await shot(host,hostWon?'winter-unlocked':'winter-locked')
+  await key(host,back)
+  await wait(host,{screen:'room',focus:3})
+  for(const p of [host,guest])await p.mouse.click(160,388)
+  await wait(host,{ready:2})
+  await host.mouse.click(460,384)
+  const court=hostWon?'winterdome':'hills'
+  for(const p of [host,guest])await wait(p,{screen:'game',network:'playing',court},12000)
+  if(hostWon)await migrate(host,guest,code,false)
+  else await host.close()
+  await guest.close()
+  console.log('Title held by '+(hostWon?'host':'guest')+' • both loaded '+court)
+}
+
 try{
-  if(!process.argv.includes('--coaching')){
+  if(process.argv.includes('--winterdome')){
+    await checkWinterdome(false)
+    await checkWinterdome(true)
+  }else if(!process.argv.includes('--coaching')){
     await run('versus',2)
     await run('coop',2)
     await run('duos',4)

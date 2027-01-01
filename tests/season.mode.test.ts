@@ -238,6 +238,33 @@ test('Extras opens independently of the three save slots and never changes a dra
   assert.equal(v.layer.page,'seasonDraft')
 })
 
+test('Franchise Settings cancel, save and resume with independent clocks and CPU difficulty',()=>{
+  const disk=memory(),{v,nav}=boot(disk)
+  v.prefs.config.overtime=45
+  nav('ok','up','ok')
+  finishOpeningDraft(nav)
+  const original=disk.getItem(slotKey(0))
+  assert.equal(v.seasons.current!.overtime,45)
+  nav('up','up','ok')
+  assert.equal(v.layer.note,'settings')
+  assert.deepEqual(v.layer.seasonSettings,{difficulty:'pro',quarter:120,overtime:45})
+  nav('left','down','right','down','left','back')
+  assert.equal(v.layer.page,'seasonHub')
+  assert.equal(disk.getItem(slotKey(0)),original)
+  nav('ok','right','down','left','down','right','down','left','ok')
+  assert.equal(v.layer.page,'seasonHub')
+  assert.equal(disk.getItem(slotKey(0)),original)
+  v.input.device='pad'
+  nav('ok','right','down','left','down','right','down','ok')
+  assert.equal(v.layer.page,'seasonHub')
+  const reopened=new SeasonBook(disk)
+  assert.deepEqual(reopened.current,{...JSON.parse(original!).season,difficulty:'allstar',quarter:90,overtime:60})
+  assert.equal(v.prefs.config.overtime,45)
+  assert.equal(v.prefs.config.difficulty,'pro')
+  assert.equal(v.prefs.config.quarter,120)
+  assert.equal(disk.getItem(slotKey(1)),null)
+})
+
 test('Franchise Teams wraps both ways without changing tabs, the managed team or the save',()=>{
   const disk=memory(),{v,nav}=boot(disk)
   nav('ok','up','ok')
@@ -272,7 +299,7 @@ test('cancel, save, resume, replace and independent local season slots',()=>{
   assert.equal(teams[s.team].logo,'bobcats')
   assert.equal(nextGame(s)?.home,s.team)
   assert.equal(hubPages(s,1),2)
-  assert.equal(hubPages(s,2),3)
+  assert.equal(hubPages(s,2),2)
   assert.equal(s.quarter,90)
   assert.equal(s.difficulty,'rookie')
   nav('down','ok','ok')

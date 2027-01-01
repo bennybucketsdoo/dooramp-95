@@ -1,4 +1,4 @@
-import { HZ } from '../preset.ts'
+import { BRET_GOLD, HZ, LEGACY_GOLD } from '../preset.ts'
 import type { Input, MatchInputs, RuleEvent, Snapshot } from '../shared.ts'
 import { readInputs, snapshot, type Game } from './model.ts'
 import { Replay } from './replay.ts'
@@ -90,6 +90,28 @@ export class GamePlayback {
 }
 
 const limit=3
+// Archived match sheets are independent of the current roster. Correct the
+// in-memory copy before the booth draws thumbnails or seeks to a segment.
+export function restoreRecordedNames(recording:Recording){
+  if(!recording.final.players.some(p=>p.name===LEGACY_GOLD))return recording
+  const rename=(name:string)=>name===LEGACY_GOLD?BRET_GOLD:name
+  const roster=(s:Pick<Snapshot,'players'|'teams'>)=>{
+    for(const p of s.players)p.name=rename(p.name)
+    for(const team of s.teams)if(team.draftedNames)team.draftedNames=team.draftedNames.map(rename)
+  }
+  roster(recording.final)
+  for(const {game} of recording.segments){
+    roster(game)
+    const {setup}=game
+    for(const list of setup.rosters??[])for(const bio of list)bio[0]=rename(bio[0])
+    if(setup.captains)setup.captains=[rename(setup.captains[0]),rename(setup.captains[1])]
+    if(setup.limited)setup.limited=setup.limited.map(row=>row.map(rename))
+    for(const injury of game.injuries??[])injury.name=rename(injury.name)
+    if(game.injuryNotice?.replacement)game.injuryNotice.replacement=rename(game.injuryNotice.replacement)
+  }
+  return recording
+}
+
 // Use a separate IndexedDB store so lengthy games and analog input tracks
 // never compete with Franchise slots for the localStorage allowance.
 function openArchive(){
@@ -135,7 +157,7 @@ export class ReplayArchive {
   private async restore(){
     try{
       this.db=await openArchive()
-      this.games.push(...await load(this.db))
+      this.games.push(...(await load(this.db)).map(restoreRecordedNames))
       this.games.splice(limit)
     }catch{this.saved=false}
     finally{this.loading=false}

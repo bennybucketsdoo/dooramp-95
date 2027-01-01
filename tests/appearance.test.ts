@@ -101,10 +101,10 @@ test('the new cuts, beards and accessories stay with the chosen starter on eithe
     const p=players.find(p=>p.name===name)!
     return appearance(p,sides[p.team])!
   }
-  const brett=byName('Brett Gold'),john=byName('John Spuns'),creighton=byName('Creighton Strong')
-  assert.equal(brett.hat,'cap')
-  assert.equal(brett.glasses,'black')
-  assert.equal(brett.beard,'stubble')
+  const bret=byName('Bret Gold'),john=byName('John Spuns'),creighton=byName('Creighton Strong')
+  assert.equal(bret.hat,'cap')
+  assert.equal(bret.glasses,'black')
+  assert.equal(bret.beard,'stubble')
   assert.equal(john.cut,'flow')
   assert.equal(creighton.hat,'durag')
   assert.equal(byName('Tim Spens').beard,'full')
@@ -124,7 +124,7 @@ test('the new cuts, beards and accessories stay with the chosen starter on eithe
     details((x,y,color)=>pixels.set(x+','+y,color),look,tones(c(look.hair)),dir,tick)
     return pixels
   }
-  for(const look of [brett,creighton])for(let dir=0;dir<=4;dir++){
+  for(const look of [bret,creighton])for(let dir=0;dir<=4;dir++){
     assert.notDeepEqual(frame(look,dir),frame({...look,hat:undefined},dir))
     assert.deepEqual(frame(look,dir),frame(look,dir,12))
   }

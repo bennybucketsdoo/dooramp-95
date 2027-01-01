@@ -19,7 +19,7 @@ export class MatchDriver {
 
   receive(msg:HostCommand):void{
     if(msg.type==='hostStart'){
-      const match=new Match(msg.settings,msg.restore)
+      const match=new Match(msg.settings,msg.restore,msg.winterdomeUnlocked)
       this.match=match
       this.playing=false
       this.steps=this.credit=0

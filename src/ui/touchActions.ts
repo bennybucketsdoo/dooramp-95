@@ -4,7 +4,7 @@ import { restartTeam, stopped } from '../game/flow.ts'
 import { attempt, fixedTeam } from '../game/model.ts'
 import type { Game } from '../game/model.ts'
 import { canGroundKick } from '../game/groundKick.ts'
-import { canGroundPop, plantedPop, popHint } from '../game/groundPop.ts'
+import { canDrop, canGroundPop, plantedPop, popHint } from '../game/groundPop.ts'
 import { meterSample } from '../game/meter.ts'
 import { timedRelease } from '../game/shooting.ts'
 
@@ -44,7 +44,7 @@ export function touchActions(g:Game,seat=0):TouchActions{
       redirect:canGroundPop(g,p)?'POP UP':'-'}
   }
   if(set)return {...idle,shoot:'SHOOT'}
-  return {pass:'PASS',redirect:live?'-':'POP UP',
+  return {pass:'PASS',redirect:live?(canDrop(g,p)?'DROP':'-'):'POP UP',
     two:live?'HEADER 2':'SPENS 2',shoot:live?'SHOOT':'KICK 3'}
 }
 
@@ -64,16 +64,18 @@ export function touchHint(g:Game,keys:TouchActions,seat=0):[string,string]{
   if(keys.two==='HOLD')return ['HOLD','WAIT FOR THE LEG CATCH']
   if(keys.shoot==='HOLD')return ['HOLD',g.pass?'KEEP HOLDING THROUGH THE CATCH':'WAIT FOR THE SHOT METER']
   if(attempt(g))return ['SHOOT','HOLD AND RELEASE IN GREEN']
+  if(g.ref.phase==='inbound' && g.ball.holder===id && !g.attempting)
+    return ['MOVE','← → CIRCLE   ↑ STEP IN   OR TAP POP UP']
   if(keys.pass==='STEAL')return ['STEAL',g.ref.phase==='play' && g.ref.status!=='live' && g.ball.holder!=null?'WAIT FOR LIVE':'REACH FOR THE OPEN BALL']
   if(keys.pass==='BLOCK')return ['BLOCK','MEET THE SHOT']
   if(keys.shoot==='RACK')return ['RACK','HOLD THROUGH THE CATCH FOR AN ALLEY OOP']
   if(keys.pass==='ACCEPT')return ['ACCEPT','OR TAP PLAY ON']
   const pop=popHint(g,g.players[id])
-  if(pop)return pop
+  if(pop)return pop[0]==='E'?['POP UP',pop[1]]:pop
   if(g.ball.holder===id){
     if(g.ref.mustBobble===id)return ['PASS','OR WAIT FOR THE AUTOMATIC BOBBLE']
     if(g.ref.status!=='live')return ['POP UP','TAP ONCE FOR A KNEE POP']
-    return alleyHint(g,'PASS','SHOOT','HEADER')??['SHOOT','HOLD FOR ONE   OR HEAD IT FOR TWO']
+    return alleyHint(g,'PASS','SHOOT','HEADER')??['SHOOT','HOLD FOR ONE   DROP TO POP AGAIN']
   }
   if(keys.shoot==='KICK 3')return ['KICK 3','HOLD TO SET UP A GROUND KICK']
   if(keys.redirect==='POP UP')return ['POP UP','TAP ONCE FOR A KNEE POP']

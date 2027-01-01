@@ -4,7 +4,7 @@ import { teamLabel } from '../game/roster.ts'
 import { clubRoster, finalSeason, franchiseClubs } from '../franchise.ts'
 import { availableRoster, forfeitTeam } from '../health.ts'
 import { createFranchise, nextGame, seasonClubs, standings } from '../season.ts'
-import { quarterLengths } from '../seasonSaves.ts'
+import { quarters, overtimes } from '../online/protocol.ts'
 import { FREDDIE, HZ } from '../preset.ts'
 import { tradeOpen } from '../trades.ts'
 import { drawTrades, openTrades, tradeNav } from './trades.ts'
@@ -13,10 +13,9 @@ import { homes } from './brand.ts'
 import { draftNav, drawDraft, drawExtras, extrasNav, selectedBio } from './draft.ts'
 import { drawDraftStage } from './draftStage.ts'
 import type { Nav } from './input.ts'
-import { button } from './menu.ts'
-import { P, box, chevron, clockText, dim, panel, print } from './pixel.ts'
-import { area } from './view.ts'
-import { drawSeasonHub, hubPages } from './seasonHub.ts'
+import { button, row } from './menu.ts'
+import { P, box, clockText, dim, panel, print } from './pixel.ts'
+import { drawSeasonHub, hubPages, levels } from './seasonHub.ts'
 import { drawSeasonSetup, drawSeasonSlots } from './seasonStart.ts'
 import { cycle } from './settings.ts'
 import type { View } from './view.ts'
@@ -33,24 +32,23 @@ export function drawSeasonMode(v:View){
   if(page==='seasonDraft')return drawDraft(v)
   if(page==='seasonHub')return drawSeasonHub(v,season,slot)
   const parent=v.stack.at(-2)!
-  if(note==='length'){
+  if(note==='settings'){
     drawSeasonHub({...v,layer:parent},season,slot)
     v.targets=[]
-    const c=v.ctx
+    const c=v.ctx,settings=v.layer.seasonSettings!
     dim(c,.76)
-    panel(c,80,116,480,248,P.navy,P.edge)
-    box(c,85,121,470,38,P.steel)
-    print(c,'Quarter length',320,132,2.4,P.yellow,'center',438,true,true)
-    print(c,'Applies to future games in this save.',320,175,1.78,P.white,'center',440)
-    panel(c,172,204,296,52,P.night)
-    print(c,clockText(v.layer.tab*HZ),320,216,3.2,P.mint,'center',170,true)
-    for(const dir of [-1,1]){
-      chevron(c,320+dir*121,229,dir,P.yellow,9)
-      area(v,-1,dir<0?172:320,204,148,52,dir<0?'left':'right')
-    }
-    print(c,'Left / Right to adjust',320,268,1.5,P.ice,'center',436)
-    button(v,0,'Cancel',103,300,210,43)
-    button(v,1,'Save',326,300,210,43)
+    panel(c,72,79,496,322,P.navy,P.edge)
+    box(c,77,84,486,42,P.steel)
+    print(c,'Franchise settings',96,96,2.45,P.yellow,'left',334,true,true)
+    print(c,'Slot 0'+(slot+1),544,99,1.85,P.white,'right',100,true)
+    print(c,'Changes apply to future games in this save.',320,138,1.62,P.ice,'center',448)
+    row(v,0,'CPU difficulty',levels[settings.difficulty],90,163,460,43)
+    row(v,1,'Quarter length',clockText(settings.quarter*HZ),90,206,460,43)
+    row(v,2,'Overtime length',clockText(settings.overtime*HZ),90,249,460,43)
+    const hint=v.input.device==='touch'?'Tap the arrows to adjust':'↑ ↓  MOVE      ← →  CHANGE'
+    print(c,hint,320,307,1.55,P.ice,'center',444)
+    button(v,4,'Cancel',90,337,224,46)
+    button(v,3,'Save',326,337,224,46)
     return
   }
   if(note==='draft'||note==='cut'||note==='pass'||note==='year'){
@@ -132,7 +130,9 @@ export function returnToSeason(app:App){
 }
 function startSeason(app:App){
   const book=app.v.seasons,d=book.draft
-  book.start(createFranchise(d.team,Math.floor(Math.random()*0x100000000),d.quarter,d.difficulty))
+  const season=createFranchise(d.team,Math.floor(Math.random()*0x100000000),d.quarter,d.difficulty)
+  season.overtime=app.v.prefs.config.overtime
+  book.start(season)
   returnToSeason(app)
 }
 function resolveDraft(app:App,note:string){
@@ -206,19 +206,26 @@ export function seasonNav(app:App,key:Nav){
       else startSeason(app)
     }else if(side||ok){
       if(l.row===0)d.team=cycle(franchiseClubs(),d.team,delta)
-      if(l.row===1)d.quarter=cycle(quarterLengths,d.quarter,delta)
+      if(l.row===1)d.quarter=cycle(quarters,d.quarter,delta)
       if(l.row===2)d.difficulty=cycle(['rookie','pro','allstar'] as const,d.difficulty,delta)
     }
     return
   }
   if(l.page==='seasonConfirm'){
-    if(l.note==='length'){
-      if(side||tab)l.tab=cycle(quarterLengths,l.tab,delta)
-      if(vertical)l.row=1-l.row
-      if(ok){
-        if(l.row)book.changeQuarter(l.tab)
-        app.back()
-        if(l.row)app.notify(book.saved?'QUARTER LENGTH SAVED':'SESSION ONLY')
+    if(l.note==='settings'){
+      const settings=l.seasonSettings!
+      if(vertical)l.row=(l.row+delta+5)%5
+      else if(l.row>=3){
+        if(side||tab)l.row=7-l.row
+        else if(ok){
+          if(l.row===3)book.changeSettings(settings)
+          app.back()
+          if(l.row===3)app.notify(book.saved?'SETTINGS SAVED':'SESSION ONLY')
+        }
+      }else if(side||tab||ok){
+        if(l.row===0)settings.difficulty=cycle(['rookie','pro','allstar'] as const,settings.difficulty,delta)
+        if(l.row===1)settings.quarter=cycle(quarters,settings.quarter,delta)
+        if(l.row===2)settings.overtime=cycle(overtimes,settings.overtime,delta)
       }
       return
     }
@@ -249,7 +256,11 @@ export function seasonNav(app:App,key:Nav){
     l.row=cycle(actions.filter(id=>!(id===1&&forfeit!=null||id===2&&short)),l.row,delta)
   }
   if(!ok)return
-  if(l.row===5){app.go('seasonConfirm',1,s.quarter,'length');return}
+  if(l.row===5){
+    app.go('seasonConfirm',0,0,'settings')
+    v.layer.seasonSettings={difficulty:s.difficulty,quarter:s.quarter,overtime:s.overtime??v.prefs.config.overtime}
+    return
+  }
   if(s.franchise&&s.champion!=null&&l.row===0){app.go('seasonConfirm',0,0,'year');return}
   if(l.row===3||s.champion!=null){app.back();return}
   if(l.row===1||l.row===0&&forfeit!=null){app.go('seasonConfirm',0,0,'simulate');return}

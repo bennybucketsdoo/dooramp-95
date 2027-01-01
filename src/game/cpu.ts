@@ -23,6 +23,7 @@ export interface Mind {
   press: number
   side: number
   entry: V2
+  inboundAngle?: number
   timing: number
   aim: V2
   order: Tactic
@@ -213,6 +214,13 @@ function plan(g: Game, p: Player, m: Mind, tune: Tune) {
     m.action = m.tactic!=='alley' && roll < entry && laneSpace(g,p,friend.p,tune.look) > .85 ? 'pass' : 'inbound'
     if(m.tactic==='alley')m.entry={x:.43*leadSide(p,friend),y:.86}
     m.start += 22 + Math.floor(random(g)*28)
+    if(g.setup.simpleControls){
+      // Measured from the back of the trampoline. Keep the alley-oop
+      // inbounder on the side opposite the outlet. Hurry late in a period.
+      const alley=m.tactic==='alley'
+      const side=alley?leadSide(p,friend):m.side
+      m.inboundAngle=side*(.32+m.press*(hurry?.26:alley?.68:2.4))
+    }
     return
   }
   const room = laneSpace(g,p,friend.p,tune.look)
@@ -306,9 +314,19 @@ function simpleCarrier(g:Game,p:Player,m:Mind):Input {
   const setPlay=attempt(g)
   if(setPlay && (r.shooter!==p.id || r.attempt?.released || t<m.start))return input
   if(r.phase==='inbound'){
+    // Use the same ground controls as a human, including acceleration
+    // and collisions. Leave time to step on even if the lane gets blocked.
+    if(!g.attempting && m.inboundAngle!=null && t-r.startTick<3.6*HZ){
+      const delta=m.inboundAngle-Math.atan2(p.p.x,-p.p.y)
+      const turn=Math.atan2(Math.sin(delta),Math.cos(delta))
+      if(Math.abs(turn)>.09){
+        if(t>=m.next)input.x=clamp(turn*4,-1,1)
+        return input
+      }
+    }
     if(t>=m.start){
       if(m.action==='pass')input.pass=true
-      else Object.assign(input,toScreen(m.entry))
+      else input.y=1
     }
     return input
   }

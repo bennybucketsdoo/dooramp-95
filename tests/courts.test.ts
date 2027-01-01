@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {crc32} from 'node:zlib'
-import {courtIds, previewCourt, selectCourt, teamCourt} from '../src/courts.ts'
+import {courtIds, previewCourt, quickCourts, selectCourt, teamCourt} from '../src/courts.ts'
 import {teams, openingFixture} from '../src/fixture.ts'
 import {createGame} from '../src/game/flow.ts'
 import {Replay, featuredGame, featuredKeys} from '../src/game/replay.ts'
 import {stepGame} from '../src/game/step.ts'
 import {Pixels} from '../src/art/pixels.ts'
 import {previewPixels,renderPixels} from '../src/art/scene.ts'
+import {courtPoint,courtProject,courtScale,projectWorld} from '../src/art/projection.ts'
+import {meterPosition} from '../src/ui/shotMeter.ts'
 import {summitBirds} from '../src/art/summitBirds.ts'
 import {summitFan} from '../src/art/summitFan.ts'
 import {animateBackyard} from '../src/art/backyards.ts'
@@ -24,6 +26,7 @@ import {animateFarm} from '../src/art/farm.ts'
 import {animateJunkyard} from '../src/art/junkyard.ts'
 import {animateSchool} from '../src/art/school.ts'
 import {animateHills} from '../src/art/hills.ts'
+import {animateWinterdome} from '../src/art/winterdome.ts'
 import {defaults,loadPrefs,savePrefs,storageKey} from '../src/ui/settings.ts'
 
 const options={training:false,replay:false,debug:false,showMarkers:true}
@@ -31,8 +34,9 @@ const hash=(g:Pixels)=>crc32(new Uint8Array(g.a.buffer))
 
 test('home and away follow club identity across renames and both Mice rosters',()=>{
   assert.equal(defaults().court,'home')
-  assert.equal(courtIds.length,16)
-  assert.deepEqual(new Set(courtIds),new Set(teams.map(teamCourt)))
+  assert.equal(courtIds.length,17)
+  assert.deepEqual(new Set(courtIds),new Set([...teams.map(teamCourt),'winterdome']))
+  assert.ok(!teams.map(teamCourt).includes('winterdome'))
   const venues:Record<string,string>={
     mice:'mice',mice25:'mice',bdt:'bdt',fredholers:'sewer',scooters:'cutters',
     kings:'river',vatos:'vatos',hoppers:'mill',jackracker:'christmas',
@@ -97,6 +101,20 @@ test('random waits for match start and gives every venue exactly one slot',()=>{
   assert.equal(rolls,courtIds.length)
 })
 
+test('Quick Game limits random and saved venues to unlocked courts',()=>{
+  for(const won of [false,true]){
+    const available=quickCourts(won)
+    assert.equal(available.includes('winterdome'),won)
+    for(const [i,id] of available.entries()){
+      const roll=()=>(i+.5)/available.length
+      assert.equal(selectCourt('random',teams[0],teams[1],roll,available),id)
+      assert.equal(selectCourt(id,teams[0],teams[1],roll,available),id)
+    }
+    assert.equal(selectCourt('winterdome',teams[0],teams[1],Math.random,available),
+      won?'winterdome':teamCourt(teams[0]))
+  }
+})
+
 test('all court previews remain distinct and redraw exactly after visiting every court',()=>{
   const g=new Pixels()
   const frames=courtIds.map(court=>{
@@ -113,13 +131,65 @@ test('all court previews remain distinct and redraw exactly after visiting every
   }
 })
 
+test('the Winterdome camera keeps shot timing beside the player and redraws the live board on rewind',()=>{
+  const s=openingFixture(),p=s.players[0]
+  s.court='winterdome'
+  const g=new Pixels()
+  const feet=courtProject(s,p.p)
+  const center=courtPoint(s,{x:264,y:300})
+  assert.ok(Math.abs(center.x-278)<1&&center.y===321)
+  assert.deepEqual(courtProject({court:'mice'},p.p),projectWorld(p.p))
+  assert.equal(Math.abs(meterPosition(s,p.id).x-Math.round(feet.x)),32)
+  const board=()=>{
+    renderPixels(g,s,options)
+    return crc32(new Uint8Array(g.a.buffer,g.w*107*4,g.w*23*4))
+  }
+  const initial=board()
+  s.score[0]++
+  const basket=board()
+  assert.notEqual(basket,initial)
+  s.clock-=120
+  assert.notEqual(board(),basket)
+  s.score[0]--
+  s.clock+=120
+  assert.equal(board(),initial)
+})
+
+test('Winterdome closes in for live play and opens out on whistles without a camera jump on skip',()=>{
+  const s=openingFixture()
+  s.court='winterdome'
+  const wide=courtScale(s)
+  assert.ok(wide<.75)
+  s.phase='play'
+  s.tick=54
+  const midway=courtScale(s)
+  assert.ok(midway>wide&&midway<1)
+  s.tick=139
+  assert.equal(courtScale(s),1)
+  s.events.push({kind:'score',team:0,text:'Goal',tick:139})
+  s.phase='stoppage'
+  s.tick=193;s.stopped=54
+  assert.equal(courtScale(s),midway)
+  const short=structuredClone(s)
+  short.phase='inbound';short.stopped=0
+  short.events.push({kind:'restart',tick:193,text:'INBOUND'})
+  assert.equal(courtScale(short),midway)
+  s.tick=251;s.stopped=112
+  assert.equal(courtScale(s),wide)
+  s.phase='inbound';s.stopped=0
+  s.events.push({kind:'restart',tick:251,text:'INBOUND'})
+  assert.equal(courtScale(s),wide)
+  s.tick+=110
+  assert.equal(courtScale(s),1)
+})
+
 test('moving scenery stays outside the dome on all courts, even during celebrations',()=>{
   const animations:Record<typeof courtIds[number],(g:Pixels,tick:number,cheer:number)=>void>={
     mice:(g,t)=>animateBackyard(g,'mice',t),bdt:(g,t)=>animateBackyard(g,'bdt',t),
     cutters:(g,t)=>animateBackyard(g,'cutters',t),river:animateRiver,sewer:animateSewer,
     mill:animateMill,christmas:animateChristmas,vatos:patioFence,
     titans:animateTitans,graveyard:animateGraveyard,alley:animateAlley,
-    sharks:animateSharks,farm:animateFarm,junkyard:animateJunkyard,school:animateSchool,hills:animateHills}
+    sharks:animateSharks,farm:animateFarm,junkyard:animateJunkyard,school:animateSchool,hills:animateHills,winterdome:animateWinterdome}
   const g=new Pixels()
   for(const [key,animate] of Object.entries(animations)){
     previewPixels(g,key as keyof typeof animations,0)
@@ -231,6 +301,7 @@ for(const [court,feature,x,y,w,h] of [
   ['junkyard','magnetic crane',160,55,118,90],
   ['school','swings',249,72,62,49],
   ['hills','birds',108,70,150,66],
+  ['winterdome','front row',0,390,129,90],
 ] as const){
   test(court+' '+feature+' react to all goals and settle',()=>{
     const g=new Pixels(),s=openingFixture()

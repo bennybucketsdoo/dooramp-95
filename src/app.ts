@@ -7,7 +7,7 @@ import { showcase } from './ui/showcase.ts'
 import { stepGame } from './game/step.ts'
 import { Replay, highlight, nearest } from './game/replay.ts'
 import { GamePlayback, GameRecorder, ReplayArchive } from './game/archive.ts'
-import { courtChoices, previewCourt, selectCourt } from './courts.ts'
+import { courtChoices, previewCourt, quickCourts, selectCourt } from './courts.ts'
 import type { Court } from './courts.ts'
 import { teams } from './fixture.ts'
 import { HZ, TIMING } from './preset.ts'
@@ -17,7 +17,7 @@ import { readFrame } from './online/match.ts'
 import { canCoach, type ServerMessage } from './online/protocol.ts'
 import { networkOverlay, roomScreen } from './ui/rooms.ts'
 import { openingShow, openingLength } from './ui/opening.ts'
-import { breakShow, breakLength, quarterBreak } from './ui/breaks.ts'
+import { breakShow, breakLength, quarterBreak, showLength, winterStage, winterTime, showWinterStage } from './ui/breaks.ts'
 import { onAir, replayWipe } from './ui/onAir.ts'
 import { area } from './ui/view.ts'
 import { Controls } from './ui/input.ts'
@@ -46,8 +46,10 @@ export function layer(page:Page,row=0,tab=0,note=''):Layer {
 }
 export function startView(canvas:HTMLCanvasElement,cover:HTMLImageElement):View {
   const prefs=loadPrefs(),input=new Controls(prefs.bindings)
+  const seasons=new SeasonBook()
+  if(prefs.court==='winterdome'&&!seasons.winterdomeUnlocked)prefs.court='home'
   const root=layer('home')
-  return {ctx:canvas.getContext('2d',{alpha:false})!,cover,prefs,input,online:new OnlineClient(),seasons:new SeasonBook(),now:0,intro:0,humans:1,
+  return {ctx:canvas.getContext('2d',{alpha:false})!,cover,prefs,input,online:new OnlineClient(()=>seasons.winterdomeUnlocked),seasons,now:0,intro:0,humans:1,
     stack:[root],layer:root,targets:[],game:createGame(),tape:new Replay(),archive:new ReplayArchive(),clip:null,debug:false,lesson:null,
     tip:'',tipUntil:0,names:[],editing:'',binding:false,tutorial:new Tutorial()}
 }
@@ -197,8 +199,10 @@ export class App {
     const v=this.v,{court:choice,home,away}=v.prefs
     if(v.seasons.active)v.game=createGame(v.seasons.setup())
     else{
-      const court=rematchCourt??selectCourt(choice,teams[home],teams[away])
-      v.game=createGame({...matchSettings(v.prefs),humans:v.humans,court})
+      const courts=quickCourts(v.seasons.winterdomeUnlocked)
+      const court=selectCourt(rematchCourt??choice,teams[home],teams[away],Math.random,courts)
+      // Vary CPU inbound routes between games. Replays keep the chosen seed.
+      v.game=createGame({...matchSettings(v.prefs),humans:v.humans,court,seed:Math.floor(Math.random()*0x100000000)})
     }
     v.lesson=null;v.tape.reset();v.tape.record(v.game)
     this.recording=new GameRecorder()
@@ -227,6 +231,12 @@ export class App {
     if(layer.page==='replay'&&clip?.highlight)return 'replay'
   }
   skipShow(){
+    if(winterStage(this.v)){
+      if(this.v.layer.page==='interval')this.v.layer.elapsed=showLength
+      else this.advance()
+      this.v.input.clear(true)
+      return true
+    }
     const part=this.segment()
     if(part==='pregame')this.v.layer.opening=undefined
     else if(part==='interval' && this.v.layer.page==='game')this.advance()
@@ -306,6 +316,11 @@ export class App {
   nav(key:Nav){
     const v=this.v, {layer:l,clip}=v
     if(l.page==='home')v.intro=1
+    if(l.page==='interval' && winterStage(v)){
+      if(key==='ok'){this.skipShow();return}
+      if(key==='extra')l.elapsed=showLength
+      else if(key!=='back' && key!=='start' && key!=='view')return
+    }
     if(l.page==='game'){
       if(v.remoteSeat!=null){
         if(key==='start'||key==='back'){
@@ -633,12 +648,16 @@ export class App {
     const page=v.layer.page,part=this.segment()
     const time=part==='pregame'?v.layer.opening!:part==='interval'&&page==='game'?g.stopped:
       part==='replay'?(v.clip!.tick-v.clip!.frames[0].tick)/v.clip!.speed:v.layer.elapsed??0
-    this.sound.broadcast(document.hidden?undefined:part,time/HZ)
+    const halftime=winterStage(v)
+    this.sound.broadcast(document.hidden?undefined:halftime?'drumline':part,(halftime?winterTime(v):time)/HZ)
     const live=!v.lesson&&(page==='game'&&v.layer.opening==null||page==='interval'||page==='result'||v.clip?.highlight)
     const watching=page==='crowd'&&!v.layer.paused
     this.sound.atmosphere(document.hidden?undefined:watching?crowdFrame(v.layer):live?frame(g):undefined)
     let call:string|undefined
-    if(page==='interval'||part==='pregame'||part==='interval'){
+    if(halftime){
+      showWinterStage(v)
+      area(v,-2,0,0,640,480)
+    }else if(page==='interval'||part==='pregame'||part==='interval'){
       if(part==='pregame')openingShow(v,time)
       else breakShow(v,time*breakLength/(TIMING.periodSeconds*HZ))
       if(page==='interval')breakMenu(v)
@@ -674,11 +693,12 @@ export class App {
     } else {
       drawMenu(v)
     }
-    if(v.now<v.tipUntil) tip(c,v.tip)
+    if(v.now<v.tipUntil && page!=='roomSettings') tip(c,v.tip)
     c.canvas.dataset.newsPage=page==='news'?String(v.layer.newsPage??0):''
     c.canvas.dataset.court=page==='news'?'':page==='crowd'?cameras[v.layer.row][0]:page==='matchup'||page==='courts'||page==='tour'
       ?previewCourt(page==='matchup'?v.prefs.court:courtChoices[v.layer.row],teams[v.prefs.home],teams[v.prefs.away])
       :(v.clip?v.clip.frames[0].court:g.setup.court)??'mice'
+    c.canvas.dataset.locked=String((page==='courts'||page==='tour')&&c.canvas.dataset.court==='winterdome'&&!v.seasons.winterdomeUnlocked)
     c.canvas.dataset.broadcast=part??''
     c.canvas.dataset.callout=call??''
     c.canvas.dataset.phase=r.phase

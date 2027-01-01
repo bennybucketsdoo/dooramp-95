@@ -5,7 +5,7 @@ import { annualDraft, availablePlayers, captainBio, clubRoster, draftPlayer, dra
 import type { Franchise } from '../src/franchise.ts'
 import { createGame } from '../src/game/flow.ts'
 import { FREDDIE, overall } from '../src/preset.ts'
-import { advance, createSeason, nextGame, validSeason } from '../src/season.ts'
+import { advance, createSeason, nextGame, regularGames, validSeason } from '../src/season.ts'
 import type { Season } from '../src/season.ts'
 import { SeasonBook } from '../src/seasonSaves.ts'
 import { exchange, tradeAssets, tradeOpen, tradeReview } from '../src/trades.ts'
@@ -29,7 +29,7 @@ function store(){
 }
 
 function nextDraft(f:Franchise){
-  const year={year:f.year,champion:f.order[0],rank:1,wins:22,losses:8}
+  const year={year:f.year,champion:f.order[0],rank:1,wins:11,losses:4}
   return annualDraft(f,year,f.order.slice().reverse())
 }
 
@@ -195,16 +195,21 @@ test('Freddie keeps 100 OVR but buyers value only his remaining season',()=>{
   assert.ok(validSeason(traded))
   assert.equal(tradeAssets(traded,other).find(a=>a.key===FREDDIE)!.value,82)
   draftUntilTurn(second,-1,s.seed)
-  const bidSeason=advance({...s,seed:1}),bid=bidSeason.franchise!.offer!
-  assert.deepEqual(bid.give,[FREDDIE])
-  assert.ok(tradeAssets(bidSeason,bid.other).find(a=>bid.receive.includes(a.key))!.value<90)
-  assert.ok(tradeReview(bidSeason,bid.other,bid.give,bid.receive).accepted)
-  assert.ok(validSeason(bidSeason))
-  for(let i=1;i<=21;i++){
+  const weeks=regularGames(s)
+  assert.equal(weeks,15)
+  for(let i=1;i<weeks;i++){
     s=advance(s,nextGame(s)!.home===team?[5,0]:[0,5],team)
-    if(i===11)assert.equal(freddie()!.value,70)
+    if(i===7)assert.equal(freddie()!.value,71)
+    if(i===8)assert.equal(freddie()!.value,69)
   }
-  assert.equal(freddie()!.value,59)
+  assert.equal(freddie()!.value,60)
+  // This season's last offer window includes a bid for Freddie with
+  // one game left. The buyer must price in his offseason departure.
+  const bid=s.franchise!.offer!
+  assert.deepEqual(bid.give,[FREDDIE])
+  assert.ok(tradeAssets(s,bid.other).find(a=>bid.receive.includes(a.key))!.value<70)
+  assert.ok(tradeReview(s,bid.other,bid.give,bid.receive).accepted)
+  assert.ok(validSeason(s))
   assert.equal(overall(freddie()!.bio!),100)
   const first=tradeAssets(s,other).find(a=>a.key.startsWith('@3:1:'))
   assert.ok(first)

@@ -28,7 +28,7 @@ const expected = [
   ['Midwood Berry Pickers','Alwick Inglewood','Marcus Eubanc','Arnold Smitts','Kenny Smith','Thannagon Inglewood','Carter Thompson','Tyler Thueson'],
   ['Green Hollow Grasshoppers','Dakary Simons','Markus Johnson','Zach Collier','Max Culligan','Langston Crawford','Isaac Smith'],
   ['KruckBuckles','Doofus Kruckbuckles','John Spuns','David Dooey','Mickey Houston'],
-  ['Scooter Cutters','David Anderegg','Creighton Strong','Tim Spens','Tim Daley','John Spens','Brett Gold','Joey Anderson','Tyler Herd'],
+  ['Scooter Cutters','David Anderegg','Creighton Strong','Tim Spens','Tim Daley','John Spens','Bret Gold','Joey Anderson','Tyler Herd'],
   ['Midville Stallions','Markus Smith','Mack Seymour','Arthur Moore','Ricky Berg','Thomas White','Thomas Black','Asher Pickins','Max Turner'],
   ['Sleepy Hills Bobcats','Tony Patchouli','Justin Barrington','Arthur Barrington','Clint Roughwood','John Leon','Parker Spens','Malaki Jackson'],
 ]

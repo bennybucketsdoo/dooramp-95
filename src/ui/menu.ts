@@ -28,7 +28,7 @@ import type { View } from './view.ts'
 
 const difficulties={rookie:'EASY',pro:'NORMAL',allstar:'HARD'}
 export const modes=['LEAGUE','CLASSIC']
-export const actionNames=['MOVE UP','MOVE DOWN','MOVE LEFT','MOVE RIGHT','PASS / DEFEND','SHOOT 1 / KICK 3','POP UP','SHOOT 2']
+export const actionNames=['MOVE UP','MOVE DOWN','MOVE LEFT','MOVE RIGHT','PASS / DEFEND','SHOOT 1 / KICK 3','DROP / POP UP','SHOOT 2']
 
 /** Large primary button shared by matchup and the shorter screens. */
 export function button(v:View,id:number,text:string,x:number,y:number,w:number,h=34) {

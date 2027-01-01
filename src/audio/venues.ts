@@ -1,10 +1,11 @@
 import { decay, fit, hz, noise, rate, tau, wave } from './wave.ts'
+import { renderCrowd } from './crowd.ts'
 import type { AudioData } from './wave.ts'
 
-export type Venue='river'|'mill'|'christmas'|'vatos'|'titans'|'graveyard'|'alley'|'sharks'|'farm'|'junkyard'
+export type Venue='river'|'mill'|'christmas'|'vatos'|'titans'|'graveyard'|'alley'|'sharks'|'farm'|'junkyard'|'winterdome'
 export function isVenue(name?:string):name is Venue {
   return name==='river'||name==='mill'||name==='christmas'||name==='vatos'||
-    name==='titans'||name==='graveyard'||name==='alley'||name==='sharks'||name==='farm'||name==='junkyard'
+    name==='titans'||name==='graveyard'||name==='alley'||name==='sharks'||name==='farm'||name==='junkyard'||name==='winterdome'
 }
 
 const sin=Math.sin
@@ -18,6 +19,7 @@ function air(court:Venue,seed:number) {
     christmas:[.17,.027,.076],vatos:[.098,.023,.098],
     titans:[.17,.012,.09],graveyard:[.082,.014,.11],
     alley:[.15,.046,.098],sharks:[.048,.006,.15],
+    winterdome:[.17,.04,.087],
     farm:[.09,.025,.087],junkyard:[.095,.038,.11],
   }[court]
   let a=0,b=0
@@ -65,7 +67,22 @@ export function renderVenue(court:Venue,point=false):AudioData {
     })
   }
 
-  if(court==='titans'){
+  if(court==='winterdome'){
+    // Distant claps in opposite sections. After a basket the cheer
+    // reflects off the far end of the bowl.
+    const [near,far]=renderCrowd(point?'roar':'applause')
+    if(point){
+      add(0,near,.58,-.69)
+      add(.036,far,.58,.69)
+      add(.17,near,.22,.63)
+      add(.23,far,.22,-.63)
+    }else{
+      add(1.43,near,.26,.65)
+      add(1.6,far,.1,-.35)
+      add(5.38,far,.22,-.77)
+      add(5.54,near,.11,.4)
+    }
+  }else if(court==='titans'){
     // Gusts of mountain wind. Dry pops from the campfire
     // use a much faster attack than the deep gust released on a score.
     if(point){

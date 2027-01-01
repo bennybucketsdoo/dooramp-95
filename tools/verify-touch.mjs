@@ -5,6 +5,7 @@ import {mkdir} from 'node:fs/promises'
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {chromium,devices} from 'playwright-core'
+import {newsPages} from '../src/ui/updates.ts'
 
 const url=pathToFileURL(resolve(process.argv[2]??'Play/Dooramp 95.html')).href
 const out='test-results/touch'
@@ -110,7 +111,7 @@ try{
   await screen('news')
   await labels({ok:'NEXT',back:'BACK'})
   await fit(page,390,844,'portrait-news')
-  for(const [key,i] of [['left',15],['right',0],['down',1],['ok',2],['up',1]]){
+  for(const [key,i] of [['left',newsPages-1],['right',0],['down',1],['ok',2],['up',1]]){
     await tap(key)
     await page.locator('#game[data-screen="news"][data-tab="0"][data-news-page="'+i+'"]').waitFor()
   }

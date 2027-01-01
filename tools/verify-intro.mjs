@@ -1,6 +1,6 @@
 /** Run this against the packaged game with an offline Chrome profile.
  * node tools/verify-intro.mjs [path/to/Dooramp 95.html]
- * Verify possession after skipping the pregame, then actually inbound the ball. */
+ * Verify the opening shot and Ben Rule inbound after skipping the pregame. */
 import {chromium,devices} from 'playwright-core'
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
@@ -34,12 +34,43 @@ const run=async(touch)=>{
  const down=async id=>session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[await finger(id)]})
  const release=()=>session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
  await page.goto(url);await advance();await advance(120)
- await key('ArrowUp','Enter',...Array(5).fill('ArrowDown'),'ArrowRight','Escape')
- for(const test of (touch?['ok','shoot','pump']:['Enter','NumpadEnter','repeat','Space','l','l+Enter','Enter+l','button','outside','pad','padshoot','padboth','mapped'])){
+ // A primary click anywhere on the broadcast belongs to Skip, even if
+ // pressed and released between frames or held well into the opening.
+ for(const test of (touch?['tap']:['click','hold'])){
+   await page.reload();await advance();await advance(120)
+   await key('Enter','Enter')
+   const start=await advance(117)
+   assert.equal(start.broadcast,'pregame')
+   assert.equal(start.phase,'opening')
+   if(touch){
+     const b=await page.locator('#game').boundingBox()
+     await page.touchscreen.tap(b.x+b.width/2,b.y+b.height/2)
+   }else if(test==='hold'){
+     await page.mouse.move(320,240)
+     await page.mouse.down()
+   }else await page.mouse.click(320,240)
+   const skipped=await advance(90)
+   assert.equal(skipped.broadcast,'',test)
+   assert.equal(skipped.phase,'opening',test)
+   assert.equal(skipped.holder,'0',test)
+   if(test==='hold')await page.mouse.up()
+   const waiting=await advance(95)
+   assert.equal(waiting.phase,'opening',test)
+   assert.equal(waiting.holder,'0',test)
+   assert.equal(waiting.call,'',test)
+   if(touch)await down('shoot');else await page.mouse.down()
+   await advance(66)
+   if(touch)await release();else await page.mouse.up()
+   assert.equal((await advance(5)).holder,'',test+' must allow a new shot')
+   console.log(test,'skipped the pregame and a fresh shot left the opener’s hands')
+ }
+ await page.reload();await advance();await advance(120)
+ await key('ArrowUp','Enter',...Array(4).fill('ArrowDown'),'ArrowRight','Escape')
+ for(const test of (touch?['ok','shoot','redirect']:['Enter','NumpadEnter','repeat','Space','l','l+Enter','Enter+l','button','outside','pad','padshoot','padboth','mapped'])){
    await page.reload();await advance();await advance(120)
    if(test==='mapped'){
-     await key('ArrowUp','Enter',...Array(10).fill('ArrowDown'),'Enter',...Array(7).fill('ArrowDown'),'Enter','NumpadEnter')
-     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('dooramp95.settings.v1')).bindings.keys[0][7]),'NumpadEnter')
+     await key('ArrowUp','Enter',...Array(9).fill('ArrowDown'),'Enter',...Array(7).fill('ArrowDown'),'Enter','NumpadEnter')
+     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('dooramp95.settings.v1')).autoBindings.keys[7]),'NumpadEnter')
      await page.reload();await advance();await advance(120)
      await key('NumpadEnter','NumpadEnter')
    }else await key('Enter','Enter')
@@ -67,10 +98,10 @@ const run=async(touch)=>{
    assert.equal(q.broadcast,''); assert.equal(q.phase,'inbound'); assert.equal(q.holder,'1');assert.equal(q.call,'')
    if(touch)await down('pass')
    else if(test.startsWith('pad'))await pad(1)
-   else await page.keyboard.down('k')
+   else await page.keyboard.down('Space')
    const after=await advance(2)
    assert.equal(after.phase,'play');assert.equal(after.holder,'');assert.equal(after.call,'')
-   if(touch)await release();else if(test.startsWith('pad'))await pad();else await page.keyboard.up('k')
+   if(touch)await release();else if(test.startsWith('pad'))await pad();else await page.keyboard.up('Space')
    console.log(test,start.phase,start.holder,'→',s.broadcast||s.phase,s.holder,'→',q.phase,q.holder,'→ first pass',after.phase)
  }
  assert.deepEqual(errors,[])

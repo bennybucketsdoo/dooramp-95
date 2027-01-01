@@ -442,7 +442,7 @@ export function drawCrowd(g:Pixels,s:Snapshot,cheer=0,state=crowdState(s)) {
   if(court==='vatos'){
     fan(g,s,state,4,502,275,cheer)
     fan(g,s,state,7,627,392,cheer)
-  }else if(court!=='titans' && court!=='graveyard'){
+  }else if(court!=='titans' && court!=='graveyard' && court!=='winterdome'){
     fan(g,s,state,4,court==='alley'?565:558,289)
     if(court!=='junkyard')
       fan(g,s,state,6,602,309)

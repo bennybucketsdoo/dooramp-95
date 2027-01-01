@@ -47,6 +47,9 @@ export function actions(g:Game,p:Player,source:Input,previous:MatchInputs){
   const input=a.current={...source,pump:false}
   if(a.reachingFor!=null && (g.ball.holder!==a.reachingFor || !controlled || !foe ||
       t-a.stealAt>26 || g.agents[a.reachingFor].fire>=0))delete a.reachingFor
+  // A single press is either a drop or a pop. Holding the same button
+  // through the rebound or a change of control cannot trigger the other.
+  if(controlled && previous[seat]?.redirect)input.redirect=false
   if(preparePop(g,p)){
     input.pass=input.shoot=input.mod=input.toss=false
     return
@@ -82,7 +85,9 @@ export function actions(g:Game,p:Player,source:Input,previous:MatchInputs){
   // A pass must be legal on this press. Don't carry a press during
   // compression over to the jump or a fresh possession.
   input.pass=!set && press && r.clamp!==id && !g.ball.groundSpot && (r.phase==='inbound' || !p.grounded)
-  if(!set && r.phase==='inbound' && (holding || input.redirect || input.x || input.y || !controlled && t-g.start>HZ*.65))
+  // Left/right circle on the grass. Only a deliberate inward step or
+  // a ball action commits the inbounder to entering the trampoline.
+  if(!set && r.phase==='inbound' && (holding || input.redirect || input.y>Math.abs(input.x)))
     g.attempting=true
   if(set && input.shoot)g.attempting=true
   if(r.mustBobble===id)return
@@ -140,6 +145,8 @@ export function actionHint(g:Game,p:Player):[string,string]{
   if(a.charge>=0)return [a.finish==='spens'||a.finish==='header'?'TWO':'L',a.setupReady===false?'HOLD FOR THE LEG CATCH':
     (a.finish==='spens'?'SPENS 2':a.finish==='kick'?'KICK 3':a.finish==='header'?'HEADER 2':'SHOT 1')+'   RELEASE IN GREEN']
   if(attempt(g))return ['L','HOLD TO LEAP   RELEASE IN GREEN']
+  if(r.phase==='inbound' && g.ball.holder===p.id && !g.attempting)
+    return ['MOVE','A/D CIRCLE   W STEP IN   E POP   K PASS']
   if(p.team!==r.possession){
     const action=defenseAction(g,p)
     return ['K',action==='STEAL' && !r.inbound && r.status!=='live' && g.ball.holder!=null?'STEAL WHEN LIVE':action]
@@ -150,5 +157,5 @@ export function actionHint(g:Game,p:Player):[string,string]{
   if(g.ball.holder!==p.id)return g.pass && r.status==='live'?['L','HOLD FOR ALLEY OOP']:['MOVE','GET OPEN   AUTO CATCH']
   if(r.mustBobble===p.id)return ['K','PASS OR WAIT FOR THE BOBBLE']
   if(r.status!=='live')return ['E','POP UP   L KICK 3   TWO SPENS 2']
-  return ['L','SHOOT 1   TWO HEADER 2   K PASS']
+  return ['L','SHOOT 1   TWO HEADER 2   K PASS   E DROP']
 }

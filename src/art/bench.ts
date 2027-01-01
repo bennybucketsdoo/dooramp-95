@@ -6,8 +6,8 @@ import { maskFabric } from './headwear.ts'
 import { wolfPalette } from './wolf.ts'
 import { chair, mouseEar, pipe, reaction } from './crowd.ts'
 import { c, clamp, colors, lerp, point, tau, tint, tones } from './pixels.ts'
-import type { Pixels } from './pixels.ts'
-import { projectWorld } from './projection.ts'
+import { Pixels } from './pixels.ts'
+import { courtProject } from './projection.ts'
 
 const shoe=colors('142035 475575 87969d b9c8cc efece3 fffce9')
 const shadow=c('0d162c')
@@ -288,10 +288,40 @@ function reserve(g:Pixels,p:Player,team:Team,state:ReturnType<typeof benchState>
   }
 }
 
+// The front row at Winterdome is right next to the playing surface.
+// Enlarge the entire bench sprite, including the individual face masks,
+// jersey numbers and chair details drawn at a fixed pixel size.
+let nearBench:Pixels|undefined
+function courtside(g:Pixels,s:Snapshot,crowd:ReturnType<typeof crowdState>){
+  const strip=nearBench??=new Pixels(156,210)
+  strip.a.fill(0)
+  const scale=1.12,left=399,top=218
+  const ball=courtProject(s,s.ball.p)
+  for(const team of [0,1] as const){
+    const state=benchState(s,team,crowd)
+    state.seats.forEach((p,i)=>{
+      const j=i-(state.seats.length-1)/2
+      // Stagger the two rows so a standing reserve never hides the goal.
+      const x=team===0?104+j*25:64+j*24
+      const y=team===0?111+j*8:137+j*17
+      const look=clamp(((ball.y-top)/scale-y+47)/65,-2,2)
+      reserve(strip,p,s.teams[team],state,x,y,.81,s.tick,i,look)
+    })
+  }
+  for(let j=0;j<strip.h*scale;j++){
+    const row=Math.floor(j/scale)*strip.w,dest=(top+j)*g.w+left
+    for(let i=0;i<strip.w*scale;i++){
+      const color=strip.a[row+Math.floor(i/scale)]
+      if(color)g.a[dest+i]=color
+    }
+  }
+}
+
 /** Like the audience, bench reactions use only stored game time and events. */
 export function drawBench(g:Pixels,s:Snapshot,court:Court,crowd=crowdState(s)){
+  if(court==='winterdome')return courtside(g,s,crowd)
   const patio=court==='vatos'
-  const ball=projectWorld(s.ball.p)
+  const ball=courtProject(s,s.ball.p)
   for(const team of [0,1] as const){
     const state=benchState(s,team,crowd)
     for(let i=0;i<state.seats.length;i++){

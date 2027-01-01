@@ -84,7 +84,8 @@ test('seated and celebrating reserves clear the playable mat, goal, Summit fan a
       for(s.tick=0;s.tick<160;s.tick+=29){
         const g=paint(s)
         for(let y=0;y<g.h;y++){
-          const x0=y<202||y>=404?640:460
+          const stadium=court==='winterdome'
+          const x0=y<(stadium?257:202)||y>=404?640:stadium?418:460
           assert.equal(g.a.subarray(y*g.w,y*g.w+x0).some(Boolean),false,court)
           if(y<260&&court==='titans')assert.equal(g.a.subarray(y*g.w+544,(y+1)*g.w).some(Boolean),false)
         }

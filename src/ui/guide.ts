@@ -15,7 +15,9 @@ const plays=[
   [
     ['MOVE','Move around the mat. Your player bounces on their own.'],
     ['MOVE','Meet the ball to catch it automatically.'],
-    ['E','Tap once, even in midair, for a knee pop on landing.'],
+    ['MOVE','Inbound from the grass. Left/right circle, up enters.'],
+    ['E','Drop a live ball. Tap again for a knee pop.'],
+    ['E','Before it is live, tap once to pop on landing.'],
     ['K','Pass to your teammate or send the ball in.'],
     ['L','Hold to show the meter. Release in green.'],
     ['L','Shoot a live ball with your hands for one.'],
@@ -55,7 +57,7 @@ const rules=[
   ['LINE','A made shot launched beyond your line is erased.'],
   ['TIMING','Twos need a tighter release. Threes are tighter still.'],
   ['DEFENSE','Keep clear of the goal when blocking.'],
-  ['CATCHING','After a knee pop, you catch and bounce automatically.'],
+  ['RE-POP','Catch your next knee pop to set a new line.'],
 ]
 const system=[
   ['ESC','Pause, resume or go back. Gamepad uses Start.'],
@@ -70,7 +72,7 @@ const system=[
 const touchSystem=[
   ['D-PAD','Slide to move. Your player bounces automatically.'],
   ['SHOOT','Hold until the meter reaches green, then release.'],
-  ['POP UP','Tap once for a knee pop. Catch and bounce automatically.'],
+  ['DROP','Drop a live ball, then tap Pop Up for a new line.'],
   ['HEADER 2','Becomes Spens 2 before the pop. Hold to shoot.'],
   ['PASS','This button becomes Steal or Block on defense.'],
   ['AUTO','Follow the marker to see who you control.'],
@@ -106,13 +108,13 @@ export function guide(v:View) {
     }
     if(touch && n===1 && key==='K')key=i===1?'STEAL':i===2?'BLOCK':'ACCEPT'
     if(touch && n===1 && key==='E')key='PLAY ON'
-    if(n===0 && guideDevice(v)===0 && key==='L' && i===4 && binding(v,key)==='LMB')
+    if(n===0 && guideDevice(v)===0 && key==='L' && i===6 && binding(v,key)==='LMB')
       help='Hold left click. Release when the meter turns green.'
     if(n===0 && key==='K' && binding(v,key)==='RMB')
       help='Right-click to pass or send the ball in.'
     const y=136+i*height
     if(i%2) box(c,26,y,587,height,'#102b55')
-    const bindingText=n<3?binding(v,key):key
+    const bindingText=touch && n===0 && i===3?'DROP':n<3?binding(v,key):key
     if(n!==3){
       box(c,38,y+5,100,22,P.black);box(c,38,y+4,99,20,P.edge);box(c,39,y+6,97,17,P.steel)
     }

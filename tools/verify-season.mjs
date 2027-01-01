@@ -170,6 +170,18 @@ try{
       assert.ok(await teamPage()===lastTeam)
       await page.getByRole('button',{name:'Next team'}).tap()
       assert.ok(await teamPage()===myTeam)
+      const beforeSettings=(await read(1)).season
+      await tap(492,421)
+      await screen('seasonConfirm')
+      await tap(530,184)
+      await tap(530,227)
+      await tap(530,270)
+      await shot('franchise-settings')
+      await tap(432,357)
+      await screen('seasonHub')
+      const afterSettings=(await read(1)).season
+      for(const key of ['difficulty','quarter','overtime'])assert.notEqual(afterSettings[key],beforeSettings[key])
+      assert.deepEqual(afterSettings.games,beforeSettings.games)
       await tap(174,100)
       await tap(552,143)
       await shot('standings')
@@ -231,7 +243,7 @@ try{
     assert.equal(teams[opener.team].logo,'bobcats')
     assert.equal(teamCourt(teams[opener.team]),'hills')
     assert.equal(standings(opener).length,16)
-    assert.equal(opener.games.length,176)
+    assert.equal(opener.games.length,120)
     await shot('overview')
     await key(right)
     await shot('standings-lower')
@@ -278,7 +290,7 @@ try{
     for(let i=0;i<33;i++){
       await key(ok,right,ok)
       await screen('paper')
-      if(i===0||i===22)await shot(i?'playoff-paper':'paper')
+      if(i===0||i===15)await shot(i?'playoff-paper':'paper')
       if(i===0||(!capturedTrade&&(await read()).season.franchise.trades?.some(t=>t.from!=null))){
         if(i){await shot('trade-news');capturedTrade=true}
         await key(right)
@@ -291,13 +303,16 @@ try{
       if(i===1){
         await key(down,down,down,ok)
         await screen('seasonConfirm')
-        await key(right)
-        await shot('quarter-length')
-        await key(ok)
+        await key(right,down,right,down,right)
+        await shot('franchise-settings')
+        await key(down,ok)
         await screen('seasonHub')
         const updated=(await read()).season
-        assert.notEqual(updated.quarter,season.quarter)
-        assert.deepEqual({...updated,quarter:season.quarter},season)
+        const {difficulty,quarter,overtime}=season
+        assert.notEqual(updated.difficulty,difficulty)
+        assert.notEqual(updated.quarter,quarter)
+        assert.notEqual(updated.overtime,overtime)
+        assert.deepEqual({...updated,difficulty,quarter,overtime},season)
         await key(up,up,up)
       }
       if(i===10){
@@ -316,7 +331,7 @@ try{
     }
     const completed=(await read()).season
     assert.ok(completed.champion!=null)
-    assert.ok(standings(completed).every(r=>r.wins+r.losses===22))
+    assert.ok(standings(completed).every(r=>r.wins+r.losses===15))
     assert.ok(capturedTrade)
     const qualifiers=completed.franchise.conferences.flatMap(group=>conferenceStandings(completed,group[0]).slice(0,4).map(r=>r.team))
     assert.deepEqual(new Set(seriesPairings(completed,'quarter').flat()),new Set(qualifiers))
@@ -378,7 +393,7 @@ try{
     assert.deepEqual((await read()).season,yearTwo)
     // Disable the paper through Options. A new franchise in another slot
     // should preserve the switch and leave Year 2 untouched.
-    await key(back,down,down,ok,up,up,right)
+    await key(back,down,down,ok,up,right)
     await screen('options')
     await shot('paper-off')
     await page.reload()

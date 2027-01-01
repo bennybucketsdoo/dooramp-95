@@ -19,10 +19,13 @@ import { paintFarm, animateFarm } from './farm.ts'
 import { paintJunkyard, animateJunkyard } from './junkyard.ts'
 import { paintSchool, animateSchool, schoolFence } from './school.ts'
 import { paintHills, animateHills } from './hills.ts'
+import { paintWinterdome, animateWinterdome } from './winterdome.ts'
+import { winterCheer, winterScore } from './winterShow.ts'
 import type { Court } from '../courts.ts'
 import { compressMat, drawDomeFront, drawTowels, paintEquipment } from './equipment.ts'
 import { drawBall, drawImpacts, drawSurfaceCues, locate, chevron } from './play.ts'
-import { projectWorld, depth, goalDrop } from './projection.ts'
+import { winterField } from './winterCamera.ts'
+import { projectWorld, depth, goalDrop, courtProject } from './projection.ts'
 import { Pixels } from './pixels.ts'
 import { drawCrowd } from './crowd.ts'
 import { drawBench } from './bench.ts'
@@ -54,6 +57,10 @@ const scenery:Record<Court,Scenery>={
   junkyard:{paint:paintJunkyard,animate:animateJunkyard},
   school:{paint:paintSchool,animate:animateSchool},
   hills:{paint:paintHills,animate:animateHills},
+  winterdome:{paint:paintWinterdome,animate(g,tick,cheer,state){
+    animateWinterdome(g,tick,cheer,state)
+    winterCheer(g,tick,cheer)
+  }},
 }
 
 // Only construct a background when it is visited. Animated details are
@@ -64,7 +71,7 @@ function plate(court:Court) {
   if(cached)return cached
   const g=new Pixels()
   scenery[court].paint(g)
-  paintEquipment(g,court)
+  if(court!=='winterdome')paintEquipment(g,court)
   plates.set(court,g)
   return g
 }
@@ -81,16 +88,22 @@ function foregroundFence(g:Pixels,court:Court,tick:number,cheer:number){
   if(court==='school')schoolFence(g)
 }
 
+function idleCourt(g:Pixels,base:Pixels,court:Court,tick:number){
+  if(court==='winterdome')winterField(g,base,field=>drawTowels(field,tick,0,court))
+  else drawTowels(g,tick,0,court)
+}
+
 export function previewPixels(g:Pixels,court:Court,tick:number){
-  venue(g,court,tick,0)
+  const base=venue(g,court,tick,0)
   foregroundFence(g,court,tick,0)
-  drawTowels(g,tick,0,court)
+  idleCourt(g,base,court,tick)
 }
 
 function stands(g:Pixels,s:Snapshot,court:Court) {
   const state=crowdState(s)
   const cheer=venueCheer(s,state)
   const base=venue(g,court,s.tick,cheer,state)
+  if(court==='winterdome')winterScore(g,s)
   drawCrowd(g,s,cheer,state)
   drawBench(g,s,court,state)
   foregroundFence(g,court,s.tick,cheer)
@@ -106,6 +119,11 @@ export function renderPixels(g:Pixels,s:Snapshot,options:SceneOptions) {
   }
   const court=s.court??'mice'
   const base=stands(g,s,court)
+  if(court==='winterdome')winterField(g,base,(field,mat)=>drawAction(field,mat,court,s,options),s)
+  else drawAction(g,base,court,s,options)
+}
+
+function drawAction(g:Pixels,base:Pixels,court:Court,s:Snapshot,options:SceneOptions){
   const actors=options.debug?undefined:afterPlay(s)
   const players=s.players.filter(p=>p.active).map(p=>actors?.get(p.id)?.player??p)
   players.sort((a,b)=>depth(a.p.x,a.p.y)-depth(b.p.x,b.p.y)||a.id-b.id)
@@ -162,8 +180,8 @@ function sceneBuffer(ctx:CanvasRenderingContext2D) {
 // foreground players, ball and HUD so each fan stays visible in close-up.
 export function renderStands(ctx:CanvasRenderingContext2D,s:Snapshot) {
   const buffer=sceneBuffer(ctx),court=s.court??'mice'
-  stands(buffer.pixels,s,court)
-  drawTowels(buffer.pixels,s.tick,0,court)
+  const base=stands(buffer.pixels,s,court)
+  idleCourt(buffer.pixels,base,court,s.tick)
   ctx.putImageData(buffer.image,0,0)
 }
 
@@ -171,5 +189,5 @@ export function renderScene(ctx:CanvasRenderingContext2D,s:Snapshot,options:Scen
   const buffer=sceneBuffer(ctx)
   renderPixels(buffer.pixels,s,options)
   ctx.putImageData(buffer.image,0,0)
-  if(options.debug)drawPhysicsDebug(ctx,s,projectWorld)
+  if(options.debug)drawPhysicsDebug(ctx,s,p=>courtProject(s,p))
 }

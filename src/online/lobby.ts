@@ -2,7 +2,7 @@ import { courtChoices } from '../courts.ts'
 import { teams } from '../fixture.ts'
 import { bennySide, startingPair, validLineup } from '../game/roster.ts'
 import type { Multiplayer, Pair } from '../shared.ts'
-import { canPick, canStart, capacity, codeAlphabet, initialSettings, overtimes, protocol, quarters, teamFor } from './protocol.ts'
+import { canPick, canStart, hostHasTitle, capacity, codeAlphabet, initialSettings, overtimes, protocol, quarters, teamFor } from './protocol.ts'
 import type { LobbyAction, Room, Settings } from './protocol.ts'
 
 const idleLimit=15*60_000, lifetime=60*60_000
@@ -21,6 +21,13 @@ function reseat(room:Room,mode:Multiplayer){
   }
 }
 
+// A running game's venue lives in its snapshot. Only the next game
+// changes if a guest without the title takes over hosting.
+export function changeHost(room:Room,id:string){
+  room.host=id
+  if(room.settings.court==='winterdome'&&!hostHasTitle(room))room.settings.court='home'
+}
+
 function configure(room:Room,id:string,patch:Partial<Settings>){
   const old=room.settings
   if(!patch || typeof patch!=='object' || Array.isArray(patch))throw Error('Invalid settings')
@@ -35,6 +42,8 @@ function configure(room:Room,id:string,patch:Partial<Settings>){
     !['league','classic'].includes(next.rules) || !['rookie','pro','allstar'].includes(next.difficulty) ||
     !quarters.includes(next.quarter) || !overtimes.includes(next.overtime) || typeof next.benny!=='boolean')
     throw Error('Invalid match settings')
+  if(next.court==='winterdome'&&!hostHasTitle(room))
+    throw Error('Host must win the Franchise Grand Finals to unlock Winterdome')
   if(capacity(next.mode)<room.members.length)throw Error('Too many players for this mode')
   if(!Array.isArray(next.lineups) || next.lineups.length!==2)throw Error('Invalid starters')
   // Build and validate the entire proposal before changing any shared state.
@@ -142,7 +151,7 @@ export class Lobby {
       if(target.members.length>=capacity(target.settings.mode))throw Error('Room is full')
       let seat=0
       while(target.members.some(m=>m.seat===seat))seat++
-      target.members.push({id,seat,ready:false})
+      target.members.push({id,seat,ready:false,...(action.winterdomeUnlocked===true?{winterdomeUnlocked:true}:{})})
       this.membership.set(id,target)
       this.deadlines.get(target)!.active=now
       return target
@@ -155,7 +164,7 @@ export class Lobby {
       room.members.splice(room.members.indexOf(member),1)
       if(!room.members.length)this.rooms.delete(room.code)
       else{
-        if(room.host===id)room.host=room.members[0].id
+        if(room.host===id)changeHost(room,room.members[0].id)
         if(room.phase==='lobby'||room.phase==='final')clearReady(room)
       }
       return room

@@ -48,6 +48,9 @@ export const TIMING = {
   whistleSeconds:2.15, periodSeconds:3.5, penaltySeconds:3, exhibitionSeconds:1,
 }
 
+// The Winterdome show plays three eight-count phrases at halftime.
+export const WINTER_BEAT = TIMING.periodSeconds / 8
+
 /** Tactical choices only. No difficulty changes the contact geometry. */
 export const STYLES: Record<Team['style'], {
   spread: number; lead: number; entryPass: number; pass: number; two: number; shade: number
@@ -74,6 +77,10 @@ export type Bio = [name:string, number:number, speed:number, jump:number, shooti
   rookieSeed?:number, mysteryDecline?:number]
 export const MYSTERY_PLAYER='Mickey Houston'
 export const FREDDIE='Freddie Johnson'
+export const BRET_GOLD='Bret Gold'
+export const LEGACY_GOLD='Brett Gold' // Player ID in earlier franchise saves and recordings.
+// A spelling correction should leave seeded careers and mannerisms unchanged.
+export const playerSeedName=(name:string)=>name===BRET_GOLD?LEGACY_GOLD:name
 
 // Menus and Season Mode share the same weighted average, rounded once out of 100.
 export function overall([,,speed,jump,shooting,popUps,defense,control]:Bio){
@@ -187,7 +194,7 @@ export const ROSTER: Record<Team['logo'], Bio[]> = {
     ['Tim Spens',7,10,10,10,10,9,10,3,'glide','#edb780',brown],
     ['Tim Daley',18,9,9,9,9,8,10,2,'snap','#844831',black],
     ['John Spens',22,9,10,10,10,9,10,2,'scissor','#e1a677',brown],
-    ['Brett Gold',34,9,10,9,10,10,10,3,'arch','#f2bc84',light],
+    [BRET_GOLD,34,9,10,9,10,10,10,3,'arch','#f2bc84',light],
     ['Joey Anderson',10,10,9,10,10,9,9,2,'snap','#b5734f',black],
     ['Tyler Herd',5,8,7,8,8,7,9,2,'glide','#e5a58c','#332523'],
   ],

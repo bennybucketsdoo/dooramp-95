@@ -120,7 +120,7 @@ export function hands(p:Player,tick:number,ball:Ball,hit:Contact|undefined,
   }else{
     // A low feed follows the actual launch angle. Mat drops drive
     // downwards, while a bobble or explosion opens the hands upwards.
-    const down=toss&&(release?.action==='mat'||release?.action==='clamp')
+    const down=toss&&(release?.action==='mat'||release?.action==='drop'||release?.action==='clamp')
     const velocity=release?.after
     const slope=velocity?velocity.z/Math.max(1,Math.hypot(velocity.x,velocity.y)):0
     const rise=pass?clamp(slope*1.48,-.89,.91):down?-1.27:release?.action==='explosion'?1.03:1.34

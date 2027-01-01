@@ -29,9 +29,9 @@ test('synth voices are distinct finite waveforms and the title resolves into ste
 })
 
 const newCourts=['titans','graveyard','alley','sharks','farm','junkyard'] as const satisfies readonly Court[]
-test('the ten court loops and reactions have quiet seams, stereo width and distinct repeatable samples',()=>{
+test('court loops and reactions have quiet seams, stereo width and distinct repeatable samples',()=>{
   const ids=new Set<number>()
-  const venues=['river','mill','christmas','vatos',...newCourts] as const
+  const venues=['river','mill','christmas','vatos','winterdome',...newCourts] as const
   for(const name of venues)for(const point of [false,true]){
     assert.ok(isVenue(name))
     const channels=renderVenue(name,point)
@@ -209,9 +209,10 @@ test('court loop and score reactions follow the ambience slider alone and stop o
 
 test('broadcast themes are distinct, finite stereo cues that fit the graphics',()=>{
   const ids=new Set<number>()
-  for(const [cue,seconds] of [['pregame',5],['replay',.42],['interval',3.5],['victory',3.3]] as const){
+  for(const [cue,seconds] of [['pregame',5],['replay',.42],['interval',3.5],['victory',3.3],['drumline',10.5]] as const){
     const [left,right]=renderBroadcast(cue)
     assert.ok(left.length>0&&left.length<=rate*seconds)
+    if(cue==='drumline')assert.equal(left.length,rate*seconds)
     assert.equal(left.length,right.length)
     for(const channel of [left,right]){
       assert.ok(channel.every(n=>Number.isFinite(n)&&Math.abs(n)<1))
@@ -220,7 +221,7 @@ test('broadcast themes are distinct, finite stereo cues that fit the graphics',(
     assert.notEqual(crc32(left),crc32(right))
     ids.add(crc32(left))
   }
-  assert.equal(ids.size,4)
+  assert.equal(ids.size,5)
 })
 
 test('broadcast music follows the music slider, stops on a skip and plays once per segment',async()=>{

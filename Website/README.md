@@ -25,7 +25,7 @@ The game needs JavaScript. Touch controls appear automatically on mobile. Move w
 
 The standalone HTML includes its scripts inline. If the site blocks inline scripts, use a separate static game page allowed by the site's policy. Keep the game in its own document so its styles and keyboard shortcuts stay inside the player. Offline modes work without a connection.
 
-## Private rooms in v2.0.0
+## Private rooms in v2.1.0 Alpha 1
 
 The static website and download connect players directly by default. PeerJS Cloud helps browsers find each other for free without an account. The host runs the match in an embedded worker. WebRTC may reveal players' IP addresses to each other. Share invites only with trusted friends. Use matching game builds on every device and a matching relay if you run one.
 

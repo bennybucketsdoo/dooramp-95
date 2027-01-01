@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { captainBio, draftUntilTurn, originalPick, pickKey, pickTeam, totalPicks } from '../src/franchise.ts'
-import { advance, createFranchise, nextGame, nextYear, validSeason } from '../src/season.ts'
+import { advance, createFranchise, nextGame, nextYear, regularGames, validSeason } from '../src/season.ts'
 import { SeasonBook } from '../src/seasonSaves.ts'
 import { exchange, tradeAssets, tradeReview, weeklyTrades } from '../src/trades.ts'
 
@@ -50,21 +50,24 @@ test('weekly offers and CPU deals are deterministic, fairly valued and do not mo
   for(const seed of [0,1,95,1995]){
     let s=league(seed)
     const owned=tradeAssets(s,s.team),moved=new Set<string>()
-    let bids=0,deals=0
-    for(let week=1;week<=22;week++){
+    const bids:number[]=[],deals:number[]=[]
+    const weeks=regularGames(s)
+    assert.equal(weeks,15)
+    for(let week=1;week<=weeks;week++){
       const previous=s,match=nextGame(s)!
+      assert.equal(match.stage,'regular')
       s=advance(s,match.home===s.team?[5,0]:[0,5],s.team)
       assert.ok(validSeason(JSON.parse(JSON.stringify(s))))
       assert.deepEqual(tradeAssets(s,s.team),owned)
       const f=s.franchise!,bid=f.offer,deal=f.trades?.at(-1)
       if(bid){
-        if(++bids===1)assert.ok(week<=2)
+        bids.push(week)
         assert.equal(bid.week,week)
         assert.deepEqual(advance(previous).franchise!.offer,bid)
         assert.ok(tradeReview(s,bid.other,bid.give,bid.receive).accepted)
       }
       if(deal?.week!==week)continue
-      deals++
+      deals.push(week)
       const {from,other,give,receive}=deal
       assert.notEqual(from,s.team)
       assert.notEqual(other,s.team)
@@ -79,12 +82,16 @@ test('weekly offers and CPU deals are deterministic, fairly valued and do not mo
         assert.notEqual(captainBio(to)[0],key)
       }
     }
-    assert.ok(bids>=4 && deals>=4)
+    // A market cycle has two offer weeks, then two CPU trade weeks.
+    // The playoffs close the market after the fourth offer window.
+    assert.deepEqual(bids.map(week=>Math.floor((week-1)/2)),[0,2,4,6])
+    assert.deepEqual(deals.map(week=>Math.floor((week-1)/2)),[1,3,5])
+    assert.equal(nextGame(s)?.stage,'quarter')
     assert.equal(s.franchise!.offer,undefined)
     const rosters=structuredClone(s.franchise!.members)
     while(nextGame(s))s=advance(s)
     assert.equal(s.franchise!.offer,undefined)
-    assert.equal(s.franchise!.trades!.length,deals)
+    assert.equal(s.franchise!.trades!.length,deals.length)
     assert.deepEqual(s.franchise!.members,rosters)
     const next=nextYear(s),draft=next.franchise!
     assert.equal(draft.trades,undefined)

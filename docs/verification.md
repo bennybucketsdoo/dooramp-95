@@ -1,5 +1,11 @@
 # Playtest record
 
+## v2.1 Alpha 1
+
+TypeScript and all 912 automated tests passed. The website package passed desktop, narrow desktop and both phone orientation checks. The offline game kept [Winterdome](evidence/v21-winterdome.png) locked after a Finals loss, unlocked it immediately after a simulated championship and remembered it after a reload.
+
+Two independent Chrome profiles used the website and download with a local room server. A guest’s championship did not unlock Winterdome for the host. A host with a title could bring a guest without one into the stadium. Closing the host tab paused the match and the guest resumed play at Winterdome.
+
 ## v2.0.0 stable
 
 TypeScript and all 883 automated tests passed. All four packages contain the same standalone HTML, with SHA-256 `d1274f594728e8811826ddb583a02e8b298f09bd1225acac261f9fd0937b2a52`. Both offline entry points opened Quick Game and Game Plan. The website package passed desktop, narrow desktop and both phone orientations.
@@ -214,7 +220,7 @@ The [Scooter Cutters](evidence/roster-scooters.png) open the gallery. Compare th
 
 - TypeScript and all 417 tests passed. The [appearance tests](../tests/appearance.test.ts) cover all 58 players in 71 roster slots, four previous build overrides, and the new headwear, beards and hairstyles. Casey’s hair falls over his shoulders, so an additional render checks the straps under his hair.
 - Chrome 159.0.8154.59 completed the offline suite from the play ZIP. It checked all 15 rosters and close-ups, rotation, earlier updates, Dome Cam, substitutions, replays, League and Classic matches and rematches.
-- Edge 159.0.4402.55 tested the game extracted from the website ZIP. The lineup checks included Joey Anderson and Jordan Nelson starting together against Casey Watson, then Brett Gold and Creighton Strong. Both browsers completed their runs without external requests or browser errors. The website also passed desktop and phone viewport checks.
+- Edge 159.0.4402.55 tested the game extracted from the website ZIP. The lineup checks included Joey Anderson and Jordan Nelson starting together against Casey Watson, then Bret Gold and Creighton Strong. Both browsers completed their runs without external requests or browser errors. The website also passed desktop and phone viewport checks.
 
 ## v1.7 Alpha 2
 

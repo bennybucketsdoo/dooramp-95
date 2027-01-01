@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { availablePlayers, captainBio, clubRoster, draftPlayer, draftUntilTurn } from '../src/franchise.ts'
 import { createGame } from '../src/game/flow.ts'
 import { availableRoster, forfeitTeam, healthReport } from '../src/health.ts'
-import { advance, createFranchise, nextGame, nextYear, simulateFixture, validSeason } from '../src/season.ts'
+import { advance, createFranchise, nextGame, nextYear, regularGames, simulateFixture, validSeason } from '../src/season.ts'
 import { SeasonBook } from '../src/seasonSaves.ts'
 import { defaults } from '../src/ui/settings.ts'
 import { tradeAssets } from '../src/trades.ts'
@@ -80,7 +80,10 @@ test('a trade moves recovery to the new club and preserves the original injury r
 test('a late injury counts games across playoff series and the offseason clears reports',()=>{
   let s=league(7)
   const team=s.team,name=captainBio(team)[0]
-  for(let i=0;i<21;i++)s=win(s)
+  const weeks=regularGames(s)
+  for(let i=1;i<weeks;i++)s=win(s)
+  assert.equal(nextGame(s)?.stage,'regular')
+  assert.equal(nextGame(s)?.round,weeks)
   s=win(s,[{team,name,kind:'sprained ankle',games:3}])
   for(const stage of ['quarter','quarter','semi']){
     assert.equal(nextGame(s)?.stage,stage)

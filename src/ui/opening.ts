@@ -1,6 +1,7 @@
 import { clamp, Pixels } from '../art/pixels.ts'
 import { appearance } from '../art/appearance.ts'
 import { fromScreen } from '../art/projection.ts'
+import { winterExterior } from '../art/winterExterior.ts'
 import { renderScene } from '../art/scene.ts'
 import { drawPlayer } from '../art/players.ts'
 import { courts } from '../courts.ts'
@@ -46,14 +47,17 @@ const ease=(t:number)=>clamp(t)**2*(3-2*clamp(t))
 
 function liveCourt(v:View,tick:number){
   const {ctx:c,game:g}=v
-  const snapshot=frame(g)
-  // Animate spectators, players and scenery on a presentation-only clock.
-  if(tick<205)snapshot.tick=tick
-  renderScene(c,snapshot,{training:false,debug:false,replay:false,showMarkers:false})
-  const zoom=1-ease(tick/198)
-  if(zoom>0){
-    const w=640-203*zoom
-    c.drawImage(c.canvas,zoom*200,zoom*21,w,w*.75,0,0,640,480)
+  if(g.setup.court==='winterdome'&&tick<205)winterExterior(c,tick)
+  else{
+    const snapshot=frame(g)
+    // Animate spectators, players and scenery on a presentation-only clock.
+    if(tick<205)snapshot.tick=tick
+    renderScene(c,snapshot,{training:false,debug:false,replay:false,showMarkers:false})
+    const zoom=1-ease(tick/198)
+    if(zoom>0){
+      const w=640-203*zoom
+      c.drawImage(c.canvas,zoom*200,zoom*21,w,w*.75,0,0,640,480)
+    }
   }
   const slide=1-ease((tick-9)/32)
   if(slide>=1||tick>=220)return

@@ -1,7 +1,7 @@
 import { afterPlay } from '../art/afterPlay.ts'
 import { markerIndex, seatPlayers } from '../art/seats.ts'
 import { landingSpot } from '../art/play.ts'
-import { projectWorld } from '../art/projection.ts'
+import { courtProject, courtScale } from '../art/projection.ts'
 import { clamp } from '../art/pixels.ts'
 import { broadcastCall } from '../game/calls.ts'
 import { frame } from '../game/model.ts'
@@ -26,23 +26,23 @@ export function callVisibility(s:Snapshot,names:boolean,landing:boolean){
   const avoid=(right:number,bottom:number,top=0)=>{
     space=Math.min(space,Math.max(x-right,y-bottom,top-y-h))
   }
-  const actors=afterPlay(s)
+  const actors=afterPlay(s),scale=courtScale(s)
   for(const p of s.players)if(p.active){
-    const a=projectWorld(actors?.get(p.id)?.player.p??p.p)
-    const feet=projectWorld({...p.p,z:Math.min(0,p.p.z)})
+    const a=courtProject(s,actors?.get(p.id)?.player.p??p.p)
+    const feet=courtProject(s,{...p.p,z:Math.min(0,p.p.z)})
     const diving=p.pose==='dive'||s.hustle?.[p.id]?.kind==='retrieve'
-    avoid(a.x+59,diving?a.y+16:a.y-24)
-    avoid(a.x+34,a.y+11)
-    avoid(feet.x+24,feet.y+(markerIndex(s,p.id)>=0?22:9))
+    avoid(a.x+59*scale,a.y+(diving?16:-24)*scale)
+    avoid(a.x+34*scale,a.y+11*scale)
+    avoid(feet.x+24*scale,feet.y+(markerIndex(s,p.id)>=0?22:9)*scale)
   }
-  const ball=projectWorld(s.ball.p),base=projectWorld({...s.ball.p,z:0})
-  avoid(ball.x+20,ball.y+19,ball.y-19)
-  avoid(base.x+15,base.y+12,base.y-12)
+  const ball=courtProject(s,s.ball.p),base=courtProject(s,{...s.ball.p,z:0})
+  avoid(ball.x+20*scale,ball.y+19*scale,ball.y-19*scale)
+  avoid(base.x+15*scale,base.y+12*scale,base.y-12*scale)
   if(landing){
     const spot=landingSpot(s)
     if(spot){
-      const target=projectWorld(spot.p)
-      avoid(Math.max(base.x,target.x)+23,Math.max(base.y,target.y)+14,Math.min(base.y,target.y)-14)
+      const target=courtProject(s,spot.p)
+      avoid(Math.max(base.x,target.x)+23*scale,Math.max(base.y,target.y)+14*scale,Math.min(base.y,target.y)-14*scale)
     }
   }
   if(names)for(const name of namePositions(s,s.seats?.length===4?(s.phase==='stoppage'?345:375):s.phase==='stoppage'?369:405))

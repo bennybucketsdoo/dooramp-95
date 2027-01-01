@@ -5,8 +5,9 @@ import { newsPages, releaseLabel, updates, updatesLabel, version } from '../src/
 import { width } from '../src/ui/pixel.ts'
 
 test('release notes fit the native menu without clipping or squeezing',()=>{
-  assert.ok(width(updatesLabel,2.25)<=80,updatesLabel)
-  for(const [heading,...stories] of updates){
+  assert.ok(width(releaseLabel,1.95)<=140,releaseLabel)
+  for(const [i,[heading,...stories]] of updates.entries()){
+    assert.ok(width(updatesLabel(i),2.25)<=80,updatesLabel(i))
     assert.ok(width(heading,2.45)<=319,heading)
     assert.equal(stories.length,3,heading)
     for(const [title,...lines] of stories){
@@ -27,11 +28,27 @@ function covers(...topics:string[]){
   for(const topic of topics)assert.ok(notes.toLowerCase().includes(topic.toLowerCase()),topic)
 }
 
-test('What’s New only contains v2.0 release notes',()=>{
-  assert.equal(updatesLabel,'V2.0')
+test('What’s New leads with v2.1 intro, inbound and re-pop controls and keeps the v2.0 pages',()=>{
   assert.equal(newsPages,updates.length)
+  assert.equal(newsPages,18)
+  assert.equal(updatesLabel(0),'V2.1')
+  assert.equal(updatesLabel(1),'V2.1')
+  for(let i=2;i<newsPages;i++)assert.equal(updatesLabel(i),'V2.0')
+  const first=updates[0].flat().join(' ')
+  assert.match(first,/left-click anywhere to skip the intro.*Enter/i)
+  assert.match(first,/inbound spot.*A\/D.*walk around on the ground.*W steps on.*E pops.*Right-click to pass.*CPU spots vary/i)
+  assert.doesNotMatch(first,/opening shot|rear mat|shooting spots/i)
+  assert.match(first,/E to drop a live ball.*E again to pop.*catch.*new forwarding line/i)
   assert.doesNotMatch(notes,/\bv1\.\d|\balpha\b|\bbeta\b|team photos/i)
   assert.doesNotMatch(notes,/Franchise Mode|Franchise Extras|draft classes|draft night|trade offers|Freddie Johnson|Winterdome trophy|Recess Rally|Bobcat Paws|22 games/i)
+})
+
+test('the second v2.1 page introduces Winterdome and the shorter Franchise season',()=>{
+  const page=updates[1].flat().join(' ')
+  assert.match(page,/best-of-five Grand Finals.*Winterdome.*Quick Game/i)
+  assert.match(page,/cheerleaders.*halftime.*drumline/i)
+  assert.match(page,/Franchise settings.*15 games.*one per opponent.*CPU difficulty.*quarter length.*overtime/i)
+  assert.equal(updates[2][0],'Online multiplayer')
 })
 
 test('online notes explain joining, coaching, local settings and reconnecting',()=>{
@@ -59,11 +76,11 @@ test('removed options and finishes are identified as retired',()=>{
 })
 
 test('the title matches the release and the update log fits a 2000-character post',()=>{
-  assert.equal(releaseLabel,'V2.0.0')
+  assert.equal(releaseLabel,'V2.1.0 ALPHA')
   const manifest=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8'))
   assert.equal(version,'V'+manifest.version)
   const log=readFileSync(new URL('../docs/Update log.txt',import.meta.url),'utf8')
   assert.ok(log.includes('v'+manifest.version))
-  assert.doesNotMatch(log.replace('v'+manifest.version,''),/\b(alpha|beta)\b/i)
+  assert.doesNotMatch(log.replaceAll('v'+manifest.version,''),/\b(alpha|beta)\b/i)
   assert.ok(log.replace(/\r?\n/g,'\r\n').length<2000)
 })

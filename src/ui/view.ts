@@ -7,6 +7,7 @@ import type { Controls, Nav } from './input.ts'
 import type { Preferences } from './settings.ts'
 import type { Ctx } from './pixel.ts'
 import type { SeasonBook } from '../seasonSaves.ts'
+import type { SeasonSettings } from '../season.ts'
 import type { TradeScreen } from './trades.ts'
 import type { OnlineClient } from '../online/client.ts'
 
@@ -16,6 +17,7 @@ export type Page='home'|'seasonSlots'|'seasonExtras'|'seasonSetup'|'seasonHub'|'
 export interface Layer {
   page:Page; row:number; tab:number; note:string
   trade?:TradeScreen
+  seasonSettings?:SeasonSettings
   newsPage?:number
   paperRead?:boolean
   paperPages?:number

@@ -2,6 +2,7 @@ import {COURT,HZ} from '../preset.ts'
 import type {Ball,Snapshot,Vec} from '../shared.ts'
 import {projectBall} from '../physics/flight.ts'
 import {clamp, point, lerp} from './pixels.ts'
+import type {Pt} from './pixels.ts'
 import {dome} from './dome.ts'
 
 // Reserve just over twenty pixels at the far left yard limit for an airborne
@@ -17,7 +18,7 @@ export const depth=(x:number,y:number)=>COURT.sin*x-COURT.cos*y
 const lift=10, gap=COURT.goalY-COURT.ring
 const flat=(x:number,y:number,z:number)=>point(CX+(COURT.cos*x+COURT.sin*y)*SX,
   CY+depth(x,y)*SY-z*SZ)
-const courtPoint=(x:number,y:number,z:number)=>{
+const courtPlane=(x:number,y:number,z:number)=>{
   const p=flat(x,y,z)
   return point(p.x,p.y-lift*clamp((y-COURT.ring)/gap))
 }
@@ -28,7 +29,7 @@ const courtPoint=(x:number,y:number,z:number)=>{
 // back to the ordinary court projection behind the near face of the dome.
 const {l,r,low}=dome.opening
 const offset=(anchor:typeof low,x:number,z:number)=>{
-  const p=courtPoint(x,COURT.goalY,z)
+  const p=courtPlane(x,COURT.goalY,z)
   return point(anchor.x-p.x,anchor.y-p.y)
 }
 const left=offset(l,-COURT.halfWidth,COURT.top)
@@ -38,11 +39,11 @@ const reach=COURT.domeY-COURT.goalY
 // Keep the side fences in place, even at the height of the crossbar.
 // The approach is a trapezoid on the lawn. Its slanted sides follow the
 // gap between the left post and the nearest yard walls (95 pixels away).
-const center=courtPoint(0,COURT.goalY,0)
+const center=courtPlane(0,COURT.goalY,0)
 const across=(x:number,y:number)=>x-center.x+(y-center.y)*.5
 const edge=94,falloff=edge-COURT.halfWidth*(SX*COURT.cos+SY*COURT.sin*.5)
 export function world(x:number,y:number,z=0){
-  const p=courtPoint(x,y,z)
+  const p=courtPlane(x,y,z)
   if(y<=COURT.ring||y>=COURT.domeY)return p
   const side=across(p.x,p.y+z*SZ)
   const w=clamp(Math.min((y-COURT.ring)/gap,(COURT.domeY-y)/reach,(edge-Math.abs(side))/falloff))
@@ -52,6 +53,48 @@ export function world(x:number,y:number,z=0){
   return point(p.x+w*shift.x,p.y+w*shift.y)
 }
 export const projectWorld=(p:Vec)=>world(p.x,p.y,p.z)
+
+// Winterdome's higher broadcast camera sees more floor around the mat.
+// Apply the camera after projection so contact geometry stays identical.
+export const winterCamera={scale:.69,x:96,y:114}
+type CourtView=Pick<Snapshot,'court'>&Partial<Pick<Snapshot,'tick'|'phase'|'stopped'|'events'>>
+const closeCamera={scale:1,x:0,y:0}
+// Sample the camera from the saved game clock. Seeking in a replay and
+// joining a live game land on the same frame without an animation timer.
+export function courtCamera(s:CourtView){
+  if(s.court!=='winterdome')return closeCamera
+  if(s.tick==null||s.phase==='period'||s.phase==='final')return winterCamera
+  const elapsed=s.phase==='stoppage'?s.stopped??0:0
+  const events=s.events??[]
+  let start=0
+  for(let i=events.length-1;i>=0;i--)if(events[i].kind==='restart'){
+    start=events[i].tick
+    // A player can skip a whistle. Resume from the zoom reached before
+    // their input instead of cutting straight to the wide view.
+    for(let j=i-1;j>=0;j--){
+      const e=events[j]
+      if(e.kind==='restart'||e.kind==='period')break
+      if(e.kind==='score'||e.kind==='call'){
+        const pause=start-e.tick
+        if(pause<96)start-=Math.min(96,108-pause)
+        break
+      }
+    }
+    break
+  }
+  const play=clamp((s.tick-elapsed-start-12)/84)
+  const t=play*(1-clamp((elapsed-12)/84))
+  if(t===0)return winterCamera
+  if(t===1)return closeCamera
+  const wide=1-t*t*(3-2*t)
+  return {scale:1-(1-winterCamera.scale)*wide,x:winterCamera.x*wide,y:winterCamera.y*wide}
+}
+export const courtScale=(s:CourtView)=>courtCamera(s).scale
+export function courtPoint(s:CourtView,p:Pt){
+  const {scale,x,y}=courtCamera(s)
+  return s.court==='winterdome'?point(x+p.x*scale,y+p.y*scale):p
+}
+export const courtProject=(s:CourtView,p:Vec)=>courtPoint(s,projectWorld(p))
 
 // The ground projection changes slope at the rim and the goal. Applying it
 // to a shot every tick made even a clean throw hook up at the lower bolt.
@@ -108,7 +151,7 @@ export function shotPoint(ball:Ball, seconds=0){
 }
 
 // Keep a shot's shadow down on the grass, clear of the elevated goal.
-export const shotShadow=(p:Vec,z:number)=>courtPoint(p.x,p.y,z)
+export const shotShadow=(p:Vec,z:number)=>courtPlane(p.x,p.y,z)
 
 // The whistle preserves the exact crossing for the referee. Let the visible
 // ball carry on from that pixel, fall to the lawn and take a short bounce.

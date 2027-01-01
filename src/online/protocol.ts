@@ -6,7 +6,7 @@ import type { FramePacket } from './match.ts'
 
 // The room build suffix separates incompatible clients between game releases.
 // The relay package checks the complete protocol identifier in its bundle.
-export const protocol='2.0.0'
+export const protocol='2.1.0-alpha.1'
 export const gameVersion=protocol.replace(/-room\d+$/,'')
 export const codeAlphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 export const quarters=[15,30,60,90,120,180,240,300]
@@ -24,15 +24,15 @@ export interface Settings {
   difficulty:'rookie'|'pro'|'allstar'
   benny:boolean
 }
-export interface Member {id:string;seat:number;ready:boolean;rematch?:boolean;proof?:string}
+export interface Member {id:string;seat:number;ready:boolean;rematch?:boolean;proof?:string;winterdomeUnlocked?:boolean}
 export interface Room {
   code:string;host:string;settings:Settings;members:Member[]
   migrating?:boolean
   phase:'lobby'|'countdown'|'playing'|'final'
 }
 export type LobbyAction =
-  | {type:'create';version:string;mode:Multiplayer}
-  | {type:'join';version:string;code:string}
+  | {type:'create';version:string;mode:Multiplayer;winterdomeUnlocked?:boolean}
+  | {type:'join';version:string;code:string;winterdomeUnlocked?:boolean}
   | {type:'settings';patch:Partial<Settings>}
   | {type:'seat';seat:number}
   | {type:'ready';ready:boolean}
@@ -46,7 +46,7 @@ export type InputPacket={type:'input';seq:number;input:Input}
 export interface Restore {game:Game;connected:number[]}
 export interface BrowserBackup {room:Room;id:string;game?:Game}
 export type HostCommand=
-  | {type:'hostStart';settings:Settings;restore?:Restore}
+  | {type:'hostStart';settings:Settings;restore?:Restore;winterdomeUnlocked?:boolean}
   | {type:'hostPlay'}
   | {type:'hostInput';seat:number;packet:InputPacket}
   | {type:'hostCoach';seat:number;action:CoachAction}
@@ -55,7 +55,7 @@ export type HostReply=
   | {type:'hostFrame';data:FramePacket;final?:boolean}
   | {type:'hostError';seat:number;message:string}
   | {type:'hostFailed'}
-export type ClientMessage={type:'pong';seq:number}|LobbyAction|InputPacket|HostReply|{type:'coach';action:CoachAction}|{type:'reopen'}|{type:'resume';version:string;code:string;ticket:string}
+export type ClientMessage={type:'pong';seq:number}|LobbyAction|InputPacket|HostReply|{type:'coach';action:CoachAction}|{type:'reopen'}|{type:'resume';version:string;code:string;ticket:string;winterdomeUnlocked?:boolean}
 export type ServerMessage=HostCommand
   | {type:'ping';seq:number}
   | {type:'latency';ms:(number|null)[]}
@@ -82,6 +82,9 @@ export function canPick(room:Room,id:string,side:TeamId){
   if(room.settings.mode==='coop' && side===1)return id===room.host
   const team=room.members.filter(m=>teamFor(room.settings.mode,m.seat)===side)
   return team.sort((a,b)=>a.seat-b.seat)[0]?.id===id
+}
+export function hostHasTitle(room:Room){
+  return room.members.find(m=>m.id===room.host)?.winterdomeUnlocked===true
 }
 export function canStart(room:Room){
   return room.phase==='lobby' && room.members.length===capacity(room.settings.mode) && room.members.every(m=>m.ready)

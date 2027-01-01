@@ -1,6 +1,6 @@
 import { extraProfiles } from '../extras.ts'
 import type { Player, Team } from '../shared.ts'
-import { FREDDIE, MYSTERY_PLAYER, ROSTER } from '../preset.ts'
+import { BRET_GOLD, FREDDIE, MYSTERY_PLAYER, ROSTER } from '../preset.ts'
 
 export interface Look {
   skin:string
@@ -105,7 +105,7 @@ const looks:Partial<Record<string,Look>>={
   'Tim Spens':         {skin:'#ecb192',hair:'#35242a',cut:'side',beard:'full'},
   'Tim Daley':         {skin:'#ecb28c',hair:'#91432a',cut:'bald',glasses:'wire',beard:'full'},
   'John Spens':        {skin:'#e8ac8b',hair:'#987761',cut:'receding',beard:'stubble'},
-  'Brett Gold':        {skin:'#de9f7d',hair:'#584037',cut:'short',hat:'cap',glasses:'black',beard:'stubble'},
+  [BRET_GOLD]:         {skin:'#de9f7d',hair:'#584037',cut:'short',hat:'cap',glasses:'black',beard:'stubble'},
   'Joey Anderson':     {skin:'#e5a47e',hair:'#84543b',cut:'swept'},
   'Tyler Herd':        {skin:'#e5a58c',hair:'#332523',cut:'slick',beard:'full',build:'heavy'},
 

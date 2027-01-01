@@ -31,7 +31,7 @@ function sample(first,step,leagues){
     assert.ok(s.champion!=null)
     add('leagues')
     add('games',s.games.length)
-    assert.equal(s.games.filter(g=>g.stage==='regular'&&g.score).length,176)
+    assert.equal(s.games.filter(g=>g.stage==='regular'&&g.score).length,120)
     for(const injury of s.injuries??[]){
       const {name,team,games,kind,stage}=injury
       const player=players.get(key(team,name))

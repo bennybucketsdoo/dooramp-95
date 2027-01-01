@@ -78,7 +78,15 @@ function land(r: RefState, c: Fact, id: number) {
     r.mustBobble = null
   }
   if (r.holder !== id) return
-  if(c.groundKick && feet.some(tramp))return
+  if(c.groundKick && feet.some(tramp)){
+    // Bringing a non-live ball onto the bed by the shoe completes entry.
+    // The kick still needs the ball settled and a legal foot position.
+    if(r.inbound && r.status!=='live' && r.possession===sideOf(r,id)){
+      enter(r)
+      r.inbound=r.firstJump=false
+    }
+    return
+  }
   if(c.groundPop && r.status!=='live' && r.possession===sideOf(r,id) && feet.some(tramp)){
     enter(r)
     r.inbound=false
@@ -241,11 +249,20 @@ function acquire(r: RefState, c: Fact, id: number) {
   r.shot = r.lastRelease = r.kicker = r.groundTick = null
   r.recovery = false
 }
-function release(r: RefState, c: Fact, id: number) {
+function release(r: RefState, c: Fact, id: number, held: boolean) {
   const action = c.action ?? 'pass'
   const grounded = c.feet?.some(planted) && !c.grassOnly
   const matDrop = c.groundPop && action==='mat' && r.status!=='live' && c.feet?.some(tramp) && c.after.z<0
-  if (!r.inbound && grounded && !matDrop && action !== 'clamp' && !c.contested && !c.stolen)
+  // Voluntarily letting go is distinct from a bobble. Nobody can catch
+  // this ball with their hands until it hits the bed and is popped again.
+  // Keep the existing line until a legal catch establishes the new one.
+  if (action==='drop' && held && r.phase==='play' && r.status==='live' &&
+      !r.inbound && !r.attempt && r.mustBobble!==id && c.part==='hands' && c.after.z<0) {
+    r.status='dead'
+    r.mat=false
+    r.passer=null
+    log(r,{kind:'status',text:'DROP',player:id,team:sideOf(r,id),rule:'1.1'})
+  } else if (!r.inbound && grounded && !matDrop && action !== 'clamp' && !c.contested && !c.stolen)
     return callPenalty(r, {kind:'grounding', player:id})
   const hand = c.part == null || c.part === 'hands'
   const launchFeet = c.launch ?? r.launch[id]
@@ -342,7 +359,8 @@ function applyFact(r: RefState, c: Fact): void {
   if (c.kind === 'land') return land(r, c, id)
   // A physical release is still a release if the attempt is illegal. This
   // matters when the other side declines the call and the ball stays loose.
-  if (c.kind === 'release' && r.holder === id) {
+  const held = r.holder === id
+  if (c.kind === 'release' && held) {
     r.holder = r.groundDeadline = null
     r.lastTouch = id
   }
@@ -383,7 +401,7 @@ function applyFact(r: RefState, c: Fact): void {
   if (c.shot || c.action === 'shot' || c.action === 'header' ||
     c.action === 'kick' || c.action === 'rear' || c.action === 'spens' ||
     (c.action === 'tip' && c.kind === 'release')) return releaseShot(r, c, id)
-  if (c.kind === 'release') return release(r, c, id)
+  if (c.kind === 'release') return release(r, c, id, held)
   r.lastTouch = id
   if (c.part === 'hands' && c.intentional !== false) {
     if (r.status === 'dead' || (r.status === 'half' && sideOf(r, id) !== r.possession)) {

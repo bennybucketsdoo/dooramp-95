@@ -32,6 +32,24 @@ function connect(hub:ReturnType<typeof createHub>,guest=false){
   return {port,latest,messages,send:(msg:ClientMessage)=>connection.receive(JSON.stringify(msg))}
 }
 
+test('the host alone determines whether Random can roll Winterdome',t=>{
+  t.mock.method(Math,'random',()=>.99999)
+  for(const hostWon of [false,true]){
+    const hub=createHub({roomCode:code})
+    t.after(()=>hub.close())
+    const host=connect(hub),guest=connect(hub,true)
+    host.send({...create,winterdomeUnlocked:hostWon})
+    guest.send({...join,winterdomeUnlocked:!hostWon})
+    host.send({type:'settings',patch:{court:'random'}})
+    for(const player of [host,guest])player.send({type:'ready',ready:true})
+    host.send({type:'start'})
+    const cmd=host.latest('hostStart')
+    assert.equal(cmd.winterdomeUnlocked,hostWon)
+    const game=new Match(cmd.settings,cmd.restore,cmd.winterdomeUnlocked).game
+    assert.equal(game.setup.court,hostWon?'winterdome':'hills')
+  }
+})
+
 test('a browser owns one fixed code and guests can only enter a room the host created',t=>{
   const hub=createHub({roomCode:code})
   t.after(()=>hub.close())

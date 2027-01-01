@@ -1,4 +1,4 @@
-import { projectWorld } from '../art/projection.ts'
+import { courtProject, courtScale } from '../art/projection.ts'
 import { arcStrength, timedRelease } from '../game/shooting.ts'
 import type { Snapshot } from '../shared.ts'
 import type { Value } from '../rules/state.ts'
@@ -19,19 +19,21 @@ export function shotMarker(vz:number,window:number){
 }
 
 export function meterPosition(s:Snapshot,id:number){
-  const player=s.players[id],feet=projectWorld(player.p)
-  const y=clamp(Math.round(feet.y)-91,54,301)
-  const ball=projectWorld(s.ball.p)
+  const scale=courtScale(s),feet=courtProject(s,s.players[id].p)
+  // Anchor the apex to the shooter's upper body without resizing the arc.
+  const y=clamp(Math.round(feet.y-55*scale)-apex,54,301)
+  const gap=Math.round(20*scale)+18
+  const ball=courtProject(s,s.ball.p)
   // Prefer the side away from the shooting hand. A neighbouring player or
   // the ball can make the other side easier to read.
   function candidate(side:number){
-    const x=Math.round(feet.x)+side*38
+    const x=Math.round(feet.x)+side*gap
     let cost=x<22||x>617?1000:0
     if(Math.abs(x+side*6-ball.x)<25 && ball.y>y-12 && ball.y<y+96)cost+=100
     for(const p of s.players){
       if(!p.active || p.id===id)continue
-      const q=projectWorld(p.p)
-      if(q.y>y && q.y-92<y+90)cost+=Math.max(0,38-Math.abs(q.x-x-side*6))
+      const q=courtProject(s,p.p)
+      if(q.y>y && q.y-92*scale<y+90)cost+=Math.max(0,gap-Math.abs(q.x-x-side*6))
     }
     return {x:clamp(x,22,617),y,side,cost}
   }

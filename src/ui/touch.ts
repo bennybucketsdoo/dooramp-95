@@ -1,4 +1,5 @@
 import type { App } from '../app.ts'
+import { winterStage } from './breaks.ts'
 import { actions, touchCode } from './input.ts'
 import type { Controls, Key, Nav } from './input.ts'
 import type { TouchSize } from './settings.ts'
@@ -116,13 +117,14 @@ function menuButtons(v:View){
   if(page==='seasonHub'){
     if(tab===5)extra=button('prev','PREV','Previous team')+button('extra','NEXT','Next team')
     else if(tab===1||tab===2||tab===4)extra=button('extra','PAGE')
-    confirm=['PLAY','SIM','LINEUP','SLOTS',v.seasons.current?.franchise?.offer?'OFFER':'TRADE','QTR'][row]
+    confirm=['PLAY','SIM','LINEUP','SLOTS',v.seasons.current?.franchise?.offer?'OFFER':'TRADE','SETTINGS'][row]
     if(row===0&&v.seasons.current?.champion!=null)confirm='NEXT'
   }
   if(page==='seasonTrade'&&v.layer.trade?.phase==='select')
     extra=button('prev','PREV','Previous team')+button('extra','NEXT','Next team')
   if(page==='seasonTrade'&&v.layer.trade?.phase==='incoming')confirm=['DECLINE','COUNTER','ACCEPT'][row]
-  if(page==='seasonConfirm')confirm=row?v.layer.note==='length'?'SAVE':'YES':'CANCEL'
+  if(page==='seasonConfirm')confirm=v.layer.note==='settings'?
+    (row===3?'SAVE':row===4?'CANCEL':'CHANGE'):row?'YES':'CANCEL'
   if(page==='benWarning')confirm=row?'BENCH':'KEEP'
   if(page==='paper'){confirm='CONTINUE';back=''}
   if(page==='news')confirm='NEXT'
@@ -138,7 +140,10 @@ function menuButtons(v:View){
     confirm='START'
   }
   if(page==='controls' && tab!==3)extra=button('extra','DEVICE')
-  if(page==='interval')extra=button('extra','SUBS')+button('view','REPLAY')
+  if(page==='interval'){
+    if(winterStage(v))confirm='SKIP'
+    else extra=button('extra','SUBS')+button('view','REPLAY')
+  }
   if(page==='sub' && v.game.ref.timeout==='injury')extra=button('injury','FALSE')
   if(page==='replay'){
     if(v.clip?.highlight){confirm='SKIP';back=''}
@@ -262,7 +267,7 @@ export function touchPanel(app:App,canvas:HTMLCanvasElement){
     const guide=play && lesson?coach(game).action:undefined
     pad.toggleAttribute('data-guide',guide==='move')
     if(play)relabel(guide)
-    const skip=play && app.segment()!=null
+    const skip=play && app.segment()!=null || winterStage(v)
     const r=game.ref
     const timeout=play && v.remoteSeat!=null && v.online.room?.phase==='playing' && r.timeout===null &&
       !r.penalty && (r.phase==='inbound'||r.phase==='stoppage') && r.timeouts[r.possession]>0 &&

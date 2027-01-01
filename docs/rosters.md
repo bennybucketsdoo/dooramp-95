@@ -92,7 +92,7 @@ Each player keeps one specialty through lineup changes and substitutions. These 
 | Shooter | Steadier hand shots while moving or under pressure | Adam Swartzfager, Daniel Hassan, Isaac Solomon, Owen Buckwalter, Marcus Lopez, Tony Johnston, Benson Macklemore, Carter Thompson, Zach Collier, David Dooey, Joey Anderson, Markus Smith, Tony Patchouli, Matt Shannon, Max Mitchell, Dave Spencer, Tommy Lichstein, Cole Mullberry, Winston Mattews |
 | Kicker | More time to kick low passes and better aim on foot strikes | Ben Hoag, David Anderegg, Aiden Shipp, Cooper Armijo, Ben Quadernos, Nate Clackston, Kenny Smith, Langston Crawford, Max Turner, John Leon, Jacob Anderegg, Johnny Silver, Chase Clover, Uncle Jerry |
 | Spens | Faster leg pickup and less error from release timing | Ben Martinsen, Zachary Armijo, Archer Rugh, Max Goodman, Denize Rodrigez, Thannagon Inglewood, Isaac Smith, Tim Spens, John Spens, Thomas White, Parker Spens, Daniel Spens, Mike Spens, Patrick Spens, Clark Spens, Spenny Schmidt, Coonskin Gallahan, Jett Clover |
-| Anchor | Longer blocks and quicker recovery between steal attempts | Clark Sheffield, Frank Patrone, Jameson Bench, Jack Baker, Devin Murray, Liam Cook, Dan Johnson, Henry Richeston, Mack Diaz, Arnold Smitts, Tyler Thueson, Max Culligan, Doofus Kruckbuckles, Brett Gold, Arthur Moore, Thomas Black, Clint Roughwood, Greg McKenzie, Mason Pay, Joe Doubek, Old Man Jones, Pete Monclair |
+| Anchor | Longer blocks and quicker recovery between steal attempts | Clark Sheffield, Frank Patrone, Jameson Bench, Jack Baker, Devin Murray, Liam Cook, Dan Johnson, Henry Richeston, Mack Diaz, Arnold Smitts, Tyler Thueson, Max Culligan, Doofus Kruckbuckles, Bret Gold, Arthur Moore, Thomas Black, Clint Roughwood, Greg McKenzie, Mason Pay, Joe Doubek, Old Man Jones, Pete Monclair |
 | Playmaker | Less sideways drift when passing on the run | Jaxon Gladhart, Ashton Anderegg, Eli Huntsman, Isaac Cameron, Owen Simmons, Bernardo Lopez, Joseph Garig, Alwick Inglewood, Markus Johnson, John Spuns, Tim Daley, Tyler Herd, Ricky Berg, Asher Pickins, Justin Barrington, Jordan Nelson, Daniel McCullough, Creighton Wong, Oliver Split, Casey Watson, Sam Smith, Mikey Wilson, Evan Kuhnke |
 | Header | More accurate headers when rising or falling | Finn Anderegg, Eros Mejia, Grant Bowers, Orion Anderegg, Pedro Martinez, Richard Long, Rodrick Hemsworth, Marcus Eubanc, Dakary Simons, Creighton Strong, Mack Seymour, Arthur Barrington, Malaki Jackson, Dan Butcher, Wise Wolfenson Williams, Axel Buckett |
 
@@ -249,7 +249,7 @@ Mickey Houston wears a mask and keeps his ratings and specialty hidden. Each new
 | Tim Spens | 7 | 98 | 10 | 10 | 10 | 10 | 9 | 10 | 3 | glide |
 | Tim Daley | 18 | 89 | 9 | 9 | 9 | 9 | 8 | 10 | 2 | snap |
 | John Spens | 22 | 96 | 9 | 10 | 10 | 10 | 9 | 10 | 2 | scissor |
-| Brett Gold | 34 | 96 | 9 | 10 | 9 | 10 | 10 | 10 | 3 | arch |
+| Bret Gold | 34 | 96 | 9 | 10 | 9 | 10 | 10 | 10 | 3 | arch |
 | Joey Anderson | 10 | 95 | 10 | 9 | 10 | 10 | 9 | 9 | 2 | snap |
 | Tyler Herd | 5 | 78 | 8 | 7 | 8 | 8 | 7 | 9 | 2 | glide |
 

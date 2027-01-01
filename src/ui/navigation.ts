@@ -329,6 +329,10 @@ export function navigate(app:App,key:Nav){
       if(page==='tour')app.back()
       else app.go('tour',courtChoices.indexOf(previewId(v)))
     }else if(ok){
+      if(courtChoices[l.row]==='winterdome'&&!v.seasons.winterdomeUnlocked){
+        app.notify('WIN THE GRAND FINALS IN FRANCHISE')
+        return
+      }
       v.prefs.court=courtChoices[l.row]
       if(page==='tour')app.back()
       app.back()

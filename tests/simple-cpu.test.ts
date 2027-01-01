@@ -97,7 +97,8 @@ test('a CPU pop uses one tap for the plant, knee contact and catch, then bounces
       g.ball=ballAt(0,-.3,COURT.ball)
     }
     const taps:number[]=[],sequence:string[]=[]
-    for(let n=0;n<4*HZ && !stopped(g);n++){
+    // The inbound pass may follow a walk around to the front.
+    for(let n=0;n<6*HZ && !stopped(g);n++){
       const grounded=p.grounded
       stepGame(g)
       for(const who of [0,1])if(g.agents[who].current.redirect){
@@ -140,9 +141,9 @@ test('a CPU three uses the ground meter even when its bounce peaks earlier',()=>
 test('open CPU ground kicks, self-headers and leg shots earn their actual point values',()=>{
   // Hold defenders out so each seeded drive exercises its planned finish.
   for(const [seed,home,away,action,part,points] of [
-    [9975,1,2,'kick','foot',3],
-    [23940,12,13,'header','head',2],
-    [67830,2,3,'spens','legs',2],
+    [10004,1,2,'kick','foot',3],
+    [23944,12,13,'header','head',2],
+    [67831,2,3,'spens','legs',2],
   ] as const){
     const g=createGame({humans:0,simpleControls:true,seed,home,away,
       tactics:[action==='header'?'attack':'balanced','balanced']})

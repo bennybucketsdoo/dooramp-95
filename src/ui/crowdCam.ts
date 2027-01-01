@@ -32,6 +32,7 @@ export const cameras=[
   ['junkyard','Scrap Yard Sparks',162,94,212],
   ['school','Recess Rally',132,127,264],
   ['hills','Bobcat Paws',224,117,216],
+  ['winterdome','Finals Fever',170,99,323],
 ] as const satisfies ReadonlyArray<readonly [Court,string,number,number,number]>
 export const moments=['Home Three','Away Three','Big Block','No Score','Close Finish'] as const
 const loop=288

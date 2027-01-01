@@ -114,7 +114,7 @@ test('both full benches clear the fans and the lower tier through a lead change'
         if(court==='christmas')animateChristmas(effects,s.tick,cheer)
         if(court==='vatos')patioFence(effects,s.tick,cheer)
         for(let x=380;x<640;x++){
-          const floor=edge(x)
+          const floor=court==='winterdome'?257:edge(x)
           for(let y=188;y<404;y++){
             const i=y*640+x
             if(y<floor&&(fans.a[i]||seats.a[i]||effects.a[i]))

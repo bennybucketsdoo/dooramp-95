@@ -1,6 +1,8 @@
 import { appearance, tallHead } from '../art/appearance.ts'
 import { shadowVictory, victoryPoses } from '../art/afterPlay.ts'
 import { clamp } from '../art/pixels.ts'
+import { winterHalftime } from '../art/winterShow.ts'
+import { HZ, TIMING } from '../preset.ts'
 import { renderScene } from '../art/scene.ts'
 import { courts } from '../courts.ts'
 import { periodScores, teamLeader } from '../game/broadcastStats.ts'
@@ -15,6 +17,41 @@ import { P, box, panel, print, shadow, stripe, width } from './pixel.ts'
 import type { View } from './view.ts'
 
 export const breakLength=360
+export const showLength=3*TIMING.periodSeconds*HZ
+export function winterStage(v:View){
+  const {game:g,layer}=v
+  if(g.setup.court!=='winterdome'||g.ref.period!==2||v.remoteSeat!=null||g.ref.penalty||g.ref.freeThrow||
+    g.ref.phase!=='period'||g.practice!=null)return false
+  return layer.page==='game' || layer.page==='interval' && (layer.elapsed??0)<showLength
+}
+
+export function winterTime(v:View){
+  const {game:g,layer}=v
+  // The game clock stays frozen. A CPU exhibition cuts to the finale,
+  // keeping the usual timed break and replay duration unchanged.
+  return layer.page==='interval'?layer.elapsed??0:showLength-TIMING.periodSeconds*HZ+g.stopped
+}
+export function showWinterStage(v:View){
+  const {game:g,ctx:c}=v,elapsed=winterTime(v)
+  winterHalftime(c,Math.floor(elapsed))
+  network(c,16,12,true)
+  stripe(c,193,14,253,26,P.black)
+  stripe(c,193,12,253,26,P.night)
+  print(c,'WINTERDOME HALFTIME',319,18,1.93,P.yellow,'center',238,true,true)
+  skipPrompt(v)
+  panel(c,76,408,488,56,P.night)
+  for(const side of [0,1] as const){
+    const team=g.teams[side],x=82+side*280
+    box(c,x,413,196,45,team.color)
+    stripe(c,x+48,413,4,45,team.trim,.12)
+    badge(c,team,x+25,435,.95)
+    print(c,team.short,x+98,425,2.9,team.ink,'center',78,true,true)
+    box(c,x+139,413,57,45,P.night)
+    shadow(c,g.ref.score[side],x+168,421,3.8,P.white,'center',50,true)
+  }
+  print(c,'HALF',320,429,1.98,P.ice,'center',68,true)
+  box(c,82,460,Math.round(476*clamp(elapsed/showLength)),2,P.yellow)
+}
 const ease=(x:number)=>clamp(x)**2*(3-2*clamp(x))
 
 // A human team gets a decision before the next inbound or OT attempt.

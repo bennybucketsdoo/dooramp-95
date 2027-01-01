@@ -5,6 +5,7 @@ import {dome} from '../src/art/dome.ts'
 import {Pixels,c,lerp} from '../src/art/pixels.ts'
 import {drawBall} from '../src/art/play.ts'
 import {previewPixels,projectWorld,renderPixels} from '../src/art/scene.ts'
+import {courtCamera,winterCamera} from '../src/art/projection.ts'
 import {courtIds} from '../src/courts.ts'
 import {ballAt,openingFixture} from '../src/fixture.ts'
 import {domeBars,goalBars} from '../src/physics/index.ts'
@@ -14,6 +15,13 @@ import {vec} from '../src/shared.ts'
 const options={training:false,replay:false,debug:false,showMarkers:false}
 const tip=projectWorld(goalBars[1].b)
 const index=(dx:number,dy:number)=>Math.round(tip.y+dy)*640+Math.round(tip.x+dx)
+
+// Invert nearest-neighbor sampling for the stadium's wide shot. Each
+// displayed pixel should exactly match the corresponding hardware sprite.
+function stadiumSample(x:number,y:number,lens=winterCamera){
+  const {scale,x:left,y:top}=lens
+  return Math.floor((y-top+.5)/scale)*640+Math.floor((x-left+.5)/scale)
+}
 
 test('the front ground triangle follows the assembly drawing without shrinking the upper goal',()=>{
   const {feet,belt,opening,top}=dome
@@ -127,6 +135,22 @@ test('the angled support and bolted caps stay in front of the towels, even on im
         renderPixels(g,s,options)
       }
       const label=court+' at tick '+tick
+      // Check every visible wrap pixel at stadium scale, then inspect
+      // every source scanline (including the ones between samples).
+      if(court==='winterdome'){
+        const native=new Pixels(),lens=courtCamera({court,tick,phase:'opening'})
+        drawTowels(native,tick,tick?1:0,court)
+        let checked=0
+        for(let y=0;y<260;y++)for(let x=340;x<630;x++){
+          const i=stadiumSample(x,y,lens)
+          if(!native.a[i])continue
+          assert.equal(g.a[y*640+x],native.a[i],label+' wrap at '+[x,y])
+          checked++
+        }
+        assert.ok(checked>400)
+        paintEquipment(g,court)
+        drawTowels(g,tick,tick?1:0,court)
+      }
       // Skip the sockets. Check every scanline across the hanging fold.
       for(let j=8;j<rows-8;j++){
         const i=pixel(lerp(r,foot,j/rows))
@@ -167,10 +191,16 @@ test('all courts show the same lower triangles in preview and play without maski
       const ball=new Pixels()
       drawBall(ball,s)
       const p=projectWorld(s.ball.p)
-      for(let y=Math.round(p.y)-9;y<=p.y+9;y++)for(let x=Math.round(p.x)-9;x<=p.x+9;x++){
-        const i=y*640+x
-        if(ball.a[i])assert.equal(frame.a[i],ball.a[i],court+' ball at '+[x,y])
+      const {x:dx,y:dy,scale}=court==='winterdome'?winterCamera:{x:0,y:0,scale:1}
+      let visible=0
+      for(let y=Math.round(dy+scale*p.y)-9;y<=dy+scale*p.y+9;y++)for(let x=Math.round(dx+scale*p.x)-9;x<=dx+scale*p.x+9;x++){
+        const i=court==='winterdome'?stadiumSample(x,y):y*640+x
+        if(ball.a[i]){
+          assert.equal(frame.a[y*640+x],ball.a[i],court+' ball at '+[x,y])
+          visible++
+        }
       }
+      assert.ok(visible>50,court+' visible ball')
     }
     // Only the original three wrapped bars frame a ball that has crossed.
     const opening=new Pixels()

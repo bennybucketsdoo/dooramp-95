@@ -1,8 +1,8 @@
 // The same ordered room protocol runs on a Node relay or in a browser host.
 import type { Game } from '../game/model.ts'
 import { readFrame } from './match.ts'
-import { Lobby } from './lobby.ts'
-import { teamFor, protocol, type BrowserBackup, type ClientMessage, type HostCommand, type Room, type ServerMessage } from './protocol.ts'
+import { Lobby, changeHost } from './lobby.ts'
+import { teamFor, protocol, hostHasTitle, type BrowserBackup, type ClientMessage, type HostCommand, type Room, type ServerMessage } from './protocol.ts'
 
 export interface HubPort {
   readonly readyState:number
@@ -63,6 +63,7 @@ export function createHub({countdownMs=3000,clock=()=>performance.now(),roomCode
     for(const {id} of room.members)send(sessions.get(id)?.socket,{type:'room',room,id,notice})
   }
   function host(room:Room,cmd:HostCommand){
+    if(cmd.type==='hostStart')cmd.winterdomeUnlocked=hostHasTitle(room)
     send(sessions.get(room.host)?.socket,cmd)
   }
   function shareProof(s:Session,room:Room){
@@ -77,7 +78,7 @@ export function createHub({countdownMs=3000,clock=()=>performance.now(),roomCode
     }).catch(()=>{}) // Unavailable on some insecure browser origins.
   }
   function migrate(room:Room,run:Running,hostId:string){
-    room.host=hostId
+    changeHost(room,hostId)
     room.phase='countdown'
     room.migrating=true
     run.last=clock()
@@ -194,6 +195,8 @@ export function createHub({countdownMs=3000,clock=()=>performance.now(),roomCode
       s.awaitingFrame=true
       send(ws,{type:'ticket',ticket:s.ticket})
       delete member.proof
+      if(msg.winterdomeUnlocked===true)member.winterdomeUnlocked=true
+      else delete member.winterdomeUnlocked
       shareProof(s,old)
       if(adopting){backup=undefined;migrate(old,run,s.id);return}
       send(ws,{type:'room',room:old,id:s.id})

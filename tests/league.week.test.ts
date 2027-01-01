@@ -4,7 +4,7 @@ import { clubRoster, draftUntilTurn } from '../src/franchise.ts'
 import { createGame } from '../src/game/flow.ts'
 import { edition } from '../src/game/paper.ts'
 import { availableRoster, healthReport } from '../src/health.ts'
-import { advance, createFranchise, nextGame, nextYear, validSeason } from '../src/season.ts'
+import { advance, createFranchise, nextGame, nextYear, simulateFixture, validSeason } from '../src/season.ts'
 import { SeasonBook } from '../src/seasonSaves.ts'
 import { defaults } from '../src/ui/settings.ts'
 
@@ -18,23 +18,61 @@ function setup(){
   return {book,disk}
 }
 
-test('a new quarter length persists without changing the draw, records, pending offer or global options',()=>{
+test('Franchise settings persist without changing the draw, records, pending offer or global options',()=>{
   const {book,disk}=setup(),base=defaults()
   book.simulate()
   const prior=structuredClone(book.current!)
   assert.ok(prior.franchise!.offer)
-  book.changeQuarter(-1)
+  const settings={quarter:180,overtime:45,difficulty:'allstar' as const}
+  book.changeSettings({...settings,quarter:-1})
+  book.changeSettings({...settings,overtime:0})
+  assert.equal(validSeason({...prior,overtime:601}),false)
   assert.deepEqual(book.current,prior)
-  book.changeQuarter(180)
+  book.changeSettings(settings)
   const reopened=new SeasonBook(disk)
-  assert.deepEqual(reopened.current,{...prior,quarter:180})
+  assert.deepEqual(reopened.current,{...prior,...settings})
   reopened.prepare(base)
-  assert.equal(createGame(reopened.setup()).ref.config.quarter,180)
-  assert.equal(base.config.quarter,120)
+  const {config}=createGame(reopened.setup()).ref
+  assert.equal(config.quarter,180)
+  assert.equal(config.overtime,45)
+  assert.equal(config.difficulty,'allstar')
+  assert.deepEqual(base.config,defaults().config)
   while(nextGame(reopened.current!))reopened.simulate()
   reopened.startNextYear()
   assert.equal(reopened.current!.quarter,180)
+  assert.equal(reopened.current!.overtime,45)
+  assert.equal(reopened.current!.difficulty,'allstar')
   assert.equal(reopened.current!.injuries,undefined)
+})
+
+test('old saves use global overtime until a per-slot setting is saved',()=>{
+  const {book,disk}=setup(),base=defaults()
+  base.config.overtime=90
+  const reopened=new SeasonBook(disk)
+  assert.equal(reopened.current!.overtime,undefined)
+  reopened.prepare(base)
+  assert.equal(reopened.setup().config.overtime,90)
+  book.changeSettings({quarter:60,difficulty:'rookie',overtime:15})
+  const updated=new SeasonBook(disk)
+  updated.prepare(base)
+  assert.equal(updated.setup().config.overtime,15)
+  assert.equal(base.config.overtime,90)
+})
+
+test('simulated overtimes scale with the slot clock and do not alter regulation results',()=>{
+  const s=setup().book.current!,short={...s,overtime:10},long={...s,overtime:180}
+  let extraPeriods=0
+  for(const fixture of s.games){
+    const [a,b]=simulateFixture(s,fixture),brief=simulateFixture(short,fixture),extended=simulateFixture(long,fixture)
+    assert.notEqual(brief[0],brief[1])
+    assert.notEqual(extended[0],extended[1])
+    if(Math.abs(a-b)>1){
+      assert.deepEqual(brief,[a,b])
+      assert.deepEqual(extended,[a,b])
+    }
+    if(extended[0]+extended[1]>brief[0]+brief[1])extraPeriods++
+  }
+  assert.ok(extraPeriods>0)
 })
 
 test('the weekly report covers completed trades, never pending proposals, with all eight actual scores',()=>{

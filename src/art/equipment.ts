@@ -37,6 +37,7 @@ const frames={
   farm:{rim:berry,rails:[red,green],wraps:[gold,red,gold],back:berry},
   junkyard:{rim:orange,rails:[graphite,gold],wraps:[orange,gold,gold],back:graphite},
   school:{rim:indigo,rails:[indigo,orange],wraps:[gold,orange,gold],back:indigo},
+  winterdome:{rim:cyan,rails:[gold,blue],wraps:[gold,cyan,gold],back:indigo},
   hills:{rim:teal,rails:[orange,teal],wraps:[teal,orange,gold],back:teal},
   mice:{rim:blue,rails:[blue,red],wraps:[graphite,graphite,steel],back:graphite},
   bdt:{rim:steel,rails:[mint,lake],wraps:[blue,blue,teal],back:blue},

@@ -22,7 +22,8 @@ test('online guests get one local layout and their own player’s actions on eit
       assert.ok(!('switch' in keys))
       assert.equal(keys.redirect,'POP UP')
       assert.equal(keys.pass,'PASS')
-      assert.equal(touchHint(g,keys,i)[0],'POP UP')
+      assert.equal(touchHint(g,keys,i)[0],'MOVE')
+      assert.match(touchHint(g,keys,i)[1],/CIRCLE.*STEP IN.*POP UP/)
       for(const [j,other] of g.seats!.entries()){
         if(j===i)continue
         const actions=touchActions(g,j)
@@ -34,11 +35,16 @@ test('online guests get one local layout and their own player’s actions on eit
         }
       }
       const labels:string[]=[],controls=new Controls(defaultKeys)
-      playHud({fillRect(){}} as unknown as Ctx,frame(g),g,true,(key,layout)=>{
+      const hints=()=>playHud({fillRect(){}} as unknown as Ctx,frame(g),g,true,(key,layout)=>{
         assert.equal(layout,0)
         labels.push(controls.label(key))
         return key
       },false,undefined,i)
+      hints()
+      assert.ok(['A','D','W','E','RMB'].every(key=>labels.includes(key)))
+      labels.length=0
+      g.attempting=true
+      hints()
       assert.ok(labels.includes('E') && labels.includes('LMB') && labels.includes('Q'))
     }
   }

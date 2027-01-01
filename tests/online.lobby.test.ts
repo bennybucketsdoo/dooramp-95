@@ -15,6 +15,23 @@ function lobby(mode:Multiplayer='versus'){
   return {room,rooms,act,join,patch,ready}
 }
 
+test('Winterdome follows the host when a room changes hands',()=>{
+  const {room,act,patch,join}=lobby()
+  act('b',{type:'join',version:protocol,code:room.code,winterdomeUnlocked:true})
+  assert.throws(()=>patch('a',{court:'winterdome'}),/host must win/i)
+  assert.throws(()=>patch('a',{winterdomeUnlocked:true} as Partial<Settings>),/unknown setting/i)
+  assert.equal(room.settings.court,'home')
+  act('a',{type:'leave'})
+  assert.equal(room.host,'b')
+  patch('b',{court:'winterdome'})
+  join('c')
+  assert.equal(room.settings.court,'winterdome')
+  act('b',{type:'leave'})
+  assert.equal(room.host,'c')
+  assert.equal(room.settings.court,'home')
+  assert.throws(()=>patch('c',{court:'winterdome'}),/host must win/i)
+})
+
 test('rematches need a fresh, unanimous and reversible vote in a full room',()=>{
   const {room,rooms,act,join,ready}=lobby('duos')
   const ids=['a','b','c','d']

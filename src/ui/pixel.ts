@@ -45,6 +45,7 @@ for(const [k,rows] of Object.entries(glyphs)){
   }
   runs[k]=parts
 }
+export function glyphRuns(letter:string){return runs[letter]??[]}
 /** Reuse the scoreboard alphabet at device resolution on the touch keys. */
 export function glyphPath(text:string){
   let d=''

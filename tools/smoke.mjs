@@ -94,7 +94,7 @@ async function multiplayer(){
   await home()
   await shot('title')
   await key('r')
-  await shot('v20-news')
+  await shot('v21-news')
   await key(back,next,ok)
   await expect({screen:'online',multiplayer:'versus',focus:0})
   await shot('online-home')
@@ -506,7 +506,9 @@ async function expansion(){
   await expect({screen:'stats',tab:0})
   await shot('cutters-stats')
   await key(back)
-  await page.mouse.move(342,271)
+  await page.mouse.click(342,271)
+  await clock(1)
+  await expect({screen:'game',phase:'opening',broadcast:'',holder:0})
   await page.mouse.down()
   await clock(66)
   await page.mouse.up()
@@ -550,11 +552,11 @@ async function newsTour(){
   await home()
   const prefsBefore=await prefs()
   const last=newsPages-1
-  assert.equal(newsPages,16)
+  assert.equal(newsPages,18)
   const notes=i=>expect({screen:'news',court:'',focus:0,tab:0,newsPage:i})
   await key('r')
   await notes(0)
-  await shot('v20-news')
+  await shot('v21-news')
   await key('e')
   await notes(0)
   for(let i=0;i<=last;i++){
@@ -568,7 +570,8 @@ async function newsTour(){
       })
     })
     assert.ok(pictures.every(n=>n>3),'Missing story picture on page '+(i+1))
-    if(i&&!values.evidence)await shot('v20-news-'+i)
+    if(i===1)await shot('v21-winterdome')
+    if(i>=2&&!values.evidence)await shot(i===2?'v20-news':'v20-news-'+(i-2))
   }
   await page.mouse.click(120,410)
   await notes(last)
@@ -605,6 +608,9 @@ async function newsTour(){
   await expect({screen:'tour',court:'mice'})
   await shot('full-court')
   await key(left)
+  await expect({screen:'tour',court:'winterdome'})
+  await shot('winterdome')
+  await key(left)
   await expect({screen:'tour',court:'hills'})
   await shot('sleepy-hills')
   await key(left)
@@ -618,7 +624,7 @@ async function newsTour(){
   await clock(42)
   assert.notDeepEqual(await drain(),bills,'Bills should flutter into the Berry Farm drain')
   await shot('money-down-the-drain')
-  await key(right,right,right,right,right)
+  await key(right,right,right,right,right,right)
   await expect({screen:'tour',court:'bdt'})
   await shot('lower-triangles')
   await key(right,right,right)
@@ -641,7 +647,7 @@ async function crowd(){
     return crop.toDataURL()
   })
   const venues=['mice','river','titans','sewer','alley','christmas','bdt','cutters','vatos','mill',
-    'graveyard','sharks','farm','junkyard','school','hills']
+    'graveyard','sharks','farm','junkyard','school','hills','winterdome']
   for(const [i,court] of venues.entries()){
     if(i===1)await page.mouse.click(598,223)
     else if(i===2){await pads([]);await pads([15]);await pads([]);await pads()}
@@ -652,7 +658,7 @@ async function crowd(){
     await shot('crowd-'+court)
     const cheering=await pixels()
     assert.notEqual(cheering,idle,court+' should animate')
-    if(court==='school'||court==='hills'){
+    if(court==='school'||court==='hills'||court==='winterdome'){
       await key(next)
       await clock(110)
       await expect({screen:'crowd',court,tab:1})

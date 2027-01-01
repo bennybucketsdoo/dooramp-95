@@ -70,6 +70,10 @@ export interface RoomSocket {
   close():void
 }
 export class OnlineClient {
+  private readonly hasTitle:()=>boolean
+  constructor(hasTitle:()=>boolean=()=>false){
+    this.hasTitle=hasTitle
+  }
   private readonly defaultAddress=initialAddress()
   private invitation=inviteHash(globalThis.location?.hash??'')
   private activeAddress=this.defaultAddress
@@ -172,6 +176,9 @@ export class OnlineClient {
   }
   private connect(hello:Hello){
     if(this.socket)return
+    // Read on connection, so winning a title does not require a restart.
+    // A guest can become host later. Only share the unlock, never the save.
+    if(this.hasTitle())hello.winterdomeUnlocked=true
     this.error=''
     this.connecting=true
     this.lastInput=''

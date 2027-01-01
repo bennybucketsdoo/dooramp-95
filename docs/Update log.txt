@@ -1,21 +1,27 @@
-DOORAMP ’95 v2.0.0
+DOORAMP ’95 v2.1.0-alpha.1
 
-ONLINE MULTIPLAYER
-• Online replaces Local Versus. Face a friend in Versus, team up against the CPU in Co-op or play 2 vs 2 with three friends. Use one device per player.
-• Host from the website or download. Share a six-character code or an invite link when available. Friends choose Join Room and the game connects automatically.
-• Pick teams, choose positions and ready up. Hosts set quarter and overtime lengths separately. My Settings changes your own controls, audio and display.
-• See ping in the lobby and during play. Only human players get name tags. The CPU covers a disconnected player. Use Rejoin Game in the same tab to return.
-• If the host drops, play pauses while another player tries to take over. A new countdown starts before play resumes.
+WINTERDOME
+• Winterdome hosts the best-of-five Grand Finals. Neither team gets a home advantage in sims.
+• Win a Franchise title to unlock Winterdome in Quick Game across all local slots. Sims and past titles count.
+• Online, only the host needs a title to pick Winterdome or get it through Random. Guests can join without a title.
+• The broadcast opens outside the stadium. The camera moves in for play and pulls back at whistles to show the stands and live scoreboard. Play Solo with League rules for the full halftime show with cheerleaders and a drumline.
 
-NEW CONTROLS
-• Move with WASD. Bouncing, catching and switching with a CPU teammate are automatic. Quick Game offers Solo and CPU vs CPU.
-• Tap E for a knee pop. Right-click or press Space to pass, steal up close or block after release.
-• Hold to shoot and release in green on the curved meter beside your player. Close shots are easier. Twos and threes need tighter timing.
-• Left-click for one, including close racks and alley-oops, or kick a loose ball off the mat for three. Hold Q for a two-point self-header with a live ball or a Spens before the pop.
-• Manual jumping, jump charging, headers off passes, input buffering and Player 2 bindings are gone.
+FRANCHISE
+• Play 15 regular-season games, one against each opponent. Each matchup switches home teams next year.
+• Saves with conference rematches switch now if you have a game left in weeks 1–15. Otherwise, finish this season and switch next year.
+• Open Settings on the hub to change CPU difficulty, quarter length and overtime length. Save your choices for future games in that slot.
 
-PRACTICE AND MORE
-• Try 14 guided lessons with demos, feedback and saved progress. Timing Help waits in green until you release.
-• See 12 new team celebrations in Replay Booth, updated dome towels and a New Year’s cover with fireworks.
+INBOUNDS
+• Walk around the trampoline on the grass before bringing the ball in, including on a Ben Rule start. The CPU also picks different entry spots. The eight-second inbound limit still applies.
+• A and D circle the trampoline. S backs away. W steps on. Tap E to enter with a knee pop or right-click to pass from the ground. Use the same directions on the stick or D-pad.
+• Left-click anywhere during the intro to skip it, just like Enter. Release and press again to shoot. The opening shot stays at its fixed spot.
 
-Use v2.0.0 on every device. Invite trusted friends only. Direct connections may reveal players’ IP addresses.
+DROP AND POP UP
+• Tap E or RB to drop a live ball. Stay close and tap again for a knee pop. If the ball isn't live yet, one tap starts the pop.
+• Move closer to the dome, drop the ball and pop it again. The catch sets a new forwarding line where your feet plant. Dropping alone keeps the old line.
+• On touchscreens the button changes between DROP and POP UP.
+
+ROSTER
+• Corrected Bret Gold’s name.
+
+For online matches, use v2.1.0-alpha.1 on every device.

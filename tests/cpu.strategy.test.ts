@@ -11,6 +11,32 @@ import { beginInbound } from '../src/rules/index.ts'
 import { neutral, vec } from '../src/shared.ts'
 import type { MatchConfig } from '../src/shared.ts'
 
+test('CPU walks on the grass and brings the ball in from different sides within the delay limit',()=>{
+  function inbound(seed:number){
+    const g=createGame({simpleControls:true,humans:0,seed})
+    beginInbound(g.ref,0,0)
+    lineUp(g)
+    const p=g.players[0],start={...p.p}
+    let walked=false
+    while(g.ref.phase==='inbound' && g.tick<8*HZ){
+      stepGame(g)
+      if(!g.attempting && g.ref.phase==='inbound'){
+        assert.equal(g.ball.holder,p.id)
+        assert.ok(p.grounded && p.feet.every(f=>f.surface==='ground'))
+        if(Math.hypot(p.p.x-start.x,p.p.y-start.y)>.4)walked=true
+      }
+    }
+    assert.ok(walked)
+    assert.equal(g.ref.penalty,null)
+    assert.equal(g.ref.phase,'play')
+    return {x:p.p.x,y:p.p.y,tick:g.tick}
+  }
+  const spots=Array.from({length:12},(_,i)=>inbound(i+1))
+  assert.ok(spots.some(s=>s.x< -3) && spots.some(s=>s.x>3))
+  assert.ok(spots.some(s=>s.y>0) && spots.some(s=>s.y<0))
+  assert.deepEqual(inbound(1),spots[0])
+})
+
 function start(difficulty: MatchConfig['difficulty'] = 'pro') {
   const g = createGame({ humans: 0, seed: 813, config: { ...defaultConfig, difficulty } })
   beginInbound(g.ref, 0, 0)

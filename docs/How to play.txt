@@ -1,5 +1,5 @@
 DOORAMP '95
-Two on two in the backyard    v2.0.0
+Two on two in the backyard    v2.1.0-alpha.1
 
 START
 Right-click the ZIP and choose Extract All. Open the extracted folder.
@@ -11,18 +11,32 @@ On a desktop website, click the game first. Use Shift + Tab to move
 keyboard focus back to the website.
 
 YOUR FIRST GAME
-Press Enter twice for Quick Game. The opening shot decides possession
-and earns no points. Hold the left mouse button and release when the
-marker reaches green. With Ben Rule on, Ben's team starts with the ball.
+Press Enter twice for Quick Game. To skip the intro, press Enter or
+left-click anywhere on the court. That click only skips the intro.
+Release the button before you shoot.
 
-Move with WASD. Your player bounces, catches reachable passes and
-bobbles when needed. Right-click to pass from an inbound.
+The opening shot decides possession and earns no points. Hold left
+click to jump and release when the marker reaches green. With Ben
+Rule on, Ben's team starts with an inbound instead.
 
-To bring the ball in yourself or make it live after a catch, tap E
+On an inbound, use A or D to walk around the trampoline on the grass.
+S backs away. Press W to step onto the mat, tap E to step in and pop
+the ball up, or right-click to pass from the ground. You have eight
+seconds to bring it in. The CPU can enter from different sides too.
+
+Once on the mat, move with WASD. Your player bounces, catches
+reachable passes and bobbles when needed.
+
+To bring the ball in yourself or pop up a non-live ball, tap E
 once. You can even tap in midair. Your player finishes the bounce,
 plants both feet briefly and bounces the ball off the mat onto one
 knee. That knee touch makes the ball LIVE. Your player catches it
 automatically and starts bouncing again.
+
+To move your forwarding line closer to the dome, move forward on the
+trampoline with a live ball. Tap E to drop it, stay close and tap E
+again to knee-pop it. Catch the live ball to earn a new line where
+your feet plant. The drop alone keeps your old line.
 
 For a one-pointer, hold left click as you rise and release in green.
 
@@ -37,7 +51,7 @@ Move and aim              W A S D                Left stick or D-pad
 Pass, steal or block      Right click or Space   B
 Shoot 1 or kick 3         Left click or L        Y
 Shoot 2                   Q                      A
-Pop up                    E                      RB
+Drop / pop up             E                      RB
 Pause                     Esc                    Start
 Replay                    R                      View
 
@@ -67,7 +81,9 @@ threes have the smallest window. A defender can still block a well-timed shot.
         left click sets it down by your shoe. Stay close to the ball and
         release in green. A defender can knock it away during the setup.
 
-For opening shots and free throws, hold left click and release in green.
+On the ground before an inbound, move left or right with the stick
+or D-pad to circle the trampoline. Move up to enter. The opening shot
+for possession and foul free throws still use their fixed positions.
 
 PRACTICE
 Choose any lesson or start with the first unfinished one. Watch the
@@ -119,6 +135,10 @@ separate. OT defaults to 1:00. Choose 0:10, 0:15, 0:30, 0:45, 1:00,
 1:30, 2:00 or 3:00. Classic has no clock. Shared changes clear
 everyone's ready status. Fill every spot, select Ready Up, then have
 the host select Start Game.
+
+For new online matches, only the host needs a Franchise championship
+to choose Winterdome or get it through Random. Guests can join a
+Winterdome game without winning a title.
 
 Open My Settings in the lobby or the match menu to change your
 controls, sound, shot meter, names and other display options. These
@@ -173,9 +193,9 @@ With a human teammate, get open for the automatic catch. If your
 player is subbed out, you take over the new player in that position.
 
 NDL NEWS
-Read one paper after each Quick Game, Versus game and Season game you
+Read one paper after each Quick Game, Versus game and Franchise game you
 play or simulate for your team. Press Enter, press A or tap to continue.
-Sid at Courtside gives his take below the photo. Season editions cover
+Sid at Courtside gives his take below the photo. Franchise papers cover
 the playoff race and other games from the same round.
 The paper is on by default. Switch it off under Options > NDL News.
 Changing Broadcast leaves the paper setting alone.
@@ -230,11 +250,14 @@ Esc or B from the draft board returns to the save slots.
 
 New franchises split 16 teams at random into two conferences of eight.
 Murray plays with its 2026 team. The 2025 Mice remain in Quick Game.
-Conferences stay together across years. Play all 15 opponents, then face
-your seven conference rivals again at the opposite venue. That makes 22
-games, 11 home and 11 away. A 30-game save keeps its current schedule
-and switches to 22 games the next year.
-Your team keeps your controls, even on the road.
+Conferences stay together across years. Play 15 regular-season games,
+one against each opponent. Home and away switch the next year. Your
+team keeps your controls, even on the road.
+
+Older saves with conference rematches switch to the shorter schedule
+if you have a game left in weeks 1 to 15. If you finished week 15 or
+have an older 30-game schedule, finish that year as planned. Your next
+year has 15 games. Completed scores and playoff brackets stay intact.
 
 Use Left and Right for the tabs. History shows past champions and your
 records. Teams lets you check all 16 rosters, starting with your own.
@@ -243,9 +266,11 @@ backward and forward. On a phone, tap the arrows beside the team number.
 E or X turns pages on the other tabs. Use Up and Down to choose an
 action, then press Enter.
 Lineup saves your starters and game plan separately for each slot.
-Choose QTR on the hub to change quarter length, even during a season.
-Adjust it with Left or Right and choose Save. The change applies to
-future games in that slot. Completed scores stay the same.
+Choose Settings on the hub to change CPU difficulty, quarter length
+or overtime length, even during a season. Use Up and Down to choose
+a row and Left and Right to adjust it, or tap the arrows. Choose Save
+to apply changes to future games in this slot, including later years.
+Cancel leaves the settings as they were.
 
 TRADES
 Choose Trade during the draft, roster cuts, the regular season or after
@@ -304,12 +329,19 @@ pause menu still only stops play.
 SIMULATIONS
 Both sides use their starting lineups. Shooting, Pop Ups and Ball Control
 help create shots. Defense, Jump, Speed and Ball Control help stop them.
-Lower Stamina gives reserves more playing time. Home court gives a small
-advantage. Difficulty affects live games only.
+Lower Stamina gives reserves more playing time. The home team has a
+small advantage except in the Grand Finals, where the court is neutral.
+CPU difficulty affects live games only.
 
 Four teams advance in each conference. First plays fourth and second
 plays third. Win two games in the conference semifinals and two in the
-conference finals. The conference champions play a best-of-five Finals.
+conference finals. The conference champions meet at Winterdome for
+the best-of-five Grand Finals. Win three games to take the title.
+
+When your Franchise club wins the championship, Winterdome unlocks
+for Quick Game and Online hosting. You can play or simulate the games.
+Titles your club already won count, even in past years of an existing
+save. The unlock is permanent across all slots on this local profile.
 
 After the finals choose Start Year 2. Keep returning players and draft
 for two rounds. The worst regular-season record picks first, then the order
@@ -348,8 +380,10 @@ Open the game in your phone or tablet browser. Turn sideways for the
 largest view with the controls on either side of the court. In portrait
 the controls fit below the court. Tap Quick Game and Start Game to play.
 Move and aim with the left pad. The buttons stay in place and change
-names as you play. Tap Pop Up once for a knee pop. Pass becomes
-Steal or Block on defense. Your defender changes automatically.
+names as you play. With a live ball, tap Drop. Stay close and tap
+the same button when it reads Pop Up to knee-pop the ball again.
+With a non-live ball, tap Pop Up once. Pass becomes Steal or Block
+on defense. Your defender changes automatically.
 
 Hold Shoot or Kick 3 for a one-pointer or a ground kick. Hold Header 2
 or Spens 2 for a two-pointer. For Spens, keep holding while your player
@@ -365,7 +399,8 @@ Choose Options > Training cues to show or hide hints and the forwarding
 line. H is free to bind to a control. Practice always shows the prompts.
 After a live catch in the air, white dots preview the landing. Gold or
 blue dashes mark the actual forwarding line once a foot plants. Bobbling
-or switching players keeps the line visible. A new possession resets it.
+or switching players keeps the line visible. Catching a fresh knee pop
+sets a new line. A new possession resets it.
 
 WHAT'S NEW
 On the title screen, press R, press Y on a gamepad or tap WHAT'S NEW.
@@ -403,7 +438,8 @@ and the victory theme. M mutes all audio.
 NDL '95 BROADCAST
 Quick Game opens with your court and starting lineups.
 The intro lasts five seconds. Press Enter, press A on a controller or
-click SKIP. Hold Shoot to start a normal opening attempt right away.
+left-click anywhere in the game to skip it. Release the mouse button
+and press again when you're ready to shoot.
 With Ben Rule on, skip the intro and the Mice still have the inbound.
 Right-click to pass or tap E to step in and pop the ball up.
 The underline beneath a team abbreviation shows who has possession.
@@ -481,7 +517,7 @@ click or tap the timeline to jump anywhere. Press Space or A at the end
 to watch again. Esc or B returns to Replay Booth.
 
 Hair sways on cuts and landings. Watch players blink, grin and grimace.
-In Replay Booth, open Crowd Cam to see fans react across all 16 courts.
+In Replay Booth, open Crowd Cam to see fans react across all 17 courts.
 After the opening shot, move with WASD and change direction. Watch the
 knees tuck, the feet plant and the mat spring back. Press R for replay,
 Space to pause and Z to zoom. Step through the landing with Left and
@@ -500,6 +536,13 @@ R, Y on a pad or a click on the preview opens a full-size tour. Use Left
 and Right to look around. Enter or A picks the court. Esc or B goes back.
 Choose Start Game to play.
 
+Win a Franchise championship to select Winterdome in Quick Game.
+The camera moves in for live play and pulls back at the whistle.
+The big screen tracks the score and clock. Play Solo under League
+rules for the full halftime show. After the second quarter, the
+drumline and cheerleaders take the stage. Press Enter, press A on a
+controller or tap Skip to go straight to the break menu.
+
 Look for the RAMP sign in The Backyard and the two walls of the cocoa
 stand at Christmas Court. At The Berry Farm, watch the money disappear
 down the drain by the tractor. Look for mist in the trees at Pine Hollow
@@ -507,6 +550,7 @@ and the playground at Midville Elementary.
 
 Home Court follows the home team. Away Court follows the visitors. All
 16 clubs have a home court. Both Mice rosters share The Mouse House.
+Winterdome is the 17th court and belongs to neither team.
 
 Murray Mice                 The Mouse House     Mouse Ears
 River Kings                 King's Landing      Inner tube wave
@@ -667,7 +711,7 @@ M        Mute                      F        Fullscreen
 F4       Game Plan                 G        Retry a practice drill
 
 After a whistle, the offended side can accept a penalty with Pass
-(right click or Space) or play on with Pop Up (E).
+(right click or Space) or play on with Drop / Pop Up (E).
 In manual replay, Space pauses, Left and Right step through recorded frames,
 Up and Down change speed, Z zooms in, and Escape returns to play.
 

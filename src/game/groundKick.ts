@@ -50,6 +50,9 @@ export function setGroundKick(g:Game,p:Player){
   }
   b.groundSet=Math.min(1,(b.groundSet??0)+1/18)
   if(b.groundSet===1){
+    // Stepping on before selecting a kick starts a hand-carry deadline.
+    // It ends as soon as the ball rests on the mat beside the shoe.
+    g.ref.groundDeadline=null
     g.ref.mat=true
     clockSurface(g.ref,'mat')
   }

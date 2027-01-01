@@ -1,7 +1,7 @@
 import { chairCast } from '../art/chair.ts'
-import { courts, teamCourt } from '../courts.ts'
+import { courts } from '../courts.ts'
 import { teams } from '../fixture.ts'
-import { conferenceIndex, conferenceStandings, nextGame, stageNames, winnerOf } from '../season.ts'
+import { conferenceIndex, conferenceStandings, fixtureCourt, nextGame, stageNames, winnerOf } from '../season.ts'
 import type { Season } from '../season.ts'
 import { other, shortPlayerName } from '../shared.ts'
 import type { Team, TeamId } from '../shared.ts'
@@ -114,7 +114,7 @@ export function edition(game?:Game,season?:Season){
   const forfeit=fixture?.forfeit!=null
   const star=game&&!forfeit?teamLeader(game,game.ref.winner!):undefined
   const instant=!forfeit&&(!!star?.line.specials||won<=lost)
-  const court=game?.setup.court??(fixture?teamCourt(teams[fixture.home]):'mice')
+  const court=game?.setup.court??(fixture?fixtureCourt(fixture):'mice')
   const name=shortName(a),venue=courts[court].name
   const byline='SID AT COURTSIDE'
   // Reading the same issue twice must never change it or advance the game RNG.
@@ -122,7 +122,7 @@ export function edition(game?:Game,season?:Season){
   const pick=(...lines:string[])=>lines[seed%lines.length]
   const rally=game&&!forfeit&&!instant&&!classic?comeback(game,won,lost,name):undefined
   const standout=game&&star&&!instant?playerStory(game,star,won,lost):undefined
-  let story=rally??standout??scoreStory(name,won,lost,venue,fixture?.away===winner,pick)
+  let story=rally??standout??scoreStory(name,won,lost,venue,court!=='winterdome' && fixture?.away===winner,pick)
   if(ot)story=column(name+' in overtime',
     'Four quarters at '+venue+' and still tied. I love free Dooramp.')
   if(instant)story=column(won<lost?'How did '+lost+' lose to '+won+'?':'Rule 4.5 strikes again',

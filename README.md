@@ -1,25 +1,42 @@
 # Dooramp ’95
 
+## [v2.1 Alpha 1 · Winterdome and Franchise updates](https://github.com/bennybucketsdoo/dooramp-95/releases/tag/v2.1.0-alpha.1)
+
+**[Download Alpha 1](https://github.com/bennybucketsdoo/dooramp-95/releases/download/v2.1.0-alpha.1/Dooramp95-play.zip)** · [Website package](https://github.com/bennybucketsdoo/dooramp-95/releases/download/v2.1.0-alpha.1/Dooramp95-website.zip) · [Update log](docs/Update%20log.txt) · [How to play](docs/How%20to%20play.txt)
+
+Use v2.1 Alpha 1 on every device in the room, including any optional relay.
+
+Open [Dooramp 95.html](Play/Dooramp%2095.html) to play this build. Click anywhere during the intro to skip it. On an inbound, use **A/D** to walk around the trampoline on the ground. **W** steps on, **E** brings the ball in for a knee pop and **right-click** passes in. The CPU can enter from different sides too.
+
+To advance your forwarding line, move closer to the dome with a live ball. Tap **E** to drop it, stay close and tap **E** again to pop it up. The catch sets your new line. On a gamepad use **RB**. On touch, **Drop** changes to **Pop Up**.
+
+**Win the Grand Finals with your Franchise club to unlock Winterdome for Quick Game and Online hosting.** You can play or simulate the best-of-five series. Titles your club already won count, including past seasons in existing saves. The stadium stays unlocked across all slots on this local profile.
+
+Once you win, open **Quick Game**, press **C** at Team Select and choose **Winterdome**. Play Solo under League rules to see the cheerleaders and drumline take the stage at halftime. Watch the stadium scoreboard update as you score.
+
+**Franchise** now has 15 regular-season games, one against each opponent. Open **Settings** on the hub to change CPU difficulty, quarter length or overtime length for that save.
+
 ## [v2.0.0 · Online multiplayer, new controls and guided practice](https://github.com/bennybucketsdoo/dooramp-95/releases/tag/v2.0.0)
 
-**[Download the game](https://github.com/bennybucketsdoo/dooramp-95/releases/download/v2.0.0/Dooramp95-play.zip)** · [Website package](https://github.com/bennybucketsdoo/dooramp-95/releases/download/v2.0.0/Dooramp95-website.zip) · [Update log](docs/Update%20log.txt) · [How to play](docs/How%20to%20play.txt) · [Release notes and optional servers](https://github.com/bennybucketsdoo/dooramp-95/releases/tag/v2.0.0)
+**[Download stable v2.0.0](https://github.com/bennybucketsdoo/dooramp-95/releases/download/v2.0.0/Dooramp95-play.zip)** · [Website package](https://github.com/bennybucketsdoo/dooramp-95/releases/download/v2.0.0/Dooramp95-website.zip) · [Stable update log](https://github.com/bennybucketsdoo/dooramp-95/releases/download/v2.0.0/Update-log.txt) · [How to play](https://github.com/bennybucketsdoo/dooramp-95/blob/v2.0.0/docs/How%20to%20play.txt) · [Release notes and optional servers](https://github.com/bennybucketsdoo/dooramp-95/releases/tag/v2.0.0)
 
 Extract the play ZIP and open **Dooramp 95.html** in Chrome or Edge. You can also open the [standalone game](Play/Dooramp%2095.html) from this checkout.
 
 ![New Year’s title screen](docs/evidence/title.png)
 
-Press **R** on the title screen, press **Y** on a gamepad or tap [What’s New](docs/evidence/v20-news.png) to see the v2.0 changes. Each page has three illustrated sections. Use the arrow keys to turn pages, or press **Enter**, press **A** or tap **Next** to advance. Choose **Back** to return to the title.
+Press **R** on the title screen, press **Y** on a gamepad or tap [What’s New](docs/evidence/v21-news.png) to see the alpha changes followed by the v2.0 pages. Each page has three illustrated sections. Use the arrow keys to turn pages, or press **Enter**, press **A** or tap **Next** to advance. Choose **Back** to return to the title.
 
 Open **Practice** for 14 guided lessons with live demos, saved progress and optional help that pauses your shot meter in green. Try the new self-header motion, steal the ball up close and watch 12 new team celebrations in **Replay Booth**.
 
 ### Play with friends
 
-Use v2.0.0 on every device and on any optional relay. In the [Online menu](docs/evidence/online-home.png), pick Versus to face a friend, Co-op to take on the CPU together, or 2 vs 2 for four players.
+Use the same game version on every device and on any optional relay. In the [Online menu](docs/evidence/online-home.png), pick Versus to face a friend, Co-op to take on the CPU together, or 2 vs 2 for four players.
 
 Choose **Online → Host Game** on the website or in the download. In the lobby, use **Invite → Copy Code** to share the six-character code. Friends choose **Online → Join Room** and enter it. If **Copy Link** is available, friends can open the link or paste it into **Join Room**. Keep the game tab open and active.
 
 ![Private room with four players ready](docs/evidence/rooms-ready.png)
 
+- **Winterdome** is available for a new online match if the host has won a Franchise championship. That lets the host choose the stadium directly or get it through **Random**. Guests can join without a title.
 - **Match Settings** lets the host set League quarters and overtime independently. OT defaults to one minute. Everyone readies up again after shared changes.
 - **My Settings** is available in the room and from the match menu with **Esc**. Change controls, audio, timing cues and display options on your own device. Play continues while you browse. With **Player names** on, only connected players get on-court name tags and energy bars. A player’s tag returns when they rejoin.
 - **Ping** bars in the room and on court show each player's round-trip time to the host or relay. Lower milliseconds mean less network delay. The host runs the simulation at 120 Hz and sends up to 30 updates a second.
@@ -45,7 +62,7 @@ Choose **Quick Game → Solo** to play against the CPU or **CPU vs CPU** to watc
 
 With a human teammate, you control one position and take over its substitute. If you disconnect, the CPU covers your spot until you rejoin.
 
-Move with **WASD**, tap **E** once for a knee pop and **right-click** to pass, steal or block. Hold **Q** to shoot two, or hold **left-click** for one or a ground kick for three. Release in green. With a CPU teammate, control follows the catch automatically. See [Controls](#controls) for gamepad buttons.
+Move with **WASD**, tap **E** for a knee pop before the ball is live or a drop afterward and **right-click** to pass, steal or block. Hold **Q** to shoot two, or hold **left-click** for one or a ground kick for three. Release in green. With a CPU teammate, control follows the catch automatically. See [Controls](#controls) for gamepad buttons.
 
 Run `npm run build` and `npm run test:multiplayer` to check the online menu and Quick Game player choices in Chrome.
 
@@ -65,7 +82,7 @@ David holds the Winterdome trophy on the [new title screen](https://github.com/b
 
 ## Injuries, trades and coaching
 
-Follow injuries and recovery on **Teams**, review incoming offers from rival clubs and read the week's results in **NDL News**. New franchises play 22 regular-season games. Use **QTR** to change the length of future games in an existing save.
+Follow injuries and recovery on **Teams**, review incoming offers from rival clubs and read the week's results in **NDL News**. The [Franchise guide](#franchise-mode) covers the current schedule, playoff format and settings.
 
 See [injury rates by player role and severity](docs/injury-rates.md) from 31,250 simulated seasons.
 
@@ -75,7 +92,7 @@ Press **F4** and select [Alley Oop](docs/evidence/game-plan.png). Pop the ball u
 
 Drop kicks are gone. Tap **I** with a live ball for a self header or use **Shift + I** for Spens. The [Self Header drill](docs/evidence/practice-header.png) replaces the old practice drill. Timed kicks off a teammate’s low pass still earn three.
 
-All 16 courts belong to teams. A saved selection of The Original now defaults to Home Court. Watch the two new cheering sections in **Replay Booth → Crowd Cam** or during a game.
+Each of the 16 clubs has a home court. Winterdome is a separate neutral venue. A saved selection of The Original now defaults to Home Court. Watch the two new cheering sections in **Replay Booth → Crowd Cam** or during a game.
 
 | Midville Elementary | Pine Hollow |
 | --- | --- |
@@ -102,14 +119,15 @@ The **Teams** tab shows each player's career year. After 3–5 seasons at full r
 ![Generated player on the first-year draft board](docs/evidence/draft-rookie.png)
 
 - **The league** splits 16 teams at random into two conferences of eight. Murray fields its 2026 team. Its 2025 team remains in Quick Game. The draw stays with your save across years.
-- **The regular season** lasts 22 games, with 11 at home and 11 away. Play all 15 opponents, then face your seven conference rivals again at the opposite venue.
-- **Playoffs** take the top four in each conference. First plays fourth and second plays third. Both conference rounds are best of three. The conference champions meet in the best-of-five Finals.
+- **The regular season** lasts 15 games. Face each opponent once. Each matchup switches home teams the following year.
+- **Older saves** with conference rematches switch to the shorter schedule if you still have a game to play in weeks 1–15. If you’ve finished week 15, finish that year on the original schedule. Your results and playoff brackets stay intact.
+- **Playoffs** take the top four in each conference. First plays fourth and second plays third. Both conference rounds are best of three. The conference champions play the best-of-five Grand Finals at Winterdome. The first team to win three games takes the title. Neither side gets a home advantage in simulations.
 - **Draft night** brings each of your picks onstage in team colors. Press Enter to skip. In Draft Results, highlight any pick and press R or Y to replay the walk.
 - **Incoming offers** appear on Overview. Open **Offer** or press **T** to accept, counter or decline. Back keeps it open until the next game. Other teams also trade with one another.
 - **NDL News** reports completed deals, injuries, recoveries and results. Use the arrows to read the inside pages.
 - **Franchise injuries** are rare and can follow a hard collision or landing off the mat. Fatigue raises the risk. Sims account for playing time and stamina. A minor injury costs one point of Speed and Jump through the next game. A moderate injury ends a player's game and costs another 1–3 games. Major injuries end the season, including playoffs. Career-ending injuries permanently retire the player from that save.
 - **Teams** shows who’s out, who’s limited and how many games remain. Substitutes come in automatically. Clubs with fewer than two eligible players forfeit 1–0. Forfeits count toward recovery. Byes don't. Recovery follows players through trades. If a captain retires, the strongest returning teammate becomes captain next year.
-- **QTR** on the hub changes quarter length for future games in that save. Use Left and Right to adjust it, then choose Save.
+- **Settings** on the hub lets you change CPU difficulty, quarter length and overtime length midseason. Use ↑ ↓ to choose a row and ← → to adjust it, or tap the arrows. Choose **Save** to apply changes to future games in that slot, including later years.
 - **Year 1** has three rounds. The lowest-rated captain picks first. Every round reverses the order. Finn Anderegg’s Jolly Jackrackers get picks 1, 32 and 33.
 - **Draft classes** introduce the 100 named players in six random groups of 30, 20, 15, 15, 10 and 10. Undrafted players return. The game generates [new rookies](docs/rosters.md#draft-classes) for any open spots on the 48-player opening board and 32-player boards after that. Existing saves keep the draft already underway.
 - **Extras** include [Winston Mattews, Mikey Wilson and Uncle Jerry](docs/evidence/franchise-extras-ten.png). [Evan Kuhnke](docs/evidence/franchise-evan-kuhnke.png) is the 100th player to join the draft pool.
@@ -187,7 +205,7 @@ All 39 roster spots on the 2025 and 2026 teams received [updated ratings](docs/r
 
 Season Mode debuted in v1.8. In v1.9, choose **Franchise Mode** to open an existing season or start a multi-year save.
 
-Existing saves keep their current schedules and playoff brackets. The next year of a 16-team franchise uses the 22-game schedule. Your lineup and game plan are saved with your slot. Simulations use the chosen starters and compare each team’s attack with the other’s defense. Stamina determines how much the bench contributes. CPU difficulty applies when you play.
+Finish a legacy single season on its original schedule. New years in a 16-team franchise use the [15-game schedule](#franchise-mode). Your lineup and game plan are saved with your slot. Simulations use the chosen starters and compare each team’s attack with the other’s defense. Stamina determines how much the bench contributes. CPU difficulty applies when you play.
 
 Use **← →** for tabs, **E** for the next page, and **↑ ↓** to choose an action. On a controller, press **X** for the next page. On touchscreens, tap the tabs and page counter. The three save slots are local to your browser. Reopen the same file or site to resume after a completed game.
 
@@ -215,14 +233,15 @@ David Anderegg wears No. 9 for the BDT’s. Download the [Winterdome trophy cove
 
 In **Quick Game**, open the court picker and select the preview to explore the venues. From The Mouse House, try these views.
 
-- **→ once** shows [The Backyard](docs/evidence/lower-triangles.png). The rebuilt dome has a five-sided crown, ten feet and a full row of triangles around the base. Two towel corners hang below the V. All 16 courts keep the same scoring opening and ball physics.
-- **← once** shows [Pine Hollow](docs/evidence/sleepy-hills.png). Look for mist moving across the valley.
-- **← twice** shows [Midville Elementary](docs/evidence/midville-elementary.png). The playground sits behind a low fence along the school field.
-- **← four times** shows [The Berry Farm](docs/evidence/money-down-the-drain.png). Follow the bills below the tractor for the Midwood Berry Pickers’ nod to *Money Down the Drain*.
+- **→ once** shows [The Backyard](docs/evidence/lower-triangles.png). The rebuilt dome has a five-sided crown, ten feet and a full row of triangles around the base. Two towel corners hang below the V. All 17 courts keep the same scoring opening and ball physics.
+- **← once** shows **Winterdome**, the neutral court for the Grand Finals.
+- **← twice** shows [Pine Hollow](docs/evidence/sleepy-hills.png). Look for mist moving across the valley.
+- **← three times** shows [Midville Elementary](docs/evidence/midville-elementary.png). The playground sits behind a low fence along the school field.
+- **← five times** shows [The Berry Farm](docs/evidence/money-down-the-drain.png). Follow the bills below the tractor for the Midwood Berry Pickers’ nod to *Money Down the Drain*.
 
 ## Match reactions
 
-All players blink and change expression during play. Watch their faces after a miss or a call against them. Fans clap more in tight fourth quarters and overtime. Hair follows cuts, jumps and landings. Fans track the action, lean in for a close save and cheer in waves when the lead changes. Open **Replay Booth → Crowd Cam** to watch from the sidelines on all 16 courts.
+All players blink and change expression during play. Watch their faces after a miss or a call against them. Fans clap more in tight fourth quarters and overtime. Hair follows cuts, jumps and landings. Fans track the action, lean in for a close save and cheer in waves when the lead changes. Open **Replay Booth → Crowd Cam** to watch from the sidelines on all 17 courts.
 
 **Replay Booth** saves the last three completed games on this device, newest first. Choose a game to watch the full match with its original lineup, subs, court and final score. **Q / E** or **LB / RB** skip ten seconds. Click or tap the timeline to jump to a play. Practice, Sim Game and unfinished games leave all three slots intact. If the browser blocks storage, the replays last for the current session.
 
@@ -265,7 +284,7 @@ Open **Release/Dooramp 95.html**. Keep this one file to play anywhere. The build
 
 ## Browse the courts
 
-In **Quick Game**, open the court picker from Team Select to explore all 16 courts. Choose **Back** to leave the current venue unchanged.
+In **Quick Game**, open the court picker from Team Select to browse the 16 home courts and Winterdome. Win a Franchise championship to select Winterdome. Choose **Back** to leave the current venue unchanged.
 
 | Action | Keyboard | Gamepad | Mouse or touch |
 | --- | --- | --- | --- |
@@ -308,7 +327,7 @@ With **Training cues** on, white dots preview where an airborne receiver will la
 
 ### v1.6 Beta 1 · Dome Cam
 
-Press **R** on the title screen, click **What's New** or press **Y** on a controller. Use **← →** to browse all 16 courts. **Enter** or **A** switches between the close-up and the full court. **Esc** or **B** returns to the title without changing the venue for your next game.
+To tour the courts in the current build, open **Quick Game**, press **C** and then **R**, or click the court name and its preview. Use **← →** to browse all 17 courts. **Enter** or **A** selects the venue. **Esc** or **B** backs out of the tour.
 
 | Dome Cam | Full court |
 | --- | --- |
@@ -320,7 +339,7 @@ CPU players chase loose passes and rebounds sooner. When trailing by two late, t
 
 ### v1.6 Alpha 6 · Crowd & Atmosphere
 
-Open **Replay Booth → Crowd Cam** to watch all 16 courts from the sidelines. Press **← →** to change courts, **↑ ↓** to change the play and **Enter** to pause or resume. On a controller, use the D-pad and A. With a mouse, click the arrows, the blue play label or the scene. Esc or B returns to the booth.
+Open **Replay Booth → Crowd Cam** to watch all 17 courts from the sidelines. Press **← →** to change courts, **↑ ↓** to change the play and **Enter** to pause or resume. On a controller, use the D-pad and A. With a mouse, click the arrows, the blue play label or the scene. Esc or B returns to the booth.
 
 From the Mouse House, press **Left** once for [Bobcat Paws at Pine Hollow](docs/evidence/crowd-hills.png) or twice for [Recess Rally at Midville Elementary](docs/evidence/crowd-school.png). Switch between **Home Three** and **Away Three** to see the home fans celebrate or slump.
 
@@ -394,13 +413,13 @@ Watch the shooting elbow tuck and the wrist follow the height of the shot. Recei
 
 Press **Enter** twice for Quick Game. Hold **L** and release on the opening shot. Try a sharp change of direction with **WASD**, then tap **Space** as you land on the trampoline. Press **R** to replay, **Space** to pause and **Z** to zoom. Use **← →** to step through the landing.
 
-Watch for the arm swing as players run, shorter steps at the springs and a low stance on side steps. A pumped jump pulls the knees higher. The mat dips under both feet and springs back from the takeoff spot. A yard landing gets its own recovery. The same controls, ball physics and scoring apply on all 16 courts.
+Watch for the arm swing as players run, shorter steps at the springs and a low stance on side steps. A pumped jump pulls the knees higher. The mat dips under both feet and springs back from the takeoff spot. A yard landing gets its own recovery. The same controls, ball physics and scoring apply on all 17 courts.
 
 ![The same jump rendered in Alpha 3 and Alpha 4.1](docs/evidence/movement.png)
 
 ### v1.6 Alpha 3 · Every club has a home court
 
-Press **Enter → C → R** from the title screen to tour all 16 courts. Browse with **← →**, press **Enter** to choose one, then **Enter** to start. You can also click the court name and the preview, or use **X** from Start Game and **Y** from Select Court on a gamepad.
+Press **Enter → C → R** from the title screen to tour all 17 courts. Browse with **← →**, press **Enter** to choose one, then **Enter** to start. You can also click the court name and the preview, or use **X** from Start Game and **Y** from Select Court on a gamepad.
 
 The Titans play outdoors at **The Summit**. Look for **Freddie J’s** and the lone red sneaker near the campfire. Five birds fly above the cabin while a bald eagle swoops low over the snow. A fan takes a sip beside his cooler. Each goal sends sparks up from the fire. All six new venues leave open ground around the goal so you can see the bars and towels.
 
@@ -478,7 +497,7 @@ In **Practice → 02 Pop Up**, try a knee pop. Before the ball goes live, tap **
 
 ## Play a match
 
-Press **Enter** twice for Quick Game. Unless the Ben Rule applies, the opening shot decides possession and scores no points. Hold left-click and release in green. Tap **E** to enter from the yard and pop up or **right-click** to pass in.
+Press **Enter** twice for Quick Game. Unless the Ben Rule applies, the opening shot decides possession and scores no points. Skip the intro with **Enter** or a click. Hold left-click and release in green. Tap **E** to enter from the yard and pop up or **right-click** to pass in.
 
 League starts with four two-minute quarters and repeat one-minute overtimes. Change the clocks, assistance, training cues or Ben Rule in **Options**. Classic uses the same on-court mechanics in an untimed race to seven, win by two.
 
@@ -529,7 +548,7 @@ Choose **Solo** or **CPU vs CPU** in Quick Game. For a private multiplayer room,
 | Pass, steal or block | Right-click or Space | B |
 | Shoot 1 or kick 3 | Left-click or L | Y |
 | Shoot 2 | Q | A |
-| Pop up | E | RB |
+| Drop / pop up | E | RB |
 | Pause, replay | Esc, R | Start, View |
 
 Use **Options → Control mapping** to change your keys, mouse buttons or gamepad buttons. Press **Tab** to switch between keyboard and mouse settings and gamepad settings. **F1** opens the playbook.

@@ -2,7 +2,10 @@ import assert from 'node:assert/strict'
 import { after, test } from 'node:test'
 import { App } from '../src/app.ts'
 import { availablePlayers } from '../src/franchise.ts'
-import { GamePlayback, GameRecorder } from '../src/game/archive.ts'
+import { GamePlayback, GameRecorder, restoreRecordedNames } from '../src/game/archive.ts'
+import { personality } from '../src/art/personality.ts'
+import { specialty } from '../src/game/specialties.ts'
+import { LEGACY_GOLD, ROSTER } from '../src/preset.ts'
 import { createGame } from '../src/game/flow.ts'
 import { setSeatConnected, snapshot } from '../src/game/model.ts'
 import { Replay } from '../src/game/replay.ts'
@@ -58,6 +61,37 @@ test('Franchise playback recreates ball, players, motion and calls after seeking
   assert.deepEqual(player.at(1e8),recording.final)
   assert.equal(player.at(0).players[0].name,g.players[0].name)
   assert.equal(recording.segments[0].game.tick,0)
+})
+
+test('legacy recordings show Bret Gold in thumbnails, every segment and the final box score',()=>{
+  const gold=structuredClone(ROSTER.scooters[5])
+  gold[0]=LEGACY_GOLD
+  const g=createGame({rosters:[[gold,ROSTER.scooters[1]],ROSTER.mice],limited:[[LEGACY_GOLD],[]],
+    captains:[LEGACY_GOLD,ROSTER.mice[0][0]]})
+  const tape=new Replay(),recorder=new GameRecorder()
+  tape.record(g)
+  for(let t=0;t<2;t++){
+    const inputs:Pair<Input>=[neutral(),neutral()]
+    recorder.changed=true
+    recorder.before(g,inputs,tape)
+    stepGame(g,inputs)
+    tape.record(g)
+  }
+  injuryForfeit(g.ref,0)
+  const recording=restoreRecordedNames(recorder.finish(g,tape,1)!),playback=new GamePlayback(recording)
+  for(const {game} of recording.segments){
+    assert.equal(game.players[0].name,'Bret Gold')
+    assert.equal(game.setup.rosters![0][0][0],'Bret Gold')
+    assert.equal(game.setup.captains![0],'Bret Gold')
+    assert.deepEqual(game.setup.limited![0],['Bret Gold'])
+  }
+  for(const t of [0,1,2]){
+    const s=playback.at(t),p=s.players[0]
+    assert.equal(s.teams[0].draftedNames![0],'Bret Gold')
+    assert.equal(p.name,'Bret Gold')
+    assert.equal(specialty(p),'anchor')
+    assert.equal(personality(p),'competitor')
+  }
 })
 
 test('an archived manual command only changes players in old replay segments',()=>{
@@ -146,7 +180,10 @@ test('CPU replacements finish every online format without a human coach',()=>{
   }
 })
 
-test('a full game replays through period skips, live CPU substitutions and the final whistle',()=>{
+test('a full game replays through period skips, live CPU substitutions and the final whistle',t=>{
+  // Keep this replay fixture within its tick budget even when other
+  // exhibitions get different inbound routes or multiple overtimes.
+  t.mock.method(Math,'random',()=>1995/0x100000000)
   const app=boot(),v=app.v
   v.humans=0;v.prefs.config.quarter=15
   app.newGame()

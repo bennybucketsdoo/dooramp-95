@@ -8,7 +8,7 @@ import type { Game } from './model.ts'
 import { fatigue } from './conditioning.ts'
 import { alleyCut, alleyHint, lobWindow } from './alley.ts'
 import { assisted, enabled } from './assists.ts'
-import { onBed, plantedPop, popDrop, popFace, walkingOn } from './groundPop.ts'
+import { canDrop, dropVelocity, onBed, plantedPop, popDrop, popFace, walkingOn } from './groundPop.ts'
 import { actions, actionHint, defend } from './actions.ts'
 import { arcStrength, shotWindow, timedRelease, finishWindow, finishPoints } from './shooting.ts'
 import { kickTiming } from './kicking.ts'
@@ -190,14 +190,33 @@ export function motion(g:Game,p:Player):Move {
       face:{x:0,y:1},edge:true}
   }
   if(r.openingRebound && p.team!==r.possession) return {x:0,y:0,hold:true,face:toward(p.p,g.ball.p)}
+  if(g.setup.simpleControls && open(g,p) && p.grounded && !g.attempting){
+    // Circle on the grass until committing to the inbound. Right follows
+    // the tangent from the back to the right side, down backs away.
+    const inward=toward(p.p,center),back=Math.min(0,input.y)
+    return {x:input.x*inward.y+back*inward.x,y:-input.x*inward.x+back*inward.y,
+      face:input.pass?toward(p.p,mate(g,p).p):inward}
+  }
   if(g.setup.simpleControls && (a.popping || plantedPop(g,p.id))){
     if(plantedPop(g,p.id))return {x:0,y:0,hold:true,face:p.face}
     if(walkingOn(g,p))return {...toward(p.p,center),face:toward(p.p,center),walkOn:true}
     if(p.grounded && !onBed(p))return {...toward(p.p,center),face:toward(p.p,center)}
     return {x:0,y:0,hold:p.grounded,face:popFace(p)}
   }
-  if(held && r.inbound && g.attempting && p.grounded && p.id===r.restartPlayer) return {...toward(p.p,center),face:toward(p.p,goal)}
+  if(held && r.inbound && g.attempting && p.grounded && p.id===r.restartPlayer){
+    const inward=toward(p.p,center)
+    if(g.setup.simpleControls)return {...inward,face:inward,walkOn:true}
+    return {...inward,face:toward(p.p,goal)}
+  }
+  // Plant beside the kick rather than jumping away from a set ball.
+  if(g.setup.simpleControls && held && p.grounded && a.finish==='kick' && g.ball.groundSpot &&
+      p.id===r.restartPlayer && r.launchTick[p.id]<0)return {x:0,y:0,hold:true,face:p.face}
   if(held && r.firstJump && p.grounded && Math.hypot(p.p.x,p.p.y)<=COURT.springs && g.attempting){
+    if(g.setup.simpleControls && p.id===r.restartPlayer && r.launchTick[p.id]<0){
+      // The first bounce goes inward from whichever side we entered.
+      const inward=toward(p.p,center)
+      return {x:inward.x*.65,y:inward.y*.65,face:inward}
+    }
     return {x:0,y:.65,face:toward(p.p,goal)}
   }
   let face:V2|undefined
@@ -228,6 +247,10 @@ export function motion(g:Game,p:Player):Move {
     move.x=move.y=0;move.pump=false
     if(g.setup.simpleControls && a.finish==='header')move.face=toward(p.p,goal)
   }
+  // Start compression in the exact stance that earned the line on the
+  // knee catch. Turning toward the dome can otherwise pivot a toe over it.
+  if(g.setup.simpleControls && held && p.grounded && !p.compress && r.lineTick[p.id]===g.tick-1)
+    move.face={x:0,y:0}
   return move
 }
 
@@ -413,7 +436,9 @@ function setupSpens(g:Game,p:Player):Fact {
 function setDown(g:Game,p:Player,move:Move):Fact{
   const a=g.agents[p.id],from=bodyPoint(p,'hands')
   const seconds=p.grounded?.15:Math.max(.14,Math.min(.32,timeToLand(p)))
-  const at=predictPlayer(p,seconds,move)
+  // The entry stride ends on this landing. Aim for the ankles during
+  // compression, not where another walking step would put them.
+  const at=predictPlayer(p,seconds,move.walkOn?undefined:move)
   const to=vec(at.x+.38*p.face.x,at.y+.38*p.face.y,COURT.ball)
   a.drop='ground'
   if(!g.setup.simpleControls)a.redirectUntil=g.tick+Math.round(seconds*HZ)+30
@@ -427,6 +452,11 @@ function simpleRelease(g:Game,p:Player,move:Move):Fact|null{
   const a=g.agents[p.id],r=g.ref,t=g.tick,age=t-a.got
   const set=attempt(g),inbound=open(g,p),near=timeToLand(p)
   if(!set && a.current.pass && (inbound || !p.grounded) && a.fire<0)return passBall(g,p)
+  if(a.current.redirect && human(g,p) && canDrop(g,p)){
+    const from=bodyPoint(p,'hands')
+    pose(p,'bobble',24)
+    return release(g,p,'drop','hands',dropVelocity(p,from),8,from)
+  }
   if(a.finish==='kick' && a.fire<0)return null
   if(!set && a.finish==='spens' && r.clamp!==p.id){
     if(!inbound && (p.grounded || near<=.32))return setDown(g,p,move)

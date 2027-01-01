@@ -102,7 +102,8 @@ test('Crowd Cam has one shot per court, five moments, stable rosters and repeata
     const cam=(tab:number,elapsed=110)=>crowdFrame({page:'crowd',row,tab,elapsed,note:''})
     const s=cam(0)
     assert.equal(s.court,court)
-    assert.equal(teamCourt(s.teams[0]),court)
+    if(court==='winterdome')assert.equal(courts[court].club,null)
+    else assert.equal(teamCourt(s.teams[0]),court)
     const momentsSeen=moments.map((_,tab)=>{
       const snap=cam(tab)
       assert.equal(snap.teams,s.teams)

@@ -1,4 +1,5 @@
 import { teams } from './fixture.ts'
+import { teamCourt, type Court } from './courts.ts'
 import { annualDraft, draftUntilTurn, franchiseClubs, openingDraft, validFranchise } from './franchise.ts'
 import type { Franchise } from './franchise.ts'
 import { random } from './game/model.ts'
@@ -22,12 +23,15 @@ export interface Fixture {
   // Scores are always in home, away order. Rule 4.5 lets the trailing side win.
   score?:Pair<number>; winner?:number; forfeit?:number
 }
+export type SeasonSettings=Pick<MatchConfig,'difficulty'|'quarter'|'overtime'>
 export interface Season {
   team:number; seed:number; quarter:number; difficulty:MatchConfig['difficulty']
+  // Older saves used the global overtime setting when starting a match.
+  overtime?:number
   // Each save keeps its original draw. Pre-Midville saves have no count.
   clubCount?:number
-  // Earlier conference saves played every opponent home and away.
-  format?:'conference'
+  // Unmarked saves use two legs. 'conference' adds seven rematches to the single round robin.
+  format?:'conference'|'single'
   franchise?:Franchise
   injuries?:Injury[]
   games:Fixture[]; champion?:number
@@ -48,7 +52,8 @@ export function conferenceStandings(s:Season,team:number,rows=standings(s)){
   return group?rows.filter(r=>group.includes(r.team)):rows
 }
 const involved=(f:Fixture,team:number)=>f.home===team || f.away===team
-export const franchiseGames=franchiseClubs().length*3/2-2
+export const franchiseGames=franchiseClubs().length-1
+export const fixtureCourt=(f:Fixture):Court=>f.stage==='final'?'winterdome':teamCourt(teams[f.home])
 export const regularGames=(s:Season)=>s.games.filter(f=>f.stage==='regular'&&involved(f,s.team)).length
 export const nextGame=(s:Season)=>s.franchise&&s.franchise.phase!=='season'?undefined:s.games.find(f=>!f.score && involved(f,s.team))
 export function winnerOf(f:Fixture){
@@ -79,10 +84,10 @@ function schedule(team:number,wheel:number[]):Fixture[]{
 
 /** The first 15 weeks cover the whole league once. The final seven
  * reverse the venues of the first seven conference games. */
-function conferenceSchedule(groups:NonNullable<Franchise['conferences']>,year:number):Fixture[]{
+function conferenceSchedule(groups:NonNullable<Franchise['conferences']>,year:number,rematches:boolean):Fixture[]{
   const [a,b]=groups.map(ids=>ids.slice().sort((x,y)=>x-y)).sort((x,y)=>x.at(-1)!-y.at(-1)!)
   const size=a.length
-  const games=[a,b].flatMap(ids=>schedule(ids[0],ids.slice()))
+  const games=[a,b].flatMap(ids=>schedule(ids[0],ids.slice())).filter(f=>rematches || f.round<size)
   for(const game of games)game.round=game.round<size?game.round*2-1:game.round+size
 
   // Rotate the visitors one slot each week. Each conference hosts four
@@ -100,23 +105,32 @@ function conferenceSchedule(groups:NonNullable<Franchise['conferences']>,year:nu
   return games.sort((x,y)=>x.round-y.round)
 }
 
-function validOptions({team,seed,quarter,difficulty,clubCount=originalSize,franchise,format}:Omit<Season,'games'>){
+function validOptions({team,seed,quarter,overtime,difficulty,clubCount=originalSize,franchise,format}:Omit<Season,'games'>){
   const ids=franchise?.conferences?franchiseClubs():undefined
   return Number.isInteger(clubCount) && clubCount>=originalSize && clubCount<=teams.length &&
-    (format===undefined||format==='conference'&&!!ids) &&
+    (format===undefined||(format==='single'||format==='conference')&&!!ids) &&
     (ids?clubCount===ids.length&&ids.includes(team):Number.isInteger(team)&&team>=0&&team<clubCount) &&
     Number.isSafeInteger(seed) &&
     Number.isInteger(quarter) && quarter>=5 && quarter<=600 &&
+    (overtime===undefined || Number.isInteger(overtime) && overtime>=5 && overtime<=600) &&
     ['rookie','pro','allstar'].includes(difficulty)
 }
 
-export function createSeason(team:number,seed:number,quarter:number,difficulty:Season['difficulty'],clubCount=teams.length,franchise?:Franchise,format:'conference'|'double'=franchise?.conferences?'conference':'double'):Season{
+export function createSeason(team:number,seed:number,quarter:number,difficulty:Season['difficulty'],clubCount=teams.length,franchise?:Franchise,format:'single'|'conference'|'double'=franchise?.conferences?'single':'double'):Season{
   const s:Season={team,seed,quarter,difficulty,clubCount,games:[]}
   if(franchise)s.franchise=franchise
-  if(format==='conference')s.format=format
+  if(format!=='double')s.format=format
   if(!validOptions(s))throw new RangeError('Invalid season options')
-  s.games=s.format?conferenceSchedule(franchise!.conferences!,franchise!.year):schedule(team,seasonClubs(s))
+  s.games=s.format?conferenceSchedule(franchise!.conferences!,franchise!.year,s.format==='conference'):schedule(team,seasonClubs(s))
   return s
+}
+
+// Old conference draws share the same first 15 weeks. Shorten only
+// unfinished first legs. Never delete played fixtures or reseed a bracket.
+export function upgradeSchedule(s:Season){
+  if(s.format!=='conference' || !s.games.some(f=>f.round<=franchiseGames && f.stage==='regular' && !f.score))return
+  s.games=s.games.filter(f=>f.round<=franchiseGames)
+  s.format='single'
 }
 
 export function createFranchise(team:number,seed:number,quarter:number,difficulty:Season['difficulty']):Season{
@@ -136,6 +150,7 @@ export function nextYear(s:Season):Season{
   const draft=annualDraft(s.franchise,record,table.reverse().map(r=>r.team),seed,
     s.injuries?.filter(i=>i.games==='career'))
   const next=createSeason(s.team,seed,s.quarter,s.difficulty,draft.order.length,draft)
+  if(s.overtime!=null)next.overtime=s.overtime
   draftUntilTurn(draft,s.team,seed)
   return next
 }
@@ -275,9 +290,19 @@ function simulation(s:Season,f:Fixture,options:SimOptions):Outcome{
   // Cap large mismatches and scale by the spread in scoring opportunities
   // so underdogs still have a chance even with long quarters.
   const rate=(gap:number,venue:number)=>.53+(.43*Math.tanh(gap/19)+venue)/Math.sqrt(chances)
-  const rates=()=>[rate(home.attack-away.defense,.023),rate(away.attack-home.defense,-.023)]
+  // Both finalists play at a neutral site regardless of the order on the scoreboard.
+  const homeEdge=f.stage==='final'?0:.023
+  const rates=()=>[rate(home.attack-away.defense,homeEdge),rate(away.attack-home.defense,-homeEdge)]
   let current=rates()
   const score:Pair<number>=[0,0]
+  function opportunity(){
+    for(const side of [0,1] as const){
+      // The same chances and point values play out after a lineup change.
+      const attempt=random(stream),shot=random(stream)
+      if(attempt>current[side])continue
+      score[side]+=shot<.04?3:shot<.32?2:1
+    }
+  }
   const incidents=[home,away].filter(club=>club.incident).sort((a,b)=>a.incident!.at-b.incident!.at)
   for(let i=0;i<chances;i++){
     while(incidents.length&&incidents[0].incident!.at<(i+1)/chances){
@@ -288,14 +313,16 @@ function simulation(s:Season,f:Fixture,options:SimOptions):Outcome{
       club.defense+=hit.defense
       current=rates()
     }
-    for(const side of [0,1] as const){
-      // The same chances and point values play out after a lineup change.
-      const attempt=random(stream),shot=random(stream)
-      if(attempt>current[side])continue
-      score[side]+=shot<.04?3:shot<.32?2:1
-    }
+    opportunity()
   }
-  if(score[0]===score[1])score[random(stream)<current[0]/(current[0]+current[1])?0:1]++
+  // Use regulation pace for each extra period. Older saves without a
+  // per-slot overtime setting retain their original one-point tiebreak.
+  if(s.overtime!=null && score[0]===score[1]){
+    const extra=Math.max(1,Math.round(chances*s.overtime/(4*s.quarter)))
+    do{
+      for(let i=0;i<extra;i++)opportunity()
+    }while(score[0]===score[1])
+  }else if(score[0]===score[1])score[random(stream)<current[0]/(current[0]+current[1])?0:1]++
   return {score,events}
 }
 

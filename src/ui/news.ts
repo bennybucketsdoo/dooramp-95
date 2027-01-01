@@ -10,7 +10,7 @@ export function news(v:View){
   mast(c,"WHAT'S NEW")
   panel(c,15,81,610,41,P.night)
   stripe(c,19,85,94,32,P.red)
-  print(c,updatesLabel,71,93,2.25,P.white,'center',80,true,true)
+  print(c,updatesLabel(newsPage),71,93,2.25,P.white,'center',80,true,true)
   print(c,heading,137,92,2.45,P.white,'left',319,true,true)
   const count=String(newsPage+1).padStart(2,'0')+'/'+newsPages
   print(c,count,545,94,2,P.yellow,'center',62,true)

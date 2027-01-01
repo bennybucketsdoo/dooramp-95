@@ -7,6 +7,7 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { chromium } from 'playwright-core'
+import { winterdomeKey } from '../src/seasonSaves.ts'
 
 const {values}=parseArgs({options:{
   browser:{type:'string',default:'chrome'},
@@ -88,6 +89,12 @@ async function home(clear=true){
   await clock(120)
   await expect({screen:'home',focus:0})
 }
+// Exercise every venue on a champion profile. verify-unlock covers earning it.
+async function championHome(){
+  await home()
+  await page.evaluate(key=>localStorage.setItem(key,'1'),winterdomeKey)
+  await home(false)
+}
 async function capture(name){
   const png=await page.evaluate(()=>document.querySelector('canvas').toDataURL().split(',')[1])
   await writeFile(resolve(out,name+'.png'),Buffer.from(png,'base64'))
@@ -104,11 +111,11 @@ function fingerprint(rect=[8,110,122,78]){
 }
 
 const courts=['mice','bdt','cutters','sewer','river','vatos','mill','christmas',
-  'titans','graveyard','alley','sharks','farm','junkyard','school','hills']
+  'titans','graveyard','alley','sharks','farm','junkyard','school','hills','winterdome']
 async function manual(){
   const art=new Set(),previews=new Set()
   // Keep one browser session for every venue to catch stale scene caches.
-  await home()
+  await championHome()
   for(const [index,court] of courts.entries()){
     await key(ok,'c',...Array(index===0?3:1).fill(down))
     await expect({screen:'courts',focus:index+3,court})
@@ -157,7 +164,7 @@ async function manual(){
 }
 
 async function tour(){
-  await home()
+  await championHome()
   await key(ok,'c','r')
   for(const court of courts){
     await expect({screen:'tour',court})
@@ -176,20 +183,20 @@ async function tour(){
   await expect({screen:'courts',focus:0})
   await pad(3)
   await pad(14)
-  await expect({screen:'tour',court:'hills'})
+  await expect({screen:'tour',court:'winterdome'})
   await pad(0)
-  await expect({screen:'matchup',focus:5,court:'hills'})
+  await expect({screen:'matchup',focus:5,court:'winterdome'})
   await key(ok)
-  await expect({screen:'game',court:'hills'})
+  await expect({screen:'game',court:'winterdome'})
   console.log('Full-size court tour, wraparound, cancel and selection passed.')
 }
 
 async function pointAtCourt(){
-  await home()
+  await championHome()
   await key(ok)
   for(const [index,court] of courts.entries()){
     await key('c')
-    await page.mouse.click(115,162+(index+.5)*Math.floor(270/courts.length))
+    await page.mouse.click(115,162+(index+.5)*270/courts.length)
     await expect({screen:'matchup',focus:5,court})
   }
   await key('c')
@@ -320,7 +327,7 @@ async function controllerSelection(){
   await key(ok,up,right,down)
   await page.mouse.click(300,399)
   await expect({screen:'courts',focus:0})
-  await page.mouse.click(115,162+3.5*Math.floor(270/courts.length))
+  await page.mouse.click(115,162+3.5*270/courts.length)
   await expect({screen:'matchup',focus:5,court:'sewer'})
   await pad(2)
   await expect({screen:'courts',focus:6,court:'sewer'})

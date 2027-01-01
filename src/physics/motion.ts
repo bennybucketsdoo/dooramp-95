@@ -7,6 +7,7 @@ import { PHYSICS as T } from './settings.ts'
 
 const rest: Move = { x: 0, y: 0 }
 const onTramp = (p: V2) => p.x*p.x + p.y*p.y <= C.springs**2
+const onBed = (player: Player) => player.feet.some(f=>f.surface==='mat' || f.surface==='springs')
 const copyFeet = (feet: Feet): Feet => [{ ...feet[0] }, { ...feet[1] }]
 const rating = (value: number, weight: number) => 1 + (Math.max(1, Math.min(10, value)) - 7) * weight
 const bedTime = C.compressionTicks * DT
@@ -168,7 +169,9 @@ function advance(player: Player, move: Move, tick: number, out?: Contact[], othe
     return
   }
   if (move.walkOn || !onTramp(p)) {
-    const wasOn=onTramp(p)
+    // A sideways stance can put the center over the springs a tick
+    // before either shoe. Finish the step before reporting the landing.
+    const wasOn=onTramp(p) && (!move.walkOn || onBed(player))
     delete player.jumpCharge
     player.compress = 0
     player.impactSpeed = 0
@@ -178,7 +181,7 @@ function advance(player: Player, move: Move, tick: number, out?: Contact[], othe
     p.y += v.y * DT
     limitYard(player)
     player.feet = feetAt(player)
-    if (!wasOn && onTramp(p)) land(player, tick, 1, out)
+    if (!wasOn && onTramp(p) && (!move.walkOn || onBed(player))) land(player, tick, 1, out)
     else if (player.pump) launch(player, move, tick, T.yardLeap * rating(player.jump, T.jumpRating), out)
     return
   }

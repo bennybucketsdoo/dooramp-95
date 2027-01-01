@@ -59,6 +59,7 @@ export const courtWalls:Record<Court,readonly Panel[]>={
   junkyard:run(1.27,[-10.33,-3.96],[-5.24,8.18],[-5.42,10.24],[-7.51,14.72]),
   // Low fence separating the school playground from the field.
   school:run(1.42,[-12.037,-2.608],[-6.51,7],[-4.7615,9.2986],[-5.392,11],[-9.017,19.491]),
+  winterdome:[], // The stands are beyond the run-out area.
   hills:[], // Open clearing with trees beyond the save lane.
 }
 

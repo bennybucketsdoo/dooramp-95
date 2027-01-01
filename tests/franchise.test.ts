@@ -6,10 +6,12 @@ import { FREDDIE, ROSTER, overall } from '../src/preset.ts'
 import { annualDraft, availablePlayers, canPass, captainBio, clubRoster, draftClass, draftPlayer,
   draftRounds, draftUntilTurn, franchiseClubs, openingDraft, openingOrder, pickTeam, totalPicks } from '../src/franchise.ts'
 import { createGame } from '../src/game/flow.ts'
-import { clubs, conferenceIndex, conferenceStandings, createFranchise, createSeason, franchiseGames, nextGame, nextYear,
+import { edition } from '../src/game/paper.ts'
+import { teamCourt } from '../src/courts.ts'
+import { advance, clubs, conferenceIndex, conferenceStandings, createFranchise, createSeason, franchiseGames, nextGame, nextYear,
   regularGames, seasonClubs, seriesPairings, simulateNext, standings, validSeason } from '../src/season.ts'
 import type { Season } from '../src/season.ts'
-import { SeasonBook } from '../src/seasonSaves.ts'
+import { SeasonBook, slotKey, winterdomeKey } from '../src/seasonSaves.ts'
 import { defaults } from '../src/ui/settings.ts'
 import { legacyDraft, openingDraftWith } from './draftFixtures.ts'
 
@@ -34,7 +36,7 @@ function finishYear(s:Season){
   return s
 }
 
-test('new leagues draw two stable conferences, skip the 2025 Mice and play 22 rounds without byes',()=>{
+test('new leagues draw two stable conferences, skip the 2025 Mice and play 15 rounds without byes',()=>{
   const mice=teams.findIndex(t=>t.logo==='mice25')
   assert.ok(ROSTER.mice25.length>1)
   assert.throws(()=>createFranchise(mice,1995,120,'pro'),RangeError)
@@ -47,10 +49,10 @@ test('new leagues draw two stable conferences, skip the 2025 Mice and play 22 ro
   assert.deepEqual(groups,openingDraft(1995).conferences)
   assert.notDeepEqual(groups,openingDraft(1996).conferences)
   assert.deepEqual(new Set(groups.flat()),new Set(ids))
-  assert.equal(franchiseGames,22)
-  assert.equal(regularGames(s),22)
-  assert.equal(s.games.length,176)
-  for(let round=1;round<=22;round++){
+  assert.equal(franchiseGames,15)
+  assert.equal(regularGames(s),15)
+  assert.equal(s.games.length,120)
+  for(let round=1;round<=15;round++){
     const games=s.games.filter(g=>g.round===round)
     assert.equal(games.length,8)
     assert.deepEqual(new Set(games.flatMap(g=>[g.home,g.away])),new Set(ids))
@@ -58,16 +60,10 @@ test('new leagues draw two stable conferences, skip the 2025 Mice and play 22 ro
   for(const team of ids){
     const opponents=ids.filter(id=>id!==team)
     const games=s.games.filter(g=>g.home===team||g.away===team)
-    const rivals=opponents.filter(id=>conferenceIndex(s,id)===conferenceIndex(s,team))
     const foes=games.map(g=>g.home===team?g.away:g.home)
-    assert.equal(games.filter(g=>g.home===team).length,11)
-    assert.equal(games.filter(g=>g.away===team).length,11)
-    assert.deepEqual(new Set(foes.slice(0,15)),new Set(opponents))
-    assert.deepEqual(new Set(foes.slice(15)),new Set(rivals))
-    for(const id of rivals){
-      assert.ok(games.some(g=>g.home===team&&g.away===id))
-      assert.ok(games.some(g=>g.away===team&&g.home===id))
-    }
+    assert.equal(foes.length,15)
+    assert.ok([7,8].includes(games.filter(g=>g.home===team).length))
+    assert.deepEqual(new Set(foes),new Set(opponents))
     assert.equal(conferenceStandings(s,team).length,8)
   }
   roundTrip(s)
@@ -77,7 +73,80 @@ test('new leagues draw two stable conferences, skip the 2025 Mice and play 22 ro
   assert.equal(validSeason(s),false)
 })
 
-test('saved 30-game schedules finish intact and adopt the 22-game schedule next year',()=>{
+test('early 22-game saves keep every result while dropping future rematches, later saves finish intact',()=>{
+  const seed=326,draft=openingDraft(seed)
+  draftUntilTurn(draft,-1,seed)
+  let season=createSeason(0,seed,15,'pro',draft.order.length,draft,'conference')
+  const disk=memory()
+  for(let week=1;week<=17;week++){
+    season=simulateNext(season,[0,1])
+    if(week!==8 && week!==17)continue
+    new SeasonBook(disk).start(season)
+    const saved=new SeasonBook(disk).current!
+    assert.equal(regularGames(saved),week===8?15:22)
+    assert.deepEqual(saved.games.filter(g=>g.score),season.games.filter(g=>g.score))
+    assert.equal(nextGame(saved)?.round,week+1)
+    assert.ok(validSeason(saved))
+  }
+  assert.equal(regularGames(nextYear(finishYear(season))),15)
+})
+
+test('all five Grand Finals games, including away dates and simulated newspapers, use Winterdome',()=>{
+  let s=createFranchise(0,172,30,'pro')
+  draftUntilTurn(s.franchise!,-1,s.seed)
+  const finals=[]
+  for(let n=0;nextGame(s)&&n<26;n++){
+    const game=nextGame(s)!
+    const book=new SeasonBook(memory())
+    book.start(s)
+    book.prepare(defaults())
+    const final=game.stage==='final'
+    const court=final?'winterdome':teamCourt(teams[game.home])
+    assert.equal(createGame(book.setup()).setup.court,court)
+    if(final)finals.push(game.round)
+    const win=!final || game.round%2===1
+    assert.equal(book.winterdomeUnlocked,false)
+    if(final&&game.round===5){
+      const runnerUp=new SeasonBook(memory())
+      runnerUp.start(s)
+      runnerUp.prepare(defaults())
+      runnerUp.record([10,12],1)
+      assert.notEqual(runnerUp.current!.champion,s.team)
+      assert.equal(runnerUp.winterdomeUnlocked,false)
+    }
+    book.record(win?[12,10]:[10,12],win?0:1)
+    assert.equal(book.winterdomeUnlocked,final&&game.round===5)
+    s=advance(s,(game.home===s.team)===win?[12,10]:[10,12])
+    assert.equal(edition(undefined,s).court,court)
+  }
+  assert.deepEqual(finals,[1,2,3,4,5])
+  assert.equal(roundTrip(s).champion,s.team)
+})
+
+test('a saved title in any slot or previous year permanently unlocks Winterdome for that profile',()=>{
+  let s=createFranchise(0,172,30,'pro')
+  draftUntilTurn(s.franchise!,-1,s.seed)
+  while(nextGame(s))s=advance(s,nextGame(s)!.home===s.team?[12,10]:[10,12])
+  assert.equal(s.champion,s.team)
+  const next=nextYear(s)
+  draftUntilTurn(next.franchise!,-1,next.seed)
+  for(const season of [s,next]){
+    const disk=memory()
+    assert.equal(new SeasonBook(disk).winterdomeUnlocked,false)
+    disk.setItem(slotKey(2),JSON.stringify({season,lineup:[0,1],tactic:'balanced'}))
+    const restored=new SeasonBook(disk)
+    assert.equal(restored.winterdomeUnlocked,true)
+    assert.equal(disk.getItem(winterdomeKey),'1')
+    restored.slot=2
+    restored.start(createFranchise(0,23,30,'pro'))
+    assert.equal(new SeasonBook(disk).winterdomeUnlocked,true)
+  }
+  const invalid=memory()
+  invalid.setItem(slotKey(1),JSON.stringify({season:{...s,games:[]},lineup:[0,1],tactic:'balanced'}))
+  assert.equal(new SeasonBook(invalid).winterdomeUnlocked,false)
+})
+
+test('saved 30-game schedules finish intact and adopt the 15-game schedule next year',()=>{
   const f=openingDraft(325)
   draftUntilTurn(f,-1,325)
   let legacy=createSeason(0,325,15,'pro',f.order.length,f,'double')
@@ -92,19 +161,18 @@ test('saved 30-game schedules finish intact and adopt the 22-game schedule next 
   const completed=roundTrip(finishYear(resumed))
   assert.ok(standings(completed).every(row=>row.wins+row.losses===30))
   const next=roundTrip(nextYear(completed))
-  assert.equal(regularGames(next),22)
+  assert.equal(regularGames(next),15)
   const first=next.franchise!.history[0]
   assert.equal(first.wins+first.losses,30)
   assert.equal(validSeason({...next,format:undefined}),false)
   assert.equal(validSeason({...next,format:'bad'}),false)
 })
 
-test('consecutive conference years reverse the venues of all eight interconference fixtures',()=>{
+test('consecutive conference years reverse every regular season venue',()=>{
   const first=createFranchise(16,248,60,'pro')
   draftUntilTurn(first.franchise!,-1,first.seed)
   const next:Season=roundTrip(nextYear(finishYear(first)))
   for(const game of first.games){
-    if(conferenceIndex(first,game.home)===conferenceIndex(first,game.away))continue
     assert.ok(next.games.some(g=>g.home===game.away&&g.away===game.home))
   }
 })
@@ -122,7 +190,7 @@ test('top four per conference qualify even with uneven records, and only the fin
   // A has eight crossover wins per team. Its fifth-place club has a
   // stronger record than B's fourth-place qualifier.
   for(const [group,bonus] of [[a,8],[b,0]] as const){
-    assert.deepEqual(conferenceStandings(s,group[0]).map(r=>[r.team,r.wins]),group.map((id,i)=>[id,bonus+2*(7-i)]))
+    assert.deepEqual(conferenceStandings(s,group[0]).map(r=>[r.team,r.wins]),group.map((id,i)=>[id,bonus+7-i]))
   }
   assert.ok(standings(s).findIndex(r=>r.team===a[4])<standings(s).findIndex(r=>r.team===b[3]))
   assert.deepEqual(seriesPairings(s,'quarter'),[[a[0],a[3]],[a[1],a[2]],[b[0],b[3]],[b[1],b[2]]])

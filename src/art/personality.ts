@@ -1,4 +1,4 @@
-import { PHYSICS } from '../preset.ts'
+import { PHYSICS, playerSeedName } from '../preset.ts'
 import { vec } from '../shared.ts'
 import type { Contact, Pair, Player, Snapshot, Vec } from '../shared.ts'
 import { clamp, mix } from './pixels.ts'
@@ -15,7 +15,8 @@ interface Manner {
 // substitutions and mirror matches. No match randomness is consumed.
 export function personality(p:Player):Personality {
   let key=2166136261
-  for(let i=0;i<p.name.length;i++)key=Math.imul(key^p.name.charCodeAt(i),16777619)
+  const name=playerSeedName(p.name)
+  for(let i=0;i<name.length;i++)key=Math.imul(key^name.charCodeAt(i),16777619)
   return types[((key^(key>>>15))>>>0)%types.length]
 }
 

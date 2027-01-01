@@ -6,6 +6,7 @@ import { drawCrowd, reaction } from '../src/art/crowd.ts'
 import { animateGraveyard } from '../src/art/graveyard.ts'
 import { Pixels } from '../src/art/pixels.ts'
 import { animateRiver } from '../src/art/river.ts'
+import { animateWinterdome } from '../src/art/winterdome.ts'
 import { animateTitans } from '../src/art/titans.ts'
 import { crowdState, venueCheer } from '../src/game/atmosphere.ts'
 import { hustlePlays, hustleReel } from '../src/game/hustleReels.ts'
@@ -84,6 +85,7 @@ test('each venue reacts to live play and restores the same frame after a score o
     g.a.fill(0)
     const state=crowdState(s),volume=venueCheer(s,state)
     if(bench)drawBench(g,s,s.court!)
+    else if(s.court==='winterdome')animateWinterdome(g,s.tick,volume,state)
     else if(s.court==='titans')animateTitans(g,s.tick,volume,state)
     else if(s.court==='river')animateRiver(g,s.tick,volume,state)
     else if(s.court==='graveyard')animateGraveyard(g,s.tick,volume,state)

@@ -90,9 +90,12 @@ test('the four action buttons cover both sides of the court without a modifier',
   assert.equal(touchActions(g).pass,'PASS')
   g.ref.phase='play'
   g.ref.status='live'
+  g.ref.inbound=false
+  g.players[0].p.y=0
+  g.players[0].p.x=0
   assert.equal(touchActions(g).shoot,'SHOOT')
   assert.equal(touchActions(g).two,'HEADER 2')
-  assert.equal(touchActions(g).redirect,'-')
+  assert.equal(touchActions(g).redirect,'DROP')
   const a=g.agents[0]
   a.charge=g.tick
   assert.equal(touchActions(g).shoot,'RELEASE')

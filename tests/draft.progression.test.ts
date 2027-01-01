@@ -4,10 +4,10 @@ import { annualDraft,availablePlayers,draftClass,draftPlayer,draftUntilTurn,open
   openingOrder,pickTeam,playerBio,validFranchise } from '../src/franchise.ts'
 import type { Franchise } from '../src/franchise.ts'
 import { createGame } from '../src/game/flow.ts'
-import { FREDDIE, overall } from '../src/preset.ts'
+import { FREDDIE, LEGACY_GOLD, overall } from '../src/preset.ts'
 import type { Bio } from '../src/preset.ts'
 import { rookieProfile } from '../src/rookies.ts'
-import { createFranchise,validSeason } from '../src/season.ts'
+import { advance,createFranchise,nextGame,validSeason } from '../src/season.ts'
 import { SeasonBook,slotKey } from '../src/seasonSaves.ts'
 import { defaults } from '../src/ui/settings.ts'
 
@@ -90,6 +90,28 @@ test('passes preserve both named players and undrafted rookies below next yearâ€
   const fresh=next.pool.filter(n=>!carry.includes(n))
   assert.equal(fresh.filter(n=>catalog.has(n)).length,20)
   assert.equal(fresh.filter(n=>!catalog.has(n)).length,10)
+})
+
+test('Bret Gold keeps his draft pick, roster spot, injury and career in existing slots',()=>{
+  const disk=memory(),book=new SeasonBook(disk),name='Bret Gold'
+  const reopen=()=>{
+    const key=slotKey(0)
+    disk.setItem(key,disk.getItem(key)!.replaceAll(name,LEGACY_GOLD))
+    assert.deepEqual(new SeasonBook(disk).current,book.current)
+  }
+  book.start(createFranchise(firstClub,1,30,'pro'))
+  book.pick(name)
+  reopen()
+  while(book.current!.franchise!.phase==='draft')book.pick(null)
+  let s=advance(book.current!,[1,0],undefined,{playedInjuries:[{team:firstClub,name,kind:'sore ankle',games:0}]})
+  assert.ok(s.injuries?.some(i=>i.name===name))
+  book.start(s)
+  reopen()
+  while(nextGame(s))s=advance(s,[1,0])
+  book.start(s)
+  book.startNextYear()
+  assert.equal(book.current!.franchise!.careers?.[name].year,2)
+  reopen()
 })
 
 test('a corrupt generated player invalidates just its own save slot',()=>{

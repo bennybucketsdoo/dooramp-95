@@ -1,6 +1,7 @@
 import { decay, fit, hz, limit, noise, rate, tau, wave } from './wave.ts'
 import type { AudioData } from './wave.ts'
 import type { Team } from '../shared.ts'
+import { WINTER_BEAT } from '../preset.ts'
 import { renderCrowd } from './crowd.ts'
 
 // “Over the Fence” • an original 16-bar, 112.5 BPM tracker loop in E.
@@ -227,14 +228,41 @@ export function renderClub(id:Team['logo']):AudioData{
   return track.finish(false)
 }
 
-export type BroadcastCue='pregame'|'interval'|'victory'|'replay'
+// Alternating sides answer the drum majors. The last eight counts
+// double up with the sticks, with cymbal accents on the stage fountains.
+function drumline():AudioData {
+  const count=WINTER_BEAT*rate/step
+  const track=new Track(24*count)
+  const hit=(v:Voice,beat:number,level:number,pan=0,n=0)=>{
+    track.add(v,beat*count,n,Math.min(7,(24-beat)*count),level,pan)
+  }
+  for(let i=0;i<24;i++){
+    const side=i%4<2?-.42:.42
+    hit('kick',i,i%2?.31:.58)
+    hit('snare',i,i%2?.58:.31,side)
+    if(i%4===3||i>=8&&i<22){
+      hit('tom',i+.5,.38,-side,i%2?43:50)
+      hit('snare',i+.75,.24,side)
+    }
+    if(i>=16&&i<23){
+      hit('snare',i+.5,.46,-side)
+      hit('snare',i+.25,.21,side)
+      if(i%2)hit('kick',i+.5,.32)
+    }
+    if([2,10,16,17,20,23].includes(i))hit('crash',i,.3,-side)
+  }
+  return track.finish(false)
+}
+
+export type BroadcastCue='pregame'|'interval'|'victory'|'replay'|'drumline'
 export function isBroadcastCue(s:string):s is BroadcastCue{
-  return s==='pregame'||s==='interval'||s==='victory'||s==='replay'
+  return s==='pregame'||s==='interval'||s==='victory'||s==='replay'||s==='drumline'
 }
 
 // A short original theme in E minor. The second downbeat lines up with
 // the wipe to the starters. The final horn answers it in E major.
 export function renderBroadcast(cue:BroadcastCue):AudioData {
+  if(cue==='drumline')return drumline()
   const opening=cue==='pregame',win=cue==='victory'
   const track=new Track(opening?37:win?24:cue==='interval'?21:3)
   const hit=(t:number,root:number,notes:number[],length:number,level:number)=>{

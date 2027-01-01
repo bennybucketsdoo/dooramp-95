@@ -1,12 +1,25 @@
 import { gameVersion } from '../online/protocol.ts'
 export const version='V'+gameVersion
-export const updatesLabel='V2.0'
-export const releaseLabel=version
+export const releaseLabel=version.replace(/-alpha\.1$/,' ALPHA')
 
 // Each page presents three illustrated stories, with up to three lines of text each.
 type Story=readonly [title:string,...lines:string[]]
 type Page=readonly [heading:string,first:Story,second:Story,third:Story]
+const alphaPages=[
+  ['Inbounds and pop-ups',
+    ['Skip the intro','Left-click anywhere to skip the','intro, just like Enter. Release,','then hold Shoot to start.'],
+    ['Pick your inbound spot','A/D to walk around on the ground.','W steps on. E pops. Right-click','to pass. CPU spots vary too.'],
+    ['Move your forwarding line','Tap E to drop a live ball. Tap E','again to pop it up. Catch it to','set a new forwarding line.'],
+  ],
+  ['Winterdome',
+    ['A stadium for the Finals','Win the best-of-five Grand Finals','in Franchise to unlock Winterdome','for Quick Game and Online hosting.'],
+    ['Halftime show','Cheerleaders lead the crowd.','At halftime, the drumline takes','the stage under the lights.'],
+    ['Franchise settings','15 games, one per opponent. Open','Settings to change CPU difficulty,','quarter length and overtime.'],
+  ],
+] as const satisfies readonly Page[]
+export const updatesLabel=(page:number)=>page<alphaPages.length?'V2.1':'V2.0'
 export const updates=[
+  ...alphaPages,
   ['Online multiplayer',
     ['Play on separate devices','Online replaces Local Versus.','Each player uses one device.','Player 2 bindings are gone.'],
     ['Versus and Co-op','Versus gives each side a CPU','teammate. In Co-op, team up','against two CPUs.'],

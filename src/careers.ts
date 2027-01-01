@@ -1,5 +1,5 @@
 import { random } from './game/model.ts'
-import { FREDDIE, MYSTERY_PLAYER, type Bio } from './preset.ts'
+import { FREDDIE, MYSTERY_PLAYER, playerSeedName, type Bio } from './preset.ts'
 import type { Stamina } from './shared.ts'
 
 // Year is a player's current season on a roster. An absent record means
@@ -10,7 +10,7 @@ export type Career={year:number;prime:number;last:number}
 // cannot change the result, nor can changing the order of the roster.
 export function secondSeason(key:string,seed:number):Career{
   const stream={rng:seed^0x414745}
-  for(const ch of key)stream.rng=Math.imul(stream.rng^ch.charCodeAt(0),16777619)
+  for(const ch of playerSeedName(key))stream.rng=Math.imul(stream.rng^ch.charCodeAt(0),16777619)
   const prime=3+Math.floor(random(stream)*3)
   return {year:2,prime,last:prime+4+Math.floor(random(stream)*3)}
 }

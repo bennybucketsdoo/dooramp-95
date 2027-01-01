@@ -59,7 +59,7 @@ export interface Input {
   x: number; y: number; pump: boolean; toss: boolean; pass: boolean; shoot: boolean
   redirect: boolean; mod: boolean; switch: boolean
 }
-export type Action = 'inbound' | 'bobble' | 'explosion' | 'mat' | 'pass' | 'shot'
+export type Action = 'inbound' | 'bobble' | 'explosion' | 'mat' | 'drop' | 'pass' | 'shot'
   | 'pop' | 'header' | 'kick' | 'rear' | 'spens' | 'clamp' | 'tip' | 'block' | 'save'
   | 'catch' | 'steal' | 'bdt' | 'deflect' | 'rebound' | 'screen' | 'pump' | 'move'
 export interface Contact {

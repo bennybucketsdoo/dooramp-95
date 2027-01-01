@@ -1,6 +1,6 @@
 import { appearance, tallHead } from '../art/appearance.ts'
 import { seatColors, seatPlayers } from '../art/seats.ts'
-import { projectWorld } from '../art/scene.ts'
+import { courtProject, courtScale } from '../art/projection.ts'
 import { HZ } from '../preset.ts'
 import { jumpPower } from '../physics/index.ts'
 import type { Snapshot, TeamId } from '../shared.ts'
@@ -22,28 +22,31 @@ const overlap=(a:Rect,b:Rect)=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x
 
 /** Prefer the player's ground marker. Slide the label to either side in traffic. */
 export function namePositions(s:Snapshot,bottom:number){
+  const scale=courtScale(s)
   const occupied:Rect[]=s.players.filter(p=>p.active).map(p=>{
-    const {x,y}=projectWorld(p.p)
+    const {x,y}=courtProject(s,p.p)
     const look=appearance(p,s.teams[p.team])
     const extra=tallHead(look)?11:0
-    const halfWidth=look?.build==='extraHeavy'?26:look?.build==='heavy'?23:20
-    return {x:x-halfWidth,y:y-95-extra,w:halfWidth*2,h:101+extra}
+    const halfWidth=(look?.build==='extraHeavy'?26:look?.build==='heavy'?23:20)*scale
+    return {x:x-halfWidth,y:y-(95+extra)*scale,w:halfWidth*2,h:(101+extra)*scale}
   })
-  const ball=projectWorld(s.ball.p)
-  occupied.push({x:ball.x-13,y:ball.y-13,w:26,h:26})
+  const ball=courtProject(s,s.ball.p),radius=13*scale
+  occupied.push({x:ball.x-radius,y:ball.y-radius,w:2*radius,h:2*radius})
   const output=[]
   // All bodies reserve space, but only connected players get a nameplate.
   for(const [seat,id] of seatPlayers(s).entries()){
     if(id==null)continue
     const p=s.players[id]
     if(!p.active)continue
-    const base=projectWorld({...p.p,z:Math.min(0,p.p.z)})
+    const base=courtProject(s,{...p.p,z:Math.min(0,p.p.z)})
     const [first,...rest]=p.name.split(' ')
     const prefix=s.seats?'P'+(seat+1)+'  ':''
     const name=prefix+(p.rookie?p.name:rest.length?first[0]+'. '+rest.join(' '):first)
     const w=width(name,1.28)+13,h=18
     let best:Rect|null=null, cost=Infinity
-    for(const [dx,dy] of [[0,21],[-w*.53,20],[w*.53,20],[0,41],[-w*.5-24,-3],[w*.5+24,-3]]){
+    // The ground marker follows the court camera. Labels stay full size.
+    const gap=20*scale,side=w*.5+24*scale
+    for(const [dx,dy] of [[0,gap+1],[-w*.53,gap],[w*.53,gap],[0,gap+h+3],[-side,-3],[side,-3]]){
       const rect={x:Math.round(Math.max(5,Math.min(635-w,base.x+dx-w/2))),
         y:Math.round(Math.max(52,Math.min(bottom-h,base.y+dy))),w,h}
       const penalty=occupied.reduce((a,b)=>a+overlap(rect,b),0)

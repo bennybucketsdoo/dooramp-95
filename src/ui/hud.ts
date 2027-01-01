@@ -121,6 +121,8 @@ function seatHint(g:Game,t:number,button:(k:string,t:number)=>string,touch?:Touc
   if(touch)return touchHint(g,touch,t)
   if(g.ball.holder==null && a.want && a.want!=='hands' && a.want!=='steal' && a.plantUntil==null)return ['ACTION',a.want.toUpperCase()]
   const [key,note]=nextHint(g,player)
+  if(r.phase==='inbound' && key==='MOVE' && g.ball.holder===player.id)
+    return [key,note.replace(/\b(A|D|W|K|E)\b/g,m=>button(m,t))]
   const label=(text:string)=>text.replace(/\b(K|I|E|L|Q|SPACE|POPUP|TWO)\b/g,m=>button(m,t))
   return [label(key),label(note)]
 }
